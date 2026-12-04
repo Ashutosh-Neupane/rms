@@ -1,4 +1,5 @@
 export { cn } from './lib/cn';
+export { stopNumberInputScroll } from './lib/number-inputs';
 
 export * from './components/button';
 export * from './components/dialog';

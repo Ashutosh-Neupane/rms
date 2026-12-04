@@ -142,3 +142,17 @@
     }
   }
 }
+
+/* Number boxes (prices, quantities, minutes) have no up/down arrows: they are
+   too small to tap, and a stray scroll or click changed a dish's price. */
+@layer base {
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
