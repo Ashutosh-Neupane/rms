@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, Percent, Coins } from 'lucide-react';
+import { X, Percent, Coins, QrCode } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
 import { formatCurrency, call, parseFrappeError } from '@ury/core';
 import { Button, Input, Dialog, DialogContent, showToast } from '@ury/ui';
 import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
+import FonepayQRDialog, { getFonepayConfig } from './FonepayQRDialog';
 
 
 interface PaymentDialogProps {
@@ -56,8 +57,15 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const [appliedDiscount, setAppliedDiscount] = useState<number>(discountAmount || 0); // Only tracking transaction discount!
   const [paymentInputs, setPaymentInputs] = useState<{ [mode: string]: string }>({});
 
+  // Fonepay: money entered against its mode is collected by a dynamic QR first.
+  const [fonepayMode, setFonepayMode] = useState<string | null>(null);
+  const [fonepayPaid, setFonepayPaid] = useState(0);
+  const [showFonepay, setShowFonepay] = useState(false);
+  const [settleAfterFonepay, setSettleAfterFonepay] = useState(false);
+
   useEffect(() => {
     fetchPaymentModes();
+    getFonepayConfig().then((c) => setFonepayMode(c.enabled ? c.mode_of_payment : null));
   }, [fetchPaymentModes]);
 
   // baseTotal represents the amount before any invoice-level discount (like pricing rule or manual discount)
@@ -137,7 +145,14 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     });
   };
 
+  const fonepayAmount = fonepayMode ? parseFloat(paymentInputs[fonepayMode] || '') || 0 : 0;
+  const needsFonepayQR = fonepayAmount > 0 && fonepayPaid + 0.005 < fonepayAmount;
+
   const handlePayment = async () => {
+    if (needsFonepayQR) {
+      setShowFonepay(true);
+      return;
+    }
     setIsProcessing(true);
     setError(null);
     try {
@@ -163,6 +178,15 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
       setIsProcessing(false);
     }
   };
+
+  // Once Fonepay has confirmed the money, settle the bill without another tap.
+  useEffect(() => {
+    if (settleAfterFonepay && !needsFonepayQR) {
+      setSettleAfterFonepay(false);
+      handlePayment();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settleAfterFonepay, needsFonepayQR]);
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
@@ -313,10 +337,33 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
             variant={isProcessing || payments.length === 0 || isShort ? "secondary" : "default"}
             className="w-full"
           >
-            {isProcessing ? t('payment.processing') : t('payment.pay_button', { amount: formatCurrency(paymentsTotal > 0 ? paymentsTotal : finalTotal) })}
+            {isProcessing ? (
+              t('payment.processing')
+            ) : needsFonepayQR ? (
+              <span className="flex items-center gap-2">
+                <QrCode className="h-4 w-4" /> Show Fonepay QR · {formatCurrency(fonepayAmount)}
+              </span>
+            ) : (
+              t('payment.pay_button', { amount: formatCurrency(paymentsTotal > 0 ? paymentsTotal : finalTotal) })
+            )}
           </Button>
+          {fonepayPaid > 0 && (
+            <p className="mt-2 text-center text-xs font-medium text-primary-700">Fonepay received: {formatCurrency(fonepayPaid)}</p>
+          )}
         </div>
       </DialogContent>
+      {showFonepay && (
+        <FonepayQRDialog
+          invoice={invoice}
+          amount={fonepayAmount}
+          onClose={() => setShowFonepay(false)}
+          onPaid={() => {
+            setFonepayPaid(fonepayAmount);
+            setShowFonepay(false);
+            setSettleAfterFonepay(true);
+          }}
+        />
+      )}
     </Dialog>
   );
 };

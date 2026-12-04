@@ -12,6 +12,8 @@ def after_install():
         make_custom_fields()
         from ury.ury.api.trevo_menu import make_custom_fields as make_menu_fields
         make_menu_fields()
+        from ury.patches.v2_0 import trevo_fonepay_mode_of_payment
+        trevo_fonepay_mode_of_payment.execute()
 
         click.secho("Thank you for installing URY App!", fg="green")
 

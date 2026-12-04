@@ -180,7 +180,10 @@ doc_events = {
         "before_insert": "ury.ury.hooks.ury_pos_invoice.before_insert",
         "validate": "ury.ury.hooks.ury_pos_invoice.validate",
         "after_insert":"ury.ury.api.ury_kot_order_number.set_order_number",
-        "before_submit": "ury.ury.hooks.ury_pos_invoice.before_submit",
+        "before_submit": [
+            "ury.ury.hooks.ury_pos_invoice.before_submit",
+            "ury.ury.api.trevo_fonepay.validate_pos_invoice",
+        ],
         "on_submit": [
             "ury.ury.hooks.ury_pos_invoice.on_submit",
             "ury.ury.api.trevo_invoicing.on_pos_invoice_submit",
