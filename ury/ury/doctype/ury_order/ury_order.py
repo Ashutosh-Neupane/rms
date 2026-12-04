@@ -1968,9 +1968,9 @@ def cancel_order(invoice_id, reason):
         # If an exception occurs (e.g., "kot" app not found), it will be caught here without effecting execution
         pass
 
-    # Use standard Frappe cancel workflow instead of raw SQL
-    pos_invoice.db_set("cancel_reason", reason)
-    pos_invoice.cancel()
+    # Use standard Frappe cancel workflow instead of raw SQL. (A merge once left an
+    # unconditional pos_invoice.cancel() here, which failed for every unpaid order:
+    # Frappe cannot move a draft straight to cancelled.)
     if pos_invoice.docstatus == 1:
         # Submitted invoice: cancel through the standard document workflow so
         # on_cancel hooks run and GL/payment reversals and audit entries are
@@ -2123,9 +2123,14 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
     # invoice.owner = owner
     invoice.save()
     try:
+        # Payment is the action that settles the order; printing is optional.
+        # Scope the hook bypass to this payment flow only.
+        invoice.flags.allow_unprinted_payment = True
         invoice.submit()
     except Exception as e:
         frappe.throw(f"Error while settling order: {e}")
+    finally:
+        invoice.flags.allow_unprinted_payment = False
         
     # Free the table when no other open drafts remain on this table group
 

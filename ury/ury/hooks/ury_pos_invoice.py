@@ -107,7 +107,11 @@ def calculate_and_set_times(doc, method):
 
 
 def validate_invoice_print(doc, method):
-    # Check if the invoice has been printed
+    # The POS payment endpoint explicitly opts into paying an unprinted order.
+    # Keep the guard for other submit paths that still require a printed bill.
+    if doc.flags.get("allow_unprinted_payment"):
+        return
+
     invoice_printed = frappe.db.get_value("POS Invoice", doc.name, "invoice_printed")
 
     # If the invoice is associated with a restaurant table and hasn't been printed
