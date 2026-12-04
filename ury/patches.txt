@@ -14,3 +14,4 @@ ury.patches.v2_0.trevo_fonepay_mode_of_payment
 ury.patches.v2_0.trevo_report_access_defaults
 ury.patches.v2_0.trevo_dish_variants
 ury.patches.v2_0.trevo_remove_legacy_urypos
+ury.patches.v2_0.trevo_website_branding

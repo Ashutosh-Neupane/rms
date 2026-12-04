@@ -1,0 +1,381 @@
+/*
+ * Trevo Restaurant - guest-facing website theme.
+ * Loaded via web_include_css (website pages only, never /desk).
+ * Every selector is scoped to the website or to the Trevo page classes below.
+ */
+
+:root {
+	--trevo-emerald: #059669;
+	--trevo-emerald-hover: #047857;
+	--trevo-emerald-soft: #d1fae5;
+	--trevo-emerald-tint: #ecfdf5;
+	--trevo-ink: #111827;
+	--trevo-muted: #6b7280;
+	--trevo-border: #e5e7eb;
+	--trevo-ring: rgba(5, 150, 105, 0.35);
+	--trevo-font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* ---------- Base (website pages only) ---------- */
+
+body[frappe-session-status],
+body[data-path] {
+	font-family: var(--trevo-font);
+	color: var(--trevo-ink);
+	-webkit-font-smoothing: antialiased;
+}
+
+body[data-path="login"] {
+	min-height: 100vh;
+	background:
+		radial-gradient(1200px 600px at 10% -10%, #a7f3d0 0%, rgba(167, 243, 208, 0) 60%),
+		radial-gradient(900px 500px at 110% 110%, #6ee7b7 0%, rgba(110, 231, 183, 0) 55%),
+		linear-gradient(160deg, #ecfdf5 0%, #d1fae5 50%, #f0fdf4 100%);
+	background-attachment: fixed;
+}
+
+/* ---------- Navbar and footer ---------- */
+
+.navbar {
+	background: #ffffff;
+	border-bottom: 1px solid var(--trevo-border);
+	box-shadow: none;
+	font-family: var(--trevo-font);
+}
+
+.navbar .navbar-brand img,
+.navbar .navbar-brand-image {
+	height: 32px;
+	width: auto;
+}
+
+.navbar .nav-link,
+.navbar .dropdown-item {
+	font-weight: 500;
+}
+
+.footer {
+	font-family: var(--trevo-font);
+	color: var(--trevo-muted);
+	border-top: 1px solid var(--trevo-border);
+}
+
+.footer a {
+	color: var(--trevo-muted);
+}
+
+.footer a:hover {
+	color: var(--trevo-emerald);
+}
+
+/* "Built on Frappe" line - hidden everywhere on the website. */
+.footer-powered,
+.footer .footer-powered {
+	display: none !important;
+}
+
+/* ---------- Login page ---------- */
+
+body[data-path="login"] .page-header-wrapper,
+body[data-path="login"] .page-breadcrumbs {
+	display: none;
+}
+
+body[data-path="login"] .page-content-wrapper > main.container {
+	max-width: 440px;
+	padding-top: 3rem;
+	padding-bottom: 3rem;
+}
+
+body[data-path="login"] .login-content.page-card,
+body[data-path="login"] .page-card {
+	min-height: 0;
+	background: #ffffff;
+	border: 1px solid rgba(5, 150, 105, 0.12);
+	border-radius: 1rem;
+	box-shadow:
+		0 1px 2px rgba(16, 24, 40, 0.06),
+		0 16px 40px -12px rgba(5, 150, 105, 0.22);
+	padding: 2.25rem 2rem;
+	margin: 0 auto;
+}
+
+body[data-path="login"] .page-card-head .app-logo {
+	width: 56px;
+	height: 56px;
+	object-fit: contain;
+	border-radius: 14px;
+	box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.45);
+}
+
+body[data-path="login"] .page-card-head h4 {
+	font-family: var(--trevo-font);
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	color: var(--trevo-ink);
+}
+
+body[data-path="login"] .page-card-subtitle {
+	color: var(--trevo-muted);
+}
+
+body[data-path="login"] label {
+	font-weight: 500;
+	color: #374151;
+}
+
+body[data-path="login"] .form-control {
+	font-family: var(--trevo-font);
+	height: 44px;
+	border: 1px solid #d1d5db;
+	border-radius: 0.625rem;
+	padding: 0.5rem 0.8rem;
+	background: #ffffff;
+	color: var(--trevo-ink);
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body[data-path="login"] .form-control::placeholder {
+	color: #9ca3af;
+}
+
+body[data-path="login"] .form-control:focus,
+body[data-path="login"] .form-control:focus-visible {
+	outline: none;
+	border-color: var(--trevo-emerald);
+	box-shadow: 0 0 0 4px var(--trevo-ring);
+}
+
+body[data-path="login"] .field-error {
+	font-size: 0.8125rem;
+}
+
+body[data-path="login"] a {
+	color: var(--trevo-emerald);
+	text-decoration: none;
+}
+
+body[data-path="login"] a:hover {
+	color: var(--trevo-emerald-hover);
+	text-decoration: underline;
+}
+
+body[data-path="login"] a:focus-visible,
+body[data-path="login"] button:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 4px var(--trevo-ring);
+	border-radius: 0.5rem;
+}
+
+/* Primary (solid) buttons */
+body[data-path="login"] .es-button[data-variant="solid"],
+body[data-path="login"] button.es-button {
+	font-family: var(--trevo-font);
+	font-weight: 600;
+	height: 44px;
+	border-radius: 0.75rem;
+	border: 1px solid var(--trevo-emerald);
+	background: var(--trevo-emerald);
+	color: #ffffff;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+	transition: background-color 0.15s ease, transform 0.05s ease;
+}
+
+body[data-path="login"] .es-button[data-variant="solid"]:hover,
+body[data-path="login"] button.es-button:hover {
+	background: var(--trevo-emerald-hover);
+	border-color: var(--trevo-emerald-hover);
+	color: #ffffff;
+}
+
+body[data-path="login"] .es-button[data-variant="solid"]:active {
+	transform: translateY(1px);
+}
+
+/* Secondary (login with email link / provider) buttons */
+body[data-path="login"] a.es-button.btn-login-option {
+	font-family: var(--trevo-font);
+	font-weight: 500;
+	height: 44px;
+	border-radius: 0.75rem;
+	border: 1px solid #d1d5db;
+	background: #ffffff;
+	color: #374151;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+body[data-path="login"] a.es-button.btn-login-option:hover {
+	background: var(--trevo-emerald-tint);
+	border-color: var(--trevo-emerald-soft);
+	color: var(--trevo-emerald-hover);
+	text-decoration: none;
+}
+
+body[data-path="login"] .page-card-actions .es-button + .es-button {
+	margin-top: 0.25rem;
+}
+
+/* Error / success banners */
+body[data-path="login"] .es-alert {
+	border-radius: 0.75rem;
+	font-family: var(--trevo-font);
+}
+
+/* ---------- Trevo pages: landing ("/") and 404 ---------- */
+
+.trevo-page {
+	font-family: var(--trevo-font);
+	color: var(--trevo-ink);
+	width: 100vw;
+	margin-left: calc(50% - 50vw);
+	margin-right: calc(50% - 50vw);
+	min-height: calc(100vh - 160px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 3rem 1.25rem;
+	background:
+		radial-gradient(1000px 500px at 15% -10%, #a7f3d0 0%, rgba(167, 243, 208, 0) 60%),
+		linear-gradient(180deg, #ecfdf5 0%, #f7fffb 100%);
+}
+
+.trevo-card {
+	width: 100%;
+	max-width: 520px;
+	background: #ffffff;
+	border: 1px solid rgba(5, 150, 105, 0.12);
+	border-radius: 1rem;
+	box-shadow:
+		0 1px 2px rgba(16, 24, 40, 0.06),
+		0 16px 40px -12px rgba(5, 150, 105, 0.22);
+	padding: 2.5rem 2rem;
+	text-align: center;
+}
+
+.trevo-logo {
+	display: block;
+	width: 72px;
+	height: 72px;
+	object-fit: contain;
+	border-radius: 18px;
+	box-shadow: 0 6px 16px -6px rgba(5, 150, 105, 0.5);
+	margin: 0 auto 1.25rem;
+}
+
+.trevo-eyebrow {
+	display: inline-block;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--trevo-emerald-hover);
+	background: var(--trevo-emerald-tint);
+	border: 1px solid var(--trevo-emerald-soft);
+	border-radius: 999px;
+	padding: 0.25rem 0.75rem;
+	margin-bottom: 0.875rem;
+}
+
+.trevo-title {
+	font-size: 2rem;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+	margin: 0 0 0.5rem;
+	color: var(--trevo-ink);
+}
+
+.trevo-tagline {
+	font-size: 1.0625rem;
+	line-height: 1.6;
+	color: var(--trevo-muted);
+	margin: 0 auto 1.75rem;
+	max-width: 380px;
+}
+
+.trevo-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+@media (min-width: 480px) {
+	.trevo-actions {
+		flex-direction: row;
+		justify-content: center;
+	}
+}
+
+.trevo-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 46px;
+	padding: 0 1.25rem;
+	border-radius: 0.75rem;
+	font-family: var(--trevo-font);
+	font-size: 0.975rem;
+	font-weight: 600;
+	text-decoration: none;
+	border: 1px solid transparent;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.trevo-btn:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 4px var(--trevo-ring);
+}
+
+.trevo-btn-primary {
+	background: var(--trevo-emerald);
+	color: #ffffff;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+}
+
+.trevo-btn-primary:hover,
+.trevo-btn-primary:focus {
+	background: var(--trevo-emerald-hover);
+	color: #ffffff;
+	text-decoration: none;
+}
+
+.trevo-btn-secondary {
+	background: #ffffff;
+	color: #374151;
+	border-color: #d1d5db;
+}
+
+.trevo-btn-secondary:hover,
+.trevo-btn-secondary:focus {
+	background: var(--trevo-emerald-tint);
+	border-color: var(--trevo-emerald-soft);
+	color: var(--trevo-emerald-hover);
+	text-decoration: none;
+}
+
+.trevo-fineprint {
+	margin: 1.5rem 0 0;
+	font-size: 0.8125rem;
+	color: #9ca3af;
+}
+
+.trevo-code {
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--trevo-emerald-hover);
+	letter-spacing: 0.04em;
+	margin-bottom: 0.25rem;
+}
+
+@media (max-width: 480px) {
+	.trevo-card {
+		padding: 2rem 1.25rem;
+	}
+
+	.trevo-title {
+		font-size: 1.625rem;
+	}
+}

@@ -33,6 +33,7 @@ app_include_js = [
 # include js, css files in header of web template
 # web_include_css = "/assets/ury/css/ury.css"
 # web_include_js = "/assets/ury/js/ury.js"
+web_include_css = ["/assets/ury/css/trevo-web.css"]
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "ury/public/scss/website"

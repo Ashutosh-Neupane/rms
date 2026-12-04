@@ -1,0 +1,25 @@
+{% extends "templates/web.html" %}
+
+{%- block title -%}{{ _("Page not found") }}{%- endblock -%}
+
+{% block page_content %}
+<script>
+	window.is_404 = true;
+</script>
+
+<main class="trevo-page">
+	<section class="trevo-card" aria-labelledby="trevo-404-title">
+		<img class="trevo-logo" src="/assets/ury/trevo/icon-512.png" alt="Trevo logo" width="72" height="72">
+		<p class="trevo-code">404</p>
+		<h1 class="trevo-title" id="trevo-404-title">{{ _("Page not found") }}</h1>
+		<p class="trevo-tagline">
+			{{ _("The page you are looking for has moved or does not exist.") }}
+		</p>
+
+		<div class="trevo-actions">
+			<a class="trevo-btn trevo-btn-primary" href="/order/menu">{{ _("View menu") }}</a>
+			<a class="trevo-btn trevo-btn-secondary" href="/login">{{ _("Staff login") }}</a>
+		</div>
+	</section>
+</main>
+{% endblock %}
