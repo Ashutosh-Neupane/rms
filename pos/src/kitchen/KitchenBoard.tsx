@@ -14,7 +14,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { getRealtimeSocket } from '../lib/realtime';
+import { subscribeToChannels } from '../lib/realtime';
 import {
   confirmCancelledKot,
   errorText,
@@ -115,7 +115,8 @@ export default function KitchenBoard() {
     if (!branch || !production) return;
     const updateChannel = `kot_update_${branch}_${production}`;
     const errorChannel = `kot_error_${branch}_${production}`;
-    let sock: Awaited<ReturnType<typeof getRealtimeSocket>> | null = null;
+    let disposed = false;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
 
     const onUpdate = (doc: { kot: Kot; audio_file?: string }) => {
       if (audioOn && audioAllowed && doc.audio_file) {
@@ -130,19 +131,21 @@ export default function KitchenBoard() {
     };
     const onError = (doc: { kot?: string; invoice?: string }) => {
       setDelayBanner(`Order ${String(doc.invoice || doc.kot || '').slice(-4)} is late — check with the captain`);
-      setTimeout(() => setDelayBanner(null), 8000);
+      const t = setTimeout(() => {
+        timers.delete(t);
+        if (!disposed) setDelayBanner(null);
+      }, 8000);
+      timers.add(t);
     };
 
-    getRealtimeSocket()
-      .then((s) => {
-        sock = s;
-        s.on(updateChannel, onUpdate);
-        s.on(errorChannel, onError);
-      })
-      .catch(() => setOnline(false));
+    const offUpdate = subscribeToChannels([updateChannel], onUpdate, () => setOnline(false));
+    const offError = subscribeToChannels([errorChannel], onError);
     return () => {
-      sock?.off(updateChannel, onUpdate);
-      sock?.off(errorChannel, onError);
+      disposed = true;
+      timers.forEach(clearTimeout);
+      timers.clear();
+      offUpdate();
+      offError();
     };
   }, [branch, production, audioOn, audioAllowed, load]);
 
@@ -176,11 +179,9 @@ export default function KitchenBoard() {
 
   const toggleStrike = (kot: string, item: string) => {
     const key = STRIKE_KEY(kot, item);
-    setStrikes((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
-      localStorage.setItem(key, JSON.stringify(next[key]));
-      return next;
-    });
+    const nextValue = !strikes[key];
+    localStorage.setItem(key, JSON.stringify(nextValue));
+    setStrikes((prev) => ({ ...prev, [key]: nextValue }));
   };
 
   const clearStrikes = (kot: string) =>

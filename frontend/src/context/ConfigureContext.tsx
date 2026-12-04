@@ -308,12 +308,12 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
     [rooms]
   );
 
-  const renameRoom = useCallback((id: string, newName: string) => {
-    setRooms((prevRooms) => {
-      const room = prevRooms.find((r) => r.id === id);
-      if (!room || room.name === newName) return prevRooms;
+  const renameRoom = useCallback(
+    (id: string, newName: string) => {
+      const room = rooms.find((r) => r.id === id);
+      if (!room || room.name === newName) return;
 
-      const taken = new Set(prevRooms.filter((r) => r.id !== id).map((r) => r.prefix));
+      const taken = new Set(rooms.filter((r) => r.id !== id).map((r) => r.prefix));
       const newPrefix = uniqueShortCode(newName, taken);
       const oldName = room.name;
       const oldPrefix = room.prefix;
@@ -338,19 +338,23 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
         });
       });
 
-      return prevRooms.map((r) => (r.id === id ? { ...r, name: newName, prefix: newPrefix } : r));
-    });
-  }, []);
+      setRooms((prevRooms) =>
+        prevRooms.map((r) => (r.id === id ? { ...r, name: newName, prefix: newPrefix } : r))
+      );
+    },
+    [rooms]
+  );
 
-  const deleteRoom = useCallback((id: string) => {
-    setRooms((prevRooms) => {
-      const room = prevRooms.find((r) => r.id === id);
+  const deleteRoom = useCallback(
+    (id: string) => {
+      const room = rooms.find((r) => r.id === id);
       if (room) {
         setTables((prevTables) => prevTables.filter((t) => t.room !== room.name));
       }
-      return prevRooms.filter((r) => r.id !== id);
-    });
-  }, []);
+      setRooms((prevRooms) => prevRooms.filter((r) => r.id !== id));
+    },
+    [rooms]
+  );
 
   const previewShrink = useCallback(
     (roomId: string, newCount: number): TableData[] => {

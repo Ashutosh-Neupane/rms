@@ -84,7 +84,7 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
-        const res = await call('frappe.client.get_list', {
+        const res = await call<{ message?: any }>('frappe.client.get_list', {
           doctype: 'Notification Log',
           fields: ['name', 'subject', 'email_content', 'creation', 'read'],
           limit_page_length: 5

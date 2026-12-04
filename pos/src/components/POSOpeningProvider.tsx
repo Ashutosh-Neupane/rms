@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { parseFrappeError } from '@ury/core';
 import {
   checkPOSOpening,
-  parseFrappeError,
   validatePOSClose,
   POSOpeningEntryRef,
 } from '../lib/pos-opening-api';
@@ -181,7 +181,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
     } catch (error) {
       console.error('Failed to check POS opening status:', error);
 
-      const serverMessage = parseFrappeError(error);
+      const serverMessage = parseFrappeError(error, '');
       const status = getHttpStatus(error);
       const fallbackMessage =
         error instanceof Error ? error.message : t('errors.posOpening.load_failed');

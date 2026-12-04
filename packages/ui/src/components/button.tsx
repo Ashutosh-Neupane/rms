@@ -4,7 +4,7 @@ import { cn } from "../lib/cn"
 
 const buttonVariants = cva(
   [
-    "inline-flex items-center justify-center whitespace-nowrap rounded-md",
+    "inline-flex items-center justify-center whitespace-nowrap rounded-md cursor-pointer",
     "text-sm font-medium leading-none tracking-[-0.006em]",
     // Touch ergonomics: no text selection or double-tap zoom on rapid taps.
     "select-none touch-manipulation",
@@ -14,7 +14,7 @@ const buttonVariants = cva(
     // Pressed state — a small, consistent physical acknowledgement.
     "active:scale-[0.98]",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35 focus-visible:ring-offset-1 ring-offset-background",
-    "disabled:opacity-50 disabled:pointer-events-none disabled:shadow-none disabled:active:scale-100",
+    "disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-none disabled:shadow-none disabled:active:scale-100",
     // Icons never eat the click, and never get squeezed by a long label.
     // Sizing is deliberately left to the call site's own icon classes.
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",

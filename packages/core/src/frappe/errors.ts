@@ -148,3 +148,18 @@ export function parseFrappeError(err: unknown, fallback = 'An unexpected error o
 
   return fallback;
 }
+
+/**
+ * Strong hint: does this error response look like "the session is gone"
+ * (expired cookie, or the request ran as Guest)? Used to short-circuit the
+ * follow-up `get_logged_user` check; it is never the only signal for a
+ * redirect on a plain 403.
+ */
+export function looksLikeSessionExpired(data: unknown): boolean {
+  if (!data || typeof data !== 'object') return false;
+  const d = data as Record<string, unknown>;
+  const haystack = [d.exception, d.exc_type, d.message, d._server_messages, d.exc]
+    .filter((v) => typeof v === 'string')
+    .join(' ');
+  return /session (has )?expired|session stopped|not permitted for guest/i.test(haystack);
+}

@@ -8,17 +8,20 @@ import { useEffect, useRef } from 'react'
  */
 export function useIdleReset(onIdle: () => void, timeoutMs = 90000) {
   const onIdleRef = useRef(onIdle)
-  onIdleRef.current = onIdle
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>
+    onIdleRef.current = onIdle
+  }, [onIdle])
 
-    function reset() {
+  useEffect(() => {
+    const fire = () => onIdleRef.current()
+    let timer = setTimeout(fire, timeoutMs)
+
+    const reset = () => {
       clearTimeout(timer)
-      timer = setTimeout(() => onIdleRef.current(), timeoutMs)
+      timer = setTimeout(fire, timeoutMs)
     }
 
-    reset()
     window.addEventListener('pointerdown', reset)
     window.addEventListener('keydown', reset)
 

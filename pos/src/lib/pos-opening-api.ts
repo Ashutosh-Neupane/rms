@@ -92,28 +92,6 @@ export interface POSOpeningCreateResponse {
 }
 
 /**
- * Extract the first human-readable message from a Frappe server error.
- * Frappe wraps server errors in `_server_messages` as a JSON string of an array,
- * where each element is itself a JSON-encoded object containing `message`.
- */
-export const parseFrappeError = (error: unknown): string | null => {
-  if (!error || typeof error !== 'object') return null;
-
-  const serverMessages = (error as { _server_messages?: string })._server_messages;
-  if (typeof serverMessages !== 'string') return null;
-
-  try {
-    const messages = JSON.parse(serverMessages) as string[];
-    if (!Array.isArray(messages) || messages.length === 0) return null;
-
-    const firstMessage = JSON.parse(messages[0]) as { message?: string };
-    return firstMessage.message || null;
-  } catch {
-    return null;
-  }
-};
-
-/**
  * Check whether the current user already has an open POS Opening Entry.
  *
  * Uses ERPNext's user-wide `check_opening_entry` rather than the branch-wide

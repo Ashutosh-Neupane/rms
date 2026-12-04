@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Store, RefreshCw, AlertTriangle, Lock } from 'lucide-react';
 import { Button, Badge, Select, SelectItem, Spinner, showToast } from '@ury/ui';
-import { formatCurrency } from '@ury/core';
+import { formatCurrency, parseFrappeError } from '@ury/core';
 import { useRootStore } from '../store/root-store';
 import {
   createPOSOpening,
   getPOSOpeningContext,
-  parseFrappeError,
   POSOpeningContext,
   POSOpeningPayment,
 } from '../lib/pos-opening-api';
@@ -58,7 +57,7 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
       const data = await getPOSOpeningContext(posProfile);
       setContext(data);
     } catch (err) {
-      const message = parseFrappeError(err);
+      const message = parseFrappeError(err, '');
       setError(message || t('pos_opening.error_loading'));
 
       const status = (err as { httpStatus?: number })?.httpStatus;
@@ -174,7 +173,7 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
       showToast.success(t('pos_opening.session_opened_success'));
       onSuccess?.();
     } catch (err) {
-      const serverMessage = parseFrappeError(err);
+      const serverMessage = parseFrappeError(err, '');
       const displayMessage = serverMessage ? mapCreateError(serverMessage) : t('pos_opening.error_opening');
       setError(displayMessage);
 

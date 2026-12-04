@@ -77,6 +77,41 @@ export function getGlobalSiteName(): string {
 export type KotErrorPayload = Record<string, unknown>;
 
 /**
+ * Subscribes `handler` to every named realtime channel on the shared socket.
+ * Returns an idempotent unsubscribe function: it is safe to call more than
+ * once, and safe to call before the socket has finished connecting (the
+ * listeners are then never attached).
+ */
+export function subscribeToChannels<P = unknown>(
+  channels: string[],
+  handler: (payload: P) => void,
+  onFailure?: (error: unknown) => void,
+): () => void {
+  let cancelled = false;
+  let attached: Socket | null = null;
+
+  getRealtimeSocket()
+    .then((s) => {
+      if (cancelled) return;
+      attached = s;
+      channels.forEach((channel) => s.on(channel, handler));
+    })
+    .catch((error) => {
+      if (cancelled) return;
+      if (onFailure) onFailure(error);
+      else console.error('Failed to subscribe to realtime channels:', error);
+    });
+
+  return () => {
+    if (cancelled) return;
+    cancelled = true;
+    const s = attached;
+    attached = null;
+    channels.forEach((channel) => s?.off(channel, handler));
+  };
+}
+
+/**
  * Subscribes to the "kot_error_<branch>_<production>" realtime channel
  * (added by backend task B3) for the lifetime of the mounted component.
  *
@@ -92,27 +127,7 @@ export function useKotErrorChannel(
     if (!branch || !production) {
       return;
     }
-
-    const channelName = `kot_error_${branch}_${production}`;
-    let activeSocket: Socket | null = null;
-    let cancelled = false;
-
-    getRealtimeSocket()
-      .then((s) => {
-        if (cancelled) {
-          return;
-        }
-        activeSocket = s;
-        s.on(channelName, onError);
-      })
-      .catch((error) => {
-        console.error('Failed to subscribe to KOT error channel:', error);
-      });
-
-    return () => {
-      cancelled = true;
-      activeSocket?.off(channelName, onError);
-    };
+    return subscribeToChannels([`kot_error_${branch}_${production}`], onError);
   }, [branch, production, onError]);
 }
 
@@ -145,29 +160,9 @@ export function useKotErrorChannels(
     if (!branch || productionList.length === 0) {
       return;
     }
-
-    const channelNames = productionList.map(
-      (production) => `kot_error_${branch}_${production}`,
+    return subscribeToChannels(
+      productionList.map((production) => `kot_error_${branch}_${production}`),
+      (payload: KotErrorPayload) => onErrorRef.current(payload),
     );
-    const handler = (payload: KotErrorPayload) => onErrorRef.current(payload);
-    let activeSocket: Socket | null = null;
-    let cancelled = false;
-
-    getRealtimeSocket()
-      .then((s) => {
-        if (cancelled) {
-          return;
-        }
-        activeSocket = s;
-        channelNames.forEach((channelName) => s.on(channelName, handler));
-      })
-      .catch((error) => {
-        console.error('Failed to subscribe to KOT error channels:', error);
-      });
-
-    return () => {
-      cancelled = true;
-      channelNames.forEach((channelName) => activeSocket?.off(channelName, handler));
-    };
   }, [branch, productionKey]);
 }
