@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import KitchenApp, { isKitchenPath } from './kitchen/KitchenApp'
 import { initI18n } from './i18n'
 import { initPrinting } from '@ury/core'
 
@@ -10,7 +11,7 @@ initPrinting({ signKey: '' })
 initI18n().then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      {isKitchenPath() ? <KitchenApp /> : <App />}
     </StrictMode>,
   )
 })

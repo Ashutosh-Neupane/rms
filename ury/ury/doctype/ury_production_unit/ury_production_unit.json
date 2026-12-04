@@ -76,7 +76,7 @@
    "default": "0",
    "fieldname": "enable_order_type_wise_display_on_mosaic",
    "fieldtype": "Check",
-   "label": "Enable order type wise display on mosaic"
+   "label": "Show only selected order types on the kitchen display"
   },
   {
    "depends_on": "eval:doc.enable_order_type_wise_display_on_mosaic == 1",

@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
-// Mirrors the connection pattern used by the legacy Vue KDS app
-// (mosaic/src/components/kot.vue): the socket.io server is namespaced per
+// The socket.io server is namespaced per
 // site, so we resolve the site name from the backend before connecting.
 let socket: Socket | null = null;
 let socketPromise: Promise<Socket> | null = null;

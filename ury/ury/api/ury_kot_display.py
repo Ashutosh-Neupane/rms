@@ -27,6 +27,22 @@ def serve_kot(name, time=None):
     frappe.db.set_value("URY KOT", name, "order_status", "Served")
 
 
+# Undo an accidental "Served" tap on the kitchen display: the ticket goes back on the board.
+@frappe.whitelist(methods=["POST"])
+def recall_kot(name):
+    kot_doc = frappe.get_doc("URY KOT", name)
+    if not frappe.has_permission("URY KOT", "write", doc=kot_doc):
+        frappe.throw(_("Not permitted to recall this KOT"), frappe.PermissionError)
+    if kot_doc.order_status != "Served":
+        frappe.throw(_("Only a served KOT can be recalled"))
+
+    frappe.db.set_value(
+        "URY KOT",
+        name,
+        {"order_status": "Ready For Prepare", "start_time_serv": None, "production_time": None},
+    )
+
+
 # Function to mark it as verified in a cancel type KOT.
 # The verifying user is derived from the session and must hold a manager-level
 # role, so confirmation cannot be self-attributed or forged by the caller.
