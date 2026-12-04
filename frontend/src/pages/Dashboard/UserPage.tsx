@@ -5,7 +5,7 @@ import { Card, Button, Badge, Input, Spinner, showToast } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
-import { call } from '@ury/core';
+import { call, roleLabel } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 
 interface UserRecord {
@@ -271,7 +271,7 @@ export const UserPage: React.FC = () => {
                   <td className="px-6 py-4">
                     <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
                       <ShieldCheck className="w-3 h-3 mr-1" />
-                      {getDisplayRole(user)}
+                      {roleLabel(getDisplayRole(user))}
                     </Badge>
                   </td>
                   <td className="px-6 py-4 text-right">
@@ -330,11 +330,11 @@ export const UserPage: React.FC = () => {
               onChange={(_, value) => setNewUser({ ...newUser, role: value })}
               options={
                 allRoles.length > 0 
-                  ? allRoles.map(r => ({ value: r.name, label: r.name }))
+                  ? allRoles.map(r => ({ value: r.name, label: roleLabel(r.name) }))
                   : [
-                      { value: 'URY Cashier', label: 'URY Cashier' },
+                      { value: 'URY Cashier', label: 'Cashier' },
                       { value: 'URY Waiter', label: 'Waiter' },
-                      { value: 'URY Manager', label: 'URY Manager' },
+                      { value: 'URY Manager', label: 'Manager' },
                     ]
               }
             />

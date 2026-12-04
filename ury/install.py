@@ -5,7 +5,7 @@ from ury.setup_customizations import after_install as setup
 
 def after_install():
     try:
-        print("Setting up URY...")
+        print("Setting up Trevo Restaurant...")
         setup()
         use_pos_invoice()
         from ury.ury.api.trevo_invoicing import make_custom_fields
@@ -18,7 +18,7 @@ def after_install():
         trevo_report_access_defaults.execute()
         trevo_fonepay_mode_of_payment.execute()
 
-        click.secho("Thank you for installing URY App!", fg="green")
+        click.secho("Thank you for installing Trevo Restaurant!", fg="green")
 
         
     except Exception as e:

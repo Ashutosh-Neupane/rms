@@ -118,3 +118,10 @@ export const derivePOSCapabilities = (
     canPrintBill: Boolean(user?.roles?.length),
   };
 };
+
+/**
+ * A role as staff should read it: "URY Cashier" -> "Cashier". Role names are data
+ * keys (permissions, user assignments) and stay as they are; only the label changes.
+ */
+export const roleLabel = (role: string | null | undefined): string =>
+  (role ?? '').replace(/^URY\s+/, '').trim();

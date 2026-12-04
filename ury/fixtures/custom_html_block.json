@@ -3,13 +3,13 @@
     {
      "docstatus": 0,
      "doctype": "Custom HTML Block",
-     "html":"<a href=\"/pos\">\n    <img class=\"uryposlogo\" src=\"/assets/ury/Images/URY-POS.jpg\"/>\n</a>",
+     "html":"<a href=\"/pos\">\n    <img class=\"uryposlogo\" src=\"/assets/ury/trevo/icon-192.png\" alt=\"\"/><span>Trevo POS</span>\n</a>",
      "modified": "2025-07-24 16:50:40.049812",
      "name": "URY POS",
      "private": 0,
      "roles": [],
      "script": "",
-     "style": ".uryposlogo {\n    height: 37px;\n}"
+     "style": "a:has(.uryposlogo) {\n    display: inline-flex;\n    align-items: center;\n    gap: 8px;\n    font-weight: 600;\n}\n.uryposlogo {\n    height: 32px;\n}"
     },
     {
      "docstatus": 0,
