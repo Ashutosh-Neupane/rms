@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
 import { storage } from '@ury/core';
+import { showToast } from '@ury/ui';
 import { getRestaurantMenu, getAggregatorMenu, MenuItem as APIMenuItem } from '../lib/menu-api';
 import { getCurrencyInfo, PosProfileCombined, getCombinedPosProfile } from '../lib/pos-profile-api';
 import { getMenuCourses } from '../lib/menu-course-api';
@@ -500,6 +501,11 @@ export const usePOSStore = create<POSStore>((set, get) => ({
         throw new CartError(`Quantity must be between ${MIN_QUANTITY} and ${MAX_QUANTITY}`);
       }
 
+      // A dish with variants (Momo) is sold only as one of its variants (Chicken Momo).
+      if (get().menuItems.some((m) => m.variant_of === item.item)) {
+        throw new CartError(`Pick a variant of ${item.name}`);
+      }
+
       const uniqueId = generateUniqueId(item);
       const existingItemIndex = get().activeOrders.findIndex(orderItem => orderItem.uniqueId === uniqueId);
 
@@ -525,11 +531,8 @@ export const usePOSStore = create<POSStore>((set, get) => ({
         set({ activeOrders: newOrders });
       }
     } catch (error) {
-      if (error instanceof CartError) {
-        set({ error: error.message });
-      } else {
-        set({ error: 'Failed to add item to cart' });
-      }
+      // A toast, not the store-wide `error`: that one replaces the whole POS screen.
+      showToast.error(error instanceof CartError ? error.message : 'Failed to add item to cart');
     }
   },
 

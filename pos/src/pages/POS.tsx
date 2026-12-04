@@ -5,7 +5,7 @@ import Sidebar from '../components/Sidebar';
 import OrderPanel from '../components/OrderPanel';
 import ProductDialog from '../components/ProductDialog';
 import MenuList from '../components/MenuList';
-import { usePOSStore } from '../store/pos-store';
+import { usePOSStore, type MenuItem } from '../store/pos-store';
 import { cn } from '@ury/ui';
 import { Spinner } from '@ury/ui';
 import InitialLoader from '../components/InitialLoader';
@@ -20,6 +20,7 @@ export default function POS() {
     error,
     isMenuInteractionDisabled,
     isInitializing,
+    menuItems,
   } = usePOSStore();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -34,9 +35,16 @@ export default function POS() {
     };
   }, []);
 
-  const handleItemClick = (item: any) => {
+  const handleItemClick = (item: MenuItem) => {
     if (isMenuInteractionDisabled()) return;
-    
+
+    // A dish with variants opens straight away: the guest must pick one.
+    if (menuItems.some((m) => m.variant_of === item.item)) {
+      setSelectedItem(item);
+      setIsDialogOpen(true);
+      return;
+    }
+
     clickCountRef.current += 1;
     
     if (clickTimerRef.current) {
@@ -102,17 +110,6 @@ export default function POS() {
     return (
       <div className="flex-1 flex items-center justify-center">
         <Spinner message={t('common.loading_menu_items')} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex-1 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-lg font-medium text-red-600">{t('common.error_loading_menu_items')}</p>
-          <p className="text-sm text-gray-500 mt-2">{error}</p>
-        </div>
       </div>
     );
   }
