@@ -32,6 +32,8 @@ export interface Kot {
   is_aggregator?: 0 | 1;
   aggregator_id?: string | null;
   start_time_serv?: string | null;
+  start_time_prep?: string | null;
+  production_time?: string | number | null;
   kot_items: KotItem[];
 }
 
@@ -71,6 +73,9 @@ export async function fetchProductionUnits(): Promise<ProductionUnit[]> {
 
 export const serveKot = (name: string) =>
   call.post('ury.ury.api.ury_kot_display.serve_kot', { name });
+
+export const startKot = (name: string) =>
+  call.post('ury.ury.api.ury_kot_display.start_kot', { name });
 
 export const recallKot = (name: string) =>
   call.post('ury.ury.api.ury_kot_display.recall_kot', { name });

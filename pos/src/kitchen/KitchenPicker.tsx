@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { cn, showToast, TrevoLogo } from '@ury/ui';
 import { ChefHat, ChevronRight } from 'lucide-react';
+import { PREF_KEYS, readPref } from './kitchenUtils';
 import { errorText, fetchActiveKots, fetchProductionUnits, kotStartedAt, type Kot, type ProductionUnit } from './api';
 
 /** First screen of /kitchen: pick which kitchen (production unit) this screen shows. */
@@ -10,6 +11,8 @@ export default function KitchenPicker() {
   const [kots, setKots] = useState<Kot[]>([]);
   const [alertMins, setAlertMins] = useState(15);
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const wantsPicker = Boolean((location.state as { pick?: boolean } | null)?.pick);
 
   useEffect(() => {
     Promise.all([fetchProductionUnits(), fetchActiveKots().catch(() => null)])
@@ -25,6 +28,12 @@ export default function KitchenPicker() {
   }, []);
 
   const now = Date.now();
+  const usable = units.filter((u) => u.disable !== 1);
+  const last = readPref(PREF_KEYS.lastUnit, '');
+  // One kitchen, or the one used last time: open it straight away (unless the user came back to choose).
+  const autoOpen = !loading && !wantsPicker ? (usable.find((u) => u.name === last) ?? (usable.length === 1 ? usable[0] : null)) : null;
+  if (autoOpen) return <Navigate to={`/${encodeURIComponent(autoOpen.name)}`} replace />;
+
   return (
     <div className="min-h-screen bg-gray-100">
       <header className="border-b border-gray-200 bg-white px-6 py-4">
@@ -52,7 +61,7 @@ export default function KitchenPicker() {
                     to={disabled ? '#' : `/${encodeURIComponent(u.name)}`}
                     aria-disabled={disabled}
                     className={cn(
-                      'flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-primary hover:shadow-md',
+                      'flex min-h-12 items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-primary hover:shadow-md',
                       disabled && 'pointer-events-none opacity-50',
                     )}
                   >
@@ -60,7 +69,7 @@ export default function KitchenPicker() {
                       <ChefHat className="h-6 w-6" />
                     </span>
                     <span className="flex-1">
-                      <span className="block font-display text-lg font-bold text-gray-900">{u.name}</span>
+                      <span className="block font-display text-lg font-bold text-gray-900">{u.name}{u.name === last && <span className="ms-2 text-xs font-semibold text-primary">Last used</span>}</span>
                       <span className="text-sm text-gray-500">
                         {disabled ? 'Turned off' : `${mine.length} open order${mine.length === 1 ? '' : 's'}`}
                         {late > 0 && <span className="font-semibold text-red-600"> · {late} late</span>}

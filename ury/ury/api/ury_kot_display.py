@@ -3,6 +3,7 @@ import frappe
 from ury.ury_pos.api import getBranch
 from frappe.utils import get_datetime
 from frappe import _
+from ury.ury.api.trevo_kot_events import check_kot_branch_access, notify_waiter_kot_ready
 
 # Function to set order status in a KOT document
 @frappe.whitelist(methods=["POST"])
@@ -13,6 +14,9 @@ def serve_kot(name, time=None):
     kot_doc = frappe.get_doc("URY KOT", name)
     if not frappe.has_permission("URY KOT", "write", doc=kot_doc):
         frappe.throw(_("Not permitted to serve this KOT"), frappe.PermissionError)
+    check_kot_branch_access(kot_doc)
+    if kot_doc.order_status == "Served":
+        return  # already served: no second notification
 
     current_time = get_datetime()
     creation_time = kot_doc.creation
@@ -24,7 +28,22 @@ def serve_kot(name, time=None):
     
     frappe.db.set_value("URY KOT", name, "start_time_serv", server_time_str)
     frappe.db.set_value("URY KOT", name, "production_time", production_time_minutes)
+    if not kot_doc.start_time_prep:
+        frappe.db.set_value("URY KOT", name, "start_time_prep", server_time_str)
     frappe.db.set_value("URY KOT", name, "order_status", "Served")
+
+    notify_waiter_kot_ready(kot_doc)
+
+
+# Kitchen opened/started the ticket: records start_time_prep once (feeds the avg ticket time).
+@frappe.whitelist(methods=["POST"])
+def start_kot(name):
+    kot_doc = frappe.get_doc("URY KOT", name)
+    if not frappe.has_permission("URY KOT", "write", doc=kot_doc):
+        frappe.throw(_("Not permitted to start this KOT"), frappe.PermissionError)
+    check_kot_branch_access(kot_doc)
+    if not kot_doc.start_time_prep:
+        frappe.db.set_value("URY KOT", name, "start_time_prep", get_datetime().strftime("%H:%M:%S"))
 
 
 # Undo an accidental "Served" tap on the kitchen display: the ticket goes back on the board.
@@ -35,6 +54,7 @@ def recall_kot(name):
         frappe.throw(_("Not permitted to recall this KOT"), frappe.PermissionError)
     if kot_doc.order_status != "Served":
         frappe.throw(_("Only a served KOT can be recalled"))
+    check_kot_branch_access(kot_doc)
 
     frappe.db.set_value(
         "URY KOT",
@@ -225,11 +245,9 @@ def served_kot_list():
     )
     production_filters = {}
 
-    print(kotList,"kotList..................")
     KOT = []
     for kot in kotList:
         kotdoc = frappe.get_doc("URY KOT", kot.name)
-        print(kot.name,".................kotdoc")
         
         if kotdoc.production:
             if kotdoc.production not in production_filters:
@@ -246,7 +264,6 @@ def served_kot_list():
                     continue
 
         invoice=frappe.db.get_value("URY KOT",kot.name,"invoice")
-        print(invoice,".....................invoice")
         kotjson = json.loads(frappe.as_json(kotdoc))
         KOT.append(kotjson)
     return {

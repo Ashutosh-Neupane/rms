@@ -22,6 +22,9 @@ def order_delay_notification(id):
     kot_doc = frappe.get_doc("URY KOT", id)
     if not frappe.has_permission("URY KOT", "write", doc=kot_doc):
         frappe.throw(frappe._("Not permitted to send notifications for this KOT"), frappe.PermissionError)
+    from ury.ury.api.trevo_kot_events import check_kot_branch_access
+
+    check_kot_branch_access(kot_doc)
 
     table = kot_doc.restaurant_table
     tableOrTakeaway = "Take Away"
@@ -35,7 +38,7 @@ def order_delay_notification(id):
     items = frappe.get_all(
         "URY KOT Items",
         fields=["item_name", "quantity"],
-        filters={"parent": id, "parenttype": "KOT"},
+        filters={"parent": id, "parenttype": "URY KOT"},
         order_by="idx",
     )
 

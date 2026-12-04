@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { cn, showToast, TrevoLogo } from '@ury/ui';
+import { Button, cn, showToast, TrevoLogo } from '@ury/ui';
 import {
   ArrowLeft,
   Bell,
   BellOff,
-  Check,
+  BellRing,
   History,
   Maximize,
+  Monitor,
   RefreshCw,
   RotateCcw,
-  ShieldCheck,
   WifiOff,
   X,
 } from 'lucide-react';
-import { subscribeToChannels } from '../lib/realtime';
+import { getRealtimeSocket, subscribeToChannels } from '../lib/realtime';
 import {
   confirmCancelledKot,
   errorText,
@@ -28,9 +28,22 @@ import {
   orderNumber,
   recallKot,
   serveKot,
+  startKot,
   tableLabel,
   type Kot,
 } from './api';
+import {
+  chimeFor,
+  courseOf,
+  formatTimeOfDay,
+  PREF_KEYS,
+  playChime,
+  readPref,
+  unlockAudio,
+  writePref,
+  type Density,
+} from './kitchenUtils';
+import TicketCard, { STRIKE_KEY } from './TicketCard';
 
 type Filter = 'all' | 'new' | 'modified' | 'cancelled' | 'takeaway';
 
@@ -42,9 +55,17 @@ const FILTERS: { id: Filter; label: string; match: (k: Kot) => boolean }[] = [
   { id: 'takeaway', label: 'Takeaway', match: isTakeaway },
 ];
 
-const STRIKE_KEY = (kot: string, item: string) => `${kot}_${item}_strike`;
+const UNDO_MS = 5000;
+const POLL_MS = 20000;
+const LATE_REPEAT_MS = 60000;
 
-function useNow(intervalMs = 15000) {
+interface Pending {
+  kot: Kot;
+  timer: ReturnType<typeof setTimeout>;
+  startedAt: number;
+}
+
+function useNow(intervalMs: number) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), intervalMs);
@@ -53,11 +74,33 @@ function useNow(intervalMs = 15000) {
   return now;
 }
 
-function formatAge(ms: number) {
-  const mins = Math.max(0, Math.floor(ms / 60000));
-  if (mins < 60) return `${mins} min`;
-  return `${Math.floor(mins / 60)} h ${mins % 60} m`;
+/** Tracks the shared realtime socket; returns an idempotent unsubscribe. */
+function watchSocket(h: { onUp: (connected: boolean, reconnected: boolean) => void; onDown: () => void }): () => void {
+  let cancelled = false;
+  let detach: (() => void) | null = null;
+  getRealtimeSocket()
+    .then((s) => {
+      if (cancelled) return;
+      const up = () => h.onUp(true, true);
+      s.on('connect', up);
+      s.on('disconnect', h.onDown);
+      s.on('connect_error', h.onDown);
+      detach = () => {
+        s.off('connect', up);
+        s.off('disconnect', h.onDown);
+        s.off('connect_error', h.onDown);
+      };
+      h.onUp(s.connected, false);
+    })
+    .catch(h.onDown);
+  return () => {
+    cancelled = true;
+    detach?.();
+    detach = null;
+  };
 }
+
+const iconBtn = 'h-12 min-w-12 px-3 text-gray-700';
 
 export default function KitchenBoard() {
   const { unit = '' } = useParams();
@@ -66,28 +109,49 @@ export default function KitchenBoard() {
   const [kots, setKots] = useState<Kot[]>([]);
   const [branch, setBranch] = useState('');
   const [alertMins, setAlertMins] = useState<number>(15);
-  const [audioOn, setAudioOn] = useState(false);
-  const [audioAllowed, setAudioAllowed] = useState(false);
   const [dailyNo, setDailyNo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>('all');
-  const [online, setOnline] = useState(navigator.onLine);
+  const [course, setCourse] = useState<string | null>(null);
+  const [browserOnline, setBrowserOnline] = useState(navigator.onLine);
+  const [socketUp, setSocketUp] = useState(true);
+  const [lastSynced, setLastSynced] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [showServed, setShowServed] = useState(false);
   const [served, setServed] = useState<Kot[]>([]);
   const [delayBanner, setDelayBanner] = useState<string | null>(null);
   const [strikes, setStrikes] = useState<Record<string, boolean>>({});
+  const [density, setDensity] = useState<Density>(readPref(PREF_KEYS.density, 'normal') === 'tv' ? 'tv' : 'normal');
+  const [soundOn, setSoundOn] = useState(readPref(PREF_KEYS.sound, '1') === '1');
+  const [repeatLate, setRepeatLate] = useState(readPref(PREF_KEYS.repeatLate, '0') === '1');
+  const [pending, setPending] = useState<Pending[]>([]);
   const notified = useRef<Set<string>>(new Set());
-  const now = useNow();
+  const started = useRef<Set<string>>(new Set());
+  const pendingRef = useRef<Map<string, Pending>>(new Map());
+  const soundRef = useRef(soundOn);
+  const strikesRef = useRef(strikes);
+  const now = useNow(1000);
+  const online = browserOnline && socketUp;
+
+  useEffect(() => {
+    soundRef.current = soundOn;
+  }, [soundOn]);
+  useEffect(() => {
+    strikesRef.current = strikes;
+  }, [strikes]);
+  useEffect(() => writePref(PREF_KEYS.lastUnit, production), [production]);
 
   const load = useCallback(async () => {
     try {
-      const board = await fetchActiveKots();
+      const [board, servedBoard] = await Promise.all([fetchActiveKots(), fetchServedKots().catch(() => null)]);
       setBranch(board.Branch);
       setAlertMins(Number(board.kot_alert_time) || 15);
-      setAudioOn(board.audio_alert === 1);
       setDailyNo(board.daily_order_number === 1);
-      setKots((board.KOT || []).filter((k) => k.production === production));
+      setKots((board.KOT || []).filter((k) => k.production === production && !pendingRef.current.has(k.name)));
+      if (servedBoard) {
+        setServed((servedBoard.KOT || []).filter((k) => k.production === production && !isCancelType(k.type)));
+      }
+      setLastSynced(Date.now());
     } catch (err) {
       showToast.error(errorText(err, 'Could not load kitchen orders'));
     } finally {
@@ -118,16 +182,26 @@ export default function KitchenBoard() {
     let disposed = false;
     const timers = new Set<ReturnType<typeof setTimeout>>();
 
-    const onUpdate = (doc: { kot: Kot; audio_file?: string }) => {
-      if (audioOn && audioAllowed && doc.audio_file) {
-        new Audio(window.location.origin + doc.audio_file).play().catch(() => undefined);
-      }
-      // Cancellations change earlier tickets too, so reload the whole board for them.
-      if (isCancelType(doc.kot.type)) {
+    const onUpdate = (doc?: { kot?: Kot; audio_file?: string }) => {
+      // change_table_in_kot publishes without a payload: just reload.
+      if (!doc?.kot) {
         load();
         return;
       }
-      setKots((prev) => [doc.kot, ...prev.filter((k) => k.name !== doc.kot.name)]);
+      const kot = doc.kot;
+      if (soundRef.current) {
+        if (doc.audio_file) {
+          new Audio(window.location.origin + doc.audio_file).play().catch(() => playChime(chimeFor(kot.type)));
+        } else {
+          playChime(chimeFor(kot.type));
+        }
+      }
+      // Cancellations change earlier tickets too, so reload the whole board for them.
+      if (isCancelType(kot.type)) {
+        load();
+        return;
+      }
+      setKots((prev) => [kot, ...prev.filter((k) => k.name !== kot.name)]);
     };
     const onError = (doc: { kot?: string; invoice?: string }) => {
       setDelayBanner(`Order ${String(doc.invoice || doc.kot || '').slice(-4)} is late — check with the captain`);
@@ -138,7 +212,7 @@ export default function KitchenBoard() {
       timers.add(t);
     };
 
-    const offUpdate = subscribeToChannels([updateChannel], onUpdate, () => setOnline(false));
+    const offUpdate = subscribeToChannels([updateChannel], onUpdate, () => setSocketUp(false));
     const offError = subscribeToChannels([errorChannel], onError);
     return () => {
       disposed = true;
@@ -147,18 +221,31 @@ export default function KitchenBoard() {
       offUpdate();
       offError();
     };
-  }, [branch, production, audioOn, audioAllowed, load]);
+  }, [branch, production, load]);
+
+  // Socket connection state: reload and clear "Offline" when the socket comes back.
+  useEffect(
+    () =>
+      watchSocket({
+        onUp: (connected, reconnected) => {
+          setSocketUp(connected);
+          if (reconnected) load();
+        },
+        onDown: () => setSocketUp(false),
+      }),
+    [load],
+  );
 
   useEffect(() => {
     const up = () => {
-      setOnline(true);
+      setBrowserOnline(true);
       load();
     };
-    const down = () => setOnline(false);
+    const down = () => setBrowserOnline(false);
     window.addEventListener('online', up);
     window.addEventListener('offline', down);
     // Safety net in case a realtime message is missed.
-    const poll = setInterval(load, 60000);
+    const poll = setInterval(load, POLL_MS);
     return () => {
       window.removeEventListener('online', up);
       window.removeEventListener('offline', down);
@@ -177,47 +264,80 @@ export default function KitchenBoard() {
     });
   }, [kots, now, alertMins]);
 
-  const toggleStrike = (kot: string, item: string) => {
-    const key = STRIKE_KEY(kot, item);
-    const nextValue = !strikes[key];
+  const lateCount = useMemo(
+    () => kots.filter((k) => !isCancelType(k.type) && now - kotStartedAt(k) >= alertMins * 60000).length,
+    [kots, now, alertMins],
+  );
+
+  // Optional reminder tone every minute while something is late.
+  useEffect(() => {
+    if (!repeatLate || !soundOn || lateCount === 0) return;
+    const t = setInterval(() => playChime('late'), LATE_REPEAT_MS);
+    return () => clearInterval(t);
+  }, [repeatLate, soundOn, lateCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Serve any ticket still inside its undo window if the screen is closed.
+  useEffect(() => {
+    const map = pendingRef.current;
+    return () => {
+      map.forEach((p) => {
+        clearTimeout(p.timer);
+        (isCancelType(p.kot.type) ? confirmCancelledKot : serveKot)(p.kot.name).catch(() => undefined);
+      });
+      map.clear();
+    };
+  }, []);
+
+  const toggleStrike = useCallback((k: Kot, item: string) => {
+    const key = STRIKE_KEY(k.name, item);
+    const nextValue = !strikesRef.current[key];
     localStorage.setItem(key, JSON.stringify(nextValue));
     setStrikes((prev) => ({ ...prev, [key]: nextValue }));
-  };
+    // First touch on a ticket = cooking has started (feeds the average ticket time).
+    if (!started.current.has(k.name)) {
+      started.current.add(k.name);
+      startKot(k.name).catch(() => undefined);
+    }
+  }, []);
 
   const clearStrikes = (kot: string) =>
     Object.keys(localStorage)
       .filter((k) => k.startsWith(`${kot}_`))
       .forEach((k) => localStorage.removeItem(k));
 
-  const done = async (k: Kot) => {
-    setBusy(k.name);
-    try {
-      if (isCancelType(k.type)) {
-        await confirmCancelledKot(k.name);
-        showToast.success('Cancellation confirmed');
-      } else {
-        await serveKot(k.name);
-        showToast.success(`${tableLabel(k)} — done`);
-      }
-      clearStrikes(k.name);
-      setKots((prev) => prev.filter((x) => x.name !== k.name));
-    } catch (err) {
-      showToast.error(
-        errorText(err, isCancelType(k.type) ? 'Only a manager can confirm a cancellation' : 'Could not mark as done'),
-      );
-    } finally {
-      setBusy(null);
-    }
+  const syncPending = () => setPending(Array.from(pendingRef.current.values()));
+
+  const undo = (k: Kot) => {
+    const p = pendingRef.current.get(k.name);
+    if (!p) return;
+    clearTimeout(p.timer);
+    pendingRef.current.delete(k.name);
+    syncPending();
+    setKots((prev) => (prev.some((x) => x.name === k.name) ? prev : [...prev, k]));
   };
 
-  const openServed = async () => {
-    setShowServed(true);
-    try {
-      const board = await fetchServedKots();
-      setServed((board.KOT || []).filter((k) => k.production === production && !isCancelType(k.type)));
-    } catch (err) {
-      showToast.error(errorText(err, 'Could not load served orders'));
-    }
+  // Done hides the ticket straight away but only tells the server after 5 s, so Undo is free
+  // and the waiter is never told "ready" for a mis-tap.
+  const done = (k: Kot) => {
+    const cancel = isCancelType(k.type);
+    setKots((prev) => prev.filter((x) => x.name !== k.name));
+    const timer = setTimeout(async () => {
+      pendingRef.current.delete(k.name);
+      syncPending();
+      setBusy(k.name);
+      try {
+        await (cancel ? confirmCancelledKot : serveKot)(k.name);
+        clearStrikes(k.name);
+        load();
+      } catch (err) {
+        setKots((prev) => (prev.some((x) => x.name === k.name) ? prev : [...prev, k]));
+        showToast.error(errorText(err, cancel ? 'Only a manager can confirm a cancellation' : 'Could not mark as done'));
+      } finally {
+        setBusy(null);
+      }
+    }, UNDO_MS);
+    pendingRef.current.set(k.name, { kot: k, timer, startedAt: Date.now() });
+    syncPending();
   };
 
   const recall = async (k: Kot) => {
@@ -231,209 +351,203 @@ export default function KitchenBoard() {
     }
   };
 
+  const setDensityPref = (d: Density) => {
+    setDensity(d);
+    writePref(PREF_KEYS.density, d);
+  };
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    writePref(PREF_KEYS.sound, next ? '1' : '0');
+    if (next) {
+      unlockAudio();
+      playChime('new');
+    }
+  };
+  const toggleRepeat = () => {
+    const next = !repeatLate;
+    setRepeatLate(next);
+    writePref(PREF_KEYS.repeatLate, next ? '1' : '0');
+    if (next) unlockAudio();
+  };
+
   const counts = useMemo(
     () => Object.fromEntries(FILTERS.map((f) => [f.id, kots.filter(f.match).length])) as Record<Filter, number>,
     [kots],
   );
+  const courses = useMemo(() => Array.from(new Set(kots.flatMap(courseOf))).sort(), [kots]);
+  const activeCourse = course && courses.includes(course) ? course : null;
   const visible = useMemo(() => {
     const match = FILTERS.find((f) => f.id === filter)!.match;
     // Oldest first: the ticket waiting longest is the one to cook next.
-    return kots.filter(match).sort((a, b) => kotStartedAt(a) - kotStartedAt(b));
-  }, [kots, filter]);
-  const lateCount = kots.filter((k) => now - kotStartedAt(k) >= alertMins * 60000).length;
+    return kots
+      .filter(match)
+      .filter((k) => !activeCourse || courseOf(k).includes(activeCourse))
+      .map((k) => ({ k, at: kotStartedAt(k) }))
+      .sort((a, b) => a.at - b.at || a.k.name.localeCompare(b.k.name));
+  }, [kots, filter, activeCourse]);
+
+  const avgMins = useMemo(() => {
+    const vals = served.map((k) => Number(k.production_time)).filter((n) => Number.isFinite(n) && n > 0);
+    return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+  }, [served]);
+
+  const tv = density === 'tv';
+  const pill = 'flex h-12 shrink-0 items-center gap-2 rounded-full border px-5 text-base font-semibold transition-colors';
 
   return (
-    <div
-      className="min-h-screen bg-gray-100"
-      onClick={() => {
-        if (audioOn && !audioAllowed) setAudioAllowed(true);
-      }}
-    >
-      {/* Top bar */}
+    <div className="min-h-screen bg-gray-100" onClick={unlockAudio}>
       <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
-        <div className="flex items-center gap-4 px-4 py-3">
-          <Link to="/" className="rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="All kitchens">
-            <ArrowLeft className="h-5 w-5" />
+        <div className="flex items-center gap-3 px-4 py-2">
+          <Link to="/" state={{ pick: true }} className="flex h-12 w-12 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100" aria-label="All kitchens">
+            <ArrowLeft className="h-6 w-6" />
           </Link>
-          <TrevoLogo product="Kitchen" size="sm" className="hidden sm:inline-flex" />
-          <div className="min-w-0">
-            <h1 className="truncate font-display text-xl font-bold text-gray-900">{production}</h1>
-            <p className="text-xs text-gray-500">
-              {kots.length} open · {lateCount > 0 ? <span className="font-semibold text-red-600">{lateCount} late</span> : 'none late'}
-              {' · '}late after {alertMins} min
-            </p>
-          </div>
+          <TrevoLogo product="Kitchen" size="sm" className="hidden lg:inline-flex" />
+          <h1 className="truncate font-display text-2xl font-bold text-gray-900">{production}</h1>
+
+          <dl className="ms-4 hidden items-center gap-6 md:flex" aria-label="Kitchen stats">
+            <Stat label="Open" value={String(kots.length)} />
+            <Stat label="Late" value={String(lateCount)} tone={lateCount > 0 ? 'text-red-600' : undefined} />
+            <Stat label="Avg time" value={avgMins === null ? '—' : `${avgMins} min`} />
+          </dl>
+
           <div className="ms-auto flex items-center gap-1">
             {!online && (
-              <span className="me-2 flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">
-                <WifiOff className="h-3.5 w-3.5" /> Offline
+              <span className="me-2 flex items-center gap-1 rounded-full bg-red-100 px-3 py-1.5 text-sm font-semibold text-red-700">
+                <WifiOff className="h-4 w-4" /> Offline
               </span>
             )}
-            <button onClick={openServed} aria-label="Recall" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100">
-              <History className="h-4 w-4" /> <span className="hidden md:inline">Recall</span>
-            </button>
-            <button onClick={load} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100" aria-label="Refresh">
+            <span className="me-2 hidden text-xs text-gray-500 xl:inline">
+              Last synced {lastSynced ? formatTimeOfDay(lastSynced) : '—'}
+            </span>
+            <Button variant="ghost" className={cn(iconBtn, 'relative gap-2')} onClick={() => setShowServed(true)} aria-label={`Recall, ${served.length} recently done`}>
+              <History className="h-5 w-5" />
+              <span className="hidden text-sm md:inline">Recall</span>
+              {served.length > 0 && (
+                <span className="ms-1 rounded-full bg-gray-900 px-2 text-xs font-bold text-white">{served.length}</span>
+              )}
+            </Button>
+            <Button variant="ghost" className={iconBtn} onClick={load} aria-label="Refresh">
               <RefreshCw className="h-5 w-5" />
-            </button>
-            {audioOn && (
-              <span className="rounded-lg p-2 text-gray-600" title={audioAllowed ? 'Sound on' : 'Tap anywhere to allow sound'}>
-                {audioAllowed ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5 text-amber-600" />}
-              </span>
-            )}
-            <button
+            </Button>
+            <Button variant="ghost" className={iconBtn} onClick={toggleSound} aria-label={soundOn ? 'Sound on' : 'Sound off'} aria-pressed={soundOn}>
+              {soundOn ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5 text-amber-600" />}
+            </Button>
+            <Button
+              variant="ghost"
+              className={cn(iconBtn, repeatLate && 'bg-red-50 text-red-700')}
+              onClick={toggleRepeat}
+              aria-label="Repeat sound every minute while a ticket is late"
+              aria-pressed={repeatLate}
+              title="Repeat sound every minute while a ticket is late"
+            >
+              <BellRing className="h-5 w-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              className={cn(iconBtn, tv && 'bg-primary-50 text-primary-700')}
+              onClick={() => setDensityPref(tv ? 'normal' : 'tv')}
+              aria-label="TV size"
+              aria-pressed={tv}
+            >
+              <Monitor className="h-5 w-5" />
+              <span className="ms-2 text-sm font-semibold">TV</span>
+            </Button>
+            <Button
+              variant="ghost"
+              className={iconBtn}
               onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
-              className="rounded-lg p-2 text-gray-600 hover:bg-gray-100"
               aria-label="Full screen"
             >
               <Maximize className="h-5 w-5" />
-            </button>
+            </Button>
           </div>
         </div>
-        <nav className="flex gap-2 overflow-x-auto px-4 pb-3">
+        <nav className="flex gap-2 overflow-x-auto px-4 pb-3" aria-label="Filters">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={cn(
-                'flex shrink-0 items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
-                filter === f.id ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50',
-              )}
+              className={cn(pill, filter === f.id ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50')}
             >
               {f.label}
-              <span className={cn('rounded-full px-1.5 text-xs', filter === f.id ? 'bg-white/20' : 'bg-gray-100')}>{counts[f.id]}</span>
+              <span className={cn('rounded-full px-2 text-sm', filter === f.id ? 'bg-white/20' : 'bg-gray-100')}>{counts[f.id]}</span>
+            </button>
+          ))}
+          {courses.length > 0 && <span className="mx-1 w-px shrink-0 self-stretch bg-gray-200" aria-hidden />}
+          {courses.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCourse(activeCourse === c ? null : c)}
+              aria-pressed={activeCourse === c}
+              className={cn(pill, activeCourse === c ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50')}
+            >
+              {c}
             </button>
           ))}
         </nav>
       </header>
 
-      {audioOn && !audioAllowed && (
-        <div className="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-900">
-          Tap anywhere to turn on the new-order sound.
-        </div>
-      )}
       {delayBanner && (
         <div className="flex items-center justify-between bg-red-600 px-4 py-2 text-sm font-semibold text-white">
           {delayBanner}
-          <button onClick={() => setDelayBanner(null)} aria-label="Dismiss">
+          <button onClick={() => setDelayBanner(null)} aria-label="Dismiss" className="flex h-12 w-12 items-center justify-center">
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      <main className="p-4">
+      <main className="p-4 pb-24">
         {loading ? (
           <p className="py-20 text-center text-gray-500">Loading orders…</p>
         ) : visible.length === 0 ? (
           <div className="py-24 text-center">
-            <p className="font-display text-2xl font-bold text-gray-800">All caught up</p>
+            <p className="font-display text-3xl font-bold text-gray-800">All caught up</p>
             <p className="mt-1 text-gray-500">New orders for {production} appear here by themselves.</p>
           </div>
         ) : (
-          <div className="columns-1 gap-4 sm:columns-2 lg:columns-3 2xl:columns-4">
-            {visible.map((k) => {
-              const age = now - kotStartedAt(k);
-              const late = age >= alertMins * 60000;
-              const warn = !late && age >= (alertMins * 60000) / 2;
-              const cancel = isCancelType(k.type);
-              const items = [...k.kot_items].sort((a, b) => (a.serve_priority ?? 0) - (b.serve_priority ?? 0));
-              return (
-                <article
-                  key={k.name}
-                  className={cn(
-                    'mb-4 break-inside-avoid overflow-hidden rounded-2xl border-2 bg-white shadow-sm',
-                    cancel ? 'border-red-300' : late ? 'border-red-500' : warn ? 'border-amber-400' : 'border-gray-200',
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'flex items-start justify-between gap-3 px-4 py-3',
-                      cancel
-                        ? 'bg-red-50'
-                        : k.type === 'Order Modified'
-                          ? 'bg-amber-50'
-                          : isTakeaway(k)
-                            ? 'bg-sky-50'
-                            : 'bg-gray-50',
-                    )}
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-2xl font-bold leading-tight text-gray-900">{tableLabel(k)}</p>
-                      <p className="text-sm text-gray-600">
-                        #{orderNumber(k, dailyNo)}
-                        {k.user ? ` · ${k.user}` : ''}
-                      </p>
-                      {k.is_aggregator === 1 && (
-                        <p className="text-sm font-medium text-gray-700">
-                          {k.customer_name} · {k.aggregator_id}
-                        </p>
-                      )}
-                    </div>
-                    <div className="text-end">
-                      <span
-                        className={cn(
-                          'inline-block rounded-lg px-2 py-1 text-lg font-bold tabular-nums',
-                          late ? 'bg-red-600 text-white' : warn ? 'bg-amber-400 text-gray-900' : 'bg-white text-gray-800',
-                        )}
-                      >
-                        {formatAge(age)}
-                      </span>
-                      <p
-                        className={cn(
-                          'mt-1 text-xs font-bold uppercase tracking-wide',
-                          cancel ? 'text-red-700' : k.type === 'Order Modified' ? 'text-amber-700' : k.type === 'Duplicate' ? 'text-red-700' : 'text-gray-500',
-                        )}
-                      >
-                        {k.type === 'Order Modified' ? 'Added items' : k.type === 'Duplicate' ? 'Duplicate — check with captain' : k.type}
-                      </p>
-                    </div>
-                  </div>
-
-                  {k.comments && <p className="border-b border-gray-100 bg-yellow-50 px-4 py-2 text-sm font-semibold text-yellow-900">Note: {k.comments}</p>}
-
-                  <ul className="divide-y divide-gray-100">
-                    {items.map((it) => {
-                      const struck = strikes[STRIKE_KEY(k.name, it.name)];
-                      return (
-                        <li key={it.name}>
-                          <button
-                            onClick={() => toggleStrike(k.name, it.name)}
-                            className={cn('flex w-full items-start gap-3 px-4 py-2.5 text-start', struck && 'bg-primary-50')}
-                          >
-                            <span className={cn('min-w-[2.25rem] rounded-md text-center text-lg font-bold tabular-nums', struck ? 'bg-primary text-white' : 'bg-gray-900 text-white')}>
-                              {itemQty(it, k.type)}
-                            </span>
-                            <span className="flex-1">
-                              <span className={cn('text-lg font-semibold text-gray-900', struck && 'text-primary-700 line-through')}>{it.item_name}</span>
-                              {it.indicate_course === 1 && it.course && <span className="ms-2 text-xs text-gray-500">({it.course})</span>}
-                              {cancel && <span className="block text-xs text-red-700">was {Number(it.quantity)}, cancelled {Number(it.cancelled_qty) || 0}</span>}
-                              {it.comments && <span className="block text-sm font-medium text-amber-800">{it.comments}</span>}
-                            </span>
-                            {struck && <Check className="mt-1 h-5 w-5 text-primary" />}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  <button
-                    disabled={busy === k.name}
-                    onClick={() => done(k)}
-                    className={cn(
-                      'flex w-full items-center justify-center gap-2 py-3 text-base font-bold text-white transition-colors disabled:opacity-60',
-                      cancel ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-primary-700',
-                    )}
-                  >
-                    {cancel ? <ShieldCheck className="h-5 w-5" /> : <Check className="h-5 w-5" />}
-                    {cancel ? 'Confirm cancellation' : 'Done'}
-                  </button>
-                </article>
-              );
-            })}
+          <div
+            className={cn(
+              'grid items-start gap-4',
+              tv ? 'grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
+            )}
+          >
+            {visible.map(({ k, at }) => (
+              <TicketCard
+                key={k.name}
+                kot={k}
+                now={now}
+                startedAt={at}
+                alertMs={alertMins * 60000}
+                dailyNo={dailyNo}
+                density={density}
+                course={activeCourse}
+                busy={busy === k.name}
+                strikes={strikes}
+                onStrike={toggleStrike}
+                onDone={done}
+              />
+            ))}
           </div>
         )}
       </main>
 
-      {/* Recall drawer */}
+      {pending.length > 0 && (
+        <div className="fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4" role="status">
+          {pending.map((p) => (
+            <div key={p.kot.name} className="flex items-center gap-4 rounded-xl bg-gray-900 py-2 ps-5 pe-2 text-white shadow-xl">
+              <span className="text-base font-semibold">
+                {tableLabel(p.kot)} — {isCancelType(p.kot.type) ? 'cancellation confirmed' : 'done'}
+                <span className="ms-2 tabular-nums text-gray-400">{Math.min(UNDO_MS / 1000, Math.max(0, Math.ceil((UNDO_MS - (now - p.startedAt)) / 1000)))}s</span>
+              </span>
+              <Button variant="secondary" size="lg" onClick={() => undo(p.kot)}>
+                <RotateCcw className="me-2 h-4 w-4" /> Undo
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {showServed && (
         <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={() => setShowServed(false)}>
           <aside className="flex h-full w-full max-w-md flex-col bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -442,7 +556,7 @@ export default function KitchenBoard() {
                 <h2 className="font-display text-lg font-bold">Recently done</h2>
                 <p className="text-xs text-gray-500">Last 3 hours. Recall puts an order back on the board.</p>
               </div>
-              <button onClick={() => setShowServed(false)} className="rounded-lg p-2 hover:bg-gray-100" aria-label="Close">
+              <button onClick={() => setShowServed(false)} className="flex h-12 w-12 items-center justify-center rounded-lg hover:bg-gray-100" aria-label="Close">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -456,15 +570,24 @@ export default function KitchenBoard() {
                     </p>
                     <p className="truncate text-sm text-gray-500">{k.kot_items.map((i) => `${itemQty(i, k.type)}× ${i.item_name}`).join(', ')}</p>
                   </div>
-                  <button onClick={() => recall(k)} className="flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium hover:bg-gray-50">
-                    <RotateCcw className="h-4 w-4" /> Recall
-                  </button>
+                  <Button variant="outline" size="lg" onClick={() => recall(k)}>
+                    <RotateCcw className="me-1 h-4 w-4" /> Recall
+                  </Button>
                 </li>
               ))}
             </ul>
           </aside>
         </div>
       )}
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="leading-tight">
+      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</dt>
+      <dd className={cn('font-display text-xl font-bold tabular-nums text-gray-900', tone)}>{value}</dd>
     </div>
   );
 }
