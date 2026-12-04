@@ -2,23 +2,24 @@ import React from 'react';
 import { formatCurrency } from '@ury/core';
 import { Card, Spinner } from '@ury/ui';
 import { DashboardSummary } from '../../services/dashboard';
-import uryPosLogo from '../../../../pos/public/ury_pos.png';
-import uryMosaicLogo from '../../../../mosaic/src/assets/logos/mosaic.jpg';
+import { ChefHat, MonitorSmartphone } from 'lucide-react';
 
 interface LinkCardProps {
-  logoSrc: string;
+  icon: React.ElementType;
   label: string;
+  hint: string;
   href: string;
 }
 
-const LinkCard: React.FC<LinkCardProps> = ({ logoSrc, label, href }) => {
+const LinkCard: React.FC<LinkCardProps> = ({ icon: Icon, label, hint, href }) => {
   return (
-    <a href={href} className="block outline-none h-full">
-      <Card className="h-full rounded-lg border border-gray-200 bg-white p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary/20">
-        <div className="flex h-4 items-center mb-2">
-          <img src={logoSrc} alt="Logo" className="h-full object-contain opacity-70 mix-blend-multiply" />
-        </div>
-        <h3 className="mt-2 text-2xl font-bold text-gray-900 tracking-tight">{label}</h3>
+    <a href={href} className="block outline-none h-full group">
+      <Card className="h-full rounded-xl border border-gray-200 bg-white p-4 lg:p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+          <Icon className="h-5 w-5" />
+        </span>
+        <h3 className="mt-3 font-display text-lg lg:text-xl font-bold text-gray-900 leading-tight">{label}</h3>
+        <p className="mt-0.5 text-xs text-gray-500">{hint}</p>
       </Card>
     </a>
   );
@@ -37,15 +38,15 @@ interface KPICardProps {
 
 const KPICard: React.FC<KPICardProps> = ({ title, value, loading }) => {
   return (
-    <Card className="rounded-lg border border-gray-200 bg-white p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary/20">
-      <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{title}</p>
+    <Card className="rounded-xl border border-gray-200 bg-white p-4 lg:p-5 shadow-xs">
+      <p className="text-[11px] lg:text-xs font-semibold uppercase tracking-wider text-gray-500">{title}</p>
       {loading ? (
         <div className="mt-2 flex items-center space-x-2">
           <Spinner className="w-4 h-4 text-primary" />
           <span className="text-sm text-gray-400">Loading...</span>
         </div>
       ) : (
-        <h3 className="mt-2 text-2xl font-bold text-gray-900 tracking-tight">{value}</h3>
+        <h3 className="mt-2 font-display text-xl lg:text-2xl font-bold text-gray-900 tracking-tight tabular-nums">{value}</h3>
       )}
     </Card>
   );
@@ -65,17 +66,19 @@ export const KPIGrid: React.FC<KPIGridProps> = ({ summary, loading }) => {
 
   return (
     <section className="w-full">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:gap-4 lg:grid-cols-4">
         <LinkCard
-          logoSrc={uryPosLogo}
-          label="URY POS"
+          icon={MonitorSmartphone}
+          label="Trevo POS"
+          hint="Take orders and bill"
           href="/pos"
         />
 
         <LinkCard
-          logoSrc={uryMosaicLogo}
-          label="URY MOSAIC"
-          href="/mosaic"
+          icon={ChefHat}
+          label="Kitchen Display"
+          hint="Live orders for cooks"
+          href="/kitchen"
         />
 
         <KPICard

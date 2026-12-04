@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../store/useAuth';
 import { reportsRegistry, groupReports } from '../../pages/Reports/reportsRegistry';
-import { SidebarContainer, SidebarActiveIndicator, sidebarItemVariants, cn } from '@ury/ui';
+import { SidebarContainer, SidebarActiveIndicator, sidebarItemVariants, cn, TrevoLogo } from '@ury/ui';
 import {
   LayoutDashboard,
   UtensilsCrossed,
@@ -17,7 +17,8 @@ import {
   Store,
   BarChart3,
   ArrowLeft,
-  Grid
+  Grid,
+  X
 } from 'lucide-react';
 
 interface NavItem {
@@ -155,7 +156,7 @@ const MainPanel: React.FC<{ isManager: boolean }> = ({ isManager }) => {
           <ChevronDown
             className={cn(
               "w-4 h-4 transition-transform duration-200",
-              isSettingsOpen ? "rotate-180 text-blue-600" : "text-gray-400"
+              isSettingsOpen ? "rotate-180 text-primary" : "text-gray-400"
             )}
           />
         </button>
@@ -191,15 +192,30 @@ const MainPanel: React.FC<{ isManager: boolean }> = ({ isManager }) => {
   );
 };
 
-export const Sidebar: React.FC = () => {
+export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> = ({ mobileOpen, onClose }) => {
   const location = useLocation();
   const { isManager } = useAuth();
   const inReports = location.pathname.startsWith('/reports');
+  const panel = inReports ? <ReportsPanel /> : <MainPanel isManager={isManager} />;
 
   return (
-    <SidebarContainer>
-      {inReports ? <ReportsPanel /> : <MainPanel isManager={isManager} />}
-    </SidebarContainer>
+    <>
+      <SidebarContainer className="hidden lg:flex">{panel}</SidebarContainer>
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+          <SidebarContainer className="relative w-72 max-w-[85vw] shadow-xl">
+            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+              <TrevoLogo product="Restaurant" size="sm" />
+              <button onClick={onClose} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Close menu">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {panel}
+          </SidebarContainer>
+        </div>
+      )}
+    </>
   );
 };
 

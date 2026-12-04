@@ -4,6 +4,9 @@ import { Card, CardHeader, CardTitle, CardContent, Badge, Spinner } from '@ury/u
 import { useBranchContext } from '../../context/BranchContext';
 import { TransactionRecord } from '../../services/dashboard';
 
+/** "16:52:39.864918" -> "16:52" */
+const shortTime = (t?: string) => (t || '').split('.')[0].slice(0, 5);
+
 interface ReportWidgetsProps {
   recentTransactions: TransactionRecord[];
   loading: boolean;
@@ -18,13 +21,13 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
     <div className="space-y-6">
       {/* Live POS Transactions */}
       <Card className="rounded-lg border border-gray-200 bg-white shadow-xs overflow-hidden">
-        <CardHeader className="border-b border-gray-100 bg-gray-50/50 p-5">
+        <CardHeader className="border-b border-gray-100 bg-gray-50/50 p-4 lg:p-5">
           <div>
-            <CardTitle className="text-lg font-bold text-gray-900">
-              Live POS Transactions
+            <CardTitle className="text-base lg:text-lg font-bold text-gray-900">
+              Today's bills
             </CardTitle>
             <p className="text-xs text-gray-500 mt-0.5">
-              Real-time sales and active checkouts
+              Open orders and paid bills, newest first
             </p>
           </div>
         </CardHeader>
@@ -35,7 +38,29 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
               <Spinner className="w-6 h-6 text-primary" />
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Phone: one card per bill */}
+            <ul className="md:hidden divide-y divide-gray-100">
+              {recentTransactions.length === 0 && (
+                <li className="px-4 py-8 text-center text-gray-400">No transactions recorded yet today.</li>
+              )}
+              {recentTransactions.map((tx) => (
+                <li key={tx.name} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-gray-900">
+                      {tx.restaurant_table || 'Counter'}
+                      <span className="ms-2 text-xs font-normal text-gray-500">{tx.order_type || 'Dine In'} · {shortTime(tx.posting_time)}</span>
+                    </p>
+                    <p className="truncate text-xs text-gray-500">{tx.customer || 'Walk-in Customer'} · {tx.name}</p>
+                  </div>
+                  <div className="text-end">
+                    <p className="font-bold text-gray-900 tabular-nums">{formatCurrency(tx.grand_total)}</p>
+                    <Badge variant={tx.status === 'Paid' || tx.status === 'Consolidated' ? 'success' : 'warning'}>{tx.status}</Badge>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-100">
                   <tr>
@@ -69,9 +94,9 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
                             {tx.order_type || 'Dine In'}
                           </Badge>
                         </td>
-                        <td className="px-5 py-3.5 text-gray-500">{tx.posting_date} {tx.posting_time}</td>
+                        <td className="px-5 py-3.5 text-gray-500">{tx.posting_date} {shortTime(tx.posting_time)}</td>
                         <td className="px-5 py-3.5">
-                          <Badge variant={tx.status === 'Paid' || tx.status === 'Submitted' ? 'success' : 'warning'}>
+                          <Badge variant={tx.status === 'Paid' || tx.status === 'Consolidated' ? 'success' : 'warning'}>
                             {tx.status}
                           </Badge>
                         </td>
@@ -84,6 +109,7 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>

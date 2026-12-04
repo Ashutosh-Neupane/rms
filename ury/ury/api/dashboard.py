@@ -1,78 +1,219 @@
+"""Data for the Trevo Restaurant dashboard (/ury/dashboard).
+
+Sales figures count submitted POS Invoices that are Paid or Consolidated, over the
+same "business day" the POS dashboard uses (URY Report Settings.hours lets a day
+run past midnight), so both dashboards always show the same numbers.
+"""
+
 import frappe
-from frappe.utils import today
+from frappe.utils import add_days, add_to_date, flt, getdate, today
+
+from ury.ury.api.ury_dashboard import _business_day_bounds
+
+PAID = ("Paid", "Consolidated")
+
+
+def _branch(branch):
+	return branch if branch and branch != "all" else None
+
+
+def _invoice_where(branch, alias="pi"):
+	"""SQL condition + params for paid POS Invoices, optionally for one branch."""
+	cond = f"{alias}.docstatus = 1 AND {alias}.status IN %(paid)s"
+	params = {"paid": PAID}
+	if branch:
+		cond += f" AND {alias}.branch = %(branch)s"
+		params["branch"] = branch
+	return cond, params
+
 
 @frappe.whitelist()
 def get_dashboard_summary(branch=None):
-    filters = {}
-    if branch and branch != 'all':
-        pass
+	branch = _branch(branch)
+	start, end = _business_day_bounds(branch)
+	cond, params = _invoice_where(branch)
+	params.update(start=start, end=end)
 
-    return {
-        "today_sales": 0,
-        "today_orders": 0,
-        "occupied_tables": 0,
-        "total_tables": frappe.db.count("URY Table") if frappe.db.exists("DocType", "URY Table") else 0,
-        "avg_order_value": 0,
-        "active_cashiers": frappe.db.count("User", {"enabled": 1}),
-        "pending_kitchen_orders": 0,
-        "total_menu_items": frappe.db.count("Item") if frappe.db.exists("DocType", "Item") else 0,
-    }
+	sales = frappe.db.sql(
+		f"""SELECT COUNT(pi.name) AS orders, COALESCE(SUM(pi.grand_total), 0) AS total
+		FROM `tabPOS Invoice` pi
+		WHERE {cond} AND TIMESTAMP(pi.posting_date, pi.posting_time) >= %(start)s
+			AND TIMESTAMP(pi.posting_date, pi.posting_time) < %(end)s""",
+		params,
+		as_dict=True,
+	)[0]
+
+	table_filters = {"branch": branch} if branch else {}
+	kot_filters = {"order_status": "Ready For Prepare", "docstatus": 1, "verified": 0, "creation": [">=", start]}
+	opening_filters = {"status": "Open", "docstatus": 1}
+	if branch:
+		kot_filters["branch"] = branch
+		opening_filters["branch"] = branch
+
+	menu_items = frappe.db.sql(
+		"""SELECT COUNT(DISTINCT mi.item) FROM `tabURY Menu Item` mi
+		JOIN `tabURY Menu` m ON m.name = mi.parent
+		WHERE m.enabled = 1 AND mi.disabled = 0"""
+	)[0][0]
+
+	orders = sales.orders or 0
+	total = flt(sales.total, 2)
+	return {
+		"today_sales": total,
+		"today_orders": orders,
+		"avg_order_value": flt(total / orders, 2) if orders else 0,
+		"occupied_tables": frappe.db.count("URY Table", {**table_filters, "occupied": 1}),
+		"total_tables": frappe.db.count("URY Table", table_filters),
+		"active_cashiers": frappe.db.count("POS Opening Entry", opening_filters),
+		"pending_kitchen_orders": frappe.db.count("URY KOT", kot_filters),
+		"total_menu_items": menu_items or 0,
+	}
+
 
 @frappe.whitelist()
-def get_dashboard_charts(branch=None):
-    return {
-        "sales_trend": [],
-        "hourly_sales": [],
-        "payment_methods": [],
-        "order_types": [],
-        "top_items": [],
-        "revenue_by_branch": [],
-        "sales_by_course": [],
-    }
+def get_dashboard_charts(branch=None, days=30):
+	"""Sales trend (last 14 days), today's hourly sales, and mixes over the last `days` days."""
+	branch = _branch(branch)
+	days = max(1, min(int(days or 30), 366))
+	cond, params = _invoice_where(branch)
+	params.update(since=add_days(today(), -(days - 1)), trend_since=add_days(today(), -13))
+	start, end = _business_day_bounds(branch)
+	params.update(start=start, end=end)
+
+	trend_rows = frappe.db.sql(
+		f"""SELECT pi.posting_date AS d, SUM(pi.grand_total) AS sales FROM `tabPOS Invoice` pi
+		WHERE {cond} AND pi.posting_date >= %(trend_since)s GROUP BY pi.posting_date""",
+		params,
+		as_dict=True,
+	)
+	by_day = {getdate(r.d): flt(r.sales, 2) for r in trend_rows}
+	sales_trend = [
+		{"date": str(add_days(params["trend_since"], i)), "sales": by_day.get(getdate(add_days(params["trend_since"], i)), 0)}
+		for i in range(14)
+	]
+
+	hourly = frappe.db.sql(
+		f"""SELECT HOUR(pi.posting_time) AS h, SUM(pi.grand_total) AS sales FROM `tabPOS Invoice` pi
+		WHERE {cond} AND TIMESTAMP(pi.posting_date, pi.posting_time) >= %(start)s
+			AND TIMESTAMP(pi.posting_date, pi.posting_time) < %(end)s
+		GROUP BY HOUR(pi.posting_time) ORDER BY h""",
+		params,
+		as_dict=True,
+	)
+
+	payment_methods = frappe.db.sql(
+		f"""SELECT p.mode_of_payment AS method, SUM(p.amount) AS total
+		FROM `tabSales Invoice Payment` p JOIN `tabPOS Invoice` pi ON pi.name = p.parent
+		WHERE p.parenttype = 'POS Invoice' AND {cond} AND pi.posting_date >= %(since)s
+		GROUP BY p.mode_of_payment HAVING total > 0 ORDER BY total DESC""",
+		params,
+		as_dict=True,
+	)
+
+	order_types = frappe.db.sql(
+		f"""SELECT COALESCE(NULLIF(pi.order_type, ''), 'Other') AS order_type,
+			COUNT(pi.name) AS count, SUM(pi.grand_total) AS total
+		FROM `tabPOS Invoice` pi WHERE {cond} AND pi.posting_date >= %(since)s
+		GROUP BY 1 ORDER BY total DESC""",
+		params,
+		as_dict=True,
+	)
+
+	top_items = frappe.db.sql(
+		f"""SELECT i.item_name, SUM(i.qty) AS total_qty, SUM(i.amount) AS total_amount
+		FROM `tabPOS Invoice Item` i JOIN `tabPOS Invoice` pi ON pi.name = i.parent
+		WHERE {cond} AND pi.posting_date >= %(since)s
+		GROUP BY i.item_code, i.item_name ORDER BY total_amount DESC LIMIT 10""",
+		params,
+		as_dict=True,
+	)
+
+	revenue_by_branch = frappe.db.sql(
+		f"""SELECT COALESCE(pi.branch, 'No branch') AS branch, SUM(pi.grand_total) AS total
+		FROM `tabPOS Invoice` pi WHERE {cond} AND pi.posting_date >= %(since)s
+		GROUP BY 1 ORDER BY total DESC""",
+		params,
+		as_dict=True,
+	)
+
+	# Course comes from the restaurant menu the invoice was rung up against.
+	sales_by_course = frappe.db.sql(
+		f"""SELECT COALESCE(mi.course, 'Uncategorised') AS course, SUM(i.amount) AS total
+		FROM `tabPOS Invoice Item` i JOIN `tabPOS Invoice` pi ON pi.name = i.parent
+		LEFT JOIN `tabURY Restaurant` r ON r.name = pi.restaurant
+		LEFT JOIN `tabURY Menu Item` mi ON mi.parent = r.active_menu AND mi.item = i.item_code
+		WHERE {cond} AND pi.posting_date >= %(since)s
+		GROUP BY 1 ORDER BY total DESC""",
+		params,
+		as_dict=True,
+	)
+
+	return {
+		"sales_trend": sales_trend,
+		"hourly_sales": [{"hour": f"{int(r.h):02d}:00", "sales": flt(r.sales, 2)} for r in hourly],
+		"payment_methods": [{"method": r.method, "total": flt(r.total, 2)} for r in payment_methods],
+		"order_types": [{"order_type": r.order_type, "count": r.count, "total": flt(r.total, 2)} for r in order_types],
+		"top_items": [
+			{"item_name": r.item_name, "total_qty": flt(r.total_qty), "total_amount": flt(r.total_amount, 2)}
+			for r in top_items
+		],
+		"revenue_by_branch": [{"branch": r.branch, "total": flt(r.total, 2)} for r in revenue_by_branch],
+		"sales_by_course": [{"course": r.course, "total": flt(r.total, 2)} for r in sales_by_course],
+	}
+
 
 @frappe.whitelist()
 def get_recent_transactions(branch=None, limit=10):
-    filters = {"docstatus": ["in", [0, 1]]}
-    if branch and branch != 'all':
-        pass # Add branch filter if applicable for POS Invoice, usually 'custom_branch' or 'branch'
-    
-    if frappe.db.exists("DocType", "POS Invoice"):
-        try:
-            invoices = frappe.get_all("POS Invoice", 
-                filters=filters,
-                fields=["name", "customer", "posting_date", "posting_time", "grand_total", "status", "order_type", "restaurant_table as restaurant_table", "owner as cashier"],
-                order_by="creation desc",
-                limit=int(limit)
-            )
-            for inv in invoices:
-                if not inv.get("status"):
-                    inv["status"] = "Draft" if inv.get("docstatus") == 0 else "Paid"
-                if not inv.get("order_type"):
-                    inv["order_type"] = "Dine In"
-            return invoices
-        except Exception as e:
-            frappe.log_error(f"Error in get_recent_transactions: {str(e)}")
-            return []
-    return []
+	branch = _branch(branch)
+	filters = {"docstatus": ["in", [0, 1]]}
+	if branch:
+		filters["branch"] = branch
+	invoices = frappe.get_list(
+		"POS Invoice",
+		filters=filters,
+		fields=[
+			"name",
+			"customer",
+			"posting_date",
+			"posting_time",
+			"grand_total",
+			"status",
+			"docstatus",
+			"order_type",
+			"restaurant_table",
+			"owner as cashier",
+		],
+		order_by="creation desc",
+		limit_page_length=min(int(limit or 10), 100),
+	)
+	for inv in invoices:
+		if inv.docstatus == 0:
+			inv["status"] = "Open order"
+		inv["order_type"] = inv.get("order_type") or "Dine In"
+	return invoices
+
 
 @frappe.whitelist()
 def get_module_records(doctype, branch=None):
-    if not frappe.db.exists("DocType", doctype):
-        return []
-    
-    filters = {}
-    if branch and branch != 'all':
-        meta = frappe.get_meta(doctype)
-        if meta.has_field("branch"):
-            filters["branch"] = branch
-        elif meta.has_field("custom_branch"):
-            filters["custom_branch"] = branch
-            
-    try:
-        records = frappe.get_all(doctype, filters=filters, fields=["*"])
-        if doctype == "User":
-            for r in records:
-                r["roles"] = frappe.get_all("Has Role", filters={"parent": r.name}, fields=["role"])
-        return records
-    except Exception:
-        return []
+	"""Records of one doctype for the dashboard's setup pages.
+
+	Uses frappe.get_list so the caller's own read permission applies; this used to be
+	get_all, which let any logged-in user read any doctype.
+	"""
+	if not frappe.db.exists("DocType", doctype):
+		return []
+
+	filters = {}
+	branch = _branch(branch)
+	if branch:
+		meta = frappe.get_meta(doctype)
+		if meta.has_field("branch"):
+			filters["branch"] = branch
+		elif meta.has_field("custom_branch"):
+			filters["custom_branch"] = branch
+
+	records = frappe.get_list(doctype, filters=filters, fields=["*"], limit_page_length=0)
+	if doctype == "User":
+		for r in records:
+			r["roles"] = frappe.get_all("Has Role", filters={"parent": r.name, "parenttype": "User"}, fields=["role"])
+	return records

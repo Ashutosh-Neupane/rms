@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useBranchContext } from '../../context/BranchContext';
 import { logout, call, getLoggedUser, getUserRoles } from '@ury/core';
-import uryLogo from '../../../Public/photo_2026-08-19_13-24-09.jpg';
+import { TrevoLogo } from '@ury/ui';
 import {
   Bell,
   User,
@@ -17,7 +17,8 @@ import {
   Building2,
   Check,
   Monitor,
-  RefreshCw
+  RefreshCw,
+  Menu as MenuIcon
 } from 'lucide-react';
 
 interface NotificationItem {
@@ -31,7 +32,7 @@ interface NotificationItem {
 
 
 
-export const Header: React.FC = () => {
+export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const isBranchPage = location.pathname === '/branch' || location.pathname.startsWith('/branch/');
@@ -41,7 +42,7 @@ export const Header: React.FC = () => {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [userInfo, setUserInfo] = useState({ fullName: 'Admin User', email: 'admin@urypos.com' });
+  const [userInfo, setUserInfo] = useState({ fullName: 'Admin User', email: '' });
 
   const userMenuRef = useRef<HTMLDivElement>(null);
   const branchMenuRef = useRef<HTMLDivElement>(null);
@@ -131,25 +132,33 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-200 shadow-sm">
-      <div className="flex items-center justify-between h-16 px-4 md:px-6">
-        {/* Left Section: Logo & Brand */}
-        <div className="flex items-center space-x-3">
-          <Link to="/dashboard" className="flex items-center space-x-3 group">
-            <img src={uryLogo} alt="URY Logo" className="h-7 w-auto" />
+      <div className="flex items-center justify-between h-14 lg:h-16 px-3 md:px-6 gap-2">
+        {/* Left Section: menu button (phone/tablet) + logo */}
+        <div className="flex items-center gap-1 min-w-0">
+          <button
+            onClick={onMenuClick}
+            className="lg:hidden -ms-1 rounded-lg p-2 text-gray-600 hover:bg-gray-100"
+            aria-label="Open menu"
+          >
+            <MenuIcon className="h-5 w-5" />
+          </button>
+          <Link to="/dashboard" className="flex items-center group">
+            <TrevoLogo product="Restaurant" className="hidden sm:inline-flex" />
+            <TrevoLogo markOnly className="sm:hidden" />
           </Link>
         </div>
 
         {/* Right Section: Actions, Notifications, Branch Selector, User Profile */}
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center gap-1 sm:gap-3 min-w-0">
           {/* Branch Selector Dropdown */}
           {!isBranchPage && (
             <div className="relative" ref={branchMenuRef}>
               <button
                 onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                className="flex items-center space-x-2 px-3 py-1.5 bg-blue-50 hover:bg-blue-100/80 border border-blue-200 rounded-md text-sm font-medium text-primary transition-colors"
+                className="flex items-center space-x-2 px-3 py-1.5 bg-primary-50 hover:bg-primary-100/80 border border-primary-200 rounded-md text-sm font-medium text-primary transition-colors"
               >
                 <Building2 className="w-4 h-4 text-primary" />
-                <span className="max-w-[120px] sm:max-w-[160px] truncate">
+                <span className="max-w-[110px] sm:max-w-[160px] truncate">
                   {activeBranchId === 'all' ? 'All Branches' : (activeBranch?.name || 'Select Branch')}
                 </span>
                 <ChevronDown className={`w-4 h-4 transition-transform ${isBranchDropdownOpen ? 'rotate-180' : ''}`} />
@@ -226,8 +235,8 @@ export const Header: React.FC = () => {
               <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
                 <User className="w-4 h-4 text-white" />
               </div>
-              <span className="text-sm font-medium">{userInfo.fullName}</span>
-              <ChevronDown className="w-4 h-4 text-gray-500" />
+              <span className="hidden md:inline text-sm font-medium">{userInfo.fullName}</span>
+              <ChevronDown className="hidden md:block w-4 h-4 text-gray-500" />
             </button>
 
             {isUserMenuOpen && (
@@ -241,7 +250,7 @@ export const Header: React.FC = () => {
                   <button
                     onClick={() => {
                       setIsUserMenuOpen(false);
-                      window.location.href = '/app';
+                      window.location.href = '/desk';
                     }}
                     className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
                   >
