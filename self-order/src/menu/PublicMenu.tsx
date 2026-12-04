@@ -14,6 +14,9 @@ interface PublicMenuData {
   items: Dish[]
 }
 
+// The table only labels the page; the menu QR cannot place orders.
+const TABLE = (new URLSearchParams(window.location.search).get('table') || '').slice(0, 40)
+
 export default function PublicMenu() {
   const [data, setData] = useState<PublicMenuData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -48,10 +51,20 @@ export default function PublicMenu() {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl bg-background pb-16">
-      <RestaurantHeader name={data.restaurant} tagline={data.tagline} logo={data.logo} address={data.address} />
+      <RestaurantHeader
+        name={data.restaurant}
+        tagline={data.tagline}
+        logo={data.logo}
+        address={data.address}
+        badge={
+          TABLE ? (
+            <span className="inline-flex rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">Table {TABLE}</span>
+          ) : undefined
+        }
+      />
       <MenuBrowser dishes={data.items} courses={data.courses.map((c) => c.name)} />
       <footer className="mt-10 px-4 text-center text-[11px] text-muted-foreground">
-        Prices may include taxes as applicable · Please order with our staff
+        {TABLE ? `Ready to order? Tell our staff your table: ${TABLE}` : 'Please order with our staff'} · Prices may include taxes as applicable
         <div className="mt-2 opacity-70">Powered by Trevo Restaurant</div>
       </footer>
     </div>

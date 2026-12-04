@@ -258,6 +258,13 @@ def _resolve_session(session_token):
             session.save(ignore_permissions=True)
             frappe.throw(_("Ordering session expired. Please rescan the QR code."), frappe.PermissionError)
 
+        # Switching a profile off must also stop sessions that are already open.
+        if not frappe.db.get_value("URY Self Ordering Profile", session.ordering_profile, "enabled"):
+            session.status = "Expired"
+            session.save(ignore_permissions=True)
+            frappe.db.commit()
+            frappe.throw(_("Ordering is currently unavailable for this restaurant"), frappe.PermissionError)
+
         session.last_activity = now_datetime()
         session.expires_at = add_to_date(
             now_datetime(),

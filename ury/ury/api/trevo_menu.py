@@ -2,8 +2,8 @@
 
 * get_public_menu: a read-only menu anyone can open by scanning the menu QR
   (no login, no ordering). Only restaurants with "Public QR menu" switched on.
-* get_qr_setup / enable_table_ordering: staff side of the /ury "QR Codes" page —
-  the menu QR, and per-table ordering QRs from a Self Ordering Profile.
+* get_qr_setup / set_public_menu: staff side of the /ury "QR Codes" page. Every QR
+  opens the view-only menu; none can place an order.
 """
 
 import frappe
@@ -121,38 +121,28 @@ def _check_staff():
 
 @frappe.whitelist(methods=["GET"])
 def get_qr_setup(branch=None):
-	"""Everything the QR Codes page shows: menu QR per restaurant, table QRs per profile.
+	"""Everything the QR Codes page shows: the menu link per restaurant and its tables.
 
+	QR codes only ever open the read-only menu. Ordering QRs were dropped on purpose:
+	a QR link can be opened from anywhere, so it must not be able to place orders.
 	Links are paths; the page adds its own origin so they work behind any proxy or tunnel.
 	"""
 	_check_staff()
-	from ury.ury.api.self_ordering import generate_qr_token
-
 	filters = {"branch": branch} if branch and branch != "all" else {}
 	restaurants = []
 	for r in frappe.get_all(
 		"URY Restaurant", filters=filters, fields=["name", "branch", "image", "custom_public_menu", "custom_menu_tagline"]
 	):
-		profile = frappe.db.get_value(
-			"URY Self Ordering Profile",
-			{"restaurant": r.name, "enabled": 1},
-			["name", "enable_qr_table_ordering", "enable_qr_pickup_ordering"],
-			as_dict=True,
+		menu_url = f"/order/menu?r={frappe.utils.quote(r.name)}"
+		tables = frappe.get_all(
+			"URY Table",
+			filters={"restaurant": r.name, "is_take_away": 0},
+			fields=["name", "restaurant_room", "no_of_seats"],
+			order_by="restaurant_room, name",
 		)
-		tables = []
-		pickup_url = None
-		if profile:
-			if profile.enable_qr_table_ordering:
-				for t in frappe.get_all(
-					"URY Table",
-					filters={"restaurant": r.name, "is_take_away": 0},
-					fields=["name", "restaurant_room", "no_of_seats"],
-					order_by="restaurant_room, name",
-				):
-					t["url"] = f"/order?t={generate_qr_token(profile.name, t.name)}"
-					tables.append(t)
-			if profile.enable_qr_pickup_ordering:
-				pickup_url = f"/order?t={generate_qr_token(profile.name)}"
+		for t in tables:
+			# The table only labels the menu ("Table MD-01"); it grants nothing.
+			t["url"] = f"{menu_url}&table={frappe.utils.quote(t.name)}"
 		restaurants.append(
 			{
 				"name": r.name,
@@ -160,9 +150,7 @@ def get_qr_setup(branch=None):
 				"logo": r.image,
 				"tagline": r.custom_menu_tagline,
 				"public_menu": cint(r.custom_public_menu),
-				"menu_url": f"/order/menu?r={frappe.utils.quote(r.name)}",
-				"ordering_profile": profile.name if profile else None,
-				"pickup_url": pickup_url,
+				"menu_url": menu_url,
 				"tables": tables,
 			}
 		)
@@ -179,38 +167,6 @@ def set_public_menu(restaurant, enabled, tagline=None):
 		doc.custom_menu_tagline = (tagline or "").strip()[:140]
 	doc.save()
 	return {"ok": True}
-
-
-@frappe.whitelist(methods=["POST"])
-def enable_table_ordering(restaurant):
-	"""Create the Self Ordering Profile that table QR codes are signed with."""
-	_check_staff()
-	existing = frappe.db.get_value("URY Self Ordering Profile", {"restaurant": restaurant}, "name")
-	if existing:
-		frappe.db.set_value("URY Self Ordering Profile", existing, {"enabled": 1, "enable_qr_table_ordering": 1})
-		return existing
-
-	branch = frappe.db.get_value("URY Restaurant", restaurant, "branch")
-	pos_profile = frappe.db.get_value("POS Profile", {"branch": branch, "disabled": 0}, "name")
-	if not pos_profile:
-		frappe.throw(_("Create a POS Profile for branch {0} first.").format(branch))
-	customer = frappe.db.get_value("POS Profile", pos_profile, "customer")
-	doc = frappe.get_doc(
-		{
-			"doctype": "URY Self Ordering Profile",
-			"profile_name": f"{restaurant} QR",
-			"restaurant": restaurant,
-			"branch": branch,
-			"pos_profile": pos_profile,
-			"default_customer": customer,
-			"enabled": 1,
-			"enable_qr_table_ordering": 1,
-			"enable_qr_pickup_ordering": 1,
-		}
-	)
-	doc.name = doc.profile_name  # the doctype is named by prompt
-	doc.insert()
-	return doc.name
 
 
 # ----------------------------------------------------------------------- setup

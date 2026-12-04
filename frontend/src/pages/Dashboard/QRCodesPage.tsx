@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { call, parseFrappeError } from '@ury/core';
 import { Button, Card, Input, Spinner, showToast } from '@ury/ui';
-import { Download, ExternalLink, Printer, QrCode, ShoppingBag, Utensils } from 'lucide-react';
+import { Download, ExternalLink, Printer, QrCode, ShieldCheck, Utensils } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Switch } from '../../components/ui/switch';
 
@@ -22,8 +22,6 @@ interface RestaurantQR {
   tagline: string | null;
   public_menu: number;
   menu_url: string;
-  ordering_profile: string | null;
-  pickup_url: string | null;
   tables: TableQR[];
 }
 
@@ -106,7 +104,6 @@ export const QRCodesPage: React.FC = () => {
         rows.map((r) => ({
           ...r,
           menu_url: abs(r.menu_url),
-          pickup_url: r.pickup_url ? abs(r.pickup_url) : null,
           tables: r.tables.map((t) => ({ ...t, url: abs(t.url) })),
         })),
       );
@@ -147,7 +144,8 @@ export const QRCodesPage: React.FC = () => {
       <div>
         <h1 className="font-display text-2xl font-semibold text-gray-900">QR Codes</h1>
         <p className="text-sm text-gray-500">
-          Print a menu QR for the entrance or tables, and an ordering QR for each table.
+          Print menu QR codes for the entrance and every table. Guests can only look at the menu; orders are
+          still taken by your staff.
         </p>
       </div>
 
@@ -242,24 +240,23 @@ function RestaurantQRs({
           </div>
         </Card>
 
-        {/* Ordering QRs */}
+        {/* Table cards: same view-only menu, labelled with the table */}
         <Card className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="flex items-center gap-2 font-semibold text-gray-900">
-                <QrCode className="h-4 w-4 text-primary-600" /> Table ordering
+                <QrCode className="h-4 w-4 text-primary-600" /> Table cards
               </h3>
-              <p className="mt-1 text-xs text-gray-500">
-                Each table gets its own QR. Guests order from their phone; the order goes to the kitchen and the POS.
-              </p>
+              <p className="mt-1 text-xs text-gray-500">One card per table. The menu shows the table name so guests can tell staff.</p>
             </div>
-            {r.ordering_profile && r.tables.length > 0 && (
+            {r.tables.length > 0 && (
               <Button
                 size="sm"
+                disabled={!r.public_menu}
                 onClick={() =>
                   printCards(
                     r.name,
-                    r.tables.map((t) => ({ title: `Table ${t.name}`, subtitle: 'Scan to see the menu and order', url: t.url })),
+                    r.tables.map((t) => ({ title: `Table ${t.name}`, subtitle: 'Scan for our menu', url: t.url })),
                   )
                 }
               >
@@ -268,48 +265,36 @@ function RestaurantQRs({
             )}
           </div>
 
-          {!r.ordering_profile ? (
-            <div className="mt-6 rounded-xl border border-dashed p-6 text-center">
-              <p className="text-sm text-gray-600">Table ordering is off for this restaurant.</p>
-              <Button
-                className="mt-3"
-                disabled={busy === `ord-${r.name}`}
-                onClick={() => run(`ord-${r.name}`, 'enable_table_ordering', { restaurant: r.name }, 'Table ordering turned on')}
-              >
-                Turn on table ordering
-              </Button>
-            </div>
-          ) : (
-            <div className="mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4">
-              {r.pickup_url && (
-                <QRTile title="Pickup" subtitle="Takeaway counter" url={r.pickup_url} icon={<ShoppingBag className="h-3.5 w-3.5" />} file={`${slug}-pickup-qr`} />
-              )}
-              {r.tables.map((t) => (
-                <QRTile
-                  key={t.name}
-                  title={t.name}
-                  subtitle={[t.restaurant_room, t.no_of_seats ? `${t.no_of_seats} seats` : null].filter(Boolean).join(' · ')}
-                  url={t.url}
-                  file={`${slug}-table-${t.name}`}
-                />
-              ))}
-              {r.tables.length === 0 && (
-                <p className="col-span-full py-6 text-center text-sm text-gray-500">Add tables first to get their QR codes.</p>
-              )}
-            </div>
-          )}
+          <p className="mt-3 flex items-start gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs text-primary-800">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            QR codes are view-only. Someone who opens the link from outside cannot place an order or book a table.
+          </p>
+
+          <div className={`mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4 ${r.public_menu ? '' : 'opacity-40'}`}>
+            {r.tables.map((t) => (
+              <QRTile
+                key={t.name}
+                title={t.name}
+                subtitle={[t.restaurant_room, t.no_of_seats ? `${t.no_of_seats} seats` : null].filter(Boolean).join(' · ')}
+                url={t.url}
+                file={`${slug}-table-${t.name}`}
+              />
+            ))}
+            {r.tables.length === 0 && (
+              <p className="col-span-full py-6 text-center text-sm text-gray-500">Add tables to print a card for each one.</p>
+            )}
+          </div>
         </Card>
       </div>
     </section>
   );
 }
 
-function QRTile({ title, subtitle, url, file, icon }: { title: string; subtitle: string; url: string; file: string; icon?: React.ReactNode }) {
+function QRTile({ title, subtitle, url, file }: { title: string; subtitle: string; url: string; file: string }) {
   return (
     <div className="rounded-xl border p-2.5 text-center">
       <QRImage text={url} className="mx-auto aspect-square w-full" />
       <p className="mt-1 flex items-center justify-center gap-1 truncate text-sm font-semibold text-gray-900">
-        {icon}
         {title}
       </p>
       <p className="truncate text-[11px] text-gray-500">{subtitle || ' '}</p>
