@@ -1,19 +1,35 @@
 import frappe
 
 
-def require_manager():
-	"""Raise frappe.PermissionError unless the current user is a URY Manager,
-	System Manager, or Administrator. Every report_api endpoint must call this
-	first — the frontend's AuthGuard hides the nav item but is not a security
+OWNER_ROLES = {"System Manager", "URY Admin"}
+MANAGER_ROLES = {"URY Manager"}
+
+
+def report_access(user=None):
+	"""Which report kinds the user may open: {"sales": bool, "financial": bool}.
+
+	Owners (System Manager, URY Admin, Administrator) see everything. Managers see
+	what Trevo Report Access allows. Nobody else sees reports.
+	"""
+	user = user or frappe.session.user
+	roles = set(frappe.get_roles(user))
+	if user == "Administrator" or OWNER_ROLES & roles:
+		return {"sales": True, "financial": True}
+	if not MANAGER_ROLES & roles:
+		return {"sales": False, "financial": False}
+	settings = frappe.get_cached_doc("Trevo Report Access")
+	return {"sales": bool(settings.managers_see_sales), "financial": bool(settings.managers_see_financial)}
+
+
+def require_manager(kind="sales"):
+	"""Raise frappe.PermissionError unless the user may open reports of `kind`
+	("sales" or "financial"). Every report_api endpoint must call this first —
+	the frontend hides what the user cannot open, but that is not a security
 	boundary on its own.
 	"""
-	allowed_roles = {"URY Manager", "System Manager"}
-	user_roles = set(frappe.get_roles())
-	if frappe.session.user == "Administrator":
-		return
-	if not allowed_roles & user_roles:
+	if not report_access().get(kind):
 		frappe.throw(
-			"You do not have permission to access this report.",
+			frappe._("You do not have permission to access this report."),
 			frappe.PermissionError,
 		)
 

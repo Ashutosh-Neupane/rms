@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../store/useAuth';
-import { reportsRegistry, groupReports } from '../../pages/Reports/reportsRegistry';
+import { groupReports, reportsFor } from '../../pages/Reports/reportsRegistry';
+import { useReportAccess } from '../../store/useReportAccess';
 import { SidebarContainer, SidebarActiveIndicator, sidebarItemVariants, cn, TrevoLogo } from '@ury/ui';
 import {
   LayoutDashboard,
@@ -11,7 +12,6 @@ import {
   Building2,
   SlidersHorizontal,
   Users,
-  ChevronDown,
   FileText,
   Settings,
   Store,
@@ -45,10 +45,9 @@ const SETTINGS_ITEMS: NavItem[] = [
   { label: 'Production Unit', path: '/production-unit', icon: Grid }
 ];
 
-const reportGroups = groupReports(reportsRegistry);
-const reportGroupEntries = Object.entries(reportGroups);
-
-const ReportsPanel: React.FC = () => (
+const ReportsPanel: React.FC = () => {
+  const reportGroupEntries = Object.entries(groupReports(reportsFor(useReportAccess())));
+  return (
   <nav className="flex-1 px-3 py-4 overflow-y-auto">
     <Link
       to="/dashboard"
@@ -92,18 +91,13 @@ const ReportsPanel: React.FC = () => (
       ))}
     </div>
   </nav>
-);
+  );
+};
 
 const MainPanel: React.FC<{ isManager: boolean }> = ({ isManager }) => {
   const location = useLocation();
-  const isSettingsPath = SETTINGS_ITEMS.some((item) => location.pathname.startsWith(item.path));
-  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(isSettingsPath);
-
-  useEffect(() => {
-    if (isSettingsPath) {
-      setIsSettingsOpen(true);
-    }
-  }, [isSettingsPath]);
+  // Every setting lives under the Settings home; it stays highlighted on each of them.
+  const isSettingsPath = ['/settings', ...SETTINGS_ITEMS.map((i) => i.path)].some((p) => location.pathname.startsWith(p));
 
   return (
     <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">
@@ -145,51 +139,13 @@ const MainPanel: React.FC<{ isManager: boolean }> = ({ isManager }) => {
         );
       })}
 
-      <div>
-        <button
-          onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-          className={sidebarItemVariants({ active: isSettingsPath })}
-        >
-          {isSettingsPath && <SidebarActiveIndicator />}
-          <div className="flex items-center gap-3 ms-1">
-            <Settings className="w-4 h-4 text-gray-500 shrink-0" />
-            <span>Settings</span>
-          </div>
-          <ChevronDown
-            className={cn(
-              "w-4 h-4 transition-transform duration-200",
-              isSettingsOpen ? "rotate-180 text-primary" : "text-gray-400"
-            )}
-          />
-        </button>
-
-        {isSettingsOpen && (
-          <div className="mt-1 pl-4 space-y-1">
-            {SETTINGS_ITEMS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  className={({ isActive }) =>
-                    cn(sidebarItemVariants({ active: isActive }), 'py-2 text-xs')
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && <SidebarActiveIndicator />}
-                      <div className="flex items-center gap-2.5 ms-1">
-                        <Icon className="w-3.5 h-3.5 text-gray-500 shrink-0" />
-                        <span>{item.label}</span>
-                      </div>
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <NavLink to="/settings" className={() => sidebarItemVariants({ active: isSettingsPath })}>
+        {isSettingsPath && <SidebarActiveIndicator />}
+        <div className="flex items-center gap-3 ms-1">
+          <Settings className="w-4 h-4 text-gray-500 shrink-0" />
+          <span>Settings</span>
+        </div>
+      </NavLink>
     </nav>
   );
 };
