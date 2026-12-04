@@ -1,15 +1,35 @@
+import { useMemo, useState } from 'react'
 import { formatCurrency } from '@ury/core'
+import { ChevronUp, Minus, Plus, Receipt, RotateCcw, ShoppingBag, X } from 'lucide-react'
 import { useOrderingSession } from '../hooks/useOrderingSession'
-import type { OrderingContext } from '../lib/api'
+import type { MenuItem, OrderingContext } from '../lib/api'
+import MenuBrowser, { type Dish } from '../menu/MenuBrowser'
+import RestaurantHeader from '../menu/RestaurantHeader'
 
 interface LayoutProps {
   initialContext?: OrderingContext
 }
 
+function toDish(item: MenuItem): Dish {
+  return {
+    item: item.item,
+    name: item.item_name,
+    rate: item.rate,
+    course: item.course_label || item.course || 'Other',
+    image: item.item_image,
+    food_type: item.food_type ?? null,
+    prep_time: item.prep_time ?? null,
+    description: item.description ?? null,
+    special: item.special_dish,
+  }
+}
+
+/** Phone ordering from a table or pickup QR: browse, add to cart, place order, ask for the bill. */
 function MobileQRLayout({ initialContext }: LayoutProps) {
   const {
     context,
     menu,
+    menuInfo,
     order,
     cart,
     loading,
@@ -28,157 +48,250 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
     cartCount,
     cartTotal,
   } = useOrderingSession(initialContext)
+  const [cartOpen, setCartOpen] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
 
-  function handleStartOver() {
-    if (window.confirm('Start over? Your current cart will be cleared.')) {
-      resetSession()
-    }
-  }
+  const byCode = useMemo(() => Object.fromEntries(menu.map((m) => [m.item, m])), [menu])
+  const dishes = useMemo(() => menu.map(toDish), [menu])
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-        Loading menu…
+      <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Loading menu">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
     )
   }
 
   if (error && !context) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6 text-center text-destructive">
-        {error}
+      <div className="flex min-h-screen flex-col items-center justify-center gap-2 p-8 text-center">
+        <p className="text-lg font-semibold">Can't open ordering</p>
+        <p className="text-sm text-muted-foreground">{error}</p>
       </div>
     )
   }
 
   // `source` (not the absence of a table) is the authoritative signal for
-  // pickup mode — set server-side by _verify_qr_token/_resolve_device, never
-  // guessed from context.table being falsy.
+  // pickup mode — set server-side, never guessed from context.table.
   const isPickup = context?.source === 'QR Pickup'
+  const caps = context?.capabilities
+  const hasOrder = !!order && order.items.length > 0
+
+  async function placeOrder() {
+    await submitCart()
+    setCartOpen(false)
+  }
+
+  const quantityControl = (dish: Dish) => {
+    const qty = cart[dish.item]?.qty ?? 0
+    const item = byCode[dish.item]
+    if (!item) return null
+    if (!qty) {
+      return (
+        <button
+          onClick={() => addToCart(item)}
+          className="w-full rounded-lg border border-primary bg-background py-1.5 text-sm font-semibold text-primary shadow-sm active:scale-95"
+          aria-label={`Add ${dish.name}`}
+        >
+          ADD
+        </button>
+      )
+    }
+    return (
+      <div className="flex w-full items-center justify-between rounded-lg bg-primary py-1 text-primary-foreground shadow-sm">
+        <button onClick={() => decrementCart(dish.item)} className="px-2 py-0.5" aria-label={`Remove one ${dish.name}`}>
+          <Minus className="h-4 w-4" />
+        </button>
+        <span className="text-sm font-semibold tabular-nums">{qty}</span>
+        <button onClick={() => addToCart(item)} className="px-2 py-0.5" aria-label={`Add one more ${dish.name}`}>
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+    )
+  }
 
   return (
-    <div className="min-h-screen pb-28">
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/95 px-4 py-3 backdrop-blur">
-        <h1 className="text-lg font-semibold">
-          {isPickup ? 'Order for Pickup' : context?.table ? `Table ${context.table}` : 'Order'}
-        </h1>
-        <button
-          onClick={handleStartOver}
-          className="rounded-md border px-2 py-1 text-xs font-medium text-muted-foreground"
-        >
-          Start Over
-        </button>
-      </header>
+    <div className="mx-auto min-h-screen max-w-2xl bg-background pb-32">
+      <RestaurantHeader
+        name={menuInfo.restaurant?.name || context?.restaurant || 'Order'}
+        tagline={menuInfo.restaurant?.tagline}
+        logo={menuInfo.restaurant?.logo}
+        badge={
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">
+            {isPickup ? (
+              <>
+                <ShoppingBag className="h-3.5 w-3.5" /> Pickup order
+              </>
+            ) : (
+              <>Table {context?.table}</>
+            )}
+          </span>
+        }
+        action={
+          <button
+            onClick={() => setConfirmReset(true)}
+            className="rounded-full bg-white/15 p-2"
+            aria-label="Start over"
+            title="Start over"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        }
+      />
 
-      {error && (
-        <div className="mx-4 mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
-      )}
+      {error && <div className="mx-4 mt-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
 
-      {order && order.items.length > 0 && (
-        <section className="mx-4 mt-4 rounded-lg border p-3">
-          <h2 className="mb-2 text-sm font-medium text-muted-foreground">Your order so far</h2>
-          {isPickup && order.pickup_code && (
-            <p className="mb-2 rounded-md bg-muted p-2 text-center text-sm font-semibold">
-              Pickup code: {order.pickup_code}
+      {hasOrder && (
+        <section className="mx-4 mt-4 rounded-2xl border bg-card p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Receipt className="h-4 w-4 text-primary" /> Your order
+            </h2>
+            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">
+              {order!.billed ? 'Billed' : 'Sent to kitchen'}
+            </span>
+          </div>
+          {isPickup && order!.pickup_code && (
+            <p className="mt-3 rounded-xl bg-muted p-2 text-center text-sm">
+              Pickup code <span className="font-display text-lg font-bold tracking-wider">{order!.pickup_code}</span>
             </p>
           )}
-          <ul className="space-y-1 text-sm">
-            {order.items.map((row, idx) => (
-              <li key={`${row.item_code}-${idx}`} className="flex justify-between">
-                <span>{row.item_name} × {row.qty}</span>
-                <span>{row.amount}</span>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {order!.items.map((row, idx) => (
+              <li key={`${row.item_code}-${idx}`} className="flex justify-between gap-3">
+                <span className="min-w-0 truncate">
+                  <span className="tabular-nums text-muted-foreground">{row.qty} × </span>
+                  {row.item_name}
+                </span>
+                <span className="tabular-nums">{formatCurrency(row.amount)}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-2 flex justify-between border-t pt-2 text-sm font-semibold">
+          <div className="mt-3 flex justify-between border-t pt-3 text-sm font-semibold">
             <span>Total</span>
-            <span>{order.grand_total}</span>
+            <span className="tabular-nums">{formatCurrency(order!.grand_total)}</span>
           </div>
-          {context?.capabilities.customer_payment_enabled && !order.billed && (
-            <button
-              className="mt-3 w-full rounded-md bg-primary py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-              disabled={payingOnline}
-              onClick={payOnline}
-            >
-              {payingOnline ? 'Starting payment…' : 'Pay Online'}
-            </button>
-          )}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {!isPickup && caps?.request_bill_enabled && !order!.billed && (
+              <button
+                className="rounded-xl border py-2.5 text-sm font-medium disabled:opacity-60"
+                disabled={billRequested}
+                onClick={handleRequestBill}
+              >
+                {billRequested ? 'Bill requested ✓' : 'Ask for the bill'}
+              </button>
+            )}
+            {caps?.customer_payment_enabled && !order!.billed && (
+              <button
+                className="rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+                disabled={payingOnline}
+                onClick={payOnline}
+              >
+                {payingOnline ? 'Starting payment…' : 'Pay online'}
+              </button>
+            )}
+          </div>
           {paymentRequest && !paymentRequest.payment_url && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Payment request created ({paymentRequest.amount} {paymentRequest.currency}) — a staff
-              member will assist with payment.
+              Payment request created ({formatCurrency(paymentRequest.amount)}). A staff member will help you pay.
             </p>
-          )}
-          {!isPickup && context?.capabilities.request_bill_enabled && !order.billed && (
-            <button
-              className="mt-3 w-full rounded-md border py-2 text-sm font-medium disabled:opacity-50"
-              disabled={billRequested}
-              onClick={handleRequestBill}
-            >
-              {billRequested ? 'Bill requested — staff notified' : 'Request Bill'}
-            </button>
           )}
         </section>
       )}
 
-      <section className="mx-4 mt-4 grid grid-cols-2 gap-3">
-        {menu.map((item) => (
-          <button
-            key={item.item}
-            onClick={() => addToCart(item)}
-            className="flex flex-col overflow-hidden rounded-lg border text-left transition active:scale-[0.98]"
-          >
-            {context?.capabilities.show_item_images && item.item_image && (
-              <img src={item.item_image} alt={item.item_name} className="h-24 w-full object-cover" />
-            )}
-            <div className="p-2">
-              <div className="text-sm font-medium">{item.item_name}</div>
-              <div className="text-sm text-muted-foreground tabular-nums">{formatCurrency(item.rate)}</div>
-              {cart[item.item] && (
-                <div className="mt-1 text-xs font-semibold text-primary">In cart: {cart[item.item].qty}</div>
-              )}
-            </div>
-          </button>
-        ))}
-      </section>
+      <MenuBrowser
+        dishes={dishes}
+        courses={menuInfo.courses}
+        renderAction={quantityControl}
+        showImages={caps?.show_item_images ?? true}
+        showDescriptions={caps?.show_item_descriptions ?? true}
+      />
 
-      {cartCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 border-t bg-background p-4">
-          <ul className="mb-2 max-h-32 space-y-1 overflow-y-auto text-sm">
-            {cartItems.map((entry) => (
-              <li key={entry.item.item} className="flex items-center justify-between">
-                <span>{entry.item.item_name}</span>
-                <span className="flex items-center gap-2">
-                  <button
-                    onClick={() => decrementCart(entry.item.item)}
-                    className="h-6 w-6 rounded-full border text-xs leading-none"
-                    aria-label={`Remove one ${entry.item.item_name}`}
-                  >
-                    −
-                  </button>
-                  {entry.qty}
-                  <button
-                    onClick={() => addToCart(entry.item)}
-                    className="h-6 w-6 rounded-full border text-xs leading-none"
-                    aria-label={`Add one more ${entry.item.item_name}`}
-                  >
-                    +
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="mb-2 flex items-center justify-between text-sm font-semibold">
-            <span>{cartCount} item{cartCount > 1 ? 's' : ''}</span>
-            <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
-          </div>
+      {/* Cart bar */}
+      {cartCount > 0 && !cartOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl p-3">
           <button
-            onClick={submitCart}
-            disabled={submitting}
-            className="w-full rounded-md bg-primary py-3 font-medium text-primary-foreground disabled:opacity-50"
+            onClick={() => setCartOpen(true)}
+            className="flex w-full items-center justify-between rounded-2xl bg-primary px-4 py-3.5 text-primary-foreground shadow-lg"
           >
-            {submitting ? 'Placing order…' : 'Place Order'}
+            <span className="text-left">
+              <span className="block text-xs opacity-85">
+                {cartCount} item{cartCount > 1 ? 's' : ''}
+              </span>
+              <span className="font-semibold tabular-nums">{formatCurrency(cartTotal)}</span>
+            </span>
+            <span className="flex items-center gap-1 font-semibold">
+              View cart <ChevronUp className="h-4 w-4" />
+            </span>
           </button>
+        </div>
+      )}
+
+      {/* Cart sheet */}
+      {cartOpen && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50" onClick={() => setCartOpen(false)}>
+          <div
+            role="dialog"
+            aria-label="Your cart"
+            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-background p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xl font-semibold">Your cart</h2>
+              <button onClick={() => setCartOpen(false)} aria-label="Close cart" className="rounded-full bg-muted p-1.5">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <ul className="mt-4 divide-y">
+              {cartItems.map((entry) => (
+                <li key={entry.item.item} className="flex items-center gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{entry.item.item_name}</p>
+                    <p className="text-sm tabular-nums text-muted-foreground">{formatCurrency(entry.item.rate * entry.qty)}</p>
+                  </div>
+                  <div className="w-24">{quantityControl(toDish(entry.item))}</div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2 flex justify-between border-t pt-3 font-semibold">
+              <span>To pay</span>
+              <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
+            </div>
+            <button
+              onClick={placeOrder}
+              disabled={submitting || cartCount === 0}
+              className="mt-4 w-full rounded-2xl bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {submitting ? 'Placing order…' : 'Place order'}
+            </button>
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              {isPickup ? "We'll start cooking once you place the order." : 'Your order goes straight to the kitchen.'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Start-over confirmation (no browser confirm dialogs) */}
+      {confirmReset && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6" onClick={() => setConfirmReset(false)}>
+          <div role="alertdialog" aria-label="Start over" className="w-full max-w-sm rounded-2xl bg-background p-5" onClick={(e) => e.stopPropagation()}>
+            <p className="font-semibold">Start over?</p>
+            <p className="mt-1 text-sm text-muted-foreground">Your cart will be cleared. Orders already placed stay with the restaurant.</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button className="rounded-xl border py-2.5 text-sm font-medium" onClick={() => setConfirmReset(false)}>
+                Keep ordering
+              </button>
+              <button
+                className="rounded-xl bg-destructive py-2.5 text-sm font-semibold text-destructive-foreground"
+                onClick={() => {
+                  setConfirmReset(false)
+                  resetSession()
+                }}
+              >
+                Start over
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

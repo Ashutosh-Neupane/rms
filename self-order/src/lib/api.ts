@@ -34,12 +34,24 @@ export interface MenuItem {
   item_image: string | null
   course: string | null
   course_label: string | null
+  // Trevo dish details (ury.ury.api.trevo_menu.dish_details)
+  food_type?: 'Veg' | 'Non-Veg' | 'Egg' | null
+  prep_time?: number | null
+  description?: string | null
+}
+
+export interface RestaurantCard {
+  name: string
+  logo: string | null
+  tagline: string | null
 }
 
 export interface MenuResponse {
   items: MenuItem[]
   modified_time: string | null
   name: string | null
+  restaurant_card?: RestaurantCard | null
+  courses?: string[]
 }
 
 export interface OrderItem {

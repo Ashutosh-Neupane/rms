@@ -4,6 +4,7 @@ import TabletLayout from './layouts/TabletLayout'
 import LandscapeKioskLayout from './layouts/LandscapeKioskLayout'
 import PortraitKioskLayout from './layouts/PortraitKioskLayout'
 import type { OrderingLayout } from './lib/api'
+import PublicMenu from './menu/PublicMenu'
 
 const LAYOUTS: Record<OrderingLayout, typeof MobileQRLayout> = {
   Mobile: MobileQRLayout,
@@ -22,6 +23,12 @@ const LAYOUTS: Record<OrderingLayout, typeof MobileQRLayout> = {
  * token/session bootstrap via useOrderingSession().
  */
 function App() {
+  // The menu QR opens a read-only digital menu; everything else is ordering.
+  if (/^\/order\/menu\/?$/.test(window.location.pathname)) return <PublicMenu />
+  return <OrderingApp />
+}
+
+function OrderingApp() {
   const { isDevice, deviceContext, deviceLoading, deviceError } = useDeviceBootstrap()
 
   if (isDevice) {

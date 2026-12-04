@@ -10,6 +10,8 @@ def after_install():
         use_pos_invoice()
         from ury.ury.api.trevo_invoicing import make_custom_fields
         make_custom_fields()
+        from ury.ury.api.trevo_menu import make_custom_fields as make_menu_fields
+        make_menu_fields()
 
         click.secho("Thank you for installing URY App!", fg="green")
 

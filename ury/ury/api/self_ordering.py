@@ -380,6 +380,16 @@ def get_customer_menu(session):
 
     # resolve_restaurant_menu() already returns a sanitized item list
     # (item/item_name/rate/course/image) — no raw Item doc fields leak here.
+    # Trevo adds the guest-facing dish details and the restaurant card.
+    from ury.ury.api.trevo_menu import course_order, dish_details, restaurant_card
+
+    with _elevated():
+        details = dish_details([row["item"] for row in menu.get("items") or []])
+        restaurant = frappe.db.get_value("URY Self Ordering Profile", session.ordering_profile, "restaurant")
+        menu["restaurant_card"] = restaurant_card(restaurant)
+        menu["courses"] = course_order()
+    for row in menu.get("items") or []:
+        row.update(details.get(row["item"]) or {})
     return menu
 
 

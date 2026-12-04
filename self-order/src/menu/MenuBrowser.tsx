@@ -1,0 +1,282 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { formatCurrency } from '@ury/core'
+import { Clock, Search, Star, X } from 'lucide-react'
+
+/**
+ * The guest menu: search, veg filter, course tabs that follow the scroll,
+ * chef's specials and a dish sheet. Used read-only by the menu QR and, with
+ * `renderAction`, by QR table ordering to add dishes to the cart.
+ */
+
+export type FoodType = 'Veg' | 'Non-Veg' | 'Egg' | null
+
+export interface Dish {
+  item: string
+  name: string
+  rate: number
+  course: string
+  image: string | null
+  food_type: FoodType
+  prep_time: number | null
+  description: string | null
+  special: number
+}
+
+const FOOD_COLOURS: Record<string, string> = {
+  Veg: 'border-green-600 text-green-600',
+  'Non-Veg': 'border-red-600 text-red-600',
+  Egg: 'border-amber-500 text-amber-500',
+}
+
+export function FoodMark({ type }: { type: FoodType }) {
+  if (!type) return null
+  return (
+    <span
+      title={type}
+      aria-label={type}
+      className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border-2 ${FOOD_COLOURS[type]}`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+    </span>
+  )
+}
+
+function Thumb({ dish, className }: { dish: Dish; className: string }) {
+  if (dish.image) return <img src={dish.image} alt="" loading="lazy" className={`${className} object-cover`} />
+  return (
+    <div className={`${className} flex items-center justify-center bg-gradient-to-br from-primary-50 to-primary-100 text-3xl font-bold text-primary-600`}>
+      {dish.name.charAt(0)}
+    </div>
+  )
+}
+
+type Filter = 'all' | 'veg' | 'nonveg'
+
+interface Props {
+  dishes: Dish[]
+  /** Course order; courses not listed come last in first-seen order. */
+  courses?: string[]
+  /** Add/quantity control shown on each dish and in the dish sheet. */
+  renderAction?: (dish: Dish) => ReactNode
+  showImages?: boolean
+  showDescriptions?: boolean
+}
+
+export default function MenuBrowser({ dishes, courses, renderAction, showImages = true, showDescriptions = true }: Props) {
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [active, setActive] = useState('')
+  const [open, setOpen] = useState<Dish | null>(null)
+  const sections = useRef<Record<string, HTMLElement | null>>({})
+  const chips = useRef<HTMLDivElement>(null)
+
+  const courseOrder = useMemo(() => {
+    const order = [...(courses ?? [])]
+    for (const d of dishes) if (!order.includes(d.course)) order.push(d.course)
+    return order
+  }, [courses, dishes])
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return dishes.filter((d) => {
+      if (filter === 'veg' && d.food_type !== 'Veg') return false
+      if (filter === 'nonveg' && d.food_type !== 'Non-Veg' && d.food_type !== 'Egg') return false
+      return !q || d.name.toLowerCase().includes(q) || (d.description ?? '').toLowerCase().includes(q)
+    })
+  }, [dishes, query, filter])
+
+  const grouped = useMemo(
+    () =>
+      courseOrder
+        .map((course) => ({ course, items: visible.filter((d) => d.course === course) }))
+        .filter((g) => g.items.length),
+    [courseOrder, visible],
+  )
+
+  const specials = useMemo(() => visible.filter((d) => d.special), [visible])
+  const hasFoodTypes = dishes.some((d) => d.food_type)
+
+  useEffect(() => {
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.find((e) => e.isIntersecting)
+        if (hit) setActive(hit.target.getAttribute('data-course') || '')
+      },
+      { rootMargin: '-120px 0px -70% 0px' },
+    )
+    Object.values(sections.current).forEach((el) => el && obs.observe(el))
+    return () => obs.disconnect()
+  }, [grouped])
+
+  useEffect(() => {
+    if (!active) return
+    chips.current
+      ?.querySelector(`[data-chip="${CSS.escape(active)}"]`)
+      ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }, [active])
+
+  function jump(course: string) {
+    const el = sections.current[course]
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 112, behavior: 'smooth' })
+  }
+
+  const activeCourse = active || grouped[0]?.course
+
+  return (
+    <>
+      <div className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+        <div className="flex items-center gap-2 px-4 pt-3">
+          <label className="flex flex-1 items-center gap-2 rounded-xl border bg-muted/40 px-3 py-2">
+            <Search className="h-4 w-4 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search dishes"
+              aria-label="Search dishes"
+              className="w-full bg-transparent text-sm outline-none"
+            />
+            {query && (
+              <button onClick={() => setQuery('')} aria-label="Clear search">
+                <X className="h-4 w-4 text-muted-foreground" />
+              </button>
+            )}
+          </label>
+          {hasFoodTypes && (
+            <div className="flex rounded-xl border p-0.5 text-xs font-medium" role="group" aria-label="Food type">
+              {(['all', 'veg', 'nonveg'] as Filter[]).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  aria-pressed={filter === f}
+                  className={`rounded-lg px-2.5 py-1.5 ${filter === f ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+                >
+                  {f === 'all' ? 'All' : f === 'veg' ? 'Veg' : 'Non-veg'}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div ref={chips} className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-3">
+          {grouped.map((g) => (
+            <button
+              key={g.course}
+              data-chip={g.course}
+              onClick={() => jump(g.course)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                activeCourse === g.course ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
+              }`}
+            >
+              {g.course}
+              <span className="ml-1 opacity-70">{g.items.length}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {specials.length > 0 && !query && (
+        <section className="px-4 pt-5">
+          <h2 className="mb-3 flex items-center gap-1.5 font-display text-lg font-semibold">
+            <Star className="h-4 w-4 fill-amber-400 text-amber-400" /> Chef's specials
+          </h2>
+          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
+            {specials.map((d) => (
+              <div key={d.item} className="w-40 shrink-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
+                <button onClick={() => setOpen(d)} className="block w-full text-left">
+                  {showImages && <Thumb dish={d} className="h-28 w-full" />}
+                  <div className="p-2.5 pb-1">
+                    <div className="flex items-start gap-1.5">
+                      <FoodMark type={d.food_type} />
+                      <p className="line-clamp-2 text-sm font-medium leading-tight">{d.name}</p>
+                    </div>
+                    <p className="mt-1 text-sm font-semibold text-primary">{formatCurrency(d.rate)}</p>
+                  </div>
+                </button>
+                {renderAction && <div className="px-2.5 pb-2.5">{renderAction(d)}</div>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {grouped.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">No dishes match your search.</p>}
+
+      {grouped.map((g) => (
+        <section
+          key={g.course}
+          data-course={g.course}
+          ref={(el) => {
+            sections.current[g.course] = el
+          }}
+          className="px-4 pt-6"
+        >
+          <h2 className="mb-2 font-display text-lg font-semibold">{g.course}</h2>
+          <ul className="divide-y">
+            {g.items.map((d) => (
+              <li key={d.item} className="flex gap-3 py-3">
+                <button onClick={() => setOpen(d)} className="min-w-0 flex-1 text-left">
+                  <div className="flex items-center gap-1.5">
+                    <FoodMark type={d.food_type} />
+                    {d.special ? <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-label="Chef's special" /> : null}
+                  </div>
+                  <p className="mt-1 font-medium">{d.name}</p>
+                  <p className="text-sm font-semibold">{formatCurrency(d.rate)}</p>
+                  {showDescriptions && d.description && (
+                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{d.description}</p>
+                  )}
+                  {d.prep_time && (
+                    <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Clock className="h-3 w-3" /> {d.prep_time} min
+                    </p>
+                  )}
+                </button>
+                <div className="flex w-24 shrink-0 flex-col items-center">
+                  {showImages && d.image && (
+                    <button onClick={() => setOpen(d)} className="w-24" aria-label={`About ${d.name}`}>
+                      <Thumb dish={d} className="h-24 w-24 rounded-xl" />
+                    </button>
+                  )}
+                  {renderAction && <div className={showImages && d.image ? '-mt-4 w-20' : 'mt-2 w-20'}>{renderAction(d)}</div>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      {open && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setOpen(null)}>
+          <div
+            role="dialog"
+            aria-label={open.name}
+            className="w-full max-w-lg overflow-hidden rounded-t-3xl bg-background sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {showImages && open.image && <img src={open.image} alt="" className="h-60 w-full object-cover" />}
+            <div className="p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <FoodMark type={open.food_type} />
+                    {open.food_type && <span className="text-xs text-muted-foreground">{open.food_type}</span>}
+                  </div>
+                  <h3 className="mt-1 font-display text-xl font-semibold">{open.name}</h3>
+                </div>
+                <button onClick={() => setOpen(null)} aria-label="Close" className="rounded-full bg-muted p-1.5">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-2 text-lg font-semibold text-primary">{formatCurrency(open.rate)}</p>
+              {showDescriptions && open.description && <p className="mt-2 text-sm text-muted-foreground">{open.description}</p>}
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                <span className="rounded-full bg-muted px-2.5 py-1">{open.course}</span>
+                {open.prep_time && <span className="rounded-full bg-muted px-2.5 py-1">Ready in about {open.prep_time} min</span>}
+                {open.special ? <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">Chef's special</span> : null}
+              </div>
+              {renderAction && <div className="mt-5">{renderAction(open)}</div>}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

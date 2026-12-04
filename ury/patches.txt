@@ -9,3 +9,4 @@ ury.patches.v2_0.admin_permissions
 ury.patches.v2_0.use_pos_invoice
 
 ury.patches.v2_0.trevo_sales_invoice_timing
+ury.patches.v2_0.trevo_public_menu

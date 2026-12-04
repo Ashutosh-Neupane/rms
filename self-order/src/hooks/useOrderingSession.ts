@@ -11,6 +11,7 @@ import {
   type MenuItem,
   type OrderingContext,
   type PaymentRequestResult,
+  type RestaurantCard,
 } from '../lib/api'
 
 // Same keys api.ts uses internally for sessionStorage persistence. api.ts
@@ -42,6 +43,7 @@ export function useOrderingSession(initialContext?: OrderingContext) {
   const token = useQueryToken()
   const [context, setContext] = useState<OrderingContext | null>(null)
   const [menu, setMenu] = useState<MenuItem[]>([])
+  const [menuInfo, setMenuInfo] = useState<{ restaurant: RestaurantCard | null; courses: string[] }>({ restaurant: null, courses: [] })
   const [order, setOrder] = useState<CustomerOrder | null>(null)
   const [cart, setCart] = useState<Cart>({})
   const [loading, setLoading] = useState(true)
@@ -82,6 +84,7 @@ export function useOrderingSession(initialContext?: OrderingContext) {
       setContext(ctx)
       const menuResponse = await getMenu(ctx.session)
       setMenu(menuResponse.items.filter((item) => !item.disabled))
+      setMenuInfo({ restaurant: menuResponse.restaurant_card ?? null, courses: menuResponse.courses ?? [] })
       await loadOrder(ctx.session)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load the menu. Please rescan the QR code.')
@@ -202,6 +205,7 @@ export function useOrderingSession(initialContext?: OrderingContext) {
   return {
     context,
     menu,
+    menuInfo,
     order,
     cart,
     loading,
