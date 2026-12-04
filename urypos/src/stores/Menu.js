@@ -141,6 +141,7 @@ export const useMenuStore = defineStore("menu", {
             this.defautlMenu = result.message.items;
             this.items = this.defautlMenu;
           }
+          this.fillCartFromMenu();
           this.items.forEach((menuItem) => {
             if (menuItem.special_dish == 1) {
               this.showPriority = true;
@@ -199,6 +200,19 @@ export const useMenuStore = defineStore("menu", {
       this.aggregatorItem = []
     },
     orderTypeSelection() {
+      // Check before resetting the selected order and navigating away. The cart
+      // is in-memory state, so a reload here used to silently discard items.
+      if (this.cart.length > 0) {
+        // The select's v-model has already changed; put it back when we refuse
+        // the switch so the cashier's existing cart context remains intact.
+        this.selectedOrderType = this.customer.selectedOrderType || null;
+        this.alert.createAlert(
+          "Cart Not Empty",
+          "Please clear your cart before selecting an order type.",
+          "OK"
+        );
+        return;
+      }
       this.clearPreviousData();
       this.customer.selectedOrderType = this.selectedOrderType;
       if (
@@ -218,17 +232,7 @@ export const useMenuStore = defineStore("menu", {
         }
       }
 
-      if (this.cart.length > 0) {
-        this.alert
-          .createAlert(
-            "Cart Not Empty",
-            "Please clear your cart before selecting an order type.",
-            "OK"
-          )
-          .then(() => {
-            window.location.reload();
-          });
-      } else {
+      {
         if (this.selectedOrderType === "Aggregators") {
           this.call
             .get("ury.ury_pos.api.getAggregator")
@@ -348,6 +352,17 @@ export const useMenuStore = defineStore("menu", {
       this.showDialog = false;
     },
 
+    // Cart lines restored from the saved POS session (or added by an older
+    // build) can lack item_name/rate; take them from the loaded menu.
+    fillCartFromMenu() {
+      const byItem = new Map((this.items || []).map((menuItem) => [menuItem.item, menuItem]));
+      this.cart.forEach((line) => {
+        const menuItem = byItem.get(line.item);
+        if (!menuItem) return;
+        if (!line.item_name) line.item_name = menuItem.item_name;
+        if (line.rate === undefined || line.rate === null || line.rate === "") line.rate = menuItem.rate;
+      });
+    },
     getitemQty(item) {
       item.qty = this.cart.qty;
     },
@@ -385,8 +400,12 @@ export const useMenuStore = defineStore("menu", {
         let message = `${item.item}'s Qty updated to ${item.qty} in Cart`;
         this.notification.createNotification(message);
       } else {
+        // Same as addToCart: push the menu item itself. Pushing only
+        // { item, qty } left the line without item_name and rate, so the
+        // cart showed a blank name and grand_total() became NaN.
+        item.qty = 1;
         item.comment = "";
-        this.cart.push({ item: item.item, qty: 1 });
+        this.cart.push(item);
       }
     },
     decrementItemQuantity(item) {

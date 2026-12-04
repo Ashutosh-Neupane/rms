@@ -6,10 +6,12 @@ import { useAuthStore } from "@/stores/Auth.js";
 import router from './router';
 import { createPinia } from 'pinia'
 import NotificationModal from './components/NotificationModal.vue';
+import { persistPosSession } from './stores/posSession.js';
 
 
 
 const pinia = createPinia()
+pinia.use(persistPosSession)
 const app = createApp(App);
 
 app.use(router);

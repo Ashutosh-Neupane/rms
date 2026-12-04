@@ -6,6 +6,7 @@ import frappe from "./frappeSdk.js";
 
 import axios from "axios";
 import { useAlert } from "./Alert.js";
+import { clearPosSession } from "./posSession.js";
 import router from "../router";
 import { disconnectQzPrinter } from "./utils/PrintWithQz";
 
@@ -242,6 +243,7 @@ export const useAuthStore = defineStore("auth", {
       this.auth
         .logout()
         .then(() => {
+          clearPosSession();
           router.push("/login").then(() => {
             window.location.reload();
           });
