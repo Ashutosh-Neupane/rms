@@ -1,7 +1,22 @@
 import { storage } from './storage';
 
+const KNOWN_SYMBOLS: Record<string, string> = { NPR: 'Rs', INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED' };
+
+/**
+ * Currency symbol to show: the POS profile's (saved by the POS), else the site's
+ * default currency from the Frappe boot, else Rs (Trevo's home market is Nepal).
+ */
+export function getCurrencySymbol(): string {
+  const saved = storage.getItem('currencySymbol');
+  if (saved) return saved;
+  const boot = (globalThis as any)?.frappe?.boot;
+  const code: string | undefined = boot?.sysdefaults?.currency;
+  const fromBoot = code && (boot?.currency_symbols?.[code] || KNOWN_SYMBOLS[code]);
+  return fromBoot || 'Rs';
+}
+
 export function formatCurrency(amount: number): string {
-  const symbol = storage.getItem('currencySymbol') || '₹';
+  const symbol = getCurrencySymbol();
   const roundedAmount = flt(amount, 2);
   const formattedVal = typeof roundedAmount === 'number' && !isNaN(roundedAmount) ? roundedAmount.toLocaleString('en-IN') : roundedAmount;
   return `${symbol} ${formattedVal}`;
@@ -27,7 +42,7 @@ export function flt(v: number | string | null | undefined, decimals: number = 2)
  * e.g. 600000 -> "₹6L", 12500000 -> "₹1.25Cr", 8200 -> "₹8.2k".
  */
 export function formatCompactCurrency(amount: number): string {
-  const symbol = storage.getItem('currencySymbol') || '₹';
+  const symbol = getCurrencySymbol();
   if (typeof amount !== 'number' || isNaN(amount)) return `${symbol} ${amount}`;
 
   const sign = amount < 0 ? '-' : '';

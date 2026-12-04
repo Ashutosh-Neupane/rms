@@ -15,6 +15,7 @@ import { useRootStore } from '../store/root-store';
 import { usePOSStore } from '../store/pos-store';
 import type { RootState } from '../store/root-store';
 import { logout } from '@ury/core';
+import { TrevoLogo } from '@ury/ui';
 import { showToast } from '@ury/ui';
 
 const Header = () => {
@@ -120,11 +121,7 @@ const Header = () => {
         {/* Logo */}
         <div className="flex items-center">
         <Link to="/dashboard" className="flex items-center gap-3">
-            <img
-              src="/assets/ury/pos/ury_pos.png"
-              alt="URY POS" 
-              className="h-10 w-auto"
-            />
+            <TrevoLogo product="POS" />
           </Link>
         </div>
 

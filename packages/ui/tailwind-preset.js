@@ -1,3 +1,11 @@
+// Trevo brand: hard-coded `blue-*` / `indigo-*` / `sky-*` classes across the apps are
+// remapped to the Trevo emerald scale, so every screen follows the brand without
+// touching each component. Use `primary-*` in new code.
+const trevo = {
+  50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399',
+  500: '#10b981', 600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b', 950: '#022c22',
+};
+
 /** @type {import('tailwindcss').Config} */
 export default {
   theme: {
@@ -71,11 +79,16 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        blue: trevo,
+        indigo: trevo,
+        sky: trevo,
+        trevo,
         white: "hsl(var(--white))",
         black: "hsl(var(--black))",
       },
       fontFamily: {
         inter: ['Inter', 'sans-serif'],
+        display: ['"Anek Latin"', 'Inter', 'sans-serif'],
       },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",

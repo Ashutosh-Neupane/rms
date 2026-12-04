@@ -1,3 +1,4 @@
+import { getCurrencySymbol } from '@ury/core';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Input } from '@ury/ui';
@@ -255,7 +256,7 @@ export const QuickActions: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">Price (₹)</label>
+              <label className="block font-semibold text-gray-700 mb-1">Price ({getCurrencySymbol()})</label>
               <Input
                 type="number"
                 placeholder="280"

@@ -16,3 +16,4 @@ export * from './components/toast';
 export * from './components/sidebar';
 export * from './components/searchable-select';
 
+export * from './components/trevo-logo';

@@ -333,7 +333,7 @@ export const UserPage: React.FC = () => {
                   ? allRoles.map(r => ({ value: r.name, label: r.name }))
                   : [
                       { value: 'URY Cashier', label: 'URY Cashier' },
-                      { value: 'URY Waiter', label: 'URY Waiter' },
+                      { value: 'URY Waiter', label: 'Waiter' },
                       { value: 'URY Manager', label: 'URY Manager' },
                     ]
               }

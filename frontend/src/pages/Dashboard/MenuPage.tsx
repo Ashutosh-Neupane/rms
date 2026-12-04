@@ -1,3 +1,4 @@
+import { getCurrencySymbol } from '@ury/core';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useBranchContext } from '../../context/BranchContext';
@@ -1024,7 +1025,7 @@ export const MenuPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Standard Rate (₹) <span className="text-red-500">*</span></label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Standard Rate ({getCurrencySymbol()}) <span className="text-red-500">*</span></label>
             <Input
               type="number"
               value={newItem.rate}
@@ -1114,7 +1115,7 @@ export const MenuPage: React.FC = () => {
               {/* Header Row */}
               <div className="flex gap-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 <div className="flex-[3]">Item</div>
-                <div className="flex-[1.5]">Price (₹)</div>
+                <div className="flex-[1.5]">Price ({getCurrencySymbol()})</div>
                 {newMenuRows.length > 1 && <div className="w-9 shrink-0"></div>}
               </div>
 
