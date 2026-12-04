@@ -176,7 +176,7 @@ function RestaurantQRs({
     <section className="space-y-4">
       <h2 className="text-lg font-semibold text-gray-800">{r.name}</h2>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)]">
         {/* Menu QR */}
         <Card className="p-5">
           <div className="flex items-start justify-between gap-3">

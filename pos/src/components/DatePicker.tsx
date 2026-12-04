@@ -340,7 +340,7 @@ export function DatePicker({
         onClick={handleToggle}
         className={`w-full inline-flex items-center justify-between gap-2 rounded-md ${
           buttonClassName ?? 'border border-gray-200 hover:border-gray-300 bg-white px-3 py-2 text-sm font-medium shadow-sm'
-        } text-gray-700 hover:bg-gray-50 focus:outline-none cursor-pointer transition-colors ${
+        } text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/10 cursor-pointer transition-colors ${
           error ? 'border-red-300' : ''
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       >

@@ -9,10 +9,10 @@ const inputVariants = cva(
     "file:border-0 file:bg-transparent file:text-sm file:font-medium",
     "placeholder:text-muted-foreground",
     "transition-[border-color,box-shadow,background-color] duration-150 ease-out",
-    // One focus treatment across every control: a 2px `ring` halo offset from
-    // the field, paired with a border tint. Previously this mixed `focus:` and
-    // `focus-visible:` and three different ring colours per variant.
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background",
+    // One focus treatment across every field (Input, Textarea, Select): the
+    // border itself turns primary, with a faint 3px tint around it. No offset
+    // ring, so a focused field still reads as a single border.
+    "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/10 focus-visible:ring-offset-0",
     "disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-100 disabled:shadow-none",
   ],
   {
@@ -20,9 +20,9 @@ const inputVariants = cva(
       variant: {
         default: "border-gray-200 hover:border-gray-300 focus-visible:border-primary",
         error:
-          "border-red-300 hover:border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500",
+          "border-red-300 hover:border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/10",
         success:
-          "border-green-300 hover:border-green-400 focus-visible:border-green-500 focus-visible:ring-green-500",
+          "border-green-300 hover:border-green-400 focus-visible:border-green-500 focus-visible:ring-green-500/10",
         search:
           "border-gray-200 bg-gray-50 shadow-none hover:border-gray-300 focus-visible:border-primary focus-visible:bg-background",
       },

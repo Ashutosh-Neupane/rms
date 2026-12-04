@@ -21,7 +21,7 @@ export function BranchSection() {
               updateBranch({ branchName: e.target.value })
             }
             placeholder="Main Branch"
-            className="w-full focus-visible:ring-primary"
+            className="w-full"
           />
         </div>
 
@@ -34,7 +34,7 @@ export function BranchSection() {
               updateBranch({ taxId: e.target.value })
             }
             placeholder="Optional"
-            className="w-full focus-visible:ring-primary"
+            className="w-full"
           />
           <p className="text-xs text-muted-foreground">
             Optional, add this now or later.
@@ -55,7 +55,7 @@ export function BranchSection() {
               updateBranch({ invoicePrefix: e.target.value })
             }
             placeholder="INV-"
-            className="w-full focus-visible:ring-primary"
+            className="w-full"
           />
           <p className="text-xs text-muted-foreground">
             Shown at the start of every bill number, like INV-0001.
@@ -94,7 +94,7 @@ export function BranchSection() {
               updateBranch({ aggregatorPrefix: e.target.value })
             }
             placeholder="AGG-"
-            className="w-full focus-visible:ring-primary"
+            className="w-full"
           />
           <p className="text-xs text-muted-foreground">
             A separate bill number series for delivery app orders.

@@ -5,16 +5,19 @@ import { ChevronDown } from "lucide-react"
 import * as RadixSelect from "@radix-ui/react-select"
 
 const selectVariants = cva(
-  "flex h-10 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-xs transition-colors hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 disabled:cursor-not-allowed disabled:opacity-50",
+  // Same height, radius and focus treatment as Input so the two sit flush:
+  // a single border that turns primary (also while the menu is open) plus a
+  // faint tint, never an offset ring.
+  "flex h-11 w-full items-center justify-between rounded-md border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-sm transition-[border-color,box-shadow] duration-150 ease-out hover:border-gray-300 focus:outline-none focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "border-gray-200 focus:border-primary-500 focus:ring-primary-500/20",
-        error: "border-red-300 focus:border-red-500 focus:ring-red-200",
-        success: "border-green-300 focus:border-green-500 focus:ring-green-200",
+        default: "border-gray-200 focus-visible:border-primary focus-visible:ring-primary/10 data-[state=open]:border-primary",
+        error: "border-red-300 hover:border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/10 data-[state=open]:border-red-500",
+        success: "border-green-300 hover:border-green-400 focus-visible:border-green-500 focus-visible:ring-green-500/10 data-[state=open]:border-green-500",
       },
       size: {
-        default: "h-10 px-3 py-2 text-sm",
+        default: "h-11 px-3.5 py-2 text-sm",
         sm: "h-9 px-3 py-1.5 text-sm",
         lg: "h-12 px-4 py-3 text-base",
       },
@@ -49,7 +52,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
         </RadixSelect.Trigger>
         <RadixSelect.Portal>
           <RadixSelect.Content
-            className="z-50 w-[var(--radix-select-trigger-width)] min-w-[8rem] bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-80 overflow-y-auto px-1 py-1 outline-none focus:outline-none focus:ring-0 focus:border-gray-200"
+            className="z-50 w-[var(--radix-select-trigger-width)] min-w-[8rem] bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-80 overflow-y-auto px-1 py-1 outline-none focus:outline-none"
             position="popper"
             sideOffset={4}
           >

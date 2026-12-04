@@ -12,7 +12,7 @@ const cardVariants = cva(
       variant: {
         default: "border-border bg-card shadow-sm",
         elevated: "border-border bg-card shadow-md",
-        outlined: "border-2 border-input bg-card shadow-none",
+        outlined: "border-input bg-card shadow-none",
         ghost: "border-transparent bg-transparent shadow-none",
       },
       padding: {

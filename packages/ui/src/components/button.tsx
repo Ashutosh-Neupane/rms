@@ -13,7 +13,7 @@ const buttonVariants = cva(
     "transition-[background-color,border-color,color,box-shadow,transform,filter,opacity] duration-150 ease-out",
     // Pressed state — a small, consistent physical acknowledgement.
     "active:scale-[0.98]",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35 focus-visible:ring-offset-1 ring-offset-background",
     "disabled:opacity-50 disabled:pointer-events-none disabled:shadow-none disabled:active:scale-100",
     // Icons never eat the click, and never get squeezed by a long label.
     // Sizing is deliberately left to the call site's own icon classes.

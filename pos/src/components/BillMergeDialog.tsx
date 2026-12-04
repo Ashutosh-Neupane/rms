@@ -269,7 +269,7 @@ const BillMergeDialog = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('header.search_placeholder_orders')}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/10"
             disabled={isSubmitting}
           />
         </div>

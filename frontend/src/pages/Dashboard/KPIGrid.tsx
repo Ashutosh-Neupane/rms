@@ -43,7 +43,7 @@ const KPICard: React.FC<KPICardProps> = ({ title, value, loading }) => {
       {loading ? (
         <div className="mt-2 flex items-center space-x-2">
           <Spinner className="w-4 h-4 text-primary" />
-          <span className="text-sm text-gray-400">Loading...</span>
+          <span className="text-sm text-gray-500">Loading...</span>
         </div>
       ) : (
         <h3 className="mt-2 font-display text-xl lg:text-2xl font-bold text-gray-900 tracking-tight tabular-nums">{value}</h3>

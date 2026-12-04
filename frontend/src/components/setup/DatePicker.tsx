@@ -247,7 +247,7 @@ export function DatePicker({
         id={id}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full inline-flex items-center justify-between gap-2 rounded-md border bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none shadow-sm cursor-pointer transition-colors ${
+        className={`w-full inline-flex items-center justify-between gap-2 rounded-md border bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/10 shadow-sm cursor-pointer transition-colors ${
           error ? 'border-red-300' : 'border-gray-200 hover:border-gray-300'
         }`}
       >
@@ -516,7 +516,7 @@ export function UryDateRangePicker({ value, onChange, className }: UryDateRangeP
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-2 rounded-md border border-input bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none shadow-sm"
+        className="inline-flex items-center justify-between gap-2 rounded-md border border-input bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/10 shadow-sm transition-colors"
       >
         <span>{labelText}</span>
         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

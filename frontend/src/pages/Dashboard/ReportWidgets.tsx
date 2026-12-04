@@ -20,7 +20,7 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
   return (
     <div className="space-y-6">
       {/* Live POS Transactions */}
-      <Card className="rounded-lg border border-gray-200 bg-white shadow-xs overflow-hidden">
+      <Card padding="none" className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
         <CardHeader className="border-b border-gray-100 bg-gray-50/50 p-4 lg:p-5">
           <div>
             <CardTitle className="text-base lg:text-lg font-bold text-gray-900">
@@ -42,7 +42,7 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
             {/* Phone: one card per bill */}
             <ul className="md:hidden divide-y divide-gray-100">
               {recentTransactions.length === 0 && (
-                <li className="px-4 py-8 text-center text-gray-400">No transactions recorded yet today.</li>
+                <li className="px-4 py-8 text-center text-gray-500">No transactions recorded yet today.</li>
               )}
               {recentTransactions.map((tx) => (
                 <li key={tx.name} className="flex items-center gap-3 px-4 py-3">
@@ -76,7 +76,7 @@ export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions
                 <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
                   {recentTransactions.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-5 py-8 text-center text-gray-400">
+                      <td colSpan={7} className="px-5 py-8 text-center text-gray-500">
                         No transactions recorded yet today.
                       </td>
                     </tr>

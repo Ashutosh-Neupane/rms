@@ -8,9 +8,9 @@ const textareaVariants = cva(
     "leading-relaxed resize-y touch-manipulation",
     "placeholder:text-muted-foreground",
     "transition-[border-color,box-shadow] duration-150 ease-out",
-    // Identical focus treatment to Input/Select — this used `ring-primary`
-    // where the other two used `ring-ring` and `ring-primary-100`.
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background",
+    // Identical focus treatment to Input/Select: single primary border plus a
+    // faint tint, no offset ring.
+    "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/10 focus-visible:ring-offset-0",
     "disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-100 disabled:shadow-none disabled:resize-none",
   ],
   {
@@ -18,9 +18,9 @@ const textareaVariants = cva(
       variant: {
         default: "border-gray-200 hover:border-gray-300 focus-visible:border-primary",
         error:
-          "border-red-300 hover:border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500",
+          "border-red-300 hover:border-red-400 focus-visible:border-red-500 focus-visible:ring-red-500/10",
         success:
-          "border-green-300 hover:border-green-400 focus-visible:border-green-500 focus-visible:ring-green-500",
+          "border-green-300 hover:border-green-400 focus-visible:border-green-500 focus-visible:ring-green-500/10",
       },
       // Sizes now carry padding as well as height, so a Textarea's text gutter
       // lines up with the Input of the same size instead of always being px-3.

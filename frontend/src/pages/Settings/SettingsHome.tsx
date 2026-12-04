@@ -72,7 +72,7 @@ function Tile({ s }: { s: SettingLink }) {
     </>
   );
   const cls =
-    'flex items-center gap-3 rounded-2xl border bg-white p-4 transition hover:border-primary-200 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+    'flex items-center gap-3 rounded-xl border bg-white p-4 transition hover:border-primary-200 hover:shadow-sm active:bg-gray-50 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15';
   return s.desk ? (
     <a href={s.to} target="_blank" rel="noopener noreferrer" className={cls}>
       {body}

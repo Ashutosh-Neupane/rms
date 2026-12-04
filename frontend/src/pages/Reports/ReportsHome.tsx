@@ -26,7 +26,7 @@ export function ReportsHome() {
       </div>
 
       {groups.length === 0 && (
-        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed p-10 text-center text-sm text-gray-500">
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center text-sm text-gray-500">
           <Lock className="h-5 w-5" />
           You don't have access to any reports. Ask the owner to turn it on in Settings › Report access.
         </div>
@@ -34,7 +34,7 @@ export function ReportsHome() {
 
       {groups.map(([group, reports]) => (
         <section key={group}>
-          <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-400">{group}</h2>
+          <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-500">{group}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {reports.map((r) => {
               const Icon = r.icon;
@@ -42,7 +42,7 @@ export function ReportsHome() {
                 <Link
                   key={r.id}
                   to={`/reports/${r.path}`}
-                  className="flex items-center gap-3 rounded-2xl border bg-white p-4 transition hover:border-primary-200 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="flex items-center gap-3 rounded-xl border bg-white p-4 transition hover:border-primary-200 hover:shadow-sm active:bg-gray-50 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
                     <Icon className="h-5 w-5" />

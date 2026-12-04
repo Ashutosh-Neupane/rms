@@ -57,7 +57,7 @@ export default function SearchBar({
             type="text"
             placeholder="Search menu items..."
             className={cn(
-              "w-full h-full border border-gray-200 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-500 px-[12px] py-[8px] transition-all duration-200",
+              "w-full h-full border border-gray-200 rounded-full text-sm focus:outline-none focus:ring-[3px] focus:ring-primary/10 focus:border-primary px-[12px] py-[8px] transition-all duration-200",
               disabled && "bg-gray-50 cursor-not-allowed"
             )}
             value={value}

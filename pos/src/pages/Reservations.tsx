@@ -509,7 +509,7 @@ export default function Reservations() {
           {/* Status Filter Control */}
           <RadixSelect.Root value={selectedStatus} onValueChange={setSelectedStatus}>
             <RadixSelect.Trigger
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors data-[state=open]:border-blue-500 data-[state=open]:ring-2 data-[state=open]:ring-blue-100 cursor-pointer"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors focus-visible:border-primary data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/10 cursor-pointer"
               aria-label="Filter by Status"
               title={`Status: ${selectedStatus}`}
             >
