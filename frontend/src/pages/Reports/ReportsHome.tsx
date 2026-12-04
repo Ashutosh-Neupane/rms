@@ -61,9 +61,9 @@ export function ReportsHome() {
 
   if (!access) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4">
+      <div className="mx-auto max-w-[1600px] space-y-4">
         <Skeleton className="h-8 w-40" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-40 rounded-xl" />
           ))}
@@ -76,7 +76,7 @@ export function ReportsHome() {
   const moreGroups = Object.entries(groupReports(more));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-[1600px]">
       <PageHeader title="Reports" description="Pick a report. Each one opens for today and lets you change the dates." />
 
       {featured.length === 0 && more.length === 0 && (
@@ -88,7 +88,7 @@ export function ReportsHome() {
       )}
 
       {featured.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {featured.map((r) => (
             <FeaturedCard key={r.id} report={r} />
           ))}
@@ -113,7 +113,7 @@ export function ReportsHome() {
               {moreGroups.map(([group, reports]) => (
                 <div key={group}>
                   <h2 className="mb-2 text-caption uppercase tracking-wider text-muted-foreground">{group}</h2>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                     {reports.map((r) => (
                       <CompactCard key={r.id} report={r} />
                     ))}

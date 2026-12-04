@@ -390,7 +390,7 @@ export default function Orders() {
               <p className="text-gray-500">{t('orders.no_orders_found')}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-screen-xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
               {orders.map((order) => {
                 const splitBill = isSplitBill(order);
                 const mergedBill = isMergedBill(order);
@@ -491,7 +491,7 @@ export default function Orders() {
           {/* Pagination Controls */}
           {!orderLoading && (
             <div className="py-4">
-              <div className="flex justify-center items-center gap-x-4 max-w-screen-xl mx-auto">
+              <div className="flex justify-center items-center gap-x-4">
                 <Button
                   onClick={goToPreviousPage}
                   disabled={pagination.currentPage === 1}

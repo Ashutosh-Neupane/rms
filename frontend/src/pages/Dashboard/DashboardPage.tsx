@@ -53,7 +53,7 @@ export const DashboardPage: React.FC = () => {
   }, [activeBranchId]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-[1600px] space-y-6">
       <PageHeader
         className="mb-0"
         title="Dashboard"

@@ -731,7 +731,7 @@ const TableView = () => {
     <div className="flex flex-col h-full">
       {/* Header with Rooms and Layout View */}
       <div className="p-4 bg-white border-b border-gray-200">
-        <div className="max-w-screen-xl mx-auto">
+        <div className="w-full">
           <div className="flex flex-col gap-3">
             <div className="flex justify-between items-start gap-4">
               <div className="flex flex-wrap gap-2">
@@ -782,7 +782,7 @@ const TableView = () => {
 
       {/* Main Grid View */}
       <div className="flex-1 overflow-auto bg-gray-50 p-6">
-        <div className="max-w-screen-xl mx-auto">
+        <div className="w-full">
           {error && !loadingTables ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 text-red-500">
               <AlertTriangle className="w-10 h-10" />
@@ -883,7 +883,7 @@ const TableView = () => {
 
       {/* Status Legend */}
       <div className="fixed bottom-[4.5rem] w-full p-4 bg-white border-t border-gray-200">
-        <div className="max-w-screen-xl mx-auto">
+        <div className="w-full">
           <div className="flex items-center justify-center gap-6 text-sm">
             <div className="flex items-center gap-2">
               <div className="w-4 h-4 bg-emerald-50 border border-emerald-300 rounded"></div>

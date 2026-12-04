@@ -346,7 +346,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
       <DialogContent
         ref={dialogRef}
         variant="xlarge"
-        className="bg-white w-full max-w-4xl max-h-dialog-max-h overflow-hidden flex flex-col md:flex-row p-0"
+        className="bg-white w-full max-w-4xl lg:max-w-5xl xl:max-w-6xl max-h-dialog-max-h overflow-hidden flex flex-col md:flex-row p-0"
         showCloseButton={false}
       >
         {/* Photo */}
@@ -381,7 +381,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
                   {t('product_dialog.variants')}
                   {multiVariant && <span className="ml-2 text-xs font-normal text-gray-500">Tap to add · pick as many as you need</span>}
                 </h3>
-                <div className="space-y-2">
+                <div className="grid gap-2 xl:grid-cols-2">
                   {variantDetails.map((variant: any) => {
                     const price = priceOf(variant.id);
                     if (!multiVariant) {

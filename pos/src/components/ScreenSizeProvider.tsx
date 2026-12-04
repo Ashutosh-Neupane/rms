@@ -1,53 +1,43 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import ScreenSizeDialog from './ScreenSizeDialog';
 
 interface ScreenSizeProviderProps {
   children: React.ReactNode;
 }
 
-// This app-wide 1024px floor predates the Captain migration and is correct
-// for the desktop-oriented Cashier POS — but it renders ABOVE the router
-// (App.tsx: ScreenSizeProvider > AuthGuard > POSOpeningProvider > Router),
-// so a blind width check makes the Captain surface (`/ury/order*`),
-// deliberately built mobile-first per PLAN.md, completely unreachable on
-// any phone. Found via live E2E test at a real phone viewport — every
-// prior test in this migration ran at >=1024px and never hit this. Exempt
-// Captain routes from the desktop-only gate rather than raising the floor
-// for the whole app (Cashier POS genuinely isn't usable below 1024px).
-const isCaptainRoute = () => window.location.pathname.includes('/order');
+/** The waiter app and kitchen screens are built for any size; the tip is for the cashier POS only. */
+const isPhoneFriendlyRoute = () => /\/(order|kitchen|mosaic)(\/|$)/.test(window.location.pathname);
+const DISMISSED_KEY = 'trevo_small_screen_tip_dismissed';
 
+/**
+ * The cashier POS always renders. It used to be replaced (and later redirected)
+ * below 1024px, which threw cashiers out of /pos/pos whenever the window was
+ * narrowed, split or DevTools opened. Now a small screen only gets a dismissible
+ * tip pointing to the waiter app.
+ */
 const ScreenSizeProvider = ({ children }: ScreenSizeProviderProps) => {
-  const [isScreenTooSmall, setIsScreenTooSmall] = useState(false);
-
-  const checkScreenSize = () => {
-    const isSmall = window.innerWidth < 1024 && !isCaptainRoute();
-    setIsScreenTooSmall(isSmall);
-  };
+  const [narrow, setNarrow] = useState(false);
+  const [dismissed, setDismissed] = useState(() => sessionStorage.getItem(DISMISSED_KEY) === '1');
 
   useEffect(() => {
-    // Check on mount
-    checkScreenSize();
-
-    // Add resize listener
-    const handleResize = () => {
-      checkScreenSize();
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    // Cleanup
-    return () => {
-      window.removeEventListener('resize', handleResize);
-    };
+    const query = window.matchMedia('(max-width: 1023px)');
+    const update = () => setNarrow(query.matches && !isPhoneFriendlyRoute());
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
   }, []);
 
-  // Show dialog if screen is too small
-  if (isScreenTooSmall) {
-    return <ScreenSizeDialog />;
-  }
+  const dismiss = () => {
+    sessionStorage.setItem(DISMISSED_KEY, '1');
+    setDismissed(true);
+  };
 
-  // Render children if screen size is acceptable
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      {narrow && !dismissed && <ScreenSizeDialog onDismiss={dismiss} />}
+    </>
+  );
 };
 
-export default ScreenSizeProvider; 
+export default ScreenSizeProvider;

@@ -133,7 +133,7 @@ export const QRCodesPage: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4">
+      <div className="mx-auto max-w-[1600px] space-y-4">
         <Skeleton className="h-8 w-40" />
         <SkeletonCard />
         <SkeletonCard />
@@ -142,7 +142,7 @@ export const QRCodesPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-[1600px] space-y-6">
       <PageHeader
         className="mb-0"
         title="QR codes"
@@ -274,7 +274,7 @@ function RestaurantQRs({
             QR codes are view-only. Someone who opens the link from outside cannot place an order or book a table.
           </p>
 
-          <div className={`mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4 ${r.public_menu ? '' : 'opacity-40'}`}>
+          <div className={`mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 ${r.public_menu ? '' : 'opacity-40'}`}>
             {r.tables.map((t) => (
               <QRTile
                 key={t.name}

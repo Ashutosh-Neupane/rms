@@ -55,7 +55,8 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
 
   return (
     <div>
-      <div className="flex gap-2 overflow-x-auto pb-2 -mx-2 px-2">
+      {/* All order types always visible (it used to scroll and cut off "Delivery"). */}
+      <div className="grid grid-cols-2 gap-2 pb-2">
         {ORDER_TYPES.map(({ value, icon: Icon }) => {
           const isDineIn = value === DINE_IN;
           
@@ -76,7 +77,7 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
               onClick={() => handleOrderTypeSelect(value)}
               variant={selectedOrderType === value ? 'default' : 'outline'}
               className={cn(
-                'h-fit flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap bg-white border transition-colors',
+                'h-10 w-full flex items-center justify-center gap-2 px-3 rounded-lg text-sm font-medium whitespace-nowrap bg-white border transition-colors',
                 selectedOrderType === value
                 ? 'text-primary-700 bg-primary-50 border-primary-600 hover:bg-primary-50'
                 : 'text-gray-700 border-gray-200 hover:bg-gray-50',

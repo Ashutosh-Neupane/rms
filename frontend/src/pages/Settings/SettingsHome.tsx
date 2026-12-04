@@ -90,10 +90,10 @@ function Tile({ s }: { s: SettingLink }) {
 export const SettingsHome: React.FC = () => {
   const [advanced, setAdvanced] = useState(false);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-[1600px] space-y-6">
       <PageHeader className="mb-0" title="Settings" description="Everything about your restaurant in one place." />
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {EVERYDAY.map((s) => (
           <Tile key={s.to} s={s} />
         ))}
@@ -112,7 +112,7 @@ export const SettingsHome: React.FC = () => {
           <ChevronDown className={`ms-1.5 h-4 w-4 transition-transform ${advanced ? 'rotate-180' : ''}`} />
         </Button>
         {advanced && (
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {ADVANCED.map((s) => (
               <Tile key={s.to} s={s} />
             ))}
