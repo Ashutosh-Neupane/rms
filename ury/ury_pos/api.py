@@ -80,7 +80,7 @@ def resolve_restaurant_menu(branch, room=None, order_type=None, cashier=False):
     menu_items = frappe.get_all(
         "URY Menu Item",
         filters={"parent": menu, "disabled": 0},
-        fields=["item", "item_name", "rate", "special_dish", "disabled", "course"],
+        fields=["item", "item_name", "rate", "special_dish", "disabled", "course", "custom_variant_of"],
         order_by="item_name asc"
     )
 
@@ -94,6 +94,8 @@ def resolve_restaurant_menu(branch, room=None, order_type=None, cashier=False):
             "item_image": frappe.db.get_value("Item", item.item, "image"),
             "course": item.course,
             "course_label": _(item.course) if item.course else item.course,
+            # Trevo variants: the dish this row is picked from (see trevo_variants).
+            "variant_of": item.get("custom_variant_of"),
         }
         for item in menu_items
     ]

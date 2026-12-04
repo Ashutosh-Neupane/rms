@@ -38,6 +38,7 @@ def get_public_menu(restaurant=None):
 
 	rows = frappe.db.sql(
 		"""SELECT mi.item, mi.item_name, mi.rate, mi.special_dish, mi.course, mi.idx,
+			mi.custom_variant_of AS variant_of, i.custom_variant_label AS variant_label,
 			i.image, i.custom_food_type AS food_type, i.custom_prep_time AS prep_time,
 			i.custom_guest_description AS description
 		FROM `tabURY Menu Item` mi JOIN `tabItem` i ON i.name = mi.item
@@ -46,6 +47,15 @@ def get_public_menu(restaurant=None):
 		r.active_menu,
 		as_dict=True,
 	)
+	# Variants (Chicken Momo) are listed inside their dish (Momo), not as dishes.
+	on_menu = {row.item for row in rows}
+	variants = {}
+	for row in rows:
+		if row.variant_of and row.variant_of in on_menu:
+			variants.setdefault(row.variant_of, []).append(row)
+	# A variant never shows as a dish of its own; with its dish switched off it is hidden too.
+	rows = [row for row in rows if not row.variant_of]
+
 	course_order = {c: i for i, c in enumerate(frappe.get_all("URY Menu Course", pluck="name", order_by="creation asc"))}
 	courses = sorted({row.course or "Other" for row in rows}, key=lambda c: course_order.get(c, 999))
 	icons = dict(frappe.get_all("URY Menu Course", fields=["name", "icon"], as_list=True))
@@ -74,6 +84,16 @@ def get_public_menu(restaurant=None):
 				"prep_time": cint(row.prep_time) or None,
 				"description": row.description,
 				"special": cint(row.special_dish),
+				"variants": [
+					{
+						"name": _(v.variant_label or v.item_name),
+						"rate": v.rate,
+						# Own food type, else the dish's (Veg Momo vs Chicken Momo).
+						"food_type": v.food_type or row.food_type or None,
+					}
+					for v in variants.get(row.item, [])
+				]
+				or None,
 			}
 			for row in rows
 		],

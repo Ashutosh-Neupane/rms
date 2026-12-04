@@ -27,7 +27,12 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick }) => {
   }, [fetchMenuItems]);
 
   const filteredItems = useMemo(() => {
+    const onMenu = new Set(menuItems.map((m) => m.item));
     return menuItems.filter(item => {
+      // Variants (Chicken Momo) are picked inside their dish (Momo); they show
+      // as tiles of their own only when searching, for quick ringing up.
+      // With its dish switched off, a variant is not sold at all.
+      if (item.variant_of && (!onMenu.has(item.variant_of) || !searchQuery)) return false;
       const searchTerm = searchQuery.toLowerCase();
       const matchesCategory = !selectedCategory || item.course === selectedCategory;
       const matchesSearch = !searchQuery || 

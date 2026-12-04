@@ -96,8 +96,18 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
         .filter(Boolean)
     : [];
 
-  const variantDetails = Array.isArray(itemDoc?.custom_pos_item_variants)
-    ? itemDoc.custom_pos_item_variants
+  // The dish that owns the variants (e.g. Momo). Picking a variant switches the
+  // selected item to that variant (e.g. Chicken Momo), whose own Item has no
+  // variant list, so the list is kept from the dish that was opened first.
+  const [variantSourceDoc, setVariantSourceDoc] = useState<any | null>(null);
+  useEffect(() => {
+    if (!variantSourceDoc && Array.isArray(itemDoc?.custom_pos_item_variants) && itemDoc.custom_pos_item_variants.length) {
+      setVariantSourceDoc(itemDoc);
+    }
+  }, [itemDoc, variantSourceDoc]);
+
+  const variantDetails = Array.isArray(variantSourceDoc?.custom_pos_item_variants)
+    ? variantSourceDoc.custom_pos_item_variants
         .map((entry: any) => {
           const menuVariant = menuItems.find((menuItem: any) => menuItem.item === entry.item);
           return menuVariant
@@ -203,6 +213,9 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
 
   if (!selectedItem) return null;
 
+  // A dish with variants is ordered as one of its variants, never as itself.
+  const mustPickVariant = variantDetails.length > 0 && selectedItem.item === variantSourceDoc?.name;
+
   // Always get price from menuItems for the main item
   const basePrice = selectedItem?.price ? Number(selectedItem.price) : 0;
   const numericQuantity = quantity === '' ? 0 : parseFloat(quantity);
@@ -240,6 +253,9 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     const numericQuantity = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
     if (isNaN(numericQuantity) || numericQuantity <= 0) {
       return; // Don't add to order if quantity is 0 or invalid
+    }
+    if (mustPickVariant) {
+      return;
     }
 
     if (editMode && itemToReplace?.uniqueId) {
@@ -423,9 +439,9 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
                       onClick={() => handleVariantClick(variant.id)}
                       className={cn(
                         'p-2 rounded-lg border text-left w-full flex justify-between items-center',
-                        variant.id === itemDoc?.item
-                          ? 'border-blue-500 bg-blue-50'
-                          : 'border-gray-200 hover:border-blue-200'
+                        variant.id === selectedItem?.item
+                          ? 'border-primary bg-primary-50'
+                          : 'border-gray-200 hover:border-primary-200'
                       )}
                     >
                       <div className="font-medium">{variant.name}</div>
@@ -483,9 +499,13 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
               onClick={handleAddToOrder}
               className="w-full mt-4"
               size="lg"
-              disabled={numericQuantity === 0}
+              disabled={numericQuantity === 0 || mustPickVariant}
             >
-              {editMode || existingCartItem ? t('product_dialog.update_order') : t('product_dialog.add_to_order')}
+              {mustPickVariant
+                ? 'Pick a variant'
+                : editMode || existingCartItem
+                  ? t('product_dialog.update_order')
+                  : t('product_dialog.add_to_order')}
             </Button>
           </div>
         </div>

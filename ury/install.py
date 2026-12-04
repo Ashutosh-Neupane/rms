@@ -12,6 +12,8 @@ def after_install():
         make_custom_fields()
         from ury.ury.api.trevo_menu import make_custom_fields as make_menu_fields
         make_menu_fields()
+        from ury.ury.api.trevo_variants import make_custom_fields as make_variant_fields
+        make_variant_fields()
         from ury.patches.v2_0 import trevo_report_access_defaults, trevo_fonepay_mode_of_payment
         trevo_report_access_defaults.execute()
         trevo_fonepay_mode_of_payment.execute()

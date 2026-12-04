@@ -37,6 +37,8 @@ export interface MenuItem extends Omit<APIMenuItem, 'rate' | 'item_image'> {
   selectedAddons?: Array<{ id: string; name: string; price: number }>;
   uniqueId?: string;
   tax_rate?: number;
+  /** Set on a variant (e.g. Chicken Momo): the dish it is picked from (Momo). */
+  variant_of?: string | null;
 }
 
 export interface Customer {
@@ -428,6 +430,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
         description: item.description || '',
         special_dish: item.special_dish || 0,
         tax_rate: 0,
+        variant_of: item.variant_of || null,
       }));
 
       set({ menuItems });

@@ -20,6 +20,8 @@ export interface Dish {
   prep_time: number | null
   description: string | null
   special: number
+  /** Kinds of this dish with their own price (Chicken / Veg / Buff). */
+  variants?: { name: string; rate: number; food_type?: FoodType }[] | null
 }
 
 const FOOD_COLOURS: Record<string, string> = {
@@ -38,6 +40,17 @@ export function FoodMark({ type }: { type: FoodType }) {
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
     </span>
+  )
+}
+
+/** "Rs 120" or, for a dish with variants, "from Rs 120". */
+function Price({ dish, className }: { dish: Dish; className: string }) {
+  const rates = dish.variants?.map((v) => v.rate) ?? []
+  return (
+    <p className={className}>
+      {rates.length > 1 && <span className="mr-1 text-xs font-normal text-muted-foreground">from</span>}
+      {formatCurrency(rates.length ? Math.min(...rates) : dish.rate)}
+    </p>
   )
 }
 
@@ -79,8 +92,10 @@ export default function MenuBrowser({ dishes, courses, renderAction, showImages 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     return dishes.filter((d) => {
-      if (filter === 'veg' && d.food_type !== 'Veg') return false
-      if (filter === 'nonveg' && d.food_type !== 'Non-Veg' && d.food_type !== 'Egg') return false
+      // A dish counts as veg / non-veg when it or any of its variants is.
+      const types = [d.food_type, ...(d.variants ?? []).map((v) => v.food_type)]
+      if (filter === 'veg' && !types.includes('Veg')) return false
+      if (filter === 'nonveg' && !types.includes('Non-Veg') && !types.includes('Egg')) return false
       return !q || d.name.toLowerCase().includes(q) || (d.description ?? '').toLowerCase().includes(q)
     })
   }, [dishes, query, filter])
@@ -94,7 +109,7 @@ export default function MenuBrowser({ dishes, courses, renderAction, showImages 
   )
 
   const specials = useMemo(() => visible.filter((d) => d.special), [visible])
-  const hasFoodTypes = dishes.some((d) => d.food_type)
+  const hasFoodTypes = dishes.some((d) => d.food_type || d.variants?.some((v) => v.food_type))
 
   useEffect(() => {
     const obs = new IntersectionObserver(
@@ -188,7 +203,7 @@ export default function MenuBrowser({ dishes, courses, renderAction, showImages 
                       <FoodMark type={d.food_type} />
                       <p className="line-clamp-2 text-sm font-medium leading-tight">{d.name}</p>
                     </div>
-                    <p className="mt-1 text-sm font-semibold text-primary">{formatCurrency(d.rate)}</p>
+                    <Price dish={d} className="mt-1 text-sm font-semibold text-primary" />
                   </div>
                 </button>
                 {renderAction && <div className="px-2.5 pb-2.5">{renderAction(d)}</div>}
@@ -219,7 +234,10 @@ export default function MenuBrowser({ dishes, courses, renderAction, showImages 
                     {d.special ? <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-label="Chef's special" /> : null}
                   </div>
                   <p className="mt-1 font-medium">{d.name}</p>
-                  <p className="text-sm font-semibold">{formatCurrency(d.rate)}</p>
+                  <Price dish={d} className="text-sm font-semibold" />
+                  {d.variants && d.variants.length > 0 && (
+                    <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{d.variants.map((v) => v.name).join(' · ')}</p>
+                  )}
                   {showDescriptions && d.description && (
                     <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{d.description}</p>
                   )}
@@ -265,7 +283,21 @@ export default function MenuBrowser({ dishes, courses, renderAction, showImages 
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="mt-2 text-lg font-semibold text-primary">{formatCurrency(open.rate)}</p>
+              {open.variants && open.variants.length > 0 ? (
+                <ul className="mt-3 divide-y rounded-xl border">
+                  {open.variants.map((v) => (
+                    <li key={v.name} className="flex justify-between px-3 py-2 text-sm">
+                      <span className="flex items-center gap-2">
+                        <FoodMark type={v.food_type ?? null} />
+                        {v.name}
+                      </span>
+                      <span className="font-semibold tabular-nums">{formatCurrency(v.rate)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-lg font-semibold text-primary">{formatCurrency(open.rate)}</p>
+              )}
               {showDescriptions && open.description && <p className="mt-2 text-sm text-muted-foreground">{open.description}</p>}
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 <span className="rounded-full bg-muted px-2.5 py-1">{open.course}</span>

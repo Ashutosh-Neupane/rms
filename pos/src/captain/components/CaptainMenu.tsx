@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react';
-import { Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Search, X } from 'lucide-react';
+import { formatCurrency } from '@ury/core';
 import { usePOSStore } from '../../store/pos-store';
 import { cn, Spinner } from '@ury/ui';
 import MenuCard from '../../components/MenuCard';
@@ -38,9 +39,20 @@ const CaptainMenu: React.FC<CaptainMenuProps> = ({ canAddItems }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Variants (Chicken Momo) are picked from their dish (Momo), not shown as tiles.
+  const variantsOf = useMemo(() => {
+    const map: Record<string, typeof menuItems> = {};
+    for (const m of menuItems) if (m.variant_of) (map[m.variant_of] ??= []).push(m);
+    return map;
+  }, [menuItems]);
+  const [picking, setPicking] = useState<(typeof menuItems)[number] | null>(null);
+
   const filteredItems = useMemo(() => {
     const term = searchQuery.toLowerCase();
+    const onMenu = new Set(menuItems.map((m) => m.item));
     return menuItems.filter((item) => {
+      // With its dish switched off, a variant is not sold at all.
+      if (item.variant_of && (!onMenu.has(item.variant_of) || !searchQuery)) return false;
       const matchesCategory = !selectedCategory || item.course === selectedCategory;
       const matchesSearch =
         !searchQuery ||
@@ -54,6 +66,10 @@ const CaptainMenu: React.FC<CaptainMenuProps> = ({ canAddItems }) => {
 
   const handleTap = (item: (typeof menuItems)[number]) => {
     if (disabled) return;
+    if (variantsOf[item.item]?.length) {
+      setPicking(item);
+      return;
+    }
     addToOrder({ ...item, quantity: 1 });
   };
 
@@ -128,6 +144,39 @@ const CaptainMenu: React.FC<CaptainMenuProps> = ({ canAddItems }) => {
           </div>
         )}
       </div>
+
+      {picking && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={() => setPicking(null)}>
+          <div
+            role="dialog"
+            aria-label={`Choose ${picking.name}`}
+            className="w-full rounded-t-2xl bg-white p-4 pb-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-lg font-semibold">{picking.name}</p>
+              <button onClick={() => setPicking(null)} aria-label="Close" className="rounded-full bg-gray-100 p-1.5">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid gap-2">
+              {variantsOf[picking.item].map((v) => (
+                <button
+                  key={v.item}
+                  onClick={() => {
+                    addToOrder({ ...v, quantity: 1 });
+                    setPicking(null);
+                  }}
+                  className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-left active:bg-primary-50"
+                >
+                  <span className="font-medium">{v.name}</span>
+                  <span className="text-sm tabular-nums text-gray-600">{formatCurrency(v.price)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
