@@ -54,7 +54,6 @@ page_js = {"point-of-sale": ["public/js/pos_extend.js"]}
 website_context = {"splash_image": "/assets/ury/trevo/icon-512.png"}
 
 website_route_rules = [
-    {"from_route": "/urypos/<path:app_path>", "to_route": "urypos"},
     # Kitchen Display is part of the React POS bundle; /mosaic is the old address, kept for existing tablets.
     {"from_route": "/kitchen", "to_route": "pos"},
     {"from_route": "/kitchen/<path:app_path>", "to_route": "pos"},
@@ -290,7 +289,9 @@ website_redirects = [
         "source": "/setup-wizard",
         "target": "/ury/setup-wizard/0",
         "redirect_http_status": 302,
-    }
+    },
+    # The old Vue waiter app (/urypos) is gone; its links and home-screen icons land in the React waiter app.
+    {"source": r"/urypos(/.*)?", "target": "/pos/order"},
 ]
 
 extend_bootinfo = [

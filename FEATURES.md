@@ -5,7 +5,7 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 
 > :information_source: **Note**  
 > This version is currently designed for **POS machines/Desktop** to handle **cashiers and fast checkout**.  
-> For **order takers and mobile support**, use **Version 1 POS**, which is available at the path `/urypos/Table`.
+> For **order takers on a phone**, use the **waiter app** at `/pos/order` (the old `/urypos` address redirects there).
 
 - **Key Features**
 	- All Major POS Features from Version 1 Retained

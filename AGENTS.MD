@@ -25,7 +25,6 @@ ury/                          ← repo root
 │   └── ui/                   ← @ury/ui: shared React components + theme.css + Tailwind preset
 ├── pos/                      ← React 19 POS frontend (v2, current) — consumes @ury/ui + @ury/core
 ├── frontend/                 ← React 19 URY management frontend (served at /ury) — consumes @ury/ui + @ury/core
-├── urypos/                   ← Vue 3 POS frontend (v1, legacy)
 ├── DEMO/                     ← Demo screenshots / assets
 ├── requirements.txt          ← Python dependencies
 ├── setup.py                  ← Python package setup
@@ -33,7 +32,7 @@ ury/                          ← repo root
 └── FEATURES.md / README.md   ← Human-readable documentation
 ```
 
-Root `package.json` defines yarn classic **workspaces** for `packages/*`, `pos`, and `frontend` (single root `yarn.lock`, hoisted `node_modules`). The Vue app (`urypos/`) is **not** a workspace member — they keep their own lockfiles and are installed via the root `postinstall` script. The shared packages are source-linked (their `exports` point at TypeScript source; no per-package build step) and are consumed only by the React apps.
+Root `package.json` defines yarn classic **workspaces** for `packages/*`, `pos`, and `frontend` (single root `yarn.lock`, hoisted `node_modules`). The shared packages are source-linked (their `exports` point at TypeScript source; no per-package build step) and are consumed only by the React apps.
 
 ---
 
@@ -85,7 +84,6 @@ ury/
 │   │   ├── ury_pos_kot.js            ← KOT related JS
 │   │   └── sign-message.js / jsrsasign-all-min.js  ← QZ Tray signing
 │   ├── pos/              ← Built React POS assets (output of `cd pos && yarn build`)
-│   └── urypos/           ← Built legacy POS assets
 │
 ├── fixtures/             ← Data fixtures exported via `bench export-fixtures`
 │   ├── custom_field.json         ← All custom fields definitions
@@ -167,7 +165,7 @@ ury/
 
 ### Frontend Apps
 - **`/pos`** — React POS v2 (see `pos/AGENTS.MD`)
-- **`/urypos`** — Vue POS v1 (legacy, `urypos/`)
+- **`/urypos`** — removed; redirects to the React waiter app at `/pos/order`
 - **`/kitchen/<production_unit>`** — Trevo Kitchen Display (React, `pos/src/kitchen/`, same bundle as `/pos`; `/mosaic/...` is kept as an alias for old bookmarks)
 
 All frontends are served as Frappe web pages. Route rules in `hooks.py` (`website_route_rules`) handle SPA routing:
@@ -194,7 +192,6 @@ All frontends are served as Frappe web pages. Route rules in `hooks.py` (`websit
 | POS v2 (React) | `pos/src/` | `ury/public/pos/` | `/pos` |
 | URY management (React) | `frontend/src/` | `ury/public/ury/` | `/ury` |
 | Kitchen display (React) | `pos/src/kitchen/` | `ury/public/pos/` | `/kitchen/<unit>` |
-| POS v1 (Vue, legacy) | `urypos/src/` | `ury/public/urypos/` | `/urypos` |
 
 Shared code for the React apps lives in `packages/`:
 - `@ury/ui` — components (`import { Button, Dialog, ... } from '@ury/ui'`), theme tokens (`@import '@ury/ui/styles/theme.css'`), Tailwind preset (`presets: [preset]` from `@ury/ui/tailwind-preset`). Consumer Tailwind configs must include `"../packages/ui/src/**/*.{ts,tsx}"` in `content`.
@@ -249,6 +246,6 @@ After building, run `bench build --app ury` to copy assets to the Frappe public 
 → Hook registration is in `hooks.py` `doc_events`.
 
 **Never:**
-- Modify `ury/public/pos/`, `ury/public/ury/`, or `ury/public/urypos/` directly — these are build output, not source.
+- Modify `ury/public/pos/`, or `ury/public/ury/` directly — these are build output, not source.
 - Edit `fixtures/custom_field.json` directly — export from Frappe desk instead.
 - Add business logic to `www/pos.py` — it should only return boot context data.

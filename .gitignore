@@ -10,12 +10,9 @@ ury/public/pos
 ury/www/pos.html
 ury/public/ury
 ury/www/ury.html
-ury/public/urypos
 ury/public/order
 ury/www/order.html
 ury/public/node_modules
-urypos/yarn.lock
-ury/www/urypos.html
 build
 
 *.lock

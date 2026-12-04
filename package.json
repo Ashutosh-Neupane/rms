@@ -7,14 +7,11 @@
     "self-order"
   ],
   "scripts": {
-    "ury-pos-install": "cd urypos && yarn install --check-files",
-    "ury-pos-build": "cd urypos && yarn build",
     "ury-posv2-install": "cd pos && yarn install --check-files",
     "ury-posv2-build": "cd pos && yarn build",
     "ury-frontend-build": "cd frontend && yarn build",
     "ury-self-order-build": "cd self-order && yarn build",
-    "postinstall": "yarn ury-pos-install",
-    "build": "yarn ury-pos-build && yarn ury-posv2-build && yarn ury-frontend-build && yarn ury-self-order-build"
+    "build": "yarn ury-posv2-build && yarn ury-frontend-build && yarn ury-self-order-build"
   },
   "devDependencies": {
     "@types/qz-tray": "^2.2.2"
