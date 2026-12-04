@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatCurrency } from '@ury/core'
+import { CourseIcon } from '@ury/ui'
 import { Clock, Search, Star, X } from 'lucide-react'
 
 /**
@@ -69,13 +70,15 @@ interface Props {
   dishes: Dish[]
   /** Course order; courses not listed come last in first-seen order. */
   courses?: string[]
+  /** Icon name per course (URY Menu Course.icon); missing ones are guessed from the name. */
+  courseIcons?: Record<string, string | null | undefined>
   /** Add/quantity control shown on each dish and in the dish sheet. */
   renderAction?: (dish: Dish) => ReactNode
   showImages?: boolean
   showDescriptions?: boolean
 }
 
-export default function MenuBrowser({ dishes, courses, renderAction, showImages = true, showDescriptions = true }: Props) {
+export default function MenuBrowser({ dishes, courses, courseIcons, renderAction, showImages = true, showDescriptions = true }: Props) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [active, setActive] = useState('')
@@ -177,10 +180,11 @@ export default function MenuBrowser({ dishes, courses, renderAction, showImages 
               key={g.course}
               data-chip={g.course}
               onClick={() => jump(g.course)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                 activeCourse === g.course ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
               }`}
             >
+              <CourseIcon name={courseIcons?.[g.course]} courseName={g.course} className="h-4 w-4" />
               {g.course}
               <span className="ml-1 opacity-70">{g.items.length}</span>
             </button>

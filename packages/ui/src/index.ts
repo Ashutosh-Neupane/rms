@@ -18,3 +18,4 @@ export * from './components/sidebar';
 export * from './components/searchable-select';
 
 export * from './components/trevo-logo';
+export * from './components/course-icon';

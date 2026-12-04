@@ -2,8 +2,9 @@ import { getCurrencySymbol } from '@ury/core';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useBranchContext } from '../../context/BranchContext';
-import { Utensils, Search, Plus, LayoutGrid, List, Edit2, Check, X, Trash2 } from 'lucide-react';
-import { Card, Button, Badge, Input, Spinner, showToast } from '@ury/ui';
+import { Utensils, Search, Plus, LayoutGrid, List, Edit2, Check, X, Trash2, Layers } from 'lucide-react';
+import { Card, Button, Badge, Input, Spinner, showToast, CourseIcon } from '@ury/ui';
+import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
 import { formatCurrency, call, parseFrappeError } from '@ury/core';
 import { dashboardService } from '../../services/dashboard';
 import SideDrawer from '../../components/layout/SideDrawer';
@@ -72,13 +73,17 @@ interface MenuItemRow {
   price: number | '';
 }
 
-type DrawerMode = 'none' | 'add-item' | 'edit-item' | 'add-menu' | 'add-course';
+type DrawerMode = 'none' | 'add-item' | 'edit-item' | 'add-menu' | 'add-course' | 'courses';
 
 export const MenuPage: React.FC = () => {
   const { activeBranchId } = useBranchContext();
   const [menus, setMenus] = useState<URYMenuRecord[]>([]);
   const [selectedMenu, setSelectedMenu] = useState<string>('');
-  const [availableCourses, setAvailableCourses] = useState<{ name: string }[]>([]);
+  const [availableCourses, setAvailableCourses] = useState<{ name: string; icon?: string | null }[]>([]);
+  /** The Add course form was opened from the Courses list (go back there after). */
+  const [courseFromList, setCourseFromList] = useState(false);
+  /** Course whose icon grid is open in the Courses drawer. */
+  const [iconCourse, setIconCourse] = useState<string | null>(null);
 
   const [items, setItems] = useState<MenuItemRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -197,7 +202,7 @@ export const MenuPage: React.FC = () => {
 
   const fetchCourses = async () => {
     try {
-      const coursesRes = await dashboardService.getModuleRecords<{ name: string }>('URY Menu Course', activeBranchId);
+      const coursesRes = await dashboardService.getModuleRecords<{ name: string; icon?: string | null }>('URY Menu Course', activeBranchId);
       setAvailableCourses(coursesRes || []);
     } catch {
       // silently ignore
@@ -449,7 +454,10 @@ export const MenuPage: React.FC = () => {
 
   const closeDrawer = () => {
     setPreviewImageUrl(null);
-    if (returnToAddItemFromCourse) {
+    if (drawerMode === 'add-course' && !returnToAddItemFromCourse && courseFromList) {
+      setCourseFromList(false);
+      setDrawerMode('courses');
+    } else if (returnToAddItemFromCourse) {
       setReturnToAddItemFromCourse(false);
       setDrawerMode('add-item');
     } else if (creatingItemForRowIndex !== null) {
@@ -768,6 +776,17 @@ export const MenuPage: React.FC = () => {
     }
   };
 
+  const saveCourseIcon = async (course: string, icon: string) => {
+    const before = availableCourses;
+    setAvailableCourses((cur) => cur.map((c) => (c.name === course ? { ...c, icon } : c)));
+    try {
+      await call('frappe.client.set_value', { doctype: 'URY Menu Course', name: course, fieldname: 'icon', value: icon });
+    } catch (err) {
+      setAvailableCourses(before);
+      showToast.error(parseFrappeError(err, 'Could not change the icon'));
+    }
+  };
+
   const filteredItems = items.filter((item) => {
     const matchesSearch = (item.item_name || item.item || '').toLowerCase().includes(search.toLowerCase());
     const matchesGroup = categoryFilter === 'all' || item.course === categoryFilter;
@@ -787,6 +806,7 @@ export const MenuPage: React.FC = () => {
     : drawerMode === 'edit-item' ? 'Edit Menu Item'
     : drawerMode === 'add-menu' ? 'Add New Menu'
     : drawerMode === 'add-course' ? 'Add New Course'
+    : drawerMode === 'courses' ? 'Courses'
     : '';
 
   return (
@@ -851,11 +871,11 @@ export const MenuPage: React.FC = () => {
 
           <Button
             variant="outline"
-            onClick={() => openAddCourseDrawer(false)}
+            onClick={() => setDrawerMode('courses')}
             className="border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add Course</span>
+            <Layers className="w-4 h-4" />
+            <span>Courses</span>
           </Button>
 
           <Button
@@ -1485,6 +1505,43 @@ export const MenuPage: React.FC = () => {
         </form>
       </SideDrawer>
 
+      {/* Courses: every course with its icon */}
+      <SideDrawer isOpen={drawerMode === 'courses'} onClose={closeDrawer} title="Courses">
+        <div className="space-y-3 text-sm">
+          <p className="text-gray-500">Courses group dishes on the POS and the QR menu. Tap an icon to change it.</p>
+          <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+            {availableCourses.map((c) => (
+              <li key={c.name} className="p-2">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIconCourse(iconCourse === c.name ? null : c.name)}
+                    aria-expanded={iconCourse === c.name}
+                    aria-label={`Change icon of ${c.name}`}
+                    className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition hover:border-primary ${iconCourse === c.name ? 'border-primary bg-primary-50 text-primary-800' : 'border-gray-200 text-gray-600'}`}
+                  >
+                    <CourseIcon name={c.icon} courseName={c.name} className="h-5 w-5" />
+                  </button>
+                  <span className="min-w-0 flex-1 truncate font-medium text-gray-800">{c.name}</span>
+                  <span className="text-xs text-gray-400">{items.filter((i) => i.course === c.name).length} dishes</span>
+                </div>
+                {iconCourse === c.name && (
+                  <div className="mt-2">
+                    <CourseIconPicker value={c.icon || ''} courseName={c.name} onChange={(icon) => saveCourseIcon(c.name, icon)} />
+                  </div>
+                )}
+              </li>
+            ))}
+            {availableCourses.length === 0 && <li className="p-4 text-center text-gray-500">No courses yet.</li>}
+          </ul>
+        </div>
+        <div className="mt-6 flex justify-end">
+          <Button type="button" onClick={() => { openAddCourseDrawer(false); setCourseFromList(true); }}>
+            <Plus className="mr-1 h-4 w-4" /> Add course
+          </Button>
+        </div>
+      </SideDrawer>
+
       {/* Add New Course Drawer */}
       <SideDrawer
         isOpen={drawerMode === 'add-course'}
@@ -1503,26 +1560,9 @@ export const MenuPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Icon</label>
-            <SearchableSelect
-              id="course-icon"
-              value={newCourseIcon}
-              onChange={(_, value) => setNewCourseIcon(value)}
-              placeholder="Select Icon..."
-              options={[
-                { value: '', label: 'None' },
-                { value: 'Utensils', label: 'Utensils' },
-                { value: 'Coffee', label: 'Coffee' },
-                { value: 'IceCream', label: 'Ice Cream' },
-                { value: 'Salad', label: 'Salad' },
-                { value: 'Pizza', label: 'Pizza' },
-                { value: 'Beef', label: 'Beef' },
-                { value: 'Fish', label: 'Fish' },
-                { value: 'Wine', label: 'Wine' },
-                { value: 'Soup', label: 'Soup' },
-                { value: 'Sandwich', label: 'Sandwich' },
-              ]}
-            />
+            <span className="block font-semibold text-gray-700 mb-1.5">Icon</span>
+            <CourseIconPicker value={newCourseIcon} onChange={setNewCourseIcon} courseName={newCourseName} />
+            <p className="mt-1.5 text-xs text-gray-500">Shown on the POS, the waiter app and the QR menu.</p>
           </div>
 
           <div className="pt-6 flex justify-end gap-3 border-t mt-8 border-gray-100">
