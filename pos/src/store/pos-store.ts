@@ -596,29 +596,27 @@ export const usePOSStore = create<POSStore>((set, get) => ({
   },
   setSelectedOrderType: (type) => {
     const { fetchMenuItems, isUpdatingOrder, posProfile, selectedOrderType } = get();
-    
-    set({ 
-          selectedOrderType: type,
-          orderId: null
-    });
-    const isCurrentTypeToggleable = selectedOrderType === 'Take Away' || selectedOrderType === 'Delivery';
-    const isNewTypeToggleable = type === 'Take Away' || type === 'Delivery';
+    const isToggleable = (t: string) => t === 'Take Away' || t === 'Delivery';
 
-    if (isUpdatingOrder && posProfile?.edit_order_type && isCurrentTypeToggleable && isNewTypeToggleable) {
-      set({ 
-        selectedOrderType: type,
-      });
+    if (isUpdatingOrder && !(posProfile?.edit_order_type && isToggleable(selectedOrderType) && isToggleable(type))) {
+      // Leaving a saved order for another order type: that cart belongs to the saved order.
+      set({ activeOrders: [], selectedOrderType: type, isUpdatingOrder: false, orderId: null });
     } else {
-      set({ 
-        activeOrders: [],
-        selectedOrderType: type,
-        isUpdatingOrder: false,
-        orderId: null
-      });
+      // A cart that has not been sent yet stays; only the order type changes.
+      set({ selectedOrderType: type, ...(isUpdatingOrder ? {} : { orderId: null }) });
     }
-    
+
     if (type !== 'Aggregators') {
-      fetchMenuItems();
+      // Menus can differ per order type: re-price what is in the cart, drop what is not sold here.
+      fetchMenuItems().then(() => {
+        const { activeOrders, menuItems } = get();
+        if (!activeOrders.length || !menuItems.length) return;
+        const byItem = new Map(menuItems.map((m) => [m.item, m]));
+        const kept = activeOrders.filter((o) => byItem.has(o.item));
+        const dropped = activeOrders.length - kept.length;
+        set({ activeOrders: kept.map((o) => ({ ...o, price: byItem.get(o.item)!.price })) });
+        if (dropped) showToast.error(`Removed ${dropped} item${dropped > 1 ? 's' : ''} not sold on the ${type} menu`);
+      });
     }
   },
   setQuickFilter: (filter) => set({ quickFilter: filter }),
@@ -780,7 +778,9 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       } else {
         set({
           tableOrder: order ? response : null,
-          activeOrders: [],
+          // A free table keeps a cart that was started before picking it; a cart from
+          // another table's saved order does not carry over.
+          activeOrders: get().isUpdatingOrder ? [] : get().activeOrders,
           selectedCustomer: order && order.customer ? {
             id: order.customer,
             name: order.customer_name || order.customer,
