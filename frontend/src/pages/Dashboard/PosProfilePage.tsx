@@ -22,6 +22,7 @@ interface PosProfileRecord {
   paid_limit?: number;
   table_attention_time?: number;
   custom_reset_order_number_daily?: number;
+  custom_sales_invoice_timing?: string;
   disabled?: number;
   applicable_for_users?: ApplicableUser[];
   payments?: PaymentMode[];
@@ -39,6 +40,20 @@ interface ApplicableUser {
 }
 
 type DetailTab = 'details' | 'print_settings' | 'users_payments';
+
+/** POS Profile.custom_sales_invoice_timing — see ury/ury/api/trevo_invoicing.py */
+const INVOICE_TIMINGS = [
+  {
+    value: 'Right after payment',
+    title: 'Right after payment',
+    hint: 'Each paid bill becomes a Sales Invoice within seconds. Accounts, stock and IRD sync stay live. Best for VAT-registered restaurants.',
+  },
+  {
+    value: 'At day close',
+    title: 'At day close',
+    hint: 'Bills are merged into Sales Invoices when the cashier closes the till.',
+  },
+];
 
 export const PosProfilePage: React.FC = () => {
   const { activeBranchId, branches = [] } = useBranchContext();
@@ -207,6 +222,7 @@ export const PosProfilePage: React.FC = () => {
         paid_limit: profile.paid_limit || '',
         table_attention_time: profile.table_attention_time || '',
         custom_reset_order_number_daily: profile.custom_reset_order_number_daily || 0,
+        custom_sales_invoice_timing: profile.custom_sales_invoice_timing || INVOICE_TIMINGS[0].value,
         applicable_for_users: profile.applicable_for_users || [],
         payments: profile.payments || [],
       };
@@ -254,6 +270,7 @@ export const PosProfilePage: React.FC = () => {
         paid_limit: form.paid_limit || '',
         table_attention_time: form.table_attention_time || '',
         custom_reset_order_number_daily: form.custom_reset_order_number_daily ? 1 : 0,
+        custom_sales_invoice_timing: form.custom_sales_invoice_timing || '',
         applicable_for_users: (form.applicable_for_users || [])
           .filter((u: any) => u.user)
           .map((u: any) => ({ user: u.user, default: u.default ? 1 : 0 })),
@@ -289,6 +306,7 @@ export const PosProfilePage: React.FC = () => {
           paid_limit: profileForm.paid_limit,
           table_attention_time: profileForm.table_attention_time,
           custom_reset_order_number_daily: profileForm.custom_reset_order_number_daily,
+          custom_sales_invoice_timing: profileForm.custom_sales_invoice_timing,
         },
       });
 
@@ -463,6 +481,36 @@ export const PosProfilePage: React.FC = () => {
 
                 <div>
                   <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
+                    Create Sales Invoice
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3" role="radiogroup" aria-label="Create Sales Invoice">
+                    {INVOICE_TIMINGS.map((opt) => {
+                      const selected = (profileForm.custom_sales_invoice_timing || INVOICE_TIMINGS[0].value) === opt.value;
+                      return (
+                        <button
+                          type="button"
+                          key={opt.value}
+                          role="radio"
+                          aria-checked={selected}
+                          disabled={!isEditMode}
+                          onClick={() => setProfileForm((p) => ({ ...p, custom_sales_invoice_timing: opt.value }))}
+                          className={`text-start rounded-xl border-2 p-4 transition-colors disabled:cursor-default ${
+                            selected ? 'border-primary bg-primary-50' : 'border-gray-200 bg-white hover:border-gray-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 font-semibold text-gray-900">
+                            <span className={`h-4 w-4 rounded-full border-2 ${selected ? 'border-primary bg-primary ring-2 ring-inset ring-white' : 'border-gray-300'}`} />
+                            {opt.title}
+                          </span>
+                          <span className="mt-1 block text-xs text-gray-600">{opt.hint}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
                     Feature Toggles
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -546,7 +594,7 @@ export const PosProfilePage: React.FC = () => {
                         </Badge>
                       </div>
                       <p className="text-gray-600">
-                        Bill printer and KOT kitchen printer configuration are loaded automatically from POS Profile events and URY Printer Mappings.
+                        Bill printer and KOT kitchen printer configuration are loaded automatically from POS Profile events and printer mappings.
                       </p>
                     </div>
                   </div>

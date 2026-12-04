@@ -6,3 +6,6 @@
 ury.patches.v2_0.default_permissions
 ury.patches.v2_0.fix_waiter_order_slip_print_format
 ury.patches.v2_0.admin_permissions
+ury.patches.v2_0.use_pos_invoice
+
+ury.patches.v2_0.trevo_sales_invoice_timing

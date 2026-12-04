@@ -234,24 +234,20 @@ export async function getSubCashierPosInvoices(
 /**
  * Main-cashier / single-cashier path: returns the full POS Invoice dicts
  * (with taxes and payments) for a cashier within a time window.
- * Wraps erpnext.accounts.doctype.pos_closing_entry.pos_closing_entry.get_pos_invoices(start, end, pos_profile, user).
- *
- * This is the standard ERPNext whitelisted method referenced as
- * `get_invoices` in the task brief; the actual method name is
- * `get_pos_invoices` and it returns the same POSClosingInvoice[] shape as
- * the Sub POS Closing variant above (not a separate
- * {invoices, payments, taxes} object).
+ * Wraps ury.ury.api.trevo_invoicing.get_session_invoices: every paid bill of the
+ * till session (POS Opening Entry), in the same POSClosingInvoice[] shape as the
+ * Sub POS Closing variant above.
  */
 export async function getMainCashierPosInvoices(
-  start: string,
-  end: string,
-  posProfile: string,
-  user: string
+  posOpeningEntry: string,
+  end: string
 ): Promise<POSClosingInvoice[]> {
   try {
     const response = await call.get<{ message: POSClosingInvoice[] }>(
-      'erpnext.accounts.doctype.pos_closing_entry.pos_closing_entry.get_pos_invoices',
-      { start, end, pos_profile: posProfile, user }
+      // ERPNext v16 removed pos_closing_entry.get_pos_invoices. This returns every paid
+      // bill of the session, including ones already turned into Sales Invoices.
+      'ury.ury.api.trevo_invoicing.get_session_invoices',
+      { pos_opening_entry: posOpeningEntry, end }
     );
 
     return response.message;

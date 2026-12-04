@@ -7,10 +7,33 @@ def after_install():
     try:
         print("Setting up URY...")
         setup()
-        
+        use_pos_invoice()
+        from ury.ury.api.trevo_invoicing import make_custom_fields
+        make_custom_fields()
+
         click.secho("Thank you for installing URY App!", fg="green")
 
         
     except Exception as e:
         print(f"Error during installation: {e}")
         pass
+
+
+def use_pos_invoice():
+    """URY bills through POS Invoice. ERPNext v16 added POS Settings > Invoice Type and
+    defaults it to Sales Invoice, which makes every POS Invoice fail with
+    "Sales Invoice mode is activated in POS". ERPNext v15 has no such field."""
+    import frappe
+
+    if not frappe.get_meta("POS Settings").has_field("invoice_type"):
+        return
+    settings = frappe.get_single("POS Settings")
+    if settings.invoice_type == "POS Invoice":
+        return
+    settings.invoice_type = "POS Invoice"
+    try:
+        settings.save(ignore_permissions=True)
+    except frappe.ValidationError as e:
+        # refused while a POS Opening Entry is still open
+        frappe.db.rollback()
+        print(f"URY: could not switch POS Settings > Invoice Type to POS Invoice: {e}")

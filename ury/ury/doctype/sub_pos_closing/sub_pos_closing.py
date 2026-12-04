@@ -147,7 +147,7 @@ def get_pos_invoices(start, end, pos_profile, user):
         from
             `tabPOS Invoice`
         where
-            cashier = %s and docstatus = 1 and pos_profile = %s and ifnull(consolidated_invoice,'') = '' and status != "Consolidated"
+            cashier = %s and docstatus = 1 and pos_profile = %s
         """,
         (user, pos_profile),
         as_dict=1,

@@ -55,7 +55,11 @@ website_context = {"splash_image": "/assets/ury/Images/ury-logo.jpg"}
 
 website_route_rules = [
     {"from_route": "/urypos/<path:app_path>", "to_route": "urypos"},
-    {"from_route": "/mosaic/<path:app_path>", "to_route": "mosaic"},
+    # Kitchen Display is part of the React POS bundle; /mosaic is the old address, kept for existing tablets.
+    {"from_route": "/kitchen", "to_route": "pos"},
+    {"from_route": "/kitchen/<path:app_path>", "to_route": "pos"},
+    {"from_route": "/mosaic", "to_route": "pos"},
+    {"from_route": "/mosaic/<path:app_path>", "to_route": "pos"},
     {"from_route": "/ury/<path:app_path>", "to_route": "ury"},
     {"from_route": "/setup-wizard", "to_route": "ury"},
     {"from_route": "/order/<path:app_path>", "to_route": "order"},
@@ -88,9 +92,11 @@ ury_demo_master_doctypes = [
     "URY Restaurant",
     "URY Table",
     "Product Bundle",
+    # POS Profile before URY Production Unit: the production unit links to it, and on
+    # Frappe v16 inserting it first fails ("Could not find POS Profile: Demo Profile")
+    "POS Profile",
     "URY Production Unit",
     "URY Report Settings",
-    "POS Profile"
 ]
 
 ury_demo_transaction_doctypes = [
@@ -175,7 +181,10 @@ doc_events = {
         "validate": "ury.ury.hooks.ury_pos_invoice.validate",
         "after_insert":"ury.ury.api.ury_kot_order_number.set_order_number",
         "before_submit": "ury.ury.hooks.ury_pos_invoice.before_submit",
-        "on_submit": "ury.ury.hooks.ury_pos_invoice.on_submit",
+        "on_submit": [
+            "ury.ury.hooks.ury_pos_invoice.on_submit",
+            "ury.ury.api.trevo_invoicing.on_pos_invoice_submit",
+        ],
         "on_update": "ury.ury.hooks.ury_pos_invoice.on_update",
         "on_cancel": "ury.ury.hooks.ury_pos_invoice.on_trash",
         "on_trash": "ury.ury.hooks.ury_pos_invoice.on_trash",
@@ -194,7 +203,10 @@ doc_events = {
     "POS Closing Entry": {
         "before_save": "ury.ury.hooks.ury_pos_closing_entry.before_save",
         "validate": "ury.ury.hooks.ury_pos_closing_entry.validate",
-        "on_submit": "ury.ury.hooks.ury_pos_closing_entry.on_submit",
+        "on_submit": [
+            "ury.ury.hooks.ury_pos_closing_entry.on_submit",
+            "ury.ury.api.trevo_invoicing.on_closing_submit",
+        ],
         "on_cancel": "ury.ury.hooks.ury_pos_closing_entry.on_cancel",
     },
     "URY Menu Course": {
