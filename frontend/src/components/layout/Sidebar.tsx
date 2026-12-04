@@ -18,6 +18,7 @@ import {
   BarChart3,
   ArrowLeft,
   Grid,
+  QrCode,
   X
 } from 'lucide-react';
 
@@ -32,6 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Menu', path: '/menu', icon: UtensilsCrossed },
   { label: 'Table', path: '/table', icon: Grid3X3 },
   { label: 'Room', path: '/room', icon: Map },
+  { label: 'QR Codes', path: '/qr-codes', icon: QrCode },
   { label: 'Branch', path: '/branch', icon: Building2 },
 ];
 

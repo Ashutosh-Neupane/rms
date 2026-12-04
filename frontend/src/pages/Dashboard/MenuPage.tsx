@@ -26,6 +26,20 @@ interface MenuItemRecord {
   disabled?: number;
 }
 
+/** Item fields the dish form reads (custom_* fields come from ury.ury.api.trevo_menu). */
+interface DishItem {
+  name: string;
+  item_name: string;
+  standard_rate?: number;
+  custom_course?: string;
+  image?: string;
+  custom_food_type?: string;
+  custom_prep_time?: number;
+  custom_guest_description?: string;
+}
+
+const FOOD_TYPES = ['Veg', 'Non-Veg', 'Egg'] as const;
+
 interface MenuItemRow {
   id: string;
   item: string;
@@ -72,6 +86,9 @@ export const MenuPage: React.FC = () => {
     target_menu: '',
     special_dish: false,
     disabled: false,
+    food_type: '',
+    prep_time: '',
+    description: '',
   });
 
   // Add new menu form state
@@ -87,7 +104,7 @@ export const MenuPage: React.FC = () => {
   const [returnToAddItemFromCourse, setReturnToAddItemFromCourse] = useState(false);
 
   // Add new menu item rows & global item options
-  const [allItems, setAllItems] = useState<{ name: string; item_name: string; standard_rate?: number; custom_course?: string; image?: string }[]>([]);
+  const [allItems, setAllItems] = useState<DishItem[]>([]);
   const [newMenuRows, setNewMenuRows] = useState<MenuItemRow[]>([]);
   const [creatingItemForRowIndex, setCreatingItemForRowIndex] = useState<number | null>(null);
 
@@ -170,7 +187,7 @@ export const MenuPage: React.FC = () => {
 
   const fetchAllItems = async () => {
     try {
-      const items = await dashboardService.getModuleRecords<{ name: string; item_name: string; standard_rate?: number; custom_course?: string; image?: string }>('Item', 'all');
+      const items = await dashboardService.getModuleRecords<DishItem>('Item', 'all');
       setAllItems(items || []);
     } catch {
       setAllItems([]);
@@ -203,6 +220,9 @@ export const MenuPage: React.FC = () => {
       target_menu: selectedMenu === 'all' ? (menus[0]?.name || '') : selectedMenu,
       special_dish: false,
       disabled: false,
+      food_type: '',
+      prep_time: '',
+      description: '',
     });
     setDrawerMode('add-item');
   };
@@ -231,6 +251,9 @@ export const MenuPage: React.FC = () => {
       target_menu: selectedMenu === 'all' ? (menus[0]?.name || '') : selectedMenu,
       special_dish: !!item.special_dish,
       disabled: !!item.disabled,
+      food_type: matchedItem?.custom_food_type || '',
+      prep_time: matchedItem?.custom_prep_time ? String(matchedItem.custom_prep_time) : '',
+      description: matchedItem?.custom_guest_description || '',
     });
     setDrawerMode('edit-item');
   };
@@ -390,6 +413,11 @@ export const MenuPage: React.FC = () => {
 
     setSavingItem(true);
     let resolvedCourse = newItem.course;
+    const dishFields = {
+      custom_food_type: newItem.food_type || '',
+      custom_prep_time: parseInt(newItem.prep_time, 10) || 0,
+      custom_guest_description: newItem.description.trim(),
+    };
 
     try {
       // If adding a new course inline, create it first
@@ -433,6 +461,7 @@ export const MenuPage: React.FC = () => {
                 image: sanitizedImage,
                 custom_course: resolvedCourse,
                 standard_rate: parseFloat(newItem.rate),
+                ...dishFields,
               },
             });
           } catch (err) {
@@ -452,6 +481,7 @@ export const MenuPage: React.FC = () => {
             is_stock_item: 0,
             custom_course: resolvedCourse,
             image: sanitizedImage || undefined,
+            ...dishFields,
           },
         });
         const createdItem = insertRes.message || insertRes;
@@ -1035,6 +1065,59 @@ export const MenuPage: React.FC = () => {
             />
           </div>
 
+          <div>
+            <span className="text-sm font-semibold text-gray-700 mb-1.5 block">Food type</span>
+            <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Food type">
+              {(['', ...FOOD_TYPES] as string[]).map((t) => (
+                <button
+                  key={t || 'none'}
+                  type="button"
+                  role="radio"
+                  aria-checked={newItem.food_type === t}
+                  onClick={() => setNewItem({ ...newItem, food_type: t })}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition ${
+                    newItem.food_type === t ? 'border-primary bg-primary-50 text-primary-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {t && (
+                    <span className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border-2 ${t === 'Veg' ? 'border-green-600 text-green-600' : t === 'Egg' ? 'border-amber-500 text-amber-500' : 'border-red-600 text-red-600'}`}>
+                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                    </span>
+                  )}
+                  {t || 'Not set'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label htmlFor="dish-prep-time" className="text-sm font-semibold text-gray-700 mb-1.5 block">Cooking time</label>
+              <div className="relative">
+                <Input
+                  id="dish-prep-time"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={newItem.prep_time}
+                  onChange={(e) => setNewItem({ ...newItem, prep_time: e.target.value })}
+                  className="pr-10"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">min</span>
+              </div>
+            </div>
+            <div className="col-span-2">
+              <label htmlFor="dish-description" className="text-sm font-semibold text-gray-700 mb-1.5 block">Menu description</label>
+              <Input
+                id="dish-description"
+                value={newItem.description}
+                maxLength={200}
+                placeholder="Shown to guests on the QR menu"
+                onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
+              />
+            </div>
+          </div>
+
           <div className="flex items-center gap-6 pt-2">
             <label className="flex items-center gap-3 cursor-pointer">
               <div className="relative">
@@ -1147,6 +1230,9 @@ export const MenuPage: React.FC = () => {
                               target_menu: '',
                               special_dish: false,
                               disabled: false,
+                              food_type: '',
+                              prep_time: '',
+                              description: '',
                             });
                             setDrawerMode('add-item');
                           } else {

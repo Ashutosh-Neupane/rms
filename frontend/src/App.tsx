@@ -14,6 +14,7 @@ import { BranchPage } from './pages/Dashboard/BranchPage';
 import { ReportSettingsPage } from './pages/Dashboard/ReportSettingsPage';
 import ProductionUnitPage from './pages/Dashboard/ProductionUnitPage';
 import AggregatorPage from './pages/Dashboard/AggregatorPage';
+import { QRCodesPage } from './pages/Dashboard/QRCodesPage';
 import { RoleGuard } from './components/RoleGuard';
 import { AuthGuard } from './components/AuthGuard';
 import { ReportsLayout } from './pages/Reports/ReportsLayout';
@@ -131,6 +132,7 @@ function App() {
           <Route path="report-settings" element={<ReportSettingsPage />} />
           <Route path="production-unit" element={<ProductionUnitPage />} />
           <Route path="aggregator" element={<AggregatorPage />} />
+          <Route path="qr-codes" element={<QRCodesPage />} />
 
           <Route
             path="reports/*"
