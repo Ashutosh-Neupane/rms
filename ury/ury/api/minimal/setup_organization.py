@@ -1,5 +1,12 @@
 import frappe
-from frappe.desk.page.setup_wizard.setup_wizard import load_languages, load_country, setup_complete
+from frappe.desk.page.setup_wizard.setup_wizard import load_languages, setup_complete
+
+try:
+    # Frappe v15 guesses the country from the visitor's IP; v16 removed it
+    from frappe.desk.page.setup_wizard.setup_wizard import load_country
+except ImportError:
+    def load_country():
+        return None  # get_setup_defaults falls back to System Settings, then India
 from frappe.geo.country_info import get_country_info, get_all
 from erpnext.accounts.doctype.account.chart_of_accounts.chart_of_accounts import get_charts_for_country
 import pytz
