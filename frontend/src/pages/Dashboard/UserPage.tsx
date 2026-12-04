@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Users, Plus, ShieldCheck, Edit2 } from 'lucide-react';
-import { Card, Button, Badge, Input, Spinner, showToast } from '@ury/ui';
+import { Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
@@ -209,45 +209,46 @@ export const UserPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Toolbar — no title, partition style */}
-      <div className="flex flex-col md:flex-row items-center justify-end gap-4 pb-3 border-b border-gray-200 -mx-6 px-6 -mt-6 pt-6">
-        <Button
-          onClick={openAddDrawer}
-          className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add User</span>
-        </Button>
-      </div>
-
-      {loading ? (
-        <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
-        </div>
-      ) : users.length === 0 ? (
-        <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <Users className="w-6 h-6 text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Users Configured</h3>
-          <p className="text-gray-500 mb-6 max-w-sm">
-            Add staff users and assign them roles for this branch.
-          </p>
+      <PageHeader
+        className="mb-0"
+        title="Staff"
+        description="People who can sign in, and the roles they have."
+        actions={
+          <>
           <Button
             onClick={openAddDrawer}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
+            className="gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            <span>Add User</span>
+            <span>Add staff</span>
           </Button>
-        </Card>
+          </>
+        }
+      />
+
+      {loading ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <SkeletonRows rows={5} />
+        </div>
+      ) : users.length === 0 ? (
+        <EmptyState
+          icon={<Users />}
+          title="No staff yet"
+          text="Add your team and give each person a role for this branch."
+          action={
+            <Button onClick={openAddDrawer} className="gap-1.5">
+              <Plus className="w-4 h-4" />
+              <span>Add staff</span>
+            </Button>
+          }
+        />
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
+        <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
+          <table className="responsive-table w-full text-left text-body text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">User</th>
-                <th className="px-6 py-4">User ID</th>
+                <th className="px-6 py-4">Staff member</th>
+                <th className="px-6 py-4">Email / login ID</th>
                 <th className="px-6 py-4">Role</th>
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
@@ -255,7 +256,7 @@ export const UserPage: React.FC = () => {
             <tbody className="divide-y divide-gray-100">
               {users.map((user) => (
                 <tr key={user.name} className="hover:bg-primary/10 transition-colors">
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4" data-label="Staff member">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs uppercase shrink-0">
                         {(user.first_name || user.email || user.name || '?').charAt(0)}
@@ -265,16 +266,16 @@ export const UserPage: React.FC = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-gray-600 font-medium">
+                  <td className="px-6 py-4 text-gray-600 font-medium" data-label="Email / login ID">
                     {user.email}
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4" data-label="Role">
                     <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
                       <ShieldCheck className="w-3 h-3 mr-1" />
                       {roleLabel(getDisplayRole(user))}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-4 text-right" data-label="Actions">
                     <Button variant="ghost" size="sm" onClick={() => openEditDrawer(user)} className="text-gray-500 hover:text-primary">
                       <Edit2 className="w-4 h-4" />
                     </Button>
@@ -290,7 +291,7 @@ export const UserPage: React.FC = () => {
       <SideDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        title={editingUser ? 'Edit User' : 'Add User'}
+        title={editingUser ? 'Edit staff' : 'Add staff'}
       >
         <form onSubmit={handleSaveUser} className="space-y-5 text-sm">
           <div className="grid grid-cols-2 gap-4">
@@ -312,7 +313,7 @@ export const UserPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">User ID</label>
+            <label className="block font-semibold text-gray-700 mb-1.5">Email / login ID</label>
             <Input
               type="email"
               value={newUser.email}
@@ -345,7 +346,7 @@ export const UserPage: React.FC = () => {
               Cancel
             </Button>
             <Button type="submit" className="bg-primary hover:bg-primary/90 text-white px-6 flex items-center gap-2" disabled={saving}>
-              {editingUser ? 'Save Changes' : 'Create User'}
+              {editingUser ? 'Save Changes' : 'Add staff'}
             </Button>
           </div>
         </form>

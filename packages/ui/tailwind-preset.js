@@ -79,6 +79,13 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        chart: {
+          1: "hsl(var(--chart-1))",
+          2: "hsl(var(--chart-2))",
+          3: "hsl(var(--chart-3))",
+          4: "hsl(var(--chart-4))",
+          5: "hsl(var(--chart-5))",
+        },
         blue: trevo,
         indigo: trevo,
         sky: trevo,
@@ -86,9 +93,26 @@ export default {
         white: "hsl(var(--white))",
         black: "hsl(var(--black))",
       },
+      // Inter is the one UI face (loaded by each app's index.html). `font-display`
+      // is kept as an alias so existing markup keeps working; there is no
+      // separate display typeface.
       fontFamily: {
-        inter: ['Inter', 'sans-serif'],
-        display: ['"Anek Latin"', 'Inter', 'sans-serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        inter: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
+      // Type scale. Use these five for new UI instead of ad-hoc text-[13px]:
+      //   text-display  page hero numbers (hero stat)
+      //   text-title    page titles
+      //   text-heading  card / section titles
+      //   text-body     default copy, table cells, controls
+      //   text-caption  hints, labels, table headers, timestamps
+      fontSize: {
+        display: ['2rem', { lineHeight: '2.5rem', fontWeight: '700', letterSpacing: '-0.025em' }],
+        title: ['1.5rem', { lineHeight: '2rem', fontWeight: '600', letterSpacing: '-0.02em' }],
+        heading: ['1.0625rem', { lineHeight: '1.5rem', fontWeight: '600', letterSpacing: '-0.01em' }],
+        body: ['0.875rem', { lineHeight: '1.375rem', fontWeight: '400' }],
+        caption: ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],
       },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",

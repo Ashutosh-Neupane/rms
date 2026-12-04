@@ -1,121 +1,75 @@
 import React from 'react';
 import { formatCurrency } from '@ury/core';
-import { Card, Spinner } from '@ury/ui';
-import { DashboardSummary } from '../../services/dashboard';
-import { ChefHat, MonitorSmartphone } from 'lucide-react';
-
-interface LinkCardProps {
-  icon: React.ElementType;
-  label: string;
-  hint: string;
-  href: string;
-}
-
-const LinkCard: React.FC<LinkCardProps> = ({ icon: Icon, label, hint, href }) => {
-  return (
-    <a href={href} className="block outline-none h-full group">
-      <Card className="h-full rounded-xl border border-gray-200 bg-white p-4 lg:p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-          <Icon className="h-5 w-5" />
-        </span>
-        <h3 className="mt-3 font-display text-lg lg:text-xl font-bold text-gray-900 leading-tight">{label}</h3>
-        <p className="mt-0.5 text-xs text-gray-500">{hint}</p>
-      </Card>
-    </a>
-  );
-};
+import { SkeletonCard, StatCard } from '@ury/ui';
+import { Receipt, Armchair, ChefHat, Wallet } from 'lucide-react';
+import type { DashboardSummary, HourlyComparison } from '../../services/dashboard';
 
 interface KPIGridProps {
   summary: DashboardSummary | null;
+  comparison: HourlyComparison | null;
   loading: boolean;
 }
 
-interface KPICardProps {
-  title: string;
-  value: string;
-  loading?: boolean;
+/** Percent change vs yesterday, as a StatCard delta. */
+function deltaVsYesterday(comparison: HourlyComparison | null) {
+  if (!comparison) return undefined;
+  const { todaySoFar, yesterdaySoFar } = comparison;
+  if (yesterdaySoFar <= 0) {
+    return todaySoFar > 0 ? { value: 'New', direction: 'up' as const, hint: 'no sales yesterday by now' } : undefined;
+  }
+  const pct = ((todaySoFar - yesterdaySoFar) / yesterdaySoFar) * 100;
+  const rounded = Math.round(Math.abs(pct) * 10) / 10;
+  return {
+    value: `${rounded}%`,
+    direction: pct > 0.05 ? ('up' as const) : pct < -0.05 ? ('down' as const) : ('flat' as const),
+    hint: 'vs same time yesterday',
+  };
 }
 
-const KPICard: React.FC<KPICardProps> = ({ title, value, loading }) => {
-  return (
-    <Card className="rounded-xl border border-gray-200 bg-white p-4 lg:p-5 shadow-xs">
-      <p className="text-[11px] lg:text-xs font-semibold uppercase tracking-wider text-gray-500">{title}</p>
-      {loading ? (
-        <div className="mt-2 flex items-center space-x-2">
-          <Spinner className="w-4 h-4 text-primary" />
-          <span className="text-sm text-gray-500">Loading...</span>
+/** Today's sales is the hero; orders, average bill and floor status sit beside it. */
+export const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }) => {
+  if (loading && !summary) {
+    return (
+      <section className="grid gap-4 lg:grid-cols-3">
+        <SkeletonCard hero className="lg:col-span-2" />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
-      ) : (
-        <h3 className="mt-2 font-display text-xl lg:text-2xl font-bold text-gray-900 tracking-tight tabular-nums">{value}</h3>
-      )}
-    </Card>
-  );
-};
+      </section>
+    );
+  }
 
-export const KPIGrid: React.FC<KPIGridProps> = ({ summary, loading }) => {
-  const todaySales = summary?.today_sales ?? 0;
-  const ordersToday = summary?.today_orders ?? 0;
-  const occupiedTables = summary?.occupied_tables ?? 0;
+  const trend = comparison?.today.slice(0, comparison.currentHour + 1) ?? [];
+  const hourlyTrend = trend.some((v) => v > 0) ? trend : undefined;
   const totalTables = summary?.total_tables ?? 0;
-  const aov = summary?.avg_order_value ?? 0;
-  const activeCashiers = summary?.active_cashiers ?? 0;
-  const pendingOrders = summary?.pending_kitchen_orders ?? 0;
-  const totalMenuItems = summary?.total_menu_items ?? 0;
-
-  const occupancyRate = totalTables > 0 ? Math.round((occupiedTables / totalTables) * 100) : 0;
+  const occupied = summary?.occupied_tables ?? 0;
+  const pending = summary?.pending_kitchen_orders ?? 0;
 
   return (
-    <section className="w-full">
-      <div className="grid grid-cols-2 gap-3 lg:gap-4 lg:grid-cols-4">
-        <LinkCard
-          icon={MonitorSmartphone}
-          label="Trevo POS"
-          hint="Take orders and bill"
-          href="/pos"
+    <section className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <StatCard
+          size="hero"
+          className="lg:col-span-2"
+          label="Today's sales"
+          value={formatCurrency(summary?.today_sales ?? 0)}
+          delta={deltaVsYesterday(comparison)}
+          icon={<Wallet />}
+          sparkline={hourlyTrend}
         />
-
-        <LinkCard
-          icon={ChefHat}
-          label="Kitchen Display"
-          hint="Live orders for cooks"
-          href="/kitchen"
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
+          <StatCard label="Orders" value={summary?.today_orders ?? 0} icon={<Receipt />} />
+          <StatCard label="Average bill" value={formatCurrency(summary?.avg_order_value ?? 0)} icon={<Wallet />} />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <StatCard
+          label="Tables in use"
+          value={`${occupied} of ${totalTables}`}
+          icon={<Armchair />}
         />
-
-        <KPICard
-          title="Today's Sales"
-          value={formatCurrency(todaySales)}
-          loading={loading}
-        />
-
-        <KPICard
-          title="Orders Today"
-          value={ordersToday.toString()}
-          loading={loading}
-        />
-
-        <KPICard
-          title="Table Occupancy"
-          value={`${occupancyRate}%`}
-          loading={loading}
-        />
-
-        <KPICard
-          title="Occupied Tables"
-          value={`${occupiedTables} / ${totalTables}`}
-          loading={loading}
-        />
-
-        <KPICard
-          title="Average Order Value"
-          value={formatCurrency(aov)}
-          loading={loading}
-        />
-
-        <KPICard
-          title="Pending Kitchen Orders"
-          value={`${pendingOrders} KOTs`}
-          loading={loading}
-        />
+        <StatCard label="Waiting in kitchen" value={pending} icon={<ChefHat />} />
       </div>
     </section>
   );

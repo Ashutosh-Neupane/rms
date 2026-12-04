@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Save, Plus, X, Eye, Edit2, ArrowLeft, Building2, UtensilsCrossed, Map, CalendarClock } from 'lucide-react';
-import { Card, Button, Input, Spinner, showToast } from '@ury/ui';
+import { Card, Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { Switch } from '../../components/ui/switch';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { call, getLoggedUser } from '@ury/core';
@@ -488,9 +488,9 @@ export const BranchPage: React.FC = () => {
 
         {/* Unified Branch Details Container */}
         {loading ? (
-          <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-            <Spinner className="w-8 h-8 text-primary" />
-          </div>
+          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <SkeletonRows rows={5} />
+        </div>
         ) : (
           <Card className="p-6 rounded-lg border border-gray-200 bg-white shadow-sm space-y-8">
             {/* BRANCH INFO SUBSECTION */}
@@ -915,42 +915,43 @@ export const BranchPage: React.FC = () => {
   // Render Main Branch List View
   return (
     <div className="space-y-6">
-      {/* Toolbar */}
-      <div className="flex flex-col md:flex-row items-center justify-end gap-4 pb-3 border-b border-gray-200 -mx-6 px-6 -mt-6 pt-6">
-        <Button
-          onClick={() => setIsAddDrawerOpen(true)}
-          className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Branch</span>
-        </Button>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Branches"
+        description="Your restaurant locations and their opening details."
+        actions={
+          <>
+          <Button
+            onClick={() => setIsAddDrawerOpen(true)}
+            className="gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add branch</span>
+          </Button>
+          </>
+        }
+      />
 
       {/* Branch List Table */}
       {loading ? (
-        <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <SkeletonRows rows={5} />
         </div>
       ) : branchList.length === 0 ? (
-        <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <Building2 className="w-6 h-6 text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Branch Configured</h3>
-          <p className="text-gray-500 mb-6 max-w-sm">
-            Create a Branch to manage restaurant settings and menus.
-          </p>
-          <Button
-            onClick={() => setIsAddDrawerOpen(true)}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Branch</span>
-          </Button>
-        </Card>
+        <EmptyState
+          icon={<Building2 />}
+          title="No branches yet"
+          text="Add your first branch to set up menus, tables and billing."
+          action={
+            <Button onClick={() => setIsAddDrawerOpen(true)} className="gap-1.5">
+              <Plus className="w-4 h-4" />
+              <span>Add branch</span>
+            </Button>
+          }
+        />
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
+        <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
+          <table className="responsive-table w-full text-left text-body text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
                 <th className="px-6 py-4">Branch</th>
@@ -964,9 +965,9 @@ export const BranchPage: React.FC = () => {
                   key={b.name}
                   className="hover:bg-gray-50/50 transition-colors"
                 >
-                  <td className="px-6 py-4 font-semibold text-gray-900">{b.branch || b.branch_name || b.name}</td>
-                  <td className="px-6 py-4 text-gray-600">{b.default_menu || '-'}</td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-4 font-semibold text-gray-900" data-label="Branch">{b.branch || b.branch_name || b.name}</td>
+                  <td className="px-6 py-4 text-gray-600" data-label="Default Menu">{b.default_menu || '-'}</td>
+                  <td className="px-6 py-4 text-right" data-label="Actions">
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"

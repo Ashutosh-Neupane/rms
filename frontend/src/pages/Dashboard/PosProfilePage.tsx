@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Printer, Shield, Settings2, Plus, X, ArrowLeft, Edit2, Eye, Layers, Save } from 'lucide-react';
-import { Card, Button, Badge, Input, Spinner, showToast } from '@ury/ui';
+import { Card, Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { Switch } from '../../components/ui/switch';
 import { call } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
@@ -170,11 +170,11 @@ export const PosProfilePage: React.FC = () => {
           payments: addForm.payments.filter(p => p.mode_of_payment).map(p => ({ mode_of_payment: p.mode_of_payment, default: p.default }))
         }
       });
-      showToast.success('POS Profile created successfully');
+      showToast.success('Billing counter created successfully');
       setIsAddDrawerOpen(false);
       fetchProfiles();
     } catch (err: any) {
-      showToast.error(err.message || 'Failed to create POS Profile');
+      showToast.error(err.message || 'Failed to create Billing counter');
     } finally {
       setSaving(false);
     }
@@ -329,11 +329,11 @@ export const PosProfilePage: React.FC = () => {
         });
       }
 
-      showToast.success('POS Profile saved successfully');
+      showToast.success('Billing counter saved successfully');
       fetchProfiles();
       setIsEditMode(false); // Return to read-only View Mode after successful save
     } catch (err: any) {
-      showToast.error(err.message || 'Failed to save POS Profile');
+      showToast.error(err.message || 'Failed to save Billing counter');
       // Remains in Edit Mode if save fails
     } finally {
       setSaving(false);
@@ -358,7 +358,7 @@ export const PosProfilePage: React.FC = () => {
             </Button>
             <div className="h-5 w-px bg-gray-200" />
             <div>
-              <h2 className="text-lg font-bold text-gray-900">POS Profile: {selectedProfile.name}</h2>
+              <h2 className="text-lg font-bold text-gray-900">Billing counter: {selectedProfile.name}</h2>
               <p className="text-xs text-gray-500">
                 Company: {selectedProfile.company || 'Restaurant'} &bull; Branch: {selectedProfile.branch || 'Main Branch'}
               </p>
@@ -413,7 +413,7 @@ export const PosProfilePage: React.FC = () => {
             }`}
           >
             <Shield className="w-4 h-4" />
-            <span>Users & Payments</span>
+            <span>Staff & Payments</span>
           </button>
         </div>
 
@@ -594,7 +594,7 @@ export const PosProfilePage: React.FC = () => {
                         </Badge>
                       </div>
                       <p className="text-gray-600">
-                        Bill printer and KOT kitchen printer configuration are loaded automatically from POS Profile events and printer mappings.
+                        Bill printer and KOT kitchen printer configuration are loaded automatically from billing counter settings and printer mappings.
                       </p>
                     </div>
                   </div>
@@ -605,10 +605,10 @@ export const PosProfilePage: React.FC = () => {
             {/* USERS & PAYMENTS TAB */}
             {activeDetailTab === 'users_payments' && (
               <div className="space-y-6">
-                {/* Applicable For Users */}
+                {/* Staff who can use this counter */}
                 <div>
                   <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
-                    Applicable For Users
+                    Staff who can use this counter
                   </h4>
                   <div className="space-y-2 mb-3">
                     {(profileForm.applicable_for_users || []).map((row: any, idx: number) => (
@@ -624,10 +624,10 @@ export const PosProfilePage: React.FC = () => {
                               setProfileForm({...profileForm, applicable_for_users: newRows});
                             }}
                             options={[
-                              { value: '', label: 'Select User' },
+                              { value: '', label: 'Select staff' },
                               ...options.users.map((u: any) => ({ value: u.name, label: u.full_name || u.name }))
                             ]}
-                            placeholder="Select User"
+                            placeholder="Select staff"
                           />
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-gray-600">
@@ -662,7 +662,7 @@ export const PosProfilePage: React.FC = () => {
                       onClick={() => setProfileForm({...profileForm, applicable_for_users: [...(profileForm.applicable_for_users || []), {user:'', default:0}]})}
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Add User</span>
+                      <span>Add staff</span>
                     </Button>
                   )}
                 </div>
@@ -739,45 +739,46 @@ export const PosProfilePage: React.FC = () => {
   // Render Main POS Profile List View
   return (
     <div className="space-y-6">
-      {/* Toolbar */}
-      <div className="flex flex-col md:flex-row items-center justify-end gap-4 pb-3 border-b border-gray-200 -mx-6 px-6 -mt-6 pt-6">
-        <Button
-          onClick={openAddDrawer}
-          className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Profile</span>
-        </Button>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Billing counters"
+        description="Each counter has its own price list, payment methods and staff."
+        actions={
+          <>
+          <Button
+            onClick={openAddDrawer}
+            className="gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add billing counter</span>
+          </Button>
+          </>
+        }
+      />
 
       {/* Profiles List View */}
       {loading ? (
-        <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <SkeletonRows rows={5} />
         </div>
       ) : profiles.length === 0 ? (
-        <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <Layers className="w-6 h-6 text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No POS Profiles Configured</h3>
-          <p className="text-gray-500 mb-6 max-w-sm">
-            Create a POS Profile to manage billing terminals and cashier permissions.
-          </p>
-          <Button
-            onClick={openAddDrawer}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Profile</span>
-          </Button>
-        </Card>
+        <EmptyState
+          icon={<Layers />}
+          title="No billing counters yet"
+          text="Add a billing counter so cashiers can take payments."
+          action={
+            <Button onClick={openAddDrawer} className="gap-1.5">
+              <Plus className="w-4 h-4" />
+              <span>Add billing counter</span>
+            </Button>
+          }
+        />
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
+        <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
+          <table className="responsive-table w-full text-left text-body text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">POS Profile</th>
+                <th className="px-6 py-4">Billing counter</th>
                 <th className="px-6 py-4">Warehouse</th>
                 <th className="px-6 py-4">Price List</th>
                 <th className="px-6 py-4">Activation Status</th>
@@ -790,15 +791,15 @@ export const PosProfilePage: React.FC = () => {
                   key={p.name}
                   className="hover:bg-gray-50/50 transition-colors"
                 >
-                  <td className="px-6 py-4 font-semibold text-gray-900">{p.name}</td>
-                  <td className="px-6 py-4 text-gray-600">{p.warehouse || p.company || '-'}</td>
-                  <td className="px-6 py-4 text-gray-600">{p.selling_price_list || 'Standard Selling'}</td>
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4 font-semibold text-gray-900" data-label="Billing counter">{p.name}</td>
+                  <td className="px-6 py-4 text-gray-600" data-label="Warehouse">{p.warehouse || p.company || '-'}</td>
+                  <td className="px-6 py-4 text-gray-600" data-label="Price List">{p.selling_price_list || 'Standard Selling'}</td>
+                  <td className="px-6 py-4" data-label="Activation Status">
                     <Badge variant={!p.disabled ? "success" : "outline"} size="sm">
                       {!p.disabled ? 'Active' : 'Inactive'}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-4 text-right" data-label="Actions">
                     <div className="flex items-center justify-end gap-1">
                       <Button
                         variant="ghost"
@@ -827,11 +828,11 @@ export const PosProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Add POS Profile Drawer */}
+      {/* Add Billing counter Drawer */}
       <SideDrawer
         isOpen={isAddDrawerOpen}
         onClose={() => setIsAddDrawerOpen(false)}
-        title="Add POS Profile"
+        title="Add Billing counter"
       >
         <form onSubmit={handleAddProfile} className="space-y-6 text-sm">
           <div>
@@ -902,7 +903,7 @@ export const PosProfilePage: React.FC = () => {
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="font-semibold text-gray-700">Applicable For Users</label>
+              <label className="font-semibold text-gray-700">Staff who can use this counter</label>
             </div>
             <div className="space-y-2 mb-3">
               {addForm.applicable_for_users.map((row, idx) => (
@@ -917,10 +918,10 @@ export const PosProfilePage: React.FC = () => {
                         setAddForm({...addForm, applicable_for_users: newRows});
                       }}
                       options={[
-                        { value: '', label: 'Select User' },
+                        { value: '', label: 'Select staff' },
                         ...options.users.map((u: any) => ({ value: u.name, label: u.full_name || u.name }))
                       ]}
-                      placeholder="Select User"
+                      placeholder="Select staff"
                     />
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-gray-600">
@@ -949,7 +950,7 @@ export const PosProfilePage: React.FC = () => {
               onClick={() => setAddForm({...addForm, applicable_for_users: [...addForm.applicable_for_users, {user:'', default:0}]})}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add User</span>
+              <span>Add staff</span>
             </Button>
           </div>
 

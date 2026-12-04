@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@ury/core';
-import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
-import { IndianRupee, Receipt, TrendingUp, Trophy } from 'lucide-react';
+import { EmptyState, StatCard, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@ury/ui';
+import { BarChart3, Wallet, Receipt, TrendingUp, Trophy } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { toApiDate } from '../../lib/reportDate';
@@ -74,14 +74,12 @@ export function TimeWiseSales() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Time Wise Sales</h1>
-          <p className="text-sm text-muted-foreground">
-            Sales by time of day {activeBranchId === 'all' ? '· All Branches' : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+      <PageHeader
+        className="mb-0"
+        title="Time Wise Sales"
+        description={`Which hours are busiest${activeBranchId === 'all' ? ' · All branches' : ''}`}
+        actions={
+        <>
           <div className="w-40">
             <SearchableSelect
               id="bucket-size"
@@ -101,8 +99,9 @@ export function TimeWiseSales() {
             onChange={(_id, val) => setDate(val)}
             className="w-36"
           />
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {error && (
         <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -111,14 +110,34 @@ export function TimeWiseSales() {
       )}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+          <SkeletonChart />
+        </div>
       ) : data ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {data.summary.total_bills > 0 ? (
+            <BarChartCard
+              title="Sales by time of day"
+              description="Each bar is one time slot"
+              data={data.intervals}
+              xKey="interval_label"
+              yKeys={['sales']}
+              labels={{ sales: 'Sales' }}
+            />
+          ) : (
+            <EmptyState icon={<BarChart3 />} title="No sales on this day" text="Pick another date to see which hours were busiest." />
+          )}
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <StatCard
               label="Total Sales"
               value={formatCurrency(data.summary.total_sales)}
-              icon={<IndianRupee className="w-4 h-4" />}
+              icon={<Wallet className="w-4 h-4" />}
             />
             <StatCard label="Total Bills" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
             <StatCard
@@ -138,15 +157,7 @@ export function TimeWiseSales() {
             />
           </div>
 
-          <BarChartCard
-            title="Sales by Time of Day"
-            data={data.intervals}
-            xKey="interval_label"
-            yKeys={['sales']}
-            labels={{ sales: 'Sales' }}
-          />
-
-          <DataTable columns={columns} rows={data.intervals} isLoading={isLoading} />
+          <DataTable exportFileName="time-wise-sales" columns={columns} rows={data.intervals} isLoading={isLoading} />
         </>
       ) : null}
     </div>

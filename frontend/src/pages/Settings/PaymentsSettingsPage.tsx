@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { call, parseFrappeError } from '@ury/core';
-import { Button, Card, Input, Spinner, showToast } from '@ury/ui';
+import { Button, Card, Input, Skeleton, SkeletonCard, showToast } from '@ury/ui';
 import { CheckCircle2, QrCode, ShieldCheck } from 'lucide-react';
 import { Switch } from '../../components/ui/switch';
 import { SettingsHeader } from './SettingsHome';
@@ -56,8 +56,10 @@ export const PaymentsSettingsPage: React.FC = () => {
 
   if (!form || !saved) {
     return (
-      <div className="flex justify-center py-20">
-        <Spinner />
+      <div className="mx-auto max-w-3xl space-y-4">
+        <Skeleton className="h-8 w-40" />
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     );
   }

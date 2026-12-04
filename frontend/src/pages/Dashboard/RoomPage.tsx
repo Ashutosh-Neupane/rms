@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Plus, Layers, Edit2 } from 'lucide-react';
-import { Card, Button, Badge, Input, Spinner, showToast } from '@ury/ui';
+import { Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
@@ -177,41 +177,42 @@ export const RoomPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Toolbar — Partition Style, no title */}
-      <div className="flex flex-col md:flex-row items-center justify-end gap-4 pb-3 border-b border-gray-200 -mx-6 px-6 -mt-6 pt-6">
-        <Button
-          onClick={openAddDrawer}
-          className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Room</span>
-        </Button>
-      </div>
-
-      {loading ? (
-        <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
-        </div>
-      ) : rooms.length === 0 ? (
-        <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <Layers className="w-6 h-6 text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Rooms Configured</h3>
-          <p className="text-gray-500 mb-6 max-w-sm">
-            Add dining rooms or zones to organize your tables.
-          </p>
+      <PageHeader
+        className="mb-0"
+        title="Rooms"
+        description="Dining areas that group your tables, such as Main Hall or Terrace."
+        actions={
+          <>
           <Button
             onClick={openAddDrawer}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
+            className="gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Room</span>
+            <span>Add room</span>
           </Button>
-        </Card>
+          </>
+        }
+      />
+
+      {loading ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <SkeletonRows rows={5} />
+        </div>
+      ) : rooms.length === 0 ? (
+        <EmptyState
+          icon={<Layers />}
+          title="No rooms yet"
+          text="Add a dining room or area to organise your tables."
+          action={
+            <Button onClick={openAddDrawer} className="gap-1.5">
+              <Plus className="w-4 h-4" />
+              <span>Add room</span>
+            </Button>
+          }
+        />
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
+        <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
+          <table className="responsive-table w-full text-left text-body text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
                 <th className="px-6 py-4">Room Name</th>
@@ -223,15 +224,15 @@ export const RoomPage: React.FC = () => {
             <tbody className="divide-y divide-gray-100">
               {rooms.map((room) => (
                 <tr key={room.name} className="hover:bg-primary/10 transition-colors">
-                  <td className="px-6 py-4 font-semibold text-gray-900">{room.name}</td>
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4 font-semibold text-gray-900" data-label="Room Name">{room.name}</td>
+                  <td className="px-6 py-4" data-label="Room Type">
                     <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
                       <Layers className="w-3 h-3 mr-1" />
                       {room.room_type === 'NON-AC' ? 'Non-AC' : (room.room_type || 'General')}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4">{room.branch || 'Main'}</td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-4" data-label="Branch">{room.branch || 'Main'}</td>
+                  <td className="px-6 py-4 text-right" data-label="Actions">
                     <Button variant="ghost" size="sm" onClick={() => openEditDrawer(room)} className="text-gray-500 hover:text-primary">
                       <Edit2 className="w-4 h-4" />
                     </Button>

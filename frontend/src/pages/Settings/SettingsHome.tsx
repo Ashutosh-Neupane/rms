@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button, PageHeader } from '@ury/ui';
 import {
   ArrowLeft,
   Building2,
+  Map,
   ChefHat,
   ChevronDown,
   ChevronRight,
@@ -31,9 +33,10 @@ interface SettingLink {
 const EVERYDAY: SettingLink[] = [
   { title: 'Restaurant & branches', hint: 'Name, address, logo, branches', to: '/branch', icon: Building2 },
   { title: 'Menu', hint: 'Dishes, prices, photos, variants', to: '/menu', icon: UtensilsCrossed },
-  { title: 'Tills & billing', hint: 'POS profiles, bill timing, discounts', to: '/pos-profile', icon: SlidersHorizontal },
+  { title: 'Rooms & floors', hint: 'Dining areas your tables sit in', to: '/room', icon: Map },
+  { title: 'Billing counters', hint: 'Billing counters, bill timing, discounts', to: '/pos-profile', icon: SlidersHorizontal },
   { title: 'Payments', hint: 'Fonepay QR and other ways to pay', to: '/settings/payments', icon: CreditCard },
-  { title: 'Staff', hint: 'Users, roles and who sees what', to: '/user', icon: Users },
+  { title: 'Staff', hint: 'Your team, their roles and who sees what', to: '/user', icon: Users },
   { title: 'Kitchens & printers', hint: 'Which dishes go to which kitchen', to: '/production-unit', icon: ChefHat },
   { title: 'QR menu', hint: 'Menu QR and table cards', to: '/qr-codes', icon: QrCode },
 ];
@@ -49,11 +52,11 @@ const ADVANCED: SettingLink[] = [
 
 export const SettingsHeader: React.FC<{ title: string; subtitle?: string }> = ({ title, subtitle }) => (
   <div>
-    <Link to="/settings" className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-primary-700">
+    <Link to="/settings" className="mb-2 inline-flex items-center gap-1 text-caption text-muted-foreground hover:text-primary-700">
       <ArrowLeft className="h-3.5 w-3.5" /> Settings
     </Link>
-    <h1 className="font-display text-2xl font-semibold text-gray-900">{title}</h1>
-    {subtitle && <p className="text-sm text-gray-500">{subtitle}</p>}
+    <h1 className="text-title text-foreground">{title}</h1>
+    {subtitle && <p className="mt-1 text-body text-muted-foreground">{subtitle}</p>}
   </div>
 );
 
@@ -88,10 +91,7 @@ export const SettingsHome: React.FC = () => {
   const [advanced, setAdvanced] = useState(false);
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-gray-900">Settings</h1>
-        <p className="text-sm text-gray-500">Everything about your restaurant in one place.</p>
-      </div>
+      <PageHeader className="mb-0" title="Settings" description="Everything about your restaurant in one place." />
 
       <div className="grid gap-3 sm:grid-cols-2">
         {EVERYDAY.map((s) => (
@@ -100,14 +100,17 @@ export const SettingsHome: React.FC = () => {
       </div>
 
       <section>
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
+          type="button"
           onClick={() => setAdvanced(!advanced)}
           aria-expanded={advanced}
-          className="flex w-full items-center justify-between rounded-xl px-1 py-2 text-sm font-semibold text-gray-700"
+          className="-ms-3 text-muted-foreground"
         >
           Advanced
-          <ChevronDown className={`h-4 w-4 transition-transform ${advanced ? 'rotate-180' : ''}`} />
-        </button>
+          <ChevronDown className={`ms-1.5 h-4 w-4 transition-transform ${advanced ? 'rotate-180' : ''}`} />
+        </Button>
         {advanced && (
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             {ADVANCED.map((s) => (

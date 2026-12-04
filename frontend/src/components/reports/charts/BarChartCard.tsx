@@ -1,55 +1,94 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@ury/ui";
-import { formatCompactCurrency } from "@ury/core";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ury/ui";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-
-const DEFAULT_COLORS = ["#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#0ea5e9", "#14b8a6"];
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  chartColor,
+  type ChartConfig,
+} from "@ury/ui";
+import { formatCompactCurrency, formatCurrency } from "@ury/core";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 export interface BarChartCardProps {
   title: string;
-  data: Record<string, unknown>[];
+  description?: string;
+  data: ReadonlyArray<object>;
   xKey: string;
   yKeys: string[];
-  colors?: string[];
   labels?: Record<string, string>;
+  /** Horizontal bars (category on the Y axis), good for long names / top-N lists. */
+  horizontal?: boolean;
+  /** Values are money (default) or plain counts. */
+  money?: boolean;
+  height?: number;
 }
 
-export function BarChartCard({ title, data, xKey, yKeys, colors, labels }: BarChartCardProps) {
-  const palette = colors ?? DEFAULT_COLORS;
+export function BarChartCard({
+  title,
+  description,
+  data,
+  xKey,
+  yKeys,
+  labels,
+  horizontal = false,
+  money = true,
+  height,
+}: BarChartCardProps) {
+  const config: ChartConfig = Object.fromEntries(
+    yKeys.map((key, i) => [key, { label: labels?.[key] ?? key, color: chartColor(i) }])
+  );
+  const fmtAxis = (v: number) => (money ? formatCompactCurrency(v) : String(v));
+  const fmtValue = (v: number | string) => (money ? formatCurrency(Number(v)) : String(v));
+  const h = height ?? (horizontal ? Math.max(220, data.length * 36 + 24) : 280);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+    <Card padding="none" className="rounded-xl shadow-xs">
+      <CardHeader className="pb-2">
+        <CardTitle>{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey={xKey} />
-            <YAxis tickFormatter={(value) => formatCompactCurrency(Number(value))} width={64} />
-            <Tooltip />
-            {yKeys.length > 1 && <Legend />}
-            {yKeys.map((key, index) => (
+      <CardContent className="pt-2">
+        <ChartContainer config={config} className="aspect-auto w-full" style={{ height: h }}>
+          <BarChart
+            data={data as object[]}
+            layout={horizontal ? "vertical" : "horizontal"}
+            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+          >
+            <CartesianGrid vertical={horizontal} horizontal={!horizontal} strokeDasharray="3 3" />
+            {/* Recharts only sees axes that are direct children (no fragments). */}
+            <XAxis
+              type={horizontal ? "number" : "category"}
+              dataKey={horizontal ? undefined : xKey}
+              tickFormatter={horizontal ? fmtAxis : undefined}
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              minTickGap={16}
+            />
+            <YAxis
+              type={horizontal ? "category" : "number"}
+              dataKey={horizontal ? xKey : undefined}
+              tickFormatter={horizontal ? (v: string) => (v.length > 18 ? `${v.slice(0, 17)}…` : v) : fmtAxis}
+              width={horizontal ? 120 : 56}
+              tickLine={false}
+              axisLine={false}
+            />
+            <ChartTooltip cursor content={<ChartTooltipContent valueFormatter={fmtValue} />} />
+            {yKeys.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+            {yKeys.map((key) => (
               <Bar
                 key={key}
                 dataKey={key}
-                name={labels?.[key] ?? key}
-                fill={palette[index % palette.length]}
-                maxBarSize={56}
+                fill={`var(--color-${key})`}
+                radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+                maxBarSize={horizontal ? 22 : 48}
                 isAnimationActive={false}
               />
             ))}
           </BarChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       </CardContent>
     </Card>
   );

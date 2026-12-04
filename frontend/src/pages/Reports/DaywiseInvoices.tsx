@@ -101,7 +101,7 @@ export function DaywiseInvoices() {
         </div>
       )}
 
-      <DataTable columns={columns} rows={data?.invoices ?? []} isLoading={isLoading} />
+      <DataTable exportFileName="daywise-invoices" columns={columns} rows={data?.invoices ?? []} isLoading={isLoading} />
 
       {pagination && pagination.total_pages > 1 && (
         <div className="flex items-center justify-between text-sm">

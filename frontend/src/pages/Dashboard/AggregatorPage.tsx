@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Plus, Store, Edit2 } from 'lucide-react';
-import { Card, Button, Input, Spinner, showToast, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ury/ui';
+import { Button, Input, showToast, Dialog, DialogContent, DialogHeader, DialogTitle, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { call } from '@ury/core';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
@@ -296,44 +296,45 @@ export const AggregatorPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Toolbar */}
-      <div className="-mx-6 px-6 -mt-6 pt-6 pb-3 border-b border-gray-200 flex flex-col md:flex-row items-center justify-end gap-4">
-        <Button
-          onClick={handleOpenAddModal}
-          className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-          disabled={!hasBranch}
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Aggregator</span>
-        </Button>
-      </div>
-
-      {/* List View */}
-      {loading ? (
-        <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
-        </div>
-      ) : aggregators.length === 0 ? (
-        <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <Store className="w-6 h-6 text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Aggregators Found</h3>
-          <p className="text-gray-500 mb-6 max-w-sm">
-            Add aggregators like Zomato, Swiggy to configure aggregator settings.
-          </p>
+      <PageHeader
+        className="mb-0"
+        title="Delivery apps"
+        description="Foodmandu, Pathao and other apps that send you orders."
+        actions={
+          <>
           <Button
             onClick={handleOpenAddModal}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
+            className="gap-1.5"
             disabled={!hasBranch}
           >
             <Plus className="w-4 h-4" />
-            <span>Add Aggregator</span>
+            <span>Add delivery app</span>
           </Button>
-        </Card>
+          </>
+        }
+      />
+
+      {/* List View */}
+      {loading ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <SkeletonRows rows={5} />
+        </div>
+      ) : aggregators.length === 0 ? (
+        <EmptyState
+          icon={<Store />}
+          title="No delivery apps yet"
+          text="Add a delivery app to keep its prices and orders separate."
+          action={
+            <Button onClick={handleOpenAddModal} className="gap-1.5"
+            disabled={!hasBranch}>
+              <Plus className="w-4 h-4" />
+              <span>Add delivery app</span>
+            </Button>
+          }
+        />
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
+        <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
+          <table className="responsive-table w-full text-left text-body text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
                 <th className="px-6 py-4">Aggregator</th>
@@ -349,10 +350,10 @@ export const AggregatorPage: React.FC = () => {
                 const mop = item.mode_of_payments || item.mode_of_payment || '-';
                 return (
                   <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-6 py-4 font-semibold text-gray-900">{name}</td>
-                    <td className="px-6 py-4">{pl}</td>
-                    <td className="px-6 py-4">{mop}</td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-6 py-4 font-semibold text-gray-900" data-label="Aggregator">{name}</td>
+                    <td className="px-6 py-4" data-label="Price List">{pl}</td>
+                    <td className="px-6 py-4" data-label="Mode of Payment">{mop}</td>
+                    <td className="px-6 py-4 text-right" data-label="Actions">
                       <Button
                         variant="ghost"
                         size="sm"

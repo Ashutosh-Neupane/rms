@@ -107,7 +107,7 @@ export function RepeatedCustomers() {
             labels={{ new_customers: 'New Customers', repeat_customers: 'Repeat Customers' }}
           />
 
-          <DataTable columns={columns} rows={data.rows} isLoading={isLoading} />
+          <DataTable exportFileName="repeated-customers" columns={columns} rows={data.rows} isLoading={isLoading} />
         </>
       ) : null}
     </div>

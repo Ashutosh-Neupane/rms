@@ -42,6 +42,13 @@
     --input: 144 16% 86%;
     --ring: 161 94% 30%;
     --radius: 0.5rem;
+    /* Chart series: emerald first, then colours that stay distinguishable for
+       colour-blind users and keep >= 3:1 against white. */
+    --chart-1: 161 94% 30%;
+    --chart-2: 38 92% 50%;
+    --chart-3: 199 89% 40%;
+    --chart-4: 262 52% 55%;
+    --chart-5: 350 76% 47%;
     --gray-50: 140 20% 98%;
     --gray-100: 144 22% 95%;
     --gray-200: 144 16% 90%;
@@ -103,6 +110,11 @@
     --border: 152 18% 18%;
     --input: 152 18% 18%;
     --ring: 158 64% 52%;
+    --chart-1: 158 64% 52%;
+    --chart-2: 43 96% 56%;
+    --chart-3: 199 89% 60%;
+    --chart-4: 262 70% 72%;
+    --chart-5: 350 83% 65%;
     --gray-50: 240 20% 10%;
     --gray-100: 240 20% 15%;
     --gray-200: 240 15% 20%;
@@ -154,5 +166,55 @@
   input[type='number']::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
+  }
+}
+
+/* Phones: a list table turns into a stack of cards. Opt in with
+   class="responsive-table" and give each <td> a data-label (its column name). */
+@layer components {
+  @media (max-width: 639px) {
+    table.responsive-table,
+    table.responsive-table tbody,
+    table.responsive-table tr,
+    table.responsive-table td {
+      display: block;
+      width: 100%;
+    }
+    table.responsive-table thead {
+      display: none;
+    }
+    table.responsive-table tr {
+      padding: 0.75rem 1rem;
+    }
+    table.responsive-table td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.25rem 0 !important;
+      text-align: right;
+      font-size: 0.8125rem;
+    }
+    table.responsive-table td::before {
+      content: attr(data-label);
+      flex-shrink: 0;
+      color: hsl(var(--muted-foreground));
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-align: left;
+    }
+    table.responsive-table td:first-child {
+      justify-content: flex-start;
+      padding-bottom: 0.5rem !important;
+      font-size: 0.9375rem;
+    }
+    table.responsive-table td:first-child::before,
+    table.responsive-table td[data-label='Actions']::before {
+      display: none;
+    }
+    table.responsive-table td[data-label='Actions'] {
+      justify-content: flex-end;
+      padding-top: 0.5rem !important;
+    }
   }
 }

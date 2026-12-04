@@ -1,46 +1,60 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@ury/ui";
-import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-
-const DEFAULT_COLORS = ["#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#0ea5e9", "#14b8a6"];
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  chartColor,
+  type ChartConfig,
+} from "@ury/ui";
+import { formatCurrency } from "@ury/core";
+import { Cell, Pie, PieChart } from "recharts";
 
 export interface PieChartCardProps {
   title: string;
-  data: Record<string, unknown>[];
+  data: ReadonlyArray<object>;
   dataKey: string;
   nameKey: string;
-  colors?: string[];
 }
 
-export function PieChartCard({ title, data, dataKey, nameKey, colors }: PieChartCardProps) {
-  const palette = colors ?? DEFAULT_COLORS;
+export function PieChartCard({ title, data, dataKey, nameKey }: PieChartCardProps) {
+  const rows = data as Record<string, unknown>[];
+  const config: ChartConfig = Object.fromEntries(
+    rows.map((r, i) => [String(r[nameKey]), { label: String(r[nameKey]), color: chartColor(i) }])
+  );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+    <Card padding="none" className="rounded-xl shadow-xs">
+      <CardHeader className="pb-2">
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
+      <CardContent className="pt-2">
+        <ChartContainer config={config} className="aspect-auto h-72 w-full">
           <PieChart>
+            <ChartTooltip
+              content={<ChartTooltipContent hideLabel valueFormatter={(v) => formatCurrency(Number(v))} />}
+            />
             <Pie
-              data={data}
+              data={rows}
               dataKey={dataKey}
               nameKey={nameKey}
-              innerRadius={65}
-              outerRadius={100}
-              startAngle={0}
-              endAngle={360}
+              innerRadius={60}
+              outerRadius={95}
+              paddingAngle={2}
               isAnimationActive={false}
-              label={({ percent }) => `${((percent ?? 0) * 100).toFixed(0)}%`}
+              label={({ percent }: { percent?: number }) => `${((percent ?? 0) * 100).toFixed(0)}%`}
             >
-              {data.map((_, index) => (
-                <Cell key={`cell-${index}`} fill={palette[index % palette.length]} />
+              {rows.map((r, i) => (
+                <Cell key={String(r[nameKey])} fill={chartColor(i)} />
               ))}
             </Pie>
-            <Tooltip />
-            <Legend />
+            <ChartLegend content={<ChartLegendContent />} />
           </PieChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       </CardContent>
     </Card>
   );

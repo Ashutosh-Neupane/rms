@@ -1,63 +1,72 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@ury/ui";
-import { formatCompactCurrency } from "@ury/core";
 import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-
-const DEFAULT_COLORS = ["#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#0ea5e9", "#14b8a6"];
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  chartColor,
+  type ChartConfig,
+} from "@ury/ui";
+import { formatCompactCurrency, formatCurrency } from "@ury/core";
+import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 export interface LineChartCardProps {
   title: string;
-  data: Record<string, unknown>[];
+  description?: string;
+  data: ReadonlyArray<object>;
   xKey: string;
   yKeys: string[];
-  colors?: string[];
   labels?: Record<string, string>;
+  money?: boolean;
+  height?: number;
 }
 
-export function LineChartCard({ title, data, xKey, yKeys, colors, labels }: LineChartCardProps) {
-  const palette = colors ?? DEFAULT_COLORS;
+export function LineChartCard({ title, description, data, xKey, yKeys, labels, money = true, height = 280 }: LineChartCardProps) {
+  const config: ChartConfig = Object.fromEntries(
+    yKeys.map((key, i) => [key, { label: labels?.[key] ?? key, color: chartColor(i) }])
+  );
   const showDots = data.length > 0 && data.length < 20;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+    <Card padding="none" className="rounded-xl shadow-xs">
+      <CardHeader className="pb-2">
+        <CardTitle>{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey={xKey} />
+      <CardContent className="pt-2">
+        <ChartContainer config={config} className="aspect-auto w-full" style={{ height }}>
+          <LineChart data={data as object[]} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+            <XAxis dataKey={xKey} tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
             <YAxis
-              domain={[(dataMin: number) => Math.max(0, dataMin * 0.9), (dataMax: number) => dataMax * 1.05]}
-              tickFormatter={(value) => formatCompactCurrency(Number(value))}
-              width={64}
+              tickFormatter={(v: number) => (money ? formatCompactCurrency(v) : String(v))}
+              width={56}
+              tickLine={false}
+              axisLine={false}
             />
-            <Tooltip />
-            {yKeys.length > 1 && <Legend />}
-            {yKeys.map((key, index) => (
+            <ChartTooltip
+              content={<ChartTooltipContent valueFormatter={(v) => (money ? formatCurrency(Number(v)) : String(v))} />}
+            />
+            {yKeys.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+            {yKeys.map((key) => (
               <Line
                 key={key}
-                type="monotone"
                 dataKey={key}
-                name={labels?.[key] ?? key}
-                stroke={palette[index % palette.length]}
-                strokeWidth={2}
-                dot={showDots}
+                type="monotone"
+                stroke={`var(--color-${key})`}
+                strokeWidth={2.5}
+                dot={showDots ? { r: 3, fill: `var(--color-${key})` } : false}
                 activeDot={{ r: 5 }}
                 isAnimationActive={false}
               />
             ))}
           </LineChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       </CardContent>
     </Card>
   );

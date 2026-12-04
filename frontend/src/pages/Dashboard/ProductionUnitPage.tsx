@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Factory, Plus, Trash2, Edit2 } from 'lucide-react';
-import { Card, Button, Input, Spinner, showToast } from '@ury/ui';
+import { Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { dashboardService } from '../../services/dashboard';
 import { call } from '@ury/core';
@@ -156,7 +156,7 @@ export const ProductionUnitPage: React.FC = () => {
     e.preventDefault();
     const prodName = newUnit.production_unit_name.trim();
     if (!prodName) {
-      showToast.error('Production Unit Name is required');
+      showToast.error('Kitchen name is required');
       return;
     }
 
@@ -221,10 +221,10 @@ export const ProductionUnitPage: React.FC = () => {
       }
       fetchUnits();
       setIsDrawerOpen(false);
-      showToast.success(`Production Unit ${editingUnit ? 'updated' : 'added'} successfully`);
+      showToast.success(`Kitchen & printer ${editingUnit ? 'updated' : 'added'} successfully`);
     } catch (err: any) {
       console.error('Failed to save Production Unit', err);
-      let errorMessage = 'Failed to save Production Unit';
+      let errorMessage = 'Failed to save Kitchen & printer';
       if (err._server_messages) {
         try {
           const messages = JSON.parse(err._server_messages);
@@ -246,44 +246,45 @@ export const ProductionUnitPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Toolbar */}
-      <div className="-mx-6 px-6 -mt-6 pt-6 pb-3 border-b border-gray-200 flex flex-col md:flex-row items-center justify-end gap-4">
-        <Button
-          onClick={openAddDrawer}
-          className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Production Unit</span>
-        </Button>
-      </div>
-
-      {loading ? (
-        <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
-        </div>
-      ) : units.length === 0 ? (
-        <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <Factory className="w-6 h-6 text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Production Units Configured</h3>
-          <p className="text-gray-500 mb-6 max-w-sm">
-            Add production units to organize kitchen routing for item groups.
-          </p>
+      <PageHeader
+        className="mb-0"
+        title="Kitchens & printers"
+        description="Choose which kitchen or printer prepares each kind of dish."
+        actions={
+          <>
           <Button
             onClick={openAddDrawer}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
+            className="gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Production Unit</span>
+            <span>Add kitchen</span>
           </Button>
-        </Card>
+          </>
+        }
+      />
+
+      {loading ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <SkeletonRows rows={5} />
+        </div>
+      ) : units.length === 0 ? (
+        <EmptyState
+          icon={<Factory />}
+          title="No kitchens yet"
+          text="Add a kitchen or printer so orders reach the right place."
+          action={
+            <Button onClick={openAddDrawer} className="gap-1.5">
+              <Plus className="w-4 h-4" />
+              <span>Add kitchen</span>
+            </Button>
+          }
+        />
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
+        <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
+          <table className="responsive-table w-full text-left text-body text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
-                <th className="px-6 py-4">Production Unit</th>
+                <th className="px-6 py-4">Kitchen & printer</th>
                 <th className="px-6 py-4">Branch</th>
                 <th className="px-6 py-4">Item Groups</th>
                 <th className="px-6 py-4 text-right">Actions</th>
@@ -299,16 +300,16 @@ export const ProductionUnitPage: React.FC = () => {
                 }
                 return (
                   <tr key={unit.name} className="transition-colors hover:bg-gray-50/50">
-                    <td className="px-6 py-4 font-semibold text-gray-900">{unit.production || unit.production_unit_name || unit.name}</td>
-                    <td className="px-6 py-4">{unit.branch || 'Main'}</td>
-                    <td className="px-6 py-4">{itemGroupsStr || '-'}</td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-6 py-4 font-semibold text-gray-900" data-label="Kitchen & printer">{unit.production || unit.production_unit_name || unit.name}</td>
+                    <td className="px-6 py-4" data-label="Branch">{unit.branch || 'Main'}</td>
+                    <td className="px-6 py-4" data-label="Item Groups">{itemGroupsStr || '-'}</td>
+                    <td className="px-6 py-4 text-right" data-label="Actions">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => openEditDrawer(unit)}
                         className="text-gray-500 hover:text-primary"
-                        title="Edit Production Unit"
+                        title="Edit Kitchen & printer"
                       >
                         <Edit2 className="w-4 h-4" />
                       </Button>
@@ -325,12 +326,12 @@ export const ProductionUnitPage: React.FC = () => {
       <SideDrawer
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        title={editingUnit ? 'Edit Production Unit' : 'Add Production Unit'}
+        title={editingUnit ? 'Edit Kitchen & printer' : 'Add Kitchen & printer'}
       >
         <form onSubmit={handleSaveUnit} className="space-y-5 text-sm">
           <div>
             <label className="block font-semibold text-gray-700 mb-1.5">
-              Production Unit Name <span className="text-red-500">*</span>
+              Kitchen name <span className="text-red-500">*</span>
             </label>
             <Input
               value={newUnit.production_unit_name}

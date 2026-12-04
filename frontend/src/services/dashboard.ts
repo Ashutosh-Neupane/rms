@@ -1,4 +1,6 @@
 import { call } from '@ury/core';
+import { subDays } from 'date-fns';
+import { toApiDate } from '../lib/reportDate';
 
 export interface DashboardSummary {
   today_sales: number;
@@ -70,6 +72,25 @@ export interface TransactionRecord {
   cashier?: string;
 }
 
+interface TimeWiseResponse {
+  intervals: { start_hour: number; sales: number }[];
+}
+
+export interface HourlyComparison {
+  today: number[];
+  yesterday: number[];
+  currentHour: number;
+  todaySoFar: number;
+  yesterdaySoFar: number;
+}
+
+export interface TopItemToday {
+  item_code: string;
+  item_name: string;
+  qty: number;
+  amount: number;
+}
+
 export const dashboardService = {
   async getSummary(branch?: string): Promise<DashboardSummary> {
     try {
@@ -138,6 +159,52 @@ export const dashboardService = {
     try {
       const res = await call<T[]>('ury.ury.api.dashboard.get_module_records', { doctype, branch });
       return Array.isArray(res) ? res : ((res as any)?.message || []);
+    } catch {
+      return [];
+    }
+  },
+
+  /** Hour-by-hour sales for today and yesterday (null when the user may not open reports). */
+  async getHourlyComparison(branch?: string): Promise<HourlyComparison | null> {
+    const b = branch && branch !== 'all' ? branch : undefined;
+    const now = new Date();
+    const fetchDay = async (date: Date): Promise<number[]> => {
+      const res = await call<TimeWiseResponse | { message: TimeWiseResponse }>(
+        'ury.ury.report_api.sales.get_time_wise_sales',
+        { branch: b, date: toApiDate(date), bucket_size_hours: 1 }
+      );
+      const data = 'message' in res ? res.message : res;
+      const byHour = new Array<number>(24).fill(0);
+      for (const row of data.intervals) byHour[row.start_hour] = row.sales;
+      return byHour;
+    };
+    try {
+      const [today, yesterday] = await Promise.all([fetchDay(now), fetchDay(subDays(now, 1))]);
+      const currentHour = now.getHours();
+      const sum = (arr: number[], upTo: number) => arr.slice(0, upTo + 1).reduce((a, v) => a + v, 0);
+      return {
+        today,
+        yesterday,
+        currentHour,
+        todaySoFar: sum(today, currentHour),
+        yesterdaySoFar: sum(yesterday, currentHour),
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  /** Best-selling dishes for today (report API, so it respects report access). */
+  async getTopItemsToday(branch?: string, limit = 5): Promise<TopItemToday[]> {
+    const b = branch && branch !== 'all' ? branch : undefined;
+    const today = toApiDate(new Date());
+    try {
+      const res = await call<{ items: TopItemToday[] } | { message: { items: TopItemToday[] } }>(
+        'ury.ury.report_api.items.get_item_wise_sales',
+        { branch: b, start_date: today, end_date: today, page: 1, page_size: limit }
+      );
+      const data = 'message' in res ? res.message : res;
+      return data.items ?? [];
     } catch {
       return [];
     }

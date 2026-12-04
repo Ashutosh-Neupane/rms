@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Grid, Plus, Users, Square, List, Edit2, LayoutTemplate } from 'lucide-react';
-import { Card, Button, Badge, Input, Spinner, showToast } from '@ury/ui';
+import { Card, Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
@@ -225,62 +225,63 @@ export const TablePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Toolbar — Partition Style */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-3 border-b border-gray-200 -mx-6 px-6 -mt-6 pt-6">
-        <div className="flex bg-gray-100 rounded-lg p-1">
-          <button
-            onClick={() => setViewMode('list')}
-            className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}`}
-          >
-            <List className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setViewMode('grid')}
-            className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'grid' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}`}
-          >
-            <Grid className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <Button
-            variant="outline"
-            onClick={() => setViewMode('layout')}
-            className={`border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 ${viewMode === 'layout' ? 'bg-primary/10 border-primary/30 text-primary' : ''}`}
-          >
-            <LayoutTemplate className="w-4 h-4" />
-            <span>Edit Layout</span>
-          </Button>
-          <Button
-            onClick={openAddDrawer}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center gap-1.5 shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Table</span>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Tables"
+        description="The tables guests sit at. Pick a view or change the floor layout."
+        actions={
+          <>
+          <div className="flex bg-gray-100 rounded-lg p-1">
+            <button
+              onClick={() => setViewMode('list')}
+              className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}`}
+            >
+              <List className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'grid' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}`}
+            >
+              <Grid className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex items-center gap-3 w-full md:w-auto">
+            <Button
+              variant="outline"
+              onClick={() => setViewMode('layout')}
+              className={`border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 ${viewMode === 'layout' ? 'bg-primary/10 border-primary/30 text-primary' : ''}`}
+            >
+              <LayoutTemplate className="w-4 h-4" />
+              <span>Edit Layout</span>
+            </Button>
+            <Button
+              onClick={openAddDrawer}
+              className="gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add table</span>
+            </Button>
+          </div>
+          </>
+        }
+      />
 
       {loading ? (
-        <div className="py-16 flex items-center justify-center bg-white rounded-lg border border-gray-200">
-          <Spinner className="w-8 h-8 text-primary" />
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <SkeletonRows rows={5} />
         </div>
       ) : tables.length === 0 ? (
-        <Card className="p-12 flex flex-col items-center justify-center text-center rounded-lg border border-gray-200 shadow-sm bg-white">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <Grid className="w-6 h-6 text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">No Dining Tables Configured</h3>
-          <p className="text-gray-500 mb-6 max-w-sm">
-            Add dining tables to configure your restaurant layout.
-          </p>
-          <Button
-            onClick={openAddDrawer}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center space-x-1.5 shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Table</span>
-          </Button>
-        </Card>
+        <EmptyState
+          icon={<Grid />}
+          title="No tables yet"
+          text="Add your dining tables so waiters can start taking orders."
+          action={
+            <Button onClick={openAddDrawer} className="gap-1.5">
+              <Plus className="w-4 h-4" />
+              <span>Add table</span>
+            </Button>
+          }
+        />
       ) : viewMode === 'layout' ? (
         <div className="bg-white border border-gray-200 rounded-lg shadow-xs overflow-hidden h-[600px] relative">
           <TableLayoutView
@@ -321,8 +322,8 @@ export const TablePage: React.FC = () => {
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left text-sm text-gray-600">
+        <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
+          <table className="responsive-table w-full text-left text-body text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
                 <th className="px-6 py-4">Table Name</th>
@@ -336,20 +337,20 @@ export const TablePage: React.FC = () => {
             <tbody className="divide-y divide-gray-100">
               {tables.map((t) => (
                 <tr key={t.name} className="hover:bg-primary/10 transition-colors">
-                  <td className="px-6 py-4 font-semibold text-gray-900">{t.table_name || t.name}</td>
-                  <td className="px-6 py-4">{t.restaurant_room || 'Main Hall'}</td>
-                  <td className="px-6 py-4 font-mono">{t.no_of_seats || 4}</td>
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4 font-semibold text-gray-900" data-label="Table Name">{t.table_name || t.name}</td>
+                  <td className="px-6 py-4" data-label="Room">{t.restaurant_room || 'Main Hall'}</td>
+                  <td className="px-6 py-4 font-mono" data-label="Seats">{t.no_of_seats || 4}</td>
+                  <td className="px-6 py-4" data-label="Shape">
                     <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
                       {t.table_shape || 'Square'}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4">
+                  <td className="px-6 py-4" data-label="Status">
                     <Badge variant={t.status === 'Occupied' ? 'warning' : 'success'} size="sm">
                       {t.status || 'Available'}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-4 text-right" data-label="Actions">
                     <Button variant="ghost" size="sm" onClick={() => openEditDrawer(t)} className="text-gray-500 hover:text-primary">
                       <Edit2 className="w-4 h-4" />
                     </Button>

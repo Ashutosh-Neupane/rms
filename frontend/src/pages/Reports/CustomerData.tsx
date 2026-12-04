@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@ury/core';
 import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
-import { Receipt, IndianRupee, TrendingUp, Search } from 'lucide-react';
+import { Receipt, Wallet, TrendingUp, Search } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
@@ -156,7 +156,7 @@ export function CustomerData() {
             <StatCard
               label="Total Spend"
               value={formatCurrency(data.summary.total_spend)}
-              icon={<IndianRupee className="w-4 h-4" />}
+              icon={<Wallet className="w-4 h-4" />}
             />
             <StatCard
               label="Avg Spend / Visit"
@@ -164,7 +164,7 @@ export function CustomerData() {
               icon={<TrendingUp className="w-4 h-4" />}
             />
           </div>
-          <DataTable columns={columns} rows={data.invoices} isLoading={isLoading} />
+          <DataTable exportFileName="customer-data" columns={columns} rows={data.invoices} isLoading={isLoading} />
         </>
       )}
     </div>

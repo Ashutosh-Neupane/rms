@@ -31,18 +31,20 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
   { label: 'Menu', path: '/menu', icon: UtensilsCrossed },
-  { label: 'Table', path: '/table', icon: Grid3X3 },
-  { label: 'Room', path: '/room', icon: Map },
-  { label: 'QR Codes', path: '/qr-codes', icon: QrCode },
-  { label: 'Branch', path: '/branch', icon: Building2 },
+  { label: 'Tables', path: '/table', icon: Grid3X3 },
 ];
 
+/** Listed after Reports (managers only). */
+const AFTER_REPORTS: NavItem[] = [{ label: 'QR Codes', path: '/qr-codes', icon: QrCode }];
+
 const SETTINGS_ITEMS: NavItem[] = [
-  { label: 'POS Profile', path: '/pos-profile', icon: SlidersHorizontal },
-  { label: 'User', path: '/user', icon: Users },
-  { label: 'Aggregators', path: '/aggregator', icon: Store },
+  { label: 'Billing counters', path: '/pos-profile', icon: SlidersHorizontal },
+  { label: 'Staff', path: '/user', icon: Users },
+  { label: 'Delivery apps', path: '/aggregator', icon: Store },
   { label: 'Daily P&L Settings', path: '/report-settings', icon: FileText },
-  { label: 'Production Unit', path: '/production-unit', icon: Grid }
+  { label: 'Kitchens & printers', path: '/production-unit', icon: Grid },
+  { label: 'Branches', path: '/branch', icon: Building2 },
+  { label: 'Rooms', path: '/room', icon: Map },
 ];
 
 const ReportsPanel: React.FC = () => {
@@ -99,45 +101,28 @@ const MainPanel: React.FC<{ isManager: boolean }> = ({ isManager }) => {
   // Every setting lives under the Settings home; it stays highlighted on each of them.
   const isSettingsPath = ['/settings', ...SETTINGS_ITEMS.map((i) => i.path)].some((p) => location.pathname.startsWith(p));
 
+  const link = (item: NavItem) => {
+    const Icon = item.icon;
+    return (
+      <NavLink key={item.path} to={item.path} className={({ isActive }) => sidebarItemVariants({ active: isActive })}>
+        {({ isActive }) => (
+          <>
+            {isActive && <SidebarActiveIndicator />}
+            <div className="flex items-center gap-3 ms-1">
+              <Icon className="w-4 h-4 text-gray-500 shrink-0" />
+              <span>{item.label}</span>
+            </div>
+          </>
+        )}
+      </NavLink>
+    );
+  };
+
   return (
     <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">
-      {isManager && (
-        <NavLink
-          to="/reports"
-          className={({ isActive }) => sidebarItemVariants({ active: isActive })}
-        >
-          {({ isActive }) => (
-            <>
-              {isActive && <SidebarActiveIndicator />}
-              <div className="flex items-center gap-3 ms-1">
-                <BarChart3 className="w-4 h-4 text-gray-500 shrink-0" />
-                <span>Reports</span>
-              </div>
-            </>
-          )}
-        </NavLink>
-      )}
-
-      {NAV_ITEMS.map((item) => {
-        const Icon = item.icon;
-        return (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className={({ isActive }) => sidebarItemVariants({ active: isActive })}
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && <SidebarActiveIndicator />}
-                <div className="flex items-center gap-3 ms-1">
-                  <Icon className="w-4 h-4 text-gray-500 shrink-0" />
-                  <span>{item.label}</span>
-                </div>
-              </>
-            )}
-          </NavLink>
-        );
-      })}
+      {NAV_ITEMS.map(link)}
+      {isManager && link({ label: 'Reports', path: '/reports', icon: BarChart3 })}
+      {AFTER_REPORTS.map(link)}
 
       <NavLink to="/settings" className={() => sidebarItemVariants({ active: isSettingsPath })}>
         {isSettingsPath && <SidebarActiveIndicator />}

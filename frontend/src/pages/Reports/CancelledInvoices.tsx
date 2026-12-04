@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@ury/core';
 import { StatCard, DataTable, type DataTableColumn, Button } from '@ury/ui';
-import { Ban, IndianRupee, Users, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Ban, Wallet, Users, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
@@ -113,7 +113,7 @@ export function CancelledInvoices() {
           <StatCard
             label="Total Amount"
             value={formatCurrency(data.summary.total_amount)}
-            icon={<IndianRupee className="w-4 h-4" />}
+            icon={<Wallet className="w-4 h-4" />}
           />
           <StatCard
             label="Unique Cancellers"
@@ -123,7 +123,7 @@ export function CancelledInvoices() {
         </div>
       )}
 
-      <DataTable columns={columns} rows={data?.invoices ?? []} isLoading={isLoading} />
+      <DataTable exportFileName="cancelled-invoices" columns={columns} rows={data?.invoices ?? []} isLoading={isLoading} />
 
       {pagination && pagination.total_pages > 1 && (
         <div className="flex items-center justify-between text-sm">

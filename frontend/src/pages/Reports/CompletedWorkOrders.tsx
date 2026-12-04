@@ -84,7 +84,7 @@ export function CompletedWorkOrders() {
         </div>
       )}
 
-      <DataTable
+      <DataTable exportFileName="completed-work-orders"
         columns={columns}
         rows={data?.work_orders ?? []}
         isLoading={isLoading}

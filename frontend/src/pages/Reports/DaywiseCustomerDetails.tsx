@@ -104,7 +104,7 @@ export function DaywiseCustomerDetails() {
 
       {data && <StatCard label="Unique Customers" value={data.total_count} icon={<Users className="w-4 h-4" />} />}
 
-      <DataTable columns={columns} rows={data?.customers ?? []} isLoading={isLoading} />
+      <DataTable exportFileName="daywise-customer-details" columns={columns} rows={data?.customers ?? []} isLoading={isLoading} />
     </div>
   );
 }

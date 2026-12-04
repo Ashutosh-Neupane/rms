@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { call, parseFrappeError } from '@ury/core';
-import { Button, Card, Input, Spinner, showToast } from '@ury/ui';
+import { Button, Card, EmptyState, Input, PageHeader, Skeleton, SkeletonCard, showToast } from '@ury/ui';
 import { Download, ExternalLink, Printer, QrCode, ShieldCheck, Utensils } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Switch } from '../../components/ui/switch';
@@ -133,24 +133,28 @@ export const QRCodesPage: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="flex justify-center py-20">
-        <Spinner />
+      <div className="mx-auto max-w-6xl space-y-4">
+        <Skeleton className="h-8 w-40" />
+        <SkeletonCard />
+        <SkeletonCard />
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-gray-900">QR Codes</h1>
-        <p className="text-sm text-gray-500">
-          Print menu QR codes for the entrance and every table. Guests can only look at the menu; orders are
-          still taken by your staff.
-        </p>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="QR codes"
+        description="Print menu QR codes for the entrance and every table. Guests can only look at the menu; orders are still taken by your staff."
+      />
 
       {data.length === 0 && (
-        <Card className="p-8 text-center text-sm text-gray-500">No restaurant found for this branch.</Card>
+        <EmptyState
+          icon={<QrCode />}
+          title="No restaurant set up for this branch"
+          text="Finish setting up your restaurant in Settings, then come back to print QR codes."
+        />
       )}
 
       {data.map((r) => (
