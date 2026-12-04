@@ -42,7 +42,6 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     addToOrder, 
     removeFromOrder, 
     setSelectedItem, 
-    getItemQuantityFromCart,
     activeOrders,
     menuItems
   } = usePOSStore();
@@ -128,6 +127,8 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
   const [selectedAddons, setSelectedAddons] = useState<Array<{ id: string; name: string; price: number }>>(initialAddons);
   const [quantity, setQuantity] = useState<string>(editMode ? initialQuantity?.toString() || '0' : '0');
   const [comments, setComments] = useState<string>(itemToReplace?.comment || '');
+  // New lines of a dish with variants: how many of each (2 Chicken + 1 Veg in one go).
+  const [variantQty, setVariantQty] = useState<Record<string, number>>({});
   const dialogRef = useRef<HTMLDivElement>(null);
 
   // Find existing item in cart based on current selections and comments
@@ -220,7 +221,18 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
   const basePrice = selectedItem?.price ? Number(selectedItem.price) : 0;
   const numericQuantity = quantity === '' ? 0 : parseFloat(quantity);
   const addonsTotal = selectedAddons.reduce((sum, addon) => sum + addon.price, 0);
-  const total = (basePrice + addonsTotal) * numericQuantity;
+  const multiVariant = variantDetails.length > 0 && !editMode;
+  const priceOf = (id: string) => Number(menuItems.find((m) => m.item === id)?.price ?? 0);
+  const variantCount = Object.values(variantQty).reduce((a, b) => a + b, 0);
+  const total = multiVariant
+    ? Object.entries(variantQty).reduce((sum, [id, q]) => sum + (priceOf(id) + addonsTotal) * q, 0)
+    : (basePrice + addonsTotal) * numericQuantity;
+  const bumpVariant = (id: string, delta: number) =>
+    setVariantQty((cur) => {
+      const next = Math.max(0, Math.min(99, (cur[id] ?? 0) + delta));
+      const { [id]: _drop, ...rest } = cur;
+      return next ? { ...rest, [id]: next } : rest;
+    });
 
   const handleQuantityChange = (value: string) => {
     // Only allow valid numbers and one decimal point
@@ -249,7 +261,33 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     }
   };
 
+  const addAddons = (qty: number) => {
+    selectedAddons.forEach(addon => {
+      const menuAddon = menuItems.find(item => item.item === addon.id);
+      addToOrder(
+        menuAddon
+          ? { ...menuAddon, quantity: qty, price: addon.price }
+          : ({
+              id: addon.id, name: addon.name, price: addon.price, quantity: qty, image: null,
+              item: addon.id, item_name: addon.name, course: '', description: '',
+              special_dish: 0 as 0 | 1, tax_rate: 0,
+            } as OrderItem)
+      );
+    });
+  };
+
+  const handleAddVariants = () => {
+    const comment = comments.trim() || undefined;
+    Object.entries(variantQty).forEach(([id, qty]) => {
+      const menuVariant = menuItems.find((m) => m.item === id);
+      if (menuVariant && qty > 0) addToOrder({ ...menuVariant, quantity: qty, price: Number(menuVariant.price), comment });
+    });
+    if (variantCount) addAddons(variantCount);
+    handleClose();
+  };
+
   const handleAddToOrder = () => {
+    if (multiVariant) return handleAddVariants();
     const numericQuantity = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
     if (isNaN(numericQuantity) || numericQuantity <= 0) {
       return; // Don't add to order if quantity is 0 or invalid
@@ -273,31 +311,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     };
     addToOrder(orderItem);
 
-    // Add each selected add-on as a separate cart line
-    selectedAddons.forEach(addon => {
-      // Find the full menu item details for the add-on
-      const menuAddon = menuItems.find(item => item.item === addon.id);
-      const addonOrderItem: OrderItem = menuAddon
-        ? {
-            ...menuAddon,
-            quantity: numericQuantity,
-            price: addon.price
-          }
-        : {
-            id: addon.id,
-            name: addon.name,
-            price: addon.price,
-            quantity: numericQuantity,
-            image: null,
-            item: addon.id,
-            item_name: addon.name,
-            course: '',
-            description: '',
-            special_dish: 0 as 0 | 1,
-            tax_rate: 0
-          } as OrderItem;
-      addToOrder(addonOrderItem);
-    });
+    addAddons(numericQuantity);
 
     handleClose();
   };
@@ -323,189 +337,175 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     }
   };
 
+  const hasAddons = isAddonLoading || !!addonError || addonDetails.length > 0;
+  const canAdd = multiVariant ? variantCount > 0 : numericQuantity > 0 && !mustPickVariant;
+  const imageName = (itemDoc?.item_name || itemDoc?.name || selectedItem.item_name || '').slice(0, 2).toUpperCase();
+
   return (
     <Dialog open={true} onOpenChange={handleClose}>
-      <DialogContent 
+      <DialogContent
         ref={dialogRef}
         variant="xlarge"
-        className="bg-white w-full max-w-[90rem] max-h-dialog-max-h overflow-y-auto flex flex-col md:flex-row p-0"
+        className="bg-white w-full max-w-4xl max-h-dialog-max-h overflow-hidden flex flex-col md:flex-row p-0"
         showCloseButton={false}
       >
-        {/* Left Column - Image  */}
-        <div className="md:w-1/3 relative">
+        {/* Photo */}
+        <div className="relative h-40 shrink-0 md:h-auto md:w-2/5">
           {itemDoc?.image ? (
-            <img
-              src={itemDoc.image}
-              alt={itemDoc.name}
-              className="w-full min-h-96 h-full object-cover rounded-t-lg md:rounded-l-lg md:rounded-tr-none filter saturate-75 brightness-95"
-              style={{ filter: 'saturate(0.7) brightness(0.95)' }}
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.style.display = 'none';
-                const parent = target.parentElement;
-                if (parent) {
-                  const placeholder = document.createElement('div');
-                  placeholder.className = 'w-full h-96 bg-gray-200 flex items-center justify-center text-[8rem] text-gray-400 font-medium rounded-t-lg md:rounded-l-lg md:rounded-tr-none';
-                  placeholder.textContent = itemDoc.name.slice(0, 2).toUpperCase();
-                  parent.insertBefore(placeholder, target);
-                }
-              }}
-            />
+            <img src={itemDoc.image} alt="" className="h-full w-full object-cover md:rounded-l-lg" />
           ) : (
-            <div className="w-full min-h-96 h-full bg-gray-200 flex items-center justify-center text-[8rem] text-gray-400 font-medium rounded-t-lg md:rounded-l-lg md:rounded-tr-none">
-              {itemDoc?.name.slice(0, 2).toUpperCase()}
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary-50 to-gray-100 text-6xl font-semibold text-primary-200 md:rounded-l-lg">
+              {imageName}
             </div>
           )}
-          <Button
-            onClick={handleClose}
-            variant="outline"
-            size="icon"
-            className="absolute top-4 right-4 bg-white shadow-lg"
-          >
+          <Button onClick={handleClose} variant="outline" size="icon" aria-label="Close" className="absolute top-3 right-3 bg-white/95 shadow">
             <X className="w-5 h-5" />
           </Button>
         </div>
 
-        {/* Middle Column - Variants and Quantity */}
-        <div className="md:w-1/3 p-6 overflow-y-auto">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">{selectedItem?.item_name}</h2>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-sm text-gray-500">{selectedItem?.item}</span>
-              {(selectedItem?.course_label || selectedItem?.course) && (
-                <>
-                  <span className="text-gray-300">•</span>
-                  <span className="text-sm font-medium text-blue-600">{selectedItem?.course_label || selectedItem?.course}</span>
-                </>
+        {/* Details */}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-6 overflow-y-auto p-6">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">
+                {multiVariant ? variantSourceDoc?.item_name || selectedItem.item_name : selectedItem.item_name}
+              </h2>
+              {(selectedItem.course_label || selectedItem.course) && (
+                <span className="mt-1 inline-block text-sm font-medium text-primary-700">{selectedItem.course_label || selectedItem.course}</span>
               )}
             </div>
-          </div>
 
-          <div className="mt-6">
-            <h3 className="text-lg font-semibold mb-3">{t('product_dialog.special_instructions')}</h3>
-            <Input
-              placeholder={t('product_dialog.special_instructions_placeholder')}
-              value={comments}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setComments(e.target.value)}
-              className="resize-none"
-            />
-          </div>
-
-          <div className="mt-6">
-            <h3 className="text-lg font-semibold mb-3">{t('product_dialog.quantity')}</h3>
-            <div className="flex items-center space-x-2">
-              <Button
-                onClick={handleDecrement}
-                variant="outline"
-                size="icon"
-                className="h-8 w-8 rounded-full"
-              >
-                <Minus className="h-4 w-4" />
-              </Button>
-              <Input
-                type="number"
-                min="0"
-                max="99"
-                value={quantity}
-                onChange={(e) => handleQuantityChange(e.target.value)}
-                onBlur={() => {
-                  // If empty on blur, set to 0
-                  if (quantity === '') {
-                    setQuantity('0');
-                  }
-                }}
-                className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              />
-              <Button
-                onClick={handleIncrement}
-                variant="outline"
-                size="icon"
-                className="h-8 w-8 rounded-full"
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-          {/* Variants Section  */}
-          {variantDetails.length > 0 && (
-            <div className="mt-6">
-              <h3 className="text-lg font-semibold mb-3">{t('product_dialog.variants')}</h3>
-              <div className="flex gap-2 flex-wrap">
-                {variantDetails.map((variant: any) => {
-                  const menuVariant = menuItems.find((m: any) => m.item === variant.id);
-                  return (
-                    <button
-                      key={variant.id}
-                      onClick={() => handleVariantClick(variant.id)}
-                      className={cn(
-                        'p-2 rounded-lg border text-left w-full flex justify-between items-center',
-                        variant.id === selectedItem?.item
-                          ? 'border-primary bg-primary-50'
-                          : 'border-gray-200 hover:border-primary-200'
-                      )}
-                    >
-                      <div className="font-medium">{variant.name}</div>
-                      <div className="text-sm text-gray-500">{formatCurrency(menuVariant ? Number(menuVariant.price) : 0)}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-
-        {/* Right Column - Add-ons and Order Button */}
-        <div className="h-auto md:w-1/3 p-6 border-t md:border-t-0 md:border-l border-gray-200 overflow-y-auto flex flex-col">
-          <div className="overflow-y-auto mb-6">
-            {isAddonLoading ? (
-              <div className="mb-6 flex items-center justify-center text-gray-500">{t('product_dialog.loading_addons')}</div>
-            ) : addonError ? (
-              <div className="flex items-center justify-center text-red-500">{addonError}</div>
-            ) : addonDetails.length > 0 ? (
-              <div className="mb-6">
-                <h3 className="text-lg font-semibold mb-3">{t('product_dialog.addons')}</h3>
+            {variantDetails.length > 0 && (
+              <section>
+                <h3 className="mb-2 font-semibold">
+                  {t('product_dialog.variants')}
+                  {multiVariant && <span className="ml-2 text-xs font-normal text-gray-500">Tap to add · pick as many as you need</span>}
+                </h3>
                 <div className="space-y-2">
-                  {addonDetails.map((addon: any) => (
-                    <button
-                      key={addon.id}
-                      onClick={() => handleAddonToggle({ id: addon.id, name: addon.name, price: Number(addon.price) })}
-                      className={cn(
-                        'w-full p-3 rounded-lg border text-left',
-                        selectedAddons.some(item => item.id === addon.id)
-                          ? 'border-blue-500 bg-blue-50'
-                          : 'border-gray-200 hover:border-blue-200'
-                      )}
-                    >
-                      <div className="flex justify-between items-center">
+                  {variantDetails.map((variant: any) => {
+                    const price = priceOf(variant.id);
+                    if (!multiVariant) {
+                      return (
+                        <button
+                          key={variant.id}
+                          type="button"
+                          onClick={() => handleVariantClick(variant.id)}
+                          className={cn(
+                            'flex w-full items-center justify-between rounded-lg border p-3 text-left',
+                            variant.id === selectedItem?.item ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'
+                          )}
+                        >
+                          <span className="font-medium">{variant.name}</span>
+                          <span className="text-sm text-gray-500">{formatCurrency(price)}</span>
+                        </button>
+                      );
+                    }
+                    const q = variantQty[variant.id] ?? 0;
+                    return (
+                      <div
+                        key={variant.id}
+                        className={cn('flex items-center gap-3 rounded-lg border p-2 pl-3 transition', q ? 'border-primary bg-primary-50' : 'border-gray-200')}
+                      >
+                        <button type="button" onClick={() => bumpVariant(variant.id, 1)} className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-1 text-left">
+                          <span className="truncate font-medium">{variant.name}</span>
+                          <span className="shrink-0 text-sm text-gray-500">{formatCurrency(price)}</span>
+                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" disabled={!q} aria-label={`One less ${variant.name}`} onClick={() => bumpVariant(variant.id, -1)}>
+                            <Minus className="h-4 w-4" />
+                          </Button>
+                          <span className="w-7 text-center font-semibold tabular-nums" aria-live="polite">{q}</span>
+                          <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" aria-label={`One more ${variant.name}`} onClick={() => bumpVariant(variant.id, 1)}>
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {!multiVariant && (
+              <section>
+                <h3 className="mb-2 font-semibold">{t('product_dialog.quantity')}</h3>
+                <div className="flex items-center gap-2">
+                  <Button onClick={handleDecrement} variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label="Decrease quantity">
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="99"
+                    aria-label={t('product_dialog.quantity')}
+                    value={quantity}
+                    onChange={(e) => handleQuantityChange(e.target.value)}
+                    onBlur={() => { if (quantity === '') setQuantity('0'); }}
+                    className="w-16 text-center"
+                  />
+                  <Button onClick={handleIncrement} variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label="Increase quantity">
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+              </section>
+            )}
+
+            <section>
+              <label htmlFor="product-notes" className="mb-2 block font-semibold">{t('product_dialog.special_instructions')}</label>
+              <Input
+                id="product-notes"
+                placeholder={t('product_dialog.special_instructions_placeholder')}
+                value={comments}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setComments(e.target.value)}
+              />
+              {multiVariant && <p className="mt-1 text-xs text-gray-500">Applies to every variant added now. For different notes, add them one at a time.</p>}
+            </section>
+
+            {hasAddons && (
+              <section>
+                <h3 className="mb-2 font-semibold">{t('product_dialog.addons')}</h3>
+                {isAddonLoading ? (
+                  <p className="text-sm text-gray-500">{t('product_dialog.loading_addons')}</p>
+                ) : addonError ? (
+                  <p className="text-sm text-red-600">{addonError}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {addonDetails.map((addon: any) => (
+                      <button
+                        key={addon.id}
+                        type="button"
+                        onClick={() => handleAddonToggle({ id: addon.id, name: addon.name, price: Number(addon.price) })}
+                        className={cn(
+                          'flex w-full items-center justify-between rounded-lg border p-3 text-left',
+                          selectedAddons.some(item => item.id === addon.id) ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'
+                        )}
+                      >
                         <span>{addon.name}</span>
                         <span className="text-sm text-gray-500">+{formatCurrency(Number(addon.price))}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-center text-gray-400 text-sm">{t('product_dialog.no_addons')}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
             )}
           </div>
-          {/* Always show total section at the end */}
-          <div className="mt-auto pt-2 border-t border-gray-200">
-            <div className="flex justify-between items-center text-lg font-semibold">
-              <span>{t('product_dialog.total')}&nbsp;</span>
-              <span>{formatCurrency(total)}</span>
+
+          {/* Always-visible total */}
+          <div className="flex items-center gap-4 border-t border-gray-200 bg-white p-4">
+            <div className="min-w-0">
+              <p className="text-xs text-gray-500">{t('product_dialog.total')}</p>
+              <p className="text-xl font-semibold tabular-nums">{formatCurrency(total)}</p>
             </div>
-            <Button
-              onClick={handleAddToOrder}
-              className="w-full mt-4"
-              size="lg"
-              disabled={numericQuantity === 0 || mustPickVariant}
-            >
-              {mustPickVariant
-                ? 'Pick a variant'
-                : editMode || existingCartItem
-                  ? t('product_dialog.update_order')
-                  : t('product_dialog.add_to_order')}
+            <Button onClick={handleAddToOrder} className="ml-auto min-w-44" size="lg" disabled={!canAdd}>
+              {multiVariant
+                ? variantCount
+                  ? `Add ${variantCount} item${variantCount > 1 ? 's' : ''}`
+                  : 'Pick a variant'
+                : mustPickVariant
+                  ? 'Pick a variant'
+                  : editMode || existingCartItem
+                    ? t('product_dialog.update_order')
+                    : t('product_dialog.add_to_order')}
             </Button>
           </div>
         </div>
