@@ -1,6 +1,5 @@
-import { Lock, User, Users } from 'lucide-react';
-import { cn } from '@ury/ui';
-import { Badge } from '@ury/ui';
+import { BellRing, Lock, User, Users } from 'lucide-react';
+import { Badge, Button, cn } from '@ury/ui';
 import { formatCurrency } from '@ury/core';
 import type { Table } from '../../lib/table-api';
 import type { ActiveTableOrder } from '../lib/captain-table-api';
@@ -14,8 +13,18 @@ export interface CaptainTableCardProps {
   ownerName?: string;
   /** Names of other tables merged into this one's cluster (excludes `table.name` itself). */
   mergePartners?: string[];
+  /** A kitchen-ready event arrived for this table and has not been opened yet. */
+  ready?: boolean;
+  /** Minutes after which the table is flagged amber (red at 2x). From POS profile `tableAttention`, default 45. */
+  attentionMinutes?: number;
   onTap: () => void;
 }
+
+const minutesSince = (iso: string | null): number | null => {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  return Number.isNaN(t) ? null : Math.max(0, (Date.now() - t) / 60000);
+};
 
 const elapsedLabel = (isoTimestamp: string | null): string | null => {
   if (!isoTimestamp) return null;
@@ -47,12 +56,20 @@ const CaptainTableCard = ({
   ownership,
   ownerName,
   mergePartners,
+  ready = false,
+  attentionMinutes,
   onTap,
 }: CaptainTableCardProps) => {
   const isOccupied = table.occupied === 1;
   const isBilled = Boolean(order?.invoicePrinted);
   const hasMergePartners = Boolean(mergePartners && mergePartners.length > 0);
   const elapsed = isOccupied ? elapsedLabel(table.latest_invoice_time) : null;
+  const amberAt = attentionMinutes && attentionMinutes > 0 ? attentionMinutes : 45;
+  const mins = isOccupied ? minutesSince(table.latest_invoice_time) : null;
+  const timeTone =
+    mins === null || isBilled ? '' : mins > amberAt * 2 ? 'text-red-600 font-bold' : mins > amberAt ? 'text-amber-700 font-bold' : '';
+  const attentionRing =
+    mins !== null && !isBilled && mins > amberAt * 2 ? 'ring-2 ring-red-500' : '';
 
   const colorClasses = isBilled
     ? 'border-slate-400 bg-slate-100 text-slate-900'
@@ -81,14 +98,21 @@ const CaptainTableCard = ({
         : 'warning';
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       onClick={onTap}
       className={cn(
-        'flex min-h-[7.5rem] flex-col items-stretch rounded-xl border-2 p-3 text-left transition-all active:scale-[0.98]',
-        colorClasses
+        'relative flex h-auto min-h-[7.5rem] flex-col items-stretch justify-start rounded-xl border-2 p-3 text-left font-normal transition-all active:scale-[0.98]',
+        colorClasses,
+        attentionRing
       )}
     >
+      {ready && (
+        <span className="absolute -right-1.5 -top-2 flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white shadow">
+          <BellRing className="h-3 w-3" />
+          Ready
+        </span>
+      )}
       <div className="flex items-start justify-between gap-2">
         <span className="truncate text-lg font-bold" title={table.name}>
           {table.name}
@@ -119,9 +143,9 @@ const CaptainTableCard = ({
 
         {isOccupied && (elapsed || typeof order?.grandTotal === 'number') && (
           <div className="flex items-center justify-between text-xs font-medium opacity-80">
-            <span>{elapsed ?? '—'}</span>
+            <span className={timeTone}>{elapsed ?? '-'}</span>
             {typeof order?.grandTotal === 'number' && (
-              <span>{formatCurrency(order.grandTotal)}</span>
+              <span className="text-sm font-semibold opacity-100">{formatCurrency(order.grandTotal)}</span>
             )}
           </div>
         )}
@@ -133,7 +157,7 @@ const CaptainTableCard = ({
           </span>
         )}
       </div>
-    </button>
+    </Button>
   );
 };
 

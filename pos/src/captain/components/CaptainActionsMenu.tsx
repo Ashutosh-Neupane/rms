@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent } from 'react';
-import { ArrowRightLeft, Loader2, MoreVertical, Printer, Receipt, UserRound } from 'lucide-react';
+import { ArrowRightLeft, Loader2, MoreVertical, Printer, Receipt, Trash2, UserRound } from 'lucide-react';
 import { Button } from '@ury/ui';
 
 /**
@@ -31,6 +31,8 @@ interface CaptainActionsMenuProps {
   showPrintBill?: boolean;
   onPrintBill?: () => void;
   isPrintingBill?: boolean;
+  showCancelOrder?: boolean;
+  onCancelOrder?: () => void;
 }
 
 const CaptainActionsMenu = ({
@@ -46,6 +48,8 @@ const CaptainActionsMenu = ({
   showPrintBill = false,
   onPrintBill,
   isPrintingBill = false,
+  showCancelOrder = false,
+  onCancelOrder,
 }: CaptainActionsMenuProps) => {
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -62,7 +66,7 @@ const CaptainActionsMenu = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen, onOpenChange]);
 
-  if (!showReprintKot && !showTransferTable && !showTransferCaptain && !showPrintBill) {
+  if (!showReprintKot && !showTransferTable && !showTransferCaptain && !showPrintBill && !showCancelOrder) {
     return null;
   }
 
@@ -89,6 +93,12 @@ const CaptainActionsMenu = ({
     onTransferCaptain?.();
   };
 
+  const handleCancelOrder = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    onOpenChange(false);
+    onCancelOrder?.();
+  };
+
   const handlePrintBill = (event: ReactMouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     onOpenChange(false);
@@ -113,7 +123,7 @@ const CaptainActionsMenu = ({
           {showReprintKot && (
             <Button
               variant="ghost"
-              className="flex h-auto w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-gray-700 hover:bg-gray-100"
+              className="flex h-auto min-h-[44px] w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-gray-700 hover:bg-gray-100"
               onClick={handleReprintKot}
               disabled={isReprintingKot}
             >
@@ -128,7 +138,7 @@ const CaptainActionsMenu = ({
           {showTransferTable && (
             <Button
               variant="ghost"
-              className="flex h-auto w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-gray-700 hover:bg-gray-100"
+              className="flex h-auto min-h-[44px] w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-gray-700 hover:bg-gray-100"
               onClick={handleTransferTable}
             >
               <ArrowRightLeft className="h-4 w-4 shrink-0" />
@@ -138,7 +148,7 @@ const CaptainActionsMenu = ({
           {showTransferCaptain && (
             <Button
               variant="ghost"
-              className="flex h-auto w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-gray-700 hover:bg-gray-100"
+              className="flex h-auto min-h-[44px] w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-gray-700 hover:bg-gray-100"
               onClick={handleTransferCaptain}
             >
               <UserRound className="h-4 w-4 shrink-0" />
@@ -148,7 +158,7 @@ const CaptainActionsMenu = ({
           {showPrintBill && (
             <Button
               variant="ghost"
-              className="flex h-auto w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-gray-700 hover:bg-gray-100"
+              className="flex h-auto min-h-[44px] w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-gray-700 hover:bg-gray-100"
               onClick={handlePrintBill}
               disabled={isPrintingBill}
             >
@@ -158,6 +168,16 @@ const CaptainActionsMenu = ({
                 <Receipt className="h-4 w-4 shrink-0" />
               )}
               Print bill
+            </Button>
+          )}
+          {showCancelOrder && (
+            <Button
+              variant="ghost"
+              className="flex h-auto min-h-[44px] w-full justify-start gap-2 rounded-none px-4 py-2.5 text-sm font-normal text-red-600 hover:bg-red-50"
+              onClick={handleCancelOrder}
+            >
+              <Trash2 className="h-4 w-4 shrink-0" />
+              Cancel order
             </Button>
           )}
         </div>

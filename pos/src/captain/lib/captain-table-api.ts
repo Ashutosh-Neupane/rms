@@ -1,4 +1,4 @@
-import { db } from '@ury/core';
+import { call, db } from '@ury/core';
 import { DOCTYPES } from '../../data/doctypes';
 import { parseMergedWith } from '../../lib/table-utils';
 
@@ -111,4 +111,56 @@ export async function getUserFullNames(
     map.set(row.name, row.full_name || row.name);
   }
   return map;
+}
+
+export interface MyOrderRow {
+  name: string;
+  restaurant_table: string | null;
+  order_type: string | null;
+  grand_total: number;
+  docstatus: number;
+  status: string;
+  invoice_printed: number;
+  posting_time: string;
+  customer_name: string | null;
+}
+
+/**
+ * Read-only: the waiter's POS Invoices for today (open drafts and settled),
+ * newest first. Uses the same `db.getDocList` bulk-read pattern as above.
+ */
+export async function getMyOrdersToday(waiter: string): Promise<MyOrderRow[]> {
+  const today = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const date = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const rows = (await db.getDocList(DOCTYPES.POS_INVOICE, {
+    fields: [
+      'name',
+      'restaurant_table',
+      'order_type',
+      'grand_total',
+      'docstatus',
+      'status',
+      'invoice_printed',
+      'posting_time',
+      'customer_name',
+    ],
+    filters: [
+      ['waiter', '=', waiter],
+      ['posting_date', '=', date],
+      ['docstatus', 'in', [0, 1]],
+    ],
+    orderBy: { field: 'creation', order: 'desc' },
+    limit: 100,
+    asDict: true,
+  } as unknown as Parameters<typeof db.getDocList>[1])) as MyOrderRow[];
+  return rows;
+}
+
+/** Cancels an unpaid order. Server enforces permission, branch scope and the reason. */
+export async function cancelOrderWithReason(invoice: string, reason: string): Promise<void> {
+  await call.post('ury.ury.doctype.ury_order.ury_order.cancel_order', {
+    invoice_id: invoice,
+    reason,
+  });
 }

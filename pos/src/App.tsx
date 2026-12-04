@@ -10,6 +10,11 @@ import AuthGuard from './components/AuthGuard';
 import POSOpeningProvider from './components/POSOpeningProvider';
 import ScreenSizeProvider from './components/ScreenSizeProvider';
 import KotAlertListener from './components/KotAlertListener';
+import KotReadyListener from './captain/components/KotReadyListener';
+import CaptainShell from './captain/components/CaptainShell';
+import CaptainOrdersList from './captain/pages/CaptainOrdersList';
+import CaptainAlerts from './captain/pages/CaptainAlerts';
+import CaptainMe from './captain/pages/CaptainMe';
 import CaptainRouteGuard from './captain/components/CaptainRouteGuard';
 import CaptainTables from './captain/pages/CaptainTables';
 import CaptainOrder from './captain/pages/CaptainOrder';
@@ -41,6 +46,8 @@ function App() {
       <ScreenSizeProvider>
         <AuthGuard>
           <POSOpeningProvider>
+            {/* Kitchen-ready chime/toast for both the waiter app and cashier POS. */}
+            <KotReadyListener />
             <Router basename="/pos">
               <Routes>
                 <Route element={<AppLayout />}>
@@ -66,18 +73,16 @@ function App() {
                   path="/order"
                   element={
                     <CaptainRouteGuard>
-                      <CaptainTables />
+                      <CaptainShell />
                     </CaptainRouteGuard>
                   }
-                />
-                <Route
-                  path="/order/table/:table"
-                  element={
-                    <CaptainRouteGuard>
-                      <CaptainOrder />
-                    </CaptainRouteGuard>
-                  }
-                />
+                >
+                  <Route index element={<CaptainTables />} />
+                  <Route path="orders" element={<CaptainOrdersList />} />
+                  <Route path="alerts" element={<CaptainAlerts />} />
+                  <Route path="me" element={<CaptainMe />} />
+                  <Route path="table/:table" element={<CaptainOrder />} />
+                </Route>
               </Routes>
             </Router>
           </POSOpeningProvider>

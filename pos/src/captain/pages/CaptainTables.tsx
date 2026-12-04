@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Square } from 'lucide-react';
 import { Button, Spinner, showToast } from '@ury/ui';
+import { withSocket } from '../lib/socket-subscribe';
+import { usePOSStore } from '../../store/pos-store';
+import { clearReadyTable, useCaptainAlerts } from '../lib/captain-alerts';
+import PaxPromptSheet from '../components/PaxPromptSheet';
 import { useCaptainContext } from '../hooks/useCaptainContext';
 import { getRooms, getTables, checkTableReservation, type Room, type Table } from '../../lib/table-api';
 import { getTableOrder } from '../../lib/order-api';
@@ -43,6 +47,10 @@ export default function CaptainTables() {
   const [ownerNames, setOwnerNames] = useState<Map<string, string>>(new Map());
   const [tablesLoading, setTablesLoading] = useState(false);
   const [tablesError, setTablesError] = useState<string | null>(null);
+  const [paxTable, setPaxTable] = useState<string | null>(null);
+  const [, setTick] = useState(0);
+  const { readyTables } = useCaptainAlerts();
+  const tableAttention = usePOSStore((st) => st.posProfile?.tableAttention ?? 0);
 
   // `get_captain_context()`'s `rooms` field (from `getRoom()` in
   // `ury/ury_pos/api.py`) reflects the Captain's own room *assignment*, not
@@ -85,18 +93,23 @@ export default function CaptainTables() {
     setSelectedRoom(defaultRoom.name);
   }, [branchRooms, rooms, selectedRoom]);
 
-  const loadTables = useCallback(async (roomName: string) => {
-    setTablesLoading(true);
-    setTablesError(null);
+  const loadTables = useCallback(async (roomName: string, silent = false) => {
+    if (!silent) {
+      setTablesLoading(true);
+      setTablesError(null);
+    }
     try {
       const fetchedTables = await getTables(roomName);
       setTables(sortTablesByMergeGroups(fetchedTables));
+      setTablesError(null);
     } catch (err) {
       console.error(err);
-      setTablesError('Failed to load tables');
-      setTables([]);
+      if (!silent) {
+        setTablesError('Failed to load tables');
+        setTables([]);
+      }
     } finally {
-      setTablesLoading(false);
+      if (!silent) setTablesLoading(false);
     }
   }, []);
 
@@ -132,6 +145,63 @@ export default function CaptainTables() {
     if (branch) loadActiveOrders(branch);
   }, [selectedRoom, branch, loadTables, loadActiveOrders]);
 
+  // Live updates: frappe `list_update` for POS Invoice / URY Table (debounced)
+  // plus a 30 s polling fallback. Both refresh silently (no spinner flash).
+  const silentRefreshRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    silentRefreshRef.current = () => {
+      if (selectedRoom) void loadTables(selectedRoom, true);
+      if (branch) void loadActiveOrders(branch);
+      setTick((n) => n + 1);
+    };
+  }, [selectedRoom, branch, loadTables, loadActiveOrders]);
+
+  useEffect(() => {
+    let debounce: number | undefined;
+    const trigger = () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => silentRefreshRef.current(), 600);
+    };
+    const onListUpdate = (payload: { doctype?: string } | undefined) => {
+      if (payload?.doctype === 'POS Invoice' || payload?.doctype === 'URY Table') trigger();
+    };
+    const unsubscribe = withSocket((s) => {
+      const subscribeDoctypes = () => {
+        s.emit('doctype_subscribe', 'POS Invoice');
+        s.emit('doctype_subscribe', 'URY Table');
+      };
+      const onConnect = () => {
+        subscribeDoctypes();
+        trigger();
+      };
+      subscribeDoctypes();
+      s.on('connect', onConnect);
+      s.on('list_update', onListUpdate);
+      return () => {
+        s.off('connect', onConnect);
+        s.off('list_update', onListUpdate);
+      };
+    });
+
+    const poll = window.setInterval(() => silentRefreshRef.current(), 30000);
+    return () => {
+      unsubscribe();
+      window.clearInterval(poll);
+      window.clearTimeout(debounce);
+    };
+  }, []);
+
+  // A kitchen-ready event for a table: refresh straight away.
+  const readyKey = Object.keys(readyTables).join('|');
+  useEffect(() => {
+    if (readyKey) silentRefreshRef.current();
+  }, [readyKey]);
+
+  const openTable = (name: string, pax?: number) => {
+    clearReadyTable(name);
+    navigate(`/order/table/${name}`, pax ? { state: { pax } } : undefined);
+  };
+
   const tableGroups = useMemo(() => sortTablesByMergeGroups(tables), [tables]);
 
   const resolveOwnership = useCallback(
@@ -156,7 +226,7 @@ export default function CaptainTables() {
           existingInvoice.docstatus === 0 &&
           existingInvoice.invoice_printed !== 1
         ) {
-          navigate(`/order/table/${table.name}`);
+          openTable(table.name);
           return;
         }
       } catch {}
@@ -175,12 +245,12 @@ export default function CaptainTables() {
       } catch (err) {
         console.error(err);
       }
-      navigate(`/order/table/${table.name}`);
+      setPaxTable(table.name);
       return;
     }
 
     if (ownership === 'mine') {
-      navigate(`/order/table/${table.name}`);
+      openTable(table.name);
       return;
     }
 
@@ -198,10 +268,10 @@ export default function CaptainTables() {
             existingInvoice.waiter === currentUser ||
             canAccessOtherCaptainsTables
           ) {
-            navigate(`/order/table/${table.name}`);
+            openTable(table.name);
             return;
           }
-          const ownerName = ownerNames.get(existingInvoice.waiter) ?? existingInvoice.waiter;
+          const ownerName = ownerNames.get(existingInvoice.waiter ?? '') ?? existingInvoice.waiter;
           showToast.error(ownerName ? `Assigned to ${ownerName}` : 'This table is occupied');
           return;
         }
@@ -225,14 +295,14 @@ export default function CaptainTables() {
       }
 
       // Any permitted Order Taker can access and take the order
-      navigate(`/order/table/${table.name}`);
+      openTable(table.name);
       return;
     }
 
     // Occupied by someone else:
     // elevated/transfer access overrides the base restriction.
     if (canAccessOtherCaptainsTables) {
-      navigate(`/order/table/${table.name}`);
+      openTable(table.name);
       return;
     }
 
@@ -264,11 +334,11 @@ export default function CaptainTables() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    <div className="flex flex-1 flex-col">
       <div className="sticky top-0 z-10 border-b border-gray-200 bg-white p-3">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-bold text-gray-900">Tables</h1>
-          <Button variant="ghost" size="sm" onClick={refresh}>
+          <Button variant="ghost" size="sm" className="h-11" onClick={refresh}>
             Refresh
           </Button>
         </div>
@@ -282,7 +352,7 @@ export default function CaptainTables() {
                 size="sm"
                 data-selected={selectedRoom === room.name}
                 onClick={() => setSelectedRoom(room.name)}
-                className="h-9 shrink-0"
+                className="h-11 shrink-0"
               >
                 {room.name}
               </Button>
@@ -327,6 +397,8 @@ export default function CaptainTables() {
                   ownership={ownership}
                   ownerName={ownership === 'mine' ? undefined : ownerName}
                   mergePartners={mergePartners}
+                  ready={table.name in readyTables}
+                  attentionMinutes={tableAttention}
                   onTap={() => handleTableTap(table, order)}
                 />
               );
@@ -334,6 +406,16 @@ export default function CaptainTables() {
           </div>
         )}
       </div>
+
+      <PaxPromptSheet
+        table={paxTable}
+        onCancel={() => setPaxTable(null)}
+        onConfirm={(pax) => {
+          const t = paxTable;
+          setPaxTable(null);
+          if (t) openTable(t, pax);
+        }}
+      />
     </div>
   );
 }

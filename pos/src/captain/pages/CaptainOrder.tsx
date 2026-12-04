@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ClipboardList, Loader2, UtensilsCrossed } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ChevronLeft, ClipboardList, Loader2, RotateCw, UtensilsCrossed } from 'lucide-react';
 import { Button, Spinner, cn, showToast } from '@ury/ui';
 import { formatCurrency } from '@ury/core';
 import { usePOSStore } from '../../store/pos-store';
@@ -22,7 +22,11 @@ import CaptainOrderLine from '../components/CaptainOrderLine';
 import CaptainActionsMenu from '../components/CaptainActionsMenu';
 import ProductDialog from '../../components/ProductDialog';
 import CommentDialog from '../../components/CommentDialog';
-import TableTransferDialog from '../../components/TableTransferDialog';
+import CaptainLineSheet from '../components/CaptainLineSheet';
+import CaptainMoveTableSheet from '../components/CaptainMoveTableSheet';
+import CancelOrderSheet from '../components/CancelOrderSheet';
+import { useCaptainContext } from '../hooks/useCaptainContext';
+import { useConnectionState } from '../hooks/useConnectionState';
 import CaptainTransferDialog from '../../components/CaptainTransferDialog';
 import { CustomerSelect } from '../../components/CustomerSelect';
 
@@ -43,6 +47,11 @@ type Mode = 'menu' | 'order';
 export default function CaptainOrder() {
   const { table } = useParams<{ table: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const initialPax = (location.state as { pax?: number } | null)?.pax;
+  const connection = useConnectionState();
+  const { capabilities } = useCaptainContext();
+  const canCancelOrder = Boolean(capabilities?.canCancelOrder);
   const user = useRootStore((state: RootState) => state.user);
 
   const {
@@ -72,6 +81,8 @@ export default function CaptainOrder() {
     lastModifiedTime,
     selectedRoom,
     selectedCustomer,
+    setSelectedCustomer,
+    setOrderComment,
     clearTableOrder,
     isOrderInteractionDisabled,
   } = usePOSStore();
@@ -81,6 +92,9 @@ export default function CaptainOrder() {
   const [editingItemUniqueId, setEditingItemUniqueId] = useState<string | null>(null);
   const [noteEditingLine, setNoteEditingLine] = useState<OrderDeltaLine | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [lineSheet, setLineSheet] = useState<OrderDeltaLine | null>(null);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
 
   // Secondary actions (PLAN.md §5/§6/§10): overflow menu state + the two
   // picker dialogs, reused as-is from the Cashier `Table.tsx` flow.
@@ -101,12 +115,29 @@ export default function CaptainOrder() {
     setHasSetInitialMode(true);
   }, [hasSetInitialMode, isOrderReady, alreadyOrderedLines.length, reductionPendingLines.length]);
 
+  // Walk-in default: if the POS profile has a default customer and none is set,
+  // use it so Send never fails for a missing customer. Pax from the prompt is
+  // applied once, only for a brand-new order.
+  const defaultCustomer = posProfile?.customer ?? null;
+  useEffect(() => {
+    if (!isOrderReady || selectedCustomer || !defaultCustomer) return;
+    setSelectedCustomer({ id: defaultCustomer, name: defaultCustomer, phone: '' });
+  }, [isOrderReady, selectedCustomer, defaultCustomer, setSelectedCustomer]);
+
+  const paxAppliedRef = useRef(false);
+  useEffect(() => {
+    if (!isOrderReady || paxAppliedRef.current) return;
+    paxAppliedRef.current = true;
+    if (initialPax && !isUpdatingOrder) setNoOfPax(initialPax);
+  }, [isOrderReady, initialPax, isUpdatingOrder, setNoOfPax]);
+
   const editingItem = useMemo(
     () => (editingItemUniqueId ? activeOrders.find((i) => i.uniqueId === editingItemUniqueId) ?? null : null),
     [editingItemUniqueId, activeOrders]
   );
 
   const total = activeOrders.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const cartQty = activeOrders.reduce((sum, item) => sum + item.quantity, 0);
   const isInteractionDisabled = isOrderInteractionDisabled() || isSubmitting;
 
   const canView = permissions?.view ?? false;
@@ -124,22 +155,6 @@ export default function CaptainOrder() {
     const newQty = line.curQty - 1;
     if (newQty <= 0) removeFromOrder(line.uniqueId);
     else updateQuantity(line.uniqueId, newQty);
-  };
-
-  const handleConfirmedReduce = (line: OrderDeltaLine) => {
-    if (isInteractionDisabled) return;
-    // reduce_items (without remove_items) only scales the line down, it
-    // never fully removes it — that requires remove_items (the Trash
-    // control below).
-    const floor = canRemove ? 0 : 1;
-    const newQty = Math.max(floor, line.curQty - 1);
-    if (newQty <= 0) removeFromOrder(line.uniqueId);
-    else updateQuantity(line.uniqueId, newQty);
-  };
-
-  const handleConfirmedRemove = (line: OrderDeltaLine) => {
-    if (isInteractionDisabled) return;
-    removeFromOrder(line.uniqueId);
   };
 
   const handleRestoreReduction = (line: OrderDeltaLine) => {
@@ -168,6 +183,21 @@ export default function CaptainOrder() {
     setNoteEditingLine(null);
   };
 
+  const handleSheetSetQty = (line: OrderDeltaLine, qty: number) => {
+    if (qty <= 0) removeFromOrder(line.uniqueId);
+    else updateQuantity(line.uniqueId, qty);
+  };
+
+  const handleSheetNote = (line: OrderDeltaLine, note: string) => updateItemComment(line.uniqueId, note);
+
+  // Void of a sent item: the reason is mandatory and is appended to the order
+  // comment (sent with the order as `comments`), so it reaches the kitchen/audit.
+  const handleSheetVoid = (line: OrderDeltaLine, reason: string) => {
+    const entry = `Void ${line.confirmedQty} x ${line.name}: ${reason}`;
+    setOrderComment(orderComment ? `${orderComment}\n${entry}` : entry);
+    removeFromOrder(line.uniqueId);
+  };
+
   const handleSend = async () => {
     if (!table) return;
     try {
@@ -191,11 +221,18 @@ export default function CaptainOrder() {
       // live E2E test — a 500 "missing 1 required positional argument:
       // 'customer'" — not just a Cashier-UI convention). Match OrderPanel's
       // exact validate-before-submit gate rather than only omitting the field.
-      if (!selectedCustomer?.name) {
+      const customerId = selectedCustomer?.id || selectedCustomer?.name || posProfile.customer;
+      if (!customerId) {
         showToast.error('Please select a customer before sending the order.');
+        setMode('order');
+        return;
+      }
+      if (connection === 'offline') {
+        setSendError("You're offline. Your cart is kept. Retry when you're back online.");
         return;
       }
 
+      setSendError(null);
       setIsSubmitting(true);
 
       const orderData: SyncOrderRequest = {
@@ -211,7 +248,7 @@ export default function CaptainOrder() {
         order_type: DINE_IN,
         table,
         room: selectedRoom || undefined,
-        customer: selectedCustomer.name,
+        customer: customerId,
         cashier: posProfile.cashier,
         owner: posProfile.owner,
         mode_of_payment: paymentModes[0],
@@ -225,10 +262,10 @@ export default function CaptainOrder() {
       const result = await syncOrder(orderData);
 
       if (result?.message && typeof result.message === 'object' && 'status' in result.message && result.message.status === 'Failure') {
-        showToast.error(
+        setSendError(
           isUpdatingOrder
             ? 'This order was modified by someone else. Please reopen the table and try again.'
-            : 'Failed to send the order. Please try again.'
+            : 'Failed to send the order. Your cart is kept. Tap Retry.'
         );
         return;
       }
@@ -238,6 +275,7 @@ export default function CaptainOrder() {
       navigate('/order');
     } catch (error) {
       console.error('Failed to sync order:', error);
+      setSendError('Could not send the order. Your cart is kept. Tap Retry.');
       const serverMessages =
         error && typeof error === 'object' && '_server_messages' in error
           ? (error as { _server_messages?: unknown })._server_messages
@@ -269,6 +307,7 @@ export default function CaptainOrder() {
   const canTransferTable = permissions?.transfer_table ?? false;
   const canTransferCaptain = permissions?.transfer_captain ?? false;
   const canPrintBill = permissions?.print_bill ?? false;
+  // Billing roles hold cancel rights; the server re-checks (cancel_order).
 
   const handleReprintKot = async () => {
     if (!invoiceId) {
@@ -365,7 +404,7 @@ export default function CaptainOrder() {
 
   // Render order list content — shared between mobile toggle view and tablet side pane
   const OrderListContent = () => (
-    <div className="flex-1 overflow-y-auto p-3 space-y-5 pb-32">
+    <div className="flex-1 overflow-y-auto p-3 space-y-5 pb-6">
       {canModify && (
         // sync_order requires customer server-side (§handleSend) — surfaced
         // here so a Captain can satisfy it before hitting the send-time
@@ -388,7 +427,7 @@ export default function CaptainOrder() {
               onClick={() => setNoOfPax(Math.max(MIN_PAX, noOfPax - 1))}
               variant="outline"
               size="icon"
-              className="w-8 h-8 rounded-full"
+              className="h-11 w-11 rounded-full"
               disabled={isInteractionDisabled || noOfPax <= MIN_PAX}
             >
               -
@@ -398,7 +437,7 @@ export default function CaptainOrder() {
               onClick={() => setNoOfPax(Math.min(MAX_PAX, noOfPax + 1))}
               variant="outline"
               size="icon"
-              className="w-8 h-8 rounded-full"
+              className="h-11 w-11 rounded-full"
               disabled={isInteractionDisabled || noOfPax >= MAX_PAX}
             >
               +
@@ -431,8 +470,7 @@ export default function CaptainOrder() {
                     line={line}
                     variant="confirmed"
                     disabled={isInteractionDisabled}
-                    onDecrement={canModify && canReduce ? () => handleConfirmedReduce(line) : undefined}
-                    onRemove={canModify && canRemove ? () => handleConfirmedRemove(line) : undefined}
+                    onOpenActions={canModify ? () => setLineSheet(line) : undefined}
                     onEditNote={canModify ? () => handleEditConfirmedNote(line) : undefined}
                   />
                 ))}
@@ -523,7 +561,7 @@ export default function CaptainOrder() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="flex flex-1 flex-col bg-gray-50">
       {/* Header */}
       <div className="sticky top-0 z-20 bg-white border-b border-gray-200 px-3 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -531,7 +569,7 @@ export default function CaptainOrder() {
             <ChevronLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="font-semibold text-gray-900 leading-tight">Table {table}</h1>
+            <h1 className="whitespace-nowrap font-semibold leading-tight text-gray-900">{table}</h1>
             <p className="text-xs text-gray-500">{isUpdatingOrder ? 'Updating order' : 'New order'}</p>
           </div>
         </div>
@@ -539,31 +577,33 @@ export default function CaptainOrder() {
         <div className="flex items-center gap-2">
           {canModify && (
             <div className="flex items-center gap-1 bg-gray-100 rounded-full p-1 lg:hidden">
-              <button
+              <Button
+                variant="ghost"
                 onClick={() => setMode('menu')}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium',
-                  mode === 'menu' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600'
+                  'h-11 gap-1.5 rounded-full px-3 text-sm font-medium',
+                  mode === 'menu' ? 'bg-white text-gray-900 shadow-sm hover:bg-white' : 'text-gray-600'
                 )}
               >
-                <UtensilsCrossed className="w-4 h-4" />
+                <UtensilsCrossed className="h-4 w-4" />
                 Menu
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 onClick={() => setMode('order')}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium',
-                  mode === 'order' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600'
+                  'h-11 gap-1.5 rounded-full px-3 text-sm font-medium',
+                  mode === 'order' ? 'bg-white text-gray-900 shadow-sm hover:bg-white' : 'text-gray-600'
                 )}
               >
-                <ClipboardList className="w-4 h-4" />
+                <ClipboardList className="h-4 w-4" />
                 Order
-                {activeOrders.length > 0 && (
-                  <span className="ms-0.5 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-blue-600 text-white text-xs">
-                    {activeOrders.length}
+                {cartQty > 0 && (
+                  <span className="ms-0.5 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-blue-600 px-1 text-xs text-white">
+                    {cartQty}
                   </span>
                 )}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -577,6 +617,8 @@ export default function CaptainOrder() {
             onTransferTable={handleOpenTransferTable}
             showTransferCaptain={canTransferCaptain}
             onTransferCaptain={handleOpenTransferCaptain}
+            showCancelOrder={canCancelOrder && Boolean(invoiceId)}
+            onCancelOrder={() => setIsCancelOpen(true)}
             showPrintBill={canPrintBill}
             onPrintBill={handlePrintBill}
             isPrintingBill={isPrintingBill}
@@ -643,31 +685,69 @@ export default function CaptainOrder() {
         )}
       </div>
 
-      {/* Primary action for mobile */}
+      {/* Primary action for mobile: sticky cart bar (menu view) / total + Send (order view) */}
       {canModify && (
-        <div className="sticky bottom-0 lg:hidden bg-white border-t border-gray-200 p-3">
-          <div className="flex items-center justify-between mb-2 px-1">
-            <span className="text-sm font-semibold text-gray-700">Total</span>
-            <span className="text-lg font-semibold text-gray-900">{formatCurrency(total)}</span>
-          </div>
-          <Button
-            onClick={handleSend}
-            variant="default"
-            size="lg"
-            className="w-full h-12 text-base"
-            disabled={isInteractionDisabled || activeOrders.length === 0}
-          >
-            {isSubmitting ? (
-              <div className="flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                {isUpdatingOrder ? 'Updating…' : 'Sending…'}
+        <div className="sticky bottom-0 z-20 border-t border-gray-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          {sendError && (
+            <div role="alert" className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+              <span>{sendError}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11 shrink-0 gap-1"
+                onClick={handleSend}
+                disabled={isInteractionDisabled}
+              >
+                <RotateCw className="h-4 w-4" />
+                Retry
+              </Button>
+            </div>
+          )}
+          {mode === 'menu' ? (
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1 px-1">
+                <p className="truncate text-sm font-semibold text-gray-900">
+                  {cartQty} {cartQty === 1 ? 'item' : 'items'} · {formatCurrency(total)}
+                </p>
+                <p className="text-xs text-gray-500">{cartQty === 0 ? 'Tap dishes to add' : 'Not sent yet'}</p>
               </div>
-            ) : isUpdatingOrder ? (
-              'Update Order'
-            ) : (
-              'Send Order'
-            )}
-          </Button>
+              <Button variant="outline" className="h-12 px-4" onClick={() => setMode('order')}>
+                View
+              </Button>
+              <Button
+                className="h-12 px-5"
+                onClick={handleSend}
+                disabled={isInteractionDisabled || activeOrders.length === 0}
+              >
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : isUpdatingOrder ? 'Update' : 'Send'}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <div className="mb-2 flex items-center justify-between px-1">
+                <span className="text-sm font-semibold text-gray-700">Total</span>
+                <span className="text-lg font-semibold text-gray-900">{formatCurrency(total)}</span>
+              </div>
+              <Button
+                onClick={handleSend}
+                variant="default"
+                size="lg"
+                className="h-12 w-full text-base"
+                disabled={isInteractionDisabled || activeOrders.length === 0}
+              >
+                {isSubmitting ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {isUpdatingOrder ? 'Updating...' : 'Sending...'}
+                  </div>
+                ) : isUpdatingOrder ? (
+                  'Update Order'
+                ) : (
+                  'Send Order'
+                )}
+              </Button>
+            </>
+          )}
         </div>
       )}
 
@@ -692,29 +772,38 @@ export default function CaptainOrder() {
         initialComment={noteEditingLine?.comment || ''}
       />
 
-      <TableTransferDialog
+      <CaptainMoveTableSheet
         open={isTransferTableOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            setIsTransferTableOpen(false);
-            setTransferDestinations([]);
-          }
-        }}
-        sourceTable={
-          table
-            ? {
-                name: table,
-                occupied: 1,
-                latest_invoice_time: null,
-                is_take_away: 0,
-                restaurant_room: context?.table?.restaurant_room ?? selectedRoom ?? '',
-                table_shape: 'Rectangle',
-              }
-            : null
-        }
-        destinationTables={transferDestinations}
+        sourceTable={table ?? ''}
+        tables={transferDestinations}
         loading={isTransferDestinationsLoading}
+        onClose={() => {
+          setIsTransferTableOpen(false);
+          setTransferDestinations([]);
+        }}
         onConfirm={handleTableTransferConfirm}
+      />
+
+      <CaptainLineSheet
+        line={lineSheet}
+        canModify={canModify}
+        canReduce={canReduce}
+        canRemove={canRemove}
+        onClose={() => setLineSheet(null)}
+        onSetQty={handleSheetSetQty}
+        onSaveNote={handleSheetNote}
+        onVoid={handleSheetVoid}
+      />
+
+      <CancelOrderSheet
+        invoice={isCancelOpen ? invoiceId : null}
+        label={`table ${table ?? ''}`}
+        onClose={() => setIsCancelOpen(false)}
+        onCancelled={() => {
+          setIsCancelOpen(false);
+          clearTableOrder();
+          navigate('/order');
+        }}
       />
 
       <CaptainTransferDialog
