@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { getLoggedUser } from '@ury/core';
 import { ToastProvider } from '@ury/ui';
 import KitchenPicker from './KitchenPicker';
-import KitchenBoard from './KitchenBoard';
 
 /**
  * Trevo Kitchen Display, served at /kitchen (and at the old /mosaic address so
@@ -39,8 +38,7 @@ export default function KitchenApp() {
       <ToastProvider />
       <BrowserRouter basename={base}>
         <Routes>
-          <Route index element={<KitchenPicker />} />
-          <Route path=":unit" element={<KitchenBoard />} />
+          <Route path=":unit?" element={<KitchenPicker />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

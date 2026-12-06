@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Clock, User, UserCheck, Receipt, Printer, Pencil, X, GitBranch, GitMerge } from 'lucide-react';
-import { Badge, Button, Card, CardContent } from '@ury/ui';
+import { Clock, User, UserCheck, Receipt, Printer, Pencil, X, GitBranch, GitMerge, ChefHat, Utensils, ShoppingBag } from 'lucide-react';
+import { Badge, Button, Sheet, SheetContent, SheetTitle, cn } from '@ury/ui';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@ury/ui';
 import { showToast } from '@ury/ui';
 import OrderStatusSidebar from '../components/OrderStatusSidebar';
@@ -9,7 +9,7 @@ import { formatCurrency, parseFrappeError } from '@ury/core';
 import { Spinner } from '@ury/ui';
 import { Textarea } from '@ury/ui';
 import { usePOSStore } from '../store/pos-store';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import PaymentDialog from '../components/PaymentDialog';
 import BillSplitDialog from '../components/BillSplitDialog';
 import BillMergeDialog from '../components/BillMergeDialog';
@@ -31,6 +31,21 @@ import {
 } from '../lib/invoice-api';
 import { formatMergedTableLabel } from '../lib/table-utils';
 import { t } from '../i18n';
+
+interface KotStatus {
+  name: string;
+  type: string;
+  production: string;
+  start_time_prep?: string | null;
+  start_time_serv?: string | null;
+  order_status?: string | null;
+}
+
+function kotState(k: KotStatus): { label: string; tone: string } {
+  if (k.start_time_serv) return { label: 'Served', tone: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+  if (k.start_time_prep) return { label: 'Cooking', tone: 'bg-amber-50 text-amber-800 border-amber-200' };
+  return { label: 'Queued', tone: 'bg-gray-50 text-gray-600 border-gray-200' };
+}
 
 function getOrderTableLabel(order: Pick<POSInvoice, 'restaurant_table' | 'custom_merged_tables'>) {
   if (!order.restaurant_table) return null;
@@ -72,6 +87,14 @@ export default function Orders() {
 
   const posStore = usePOSStore();
   const navigate = useNavigate();
+  // /orders?names=A,B (from "Needs attention"): only list those orders until cleared.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const namesParam = searchParams.get('names') || '';
+  const onlyNames = useMemo(() => new Set(namesParam.split(',').filter(Boolean)), [namesParam]);
+  const shownOrders = useMemo(
+    () => (onlyNames.size ? orders.filter((o) => onlyNames.has(o.name)) : orders),
+    [orders, onlyNames],
+  );
   const mounted = useRef(false);
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
   const [cancelReason, setCancelReason] = React.useState('');
@@ -83,11 +106,32 @@ export default function Orders() {
   const [orderActionsMenuOpen, setOrderActionsMenuOpen] = React.useState(false);
   const [isPrinting, setIsPrinting] = React.useState(false);
   const [canCancelInvoice, setCanCancelInvoice] = React.useState(false);
+  const [kots, setKots] = React.useState<KotStatus[]>([]);
+
+  // Kitchen ticket status for the open order.
+  React.useEffect(() => {
+    setKots([]);
+    if (!selectedOrder?.name) return;
+    let live = true;
+    call
+      .get('frappe.client.get_list', {
+        doctype: 'URY KOT',
+        filters: { invoice: selectedOrder.name },
+        fields: ['name', 'type', 'production', 'start_time_prep', 'start_time_serv', 'order_status'],
+        order_by: 'creation asc',
+        limit_page_length: 20,
+      })
+      .then((res: { message?: KotStatus[] }) => live && setKots(res?.message ?? []))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [selectedOrder?.name]);
 
   React.useEffect(() => {
     if (selectedOrder?.name) {
       call.get('frappe.client.has_permission', { doctype: 'POS Invoice', docname: selectedOrder.name, perm_type: 'cancel' })
-        .then((res: any) => {
+        .then((res: { message?: { has_permission?: boolean } }) => {
           setCanCancelInvoice(res?.message?.has_permission === true);
         })
         .catch(() => {
@@ -162,7 +206,7 @@ export default function Orders() {
     return formattedDate;
   };
 
-  const handleOrderClick = (order: any) => {
+  const handleOrderClick = (order: POSInvoice) => {
     selectOrder(order);
   };
 
@@ -217,7 +261,7 @@ export default function Orders() {
       const order = data.message;
 
       // Build the cart items from the draft order
-      const items = (order.items || []).map((item: any) => ({
+      const items = (order.items || []).map((item: { item_code: string; item_name: string; rate: number; qty: number; amount: number; image?: string; name: string; description?: string }) => ({
         id: item.item_code,
         name: item.item_name,
         price: item.rate,
@@ -276,8 +320,8 @@ export default function Orders() {
       } else {
         fetchOrders();
       }
-    } catch (err: any) {
-      showToast.error(t('errors.print_failed', { reason: err?.message || String(err) }));
+    } catch (err) {
+      showToast.error(t('errors.print_failed', { reason: err instanceof Error ? err.message : String(err) }));
     } finally {
       setIsPrinting(false);
     }
@@ -371,176 +415,135 @@ export default function Orders() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Left Sidebar - Order Types */}
+    <div className="flex h-full flex-col overflow-hidden bg-zinc-50">
       <OrderStatusSidebar
         selectedStatus={selectedStatus}
         setSelectedStatus={setSelectedStatus}
       />
 
-      {/* Middle Section - Order Cards */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden pe-96">
-        <div className="flex-1 overflow-y-auto bg-gray-50 p-4 pb-40">
-          {orderLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <Spinner  message={t('common.loading')} />
+      <div className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6">
+          {onlyNames.size > 0 && (
+            <div className="mb-3 flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <span>Showing {onlyNames.size} order{onlyNames.size === 1 ? '' : 's'} that need attention</span>
+              <button type="button" className="cursor-pointer font-semibold underline" onClick={() => setSearchParams({}, { replace: true })}>
+                Show all
+              </button>
             </div>
-          ) : orders.length === 0 ? (
-            <div className="text-center mt-10">
-              <p className="text-gray-500">{t('orders.no_orders_found')}</p>
+          )}
+          {orderLoading ? (
+            <div className="flex h-full items-center justify-center">
+              <Spinner message={t('common.loading')} />
+            </div>
+          ) : shownOrders.length === 0 ? (
+            <div className="mt-16 flex flex-col items-center gap-2 text-center text-gray-500">
+              <Receipt className="h-10 w-10 text-gray-300" />
+              <p>{t('orders.no_orders_found')}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
-              {orders.map((order) => {
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {shownOrders.map((order) => {
                 const splitBill = isSplitBill(order);
                 const mergedBill = isMergedBill(order);
                 const cardTotal = mergedBill
                   ? order.rounded_total + Math.round(order.custom_merged_total ?? 0)
                   : order.rounded_total;
+                const tableLabel = getOrderTableLabel(order);
+                const TypeIcon = order.restaurant_table ? Utensils : ShoppingBag;
 
                 return (
-                <Card 
-                  key={order.name} 
-                  className={`p-0 bg-white hover:shadow-md transition-shadow flex flex-col overflow-hidden cursor-pointer ${
-                    selectedOrder?.name === order.name ? 'ring-2 ring-blue-500 shadow-lg' : ''
-                  } ${splitBill || mergedBill ? 'border-s-4 border-s-primary-500' : ''}`}
-                  onClick={() => handleOrderClick(order)}
-                >
-                  <CardContent className="p-0 flex flex-col h-full">
-                    <div className="p-3 bg-gray-50 border-b">
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <h3 className="font-medium text-gray-900 text-sm truncate" title={order.name}>
-                        {order.name}
-                      </h3>
-                      <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    key={order.name}
+                    onClick={() => handleOrderClick(order)}
+                    className={cn(
+                      'flex cursor-pointer flex-col gap-3 rounded-xl border bg-white p-4 text-start shadow-xs transition-all duration-150',
+                      'hover:-translate-y-px hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                      selectedOrder?.name === order.name ? 'border-primary ring-2 ring-primary/20' : 'border-gray-200',
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
+                          <TypeIcon className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-base font-semibold text-gray-900">
+                            {tableLabel ? `Table ${tableLabel}` : t(`order_types.${order.order_type.toLowerCase().replace(/ /g, '_')}`)}
+                          </p>
+                          <p className="truncate text-caption text-gray-500" title={order.name}>
+                            {order.name}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant={getBadgeVariant(order.status)}>
+                        {t(`order_status_types.${order.status.toLowerCase().replace(/ /g, '_')}`)}
+                      </Badge>
+                    </div>
+                    {(mergedBill || splitBill) && (
+                      <div className="flex flex-wrap gap-1.5">
                         {mergedBill && (
-                          <Badge
-                            variant="outline"
-                            className="shrink-0 gap-1 border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-50"
-                          >
+                          <Badge variant="outline" className="gap-1 border-primary-200 bg-primary-50 text-primary-700">
                             <GitMerge className="h-3 w-3" />
                             {t('bill_merge.merged_bill')}
                           </Badge>
                         )}
                         {splitBill && (
-                        <Badge
-                          variant="outline"
-                          className="shrink-0 gap-1 border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-50"
-                        >
-                          <GitBranch className="h-3 w-3" />
-                          {(order.split_total ?? 0) >= 2
-                            ? t('bill_split.split_indicator', {
-                                index: order.split_index ?? 0,
-                                total: order.split_total ?? 0,
-                              })
-                            : t('bill_split.split_bill')}
-                        </Badge>
-                      )}
+                          <Badge variant="outline" className="gap-1 border-primary-200 bg-primary-50 text-primary-700">
+                            <GitBranch className="h-3 w-3" />
+                            {(order.split_total ?? 0) >= 2
+                              ? t('bill_split.split_indicator', { index: order.split_index ?? 0, total: order.split_total ?? 0 })
+                              : t('bill_split.split_bill')}
+                          </Badge>
+                        )}
                       </div>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
+                    )}
+                    <div className="flex items-end justify-between gap-2 border-t border-gray-100 pt-3">
                       <div className="min-w-0">
-                        <p className="text-xs text-gray-500">
-                          {getOrderTableLabel(order)
-                            ? `Table ${getOrderTableLabel(order)} • `
-                            : ''}{t(`order_types.${order.order_type.toLowerCase().replace(/ /g, '_')}`)}
+                        <p className="truncate text-sm text-gray-900">{order.customer}</p>
+                        <p className="flex items-center gap-1.5 text-caption text-gray-500">
+                          <Clock className="h-3 w-3" />
+                          {formatDateTime(order.posting_date, order.posting_time)}
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <Badge variant={getBadgeVariant(order.status)}>
-                          {t(`order_status_types.${order.status.toLowerCase().replace(/ /g, '_')}`)}
-                        </Badge>
-                      </div>
+                      <span className="text-heading font-bold tabular-nums text-gray-900">{formatCurrency(cardTotal)}</span>
                     </div>
-                    {mergedBill && order.custom_merged_pos_invoice && (
-                      <p className="mt-2 text-xs text-primary-700">
-                        {t('bill_merge.includes_bill', { invoice: order.custom_merged_pos_invoice })}
-                      </p>
-                    )}
-                    {splitBill && order.custom_split_from && (
-                      <p className="mt-2 text-xs text-primary-700">
-                        {t('bill_split.split_from', { invoice: order.custom_split_from })}
-                      </p>
-                    )}
-                    </div>
-
-                    {/* Content section - matches MenuCard padding and structure */}
-                    <div className="flex-1 p-3 flex flex-col">
-                      <div className="">
-                        <p className="text-sm text-gray-900">{order.customer}</p>
-                      </div>
-
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>{formatDateTime(order.posting_date, order.posting_time)}</span>
-                      </div>
-
-                      {/* Total - pushed to bottom like MenuCard */}
-                      <div className="mt-auto pt-2">
-                        <span className="text-sm font-semibold text-gray-900 tabular-nums">
-                          {formatCurrency(cardTotal)}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                  </button>
                 );
               })}
             </div>
           )}
-          {/* Pagination Controls */}
           {!orderLoading && (
-            <div className="py-4">
-              <div className="flex justify-center items-center gap-x-4">
-                <Button
-                  onClick={goToPreviousPage}
-                  disabled={pagination.currentPage === 1}
-                  variant="outline"
-                  className='w-20'
-                  size="xs"
-                >
-                  {t('orders.pagination.previous')}
-                </Button>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">
-                    {t('orders.pagination.page', { number: pagination.currentPage.toString() })}
-                  </span>
-                </div>
-                <Button
-                  onClick={goToNextPage}
-                  disabled={!pagination.hasNextPage}
-                  variant="outline"
-                  className='w-20'
-                  size="xs"
-                >
-                  {t('orders.pagination.next')}
-                </Button>
-              </div>
+            <div className="flex items-center justify-center gap-x-4 py-6">
+              <Button onClick={goToPreviousPage} disabled={pagination.currentPage === 1} variant="outline" className="w-20" size="xs">
+                {t('orders.pagination.previous')}
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                {t('orders.pagination.page', { number: pagination.currentPage.toString() })}
+              </span>
+              <Button onClick={goToNextPage} disabled={!pagination.hasNextPage} variant="outline" className="w-20" size="xs">
+                {t('orders.pagination.next')}
+              </Button>
             </div>
           )}
-        </div>
       </div>
 
-      {/* Right Section - Order Details */}
-      <div className="w-96 bg-white border-s border-gray-200 flex flex-col h-[calc(100vh-4rem)] fixed end-0 z-10">
-        {!selectedOrder ? (
-          <div className="text-center h-full flex flex-col items-center justify-center text-gray-500 p-6">
-            <p className="text-lg font-medium mb-2">{t('order.select_to_view')}</p>
-            <p className="text-sm">{t('orders.click_to_view')}</p>
-          </div>
-        ) : selectedOrderLoading ? (
-          <div className="flex items-center justify-center h-full">
-            <Spinner  message={t('common.loading')} />
+      {/* Order detail */}
+      <Sheet open={!!selectedOrder} onOpenChange={(open) => !open && clearSelectedOrder()}>
+        <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-md" aria-describedby={undefined}>
+        <SheetTitle className="sr-only">Order details</SheetTitle>
+        {!selectedOrder ? null : selectedOrderLoading ? (
+          <div className="flex h-full items-center justify-center">
+            <Spinner message={t('common.loading')} />
           </div>
         ) : selectedOrderError ? (
-          <div className="text-center h-full flex flex-col items-center justify-center text-red-500 p-6">
-            <p className="text-lg font-medium mb-2">Failed to load order details</p>
+          <div className="flex h-full flex-col items-center justify-center p-6 text-center text-red-500">
+            <p className="mb-2 text-lg font-medium">Failed to load order details</p>
             <p className="text-sm">{selectedOrderError}</p>
           </div>
         ) : (
           <>
             {/* Fixed Header */}
-            <div className="sticky top-0 start-0 end-0 z-20 border-b border-gray-200 bg-white px-6 py-4">
+            <div className="sticky top-0 z-20 border-b border-gray-200 bg-white py-4 ps-5 pe-12">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="min-w-0 flex-1 truncate text-xl font-semibold text-gray-900">
                   {selectedOrder.name}
@@ -642,7 +645,7 @@ export default function Orders() {
               </DialogContent>
             </Dialog>
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-y-auto p-6 pb-40">
+            <div className="flex-1 overflow-y-auto p-5">
               <SplitGroupPanel
                 invoiceName={selectedOrder.name}
                 onOpenInvoice={openRelatedInvoice}
@@ -652,6 +655,27 @@ export default function Orders() {
                 order={selectedOrder}
                 onOpenSecondary={openSecondaryInvoice}
               />
+
+              {kots.length > 0 && (
+                <div className="mb-5 rounded-xl border border-gray-200 bg-gray-50 p-3">
+                  <p className="mb-2 flex items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-gray-500">
+                    <ChefHat className="h-3.5 w-3.5" /> Kitchen
+                  </p>
+                  <ul className="space-y-1.5">
+                    {kots.map((k) => {
+                      const st = kotState(k);
+                      return (
+                        <li key={k.name} className="flex items-center justify-between gap-2 text-sm">
+                          <span className="min-w-0 truncate text-gray-700">
+                            {k.production} <span className="text-gray-400">· {k.type === 'Order Modified' ? 'Added items' : k.type}</span>
+                          </span>
+                          <Badge variant="outline" className={cn('shrink-0 border', st.tone)}>{st.label}</Badge>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
 
               <div className="mb-6">
                 <div className="grid grid-cols-2 gap-4">
@@ -721,7 +745,7 @@ export default function Orders() {
             </div>
 
             {/* Sticky Bottom Section - Single Row: Print | Payment | Total */}
-            <div className="border-t border-gray-200 p-6 bg-gray-50 sticky bottom-0 start-0 end-0 z-10">
+            <div className="sticky bottom-0 z-10 border-t border-gray-200 bg-gray-50 p-4">
               <div className="flex items-center gap-3 w-full">
                 {/* Print Icon Button */}
                 <Button
@@ -760,7 +784,8 @@ export default function Orders() {
             </div>
           </>
         )}
-      </div>
+        </SheetContent>
+      </Sheet>
       {showPaymentDialog && selectedOrder && (
         <PaymentDialog
           onClose={() => setShowPaymentDialog(false)}

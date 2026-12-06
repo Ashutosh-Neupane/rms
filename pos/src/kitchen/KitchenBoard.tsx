@@ -8,6 +8,7 @@ import {
   BellRing,
   History,
   Maximize,
+  Minimize,
   Monitor,
   RefreshCw,
   RotateCcw,
@@ -100,11 +101,11 @@ function watchSocket(h: { onUp: (connected: boolean, reconnected: boolean) => vo
   };
 }
 
-const iconBtn = 'h-12 min-w-12 px-3 text-gray-700';
+const iconBtn = 'h-11 min-w-11 px-2.5 text-gray-700 sm:h-12 sm:min-w-12 sm:px-3';
 
-export default function KitchenBoard() {
-  const { unit = '' } = useParams();
-  const production = decodeURIComponent(unit);
+export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { unit?: string; canSwitch?: boolean } = {}) {
+  const params = useParams();
+  const production = decodeURIComponent(unitProp ?? params.unit ?? '');
 
   const [kots, setKots] = useState<Kot[]>([]);
   const [branch, setBranch] = useState('');
@@ -127,6 +128,9 @@ export default function KitchenBoard() {
   const [pending, setPending] = useState<Pending[]>([]);
   const notified = useRef<Set<string>>(new Set());
   const started = useRef<Set<string>>(new Set());
+  const [startedNames, setStartedNames] = useState<Set<string>>(new Set());
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
   const pendingRef = useRef<Map<string, Pending>>(new Map());
   const soundRef = useRef(soundOn);
   const strikesRef = useRef(strikes);
@@ -140,6 +144,11 @@ export default function KitchenBoard() {
     strikesRef.current = strikes;
   }, [strikes]);
   useEffect(() => writePref(PREF_KEYS.lastUnit, production), [production]);
+  useEffect(() => {
+    const on = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -202,6 +211,13 @@ export default function KitchenBoard() {
         return;
       }
       setKots((prev) => [kot, ...prev.filter((k) => k.name !== kot.name)]);
+      // Flash the new ticket for a few seconds so it is noticed from across the pass.
+      setFresh((prev) => new Set(prev).add(kot.name));
+      const t = setTimeout(() => {
+        timers.delete(t);
+        if (!disposed) setFresh((prev) => { const next = new Set(prev); next.delete(kot.name); return next; });
+      }, 6000);
+      timers.add(t);
     };
     const onError = (doc: { kot?: string; invoice?: string }) => {
       setDelayBanner(`Order ${String(doc.invoice || doc.kot || '').slice(-4)} is late — check with the captain`);
@@ -288,17 +304,24 @@ export default function KitchenBoard() {
     };
   }, []);
 
-  const toggleStrike = useCallback((k: Kot, item: string) => {
-    const key = STRIKE_KEY(k.name, item);
-    const nextValue = !strikesRef.current[key];
-    localStorage.setItem(key, JSON.stringify(nextValue));
-    setStrikes((prev) => ({ ...prev, [key]: nextValue }));
-    // First touch on a ticket = cooking has started (feeds the average ticket time).
-    if (!started.current.has(k.name)) {
-      started.current.add(k.name);
-      startKot(k.name).catch(() => undefined);
-    }
+  // Starting a ticket (explicitly, or by ticking its first item) feeds the average ticket time.
+  const start = useCallback((k: Kot) => {
+    if (started.current.has(k.name) || k.start_time_prep) return;
+    started.current.add(k.name);
+    setStartedNames((prev) => new Set(prev).add(k.name));
+    startKot(k.name).catch(() => undefined);
   }, []);
+
+  const toggleStrike = useCallback(
+    (k: Kot, item: string) => {
+      const key = STRIKE_KEY(k.name, item);
+      const nextValue = !strikesRef.current[key];
+      localStorage.setItem(key, JSON.stringify(nextValue));
+      setStrikes((prev) => ({ ...prev, [key]: nextValue }));
+      start(k);
+    },
+    [start],
+  );
 
   const clearStrikes = (kot: string) =>
     Object.keys(localStorage)
@@ -396,14 +419,22 @@ export default function KitchenBoard() {
   const pill = 'flex h-12 shrink-0 items-center gap-2 rounded-full border px-5 text-base font-semibold transition-colors';
 
   return (
-    <div className="min-h-screen bg-gray-100" onClick={unlockAudio}>
-      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
-        <div className="flex items-center gap-3 px-4 py-2">
-          <Link to="/" state={{ pick: true }} className="flex h-12 w-12 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100" aria-label="All kitchens">
-            <ArrowLeft className="h-6 w-6" />
-          </Link>
+    <div className="min-h-screen bg-zinc-50" onClick={unlockAudio}>
+      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
+          {canSwitch && (
+            <Link
+              to="/"
+              state={{ pick: true }}
+              className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition-colors duration-150 hover:bg-gray-50"
+              aria-label="Switch kitchen"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">Switch kitchen</span>
+            </Link>
+          )}
           <TrevoLogo product="Kitchen" size="sm" className="hidden lg:inline-flex" />
-          <h1 className="truncate font-display text-2xl font-bold text-gray-900">{production}</h1>
+          <h1 className="min-w-0 flex-1 truncate font-display text-xl font-bold text-gray-900 sm:flex-none sm:text-2xl">{production}</h1>
 
           <dl className="ms-4 hidden items-center gap-6 md:flex" aria-label="Kitchen stats">
             <Stat label="Open" value={String(kots.length)} />
@@ -411,7 +442,7 @@ export default function KitchenBoard() {
             <Stat label="Avg time" value={avgMins === null ? '—' : `${avgMins} min`} />
           </dl>
 
-          <div className="ms-auto flex items-center gap-1">
+          <div className="flex w-full items-center justify-between gap-1 sm:ms-auto sm:w-auto sm:justify-end">
             {!online && (
               <span className="me-2 flex items-center gap-1 rounded-full bg-red-100 px-3 py-1.5 text-sm font-semibold text-red-700">
                 <WifiOff className="h-4 w-4" /> Offline
@@ -435,7 +466,7 @@ export default function KitchenBoard() {
             </Button>
             <Button
               variant="ghost"
-              className={cn(iconBtn, repeatLate && 'bg-red-50 text-red-700')}
+              className={cn(iconBtn, 'hidden sm:inline-flex', repeatLate && 'bg-red-50 text-red-700')}
               onClick={toggleRepeat}
               aria-label="Repeat sound every minute while a ticket is late"
               aria-pressed={repeatLate}
@@ -445,7 +476,7 @@ export default function KitchenBoard() {
             </Button>
             <Button
               variant="ghost"
-              className={cn(iconBtn, tv && 'bg-primary-50 text-primary-700')}
+              className={cn(iconBtn, 'hidden sm:inline-flex', tv && 'bg-primary-50 text-primary-700')}
               onClick={() => setDensityPref(tv ? 'normal' : 'tv')}
               aria-label="TV size"
               aria-pressed={tv}
@@ -457,9 +488,10 @@ export default function KitchenBoard() {
               variant="ghost"
               className={iconBtn}
               onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
-              aria-label="Full screen"
+              aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
+              aria-pressed={fullscreen}
             >
-              <Maximize className="h-5 w-5" />
+              {fullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
             </Button>
           </div>
         </div>
@@ -523,6 +555,9 @@ export default function KitchenBoard() {
                 density={density}
                 course={activeCourse}
                 busy={busy === k.name}
+                isStarted={startedNames.has(k.name) || Boolean(k.start_time_prep)}
+                fresh={fresh.has(k.name)}
+                onStart={start}
                 strikes={strikes}
                 onStrike={toggleStrike}
                 onDone={done}

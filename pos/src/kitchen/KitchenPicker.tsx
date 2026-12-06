@@ -1,21 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { cn, showToast, TrevoLogo } from '@ury/ui';
 import { ChefHat, ChevronRight } from 'lucide-react';
 import { PREF_KEYS, readPref } from './kitchenUtils';
+import KitchenBoard from './KitchenBoard';
 import { errorText, fetchActiveKots, fetchProductionUnits, kotStartedAt, type Kot, type ProductionUnit } from './api';
 
-/** First screen of /kitchen: pick which kitchen (production unit) this screen shows. */
+/** Same frame as the board header, shown while we work out which kitchen to open. */
+function KitchenLoader() {
+  return (
+    <div className="min-h-screen bg-gray-100" role="status" aria-live="polite">
+      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
+        <div className="flex items-center gap-3 px-4 py-2">
+          <TrevoLogo product="Kitchen" size="sm" className="hidden lg:inline-flex" />
+          <div className="h-8 w-48 animate-pulse rounded bg-gray-200" />
+        </div>
+      </header>
+      <main className="p-4">
+        <p className="py-20 text-center text-gray-500">Loading orders…</p>
+      </main>
+    </div>
+  );
+}
+
+/**
+ * Route for /kitchen and /kitchen/<unit>. Opens the board straight away when the kitchen is known:
+ * the only kitchen, or the one used last time. The picker is only shown when there is a real choice
+ * to make (first visit with several kitchens) or when the user taps "Switch kitchen" on the board.
+ * The URL is rewritten with replace, and the board is rendered in the same element, so nothing flashes.
+ */
 export default function KitchenPicker() {
+  const { unit: unitParam } = useParams();
   const [units, setUnits] = useState<ProductionUnit[]>([]);
   const [kots, setKots] = useState<Kot[]>([]);
   const [alertMins, setAlertMins] = useState(15);
   const [loading, setLoading] = useState(true);
   const location = useLocation();
-  const wantsPicker = Boolean((location.state as { pick?: boolean } | null)?.pick);
+  const navigate = useNavigate();
+  const wantsPicker = Boolean((location.state as { pick?: boolean } | null)?.pick) && !unitParam;
 
   useEffect(() => {
-    Promise.all([fetchProductionUnits(), fetchActiveKots().catch(() => null)])
+    Promise.all([fetchProductionUnits(), wantsPicker ? fetchActiveKots().catch(() => null) : Promise.resolve(null)])
       .then(([u, board]) => {
         setUnits(u);
         if (board) {
@@ -25,15 +50,23 @@ export default function KitchenPicker() {
       })
       .catch((err) => showToast.error(errorText(err, 'Could not load kitchens')))
       .finally(() => setLoading(false));
-  }, []);
+  }, [wantsPicker]);
 
-  const now = Date.now();
   const usable = units.filter((u) => u.disable !== 1);
   const last = readPref(PREF_KEYS.lastUnit, '');
-  // One kitchen, or the one used last time: open it straight away (unless the user came back to choose).
-  const autoOpen = !loading && !wantsPicker ? (usable.find((u) => u.name === last) ?? (usable.length === 1 ? usable[0] : null)) : null;
-  if (autoOpen) return <Navigate to={`/${encodeURIComponent(autoOpen.name)}`} replace />;
+  const resolved = wantsPicker
+    ? null
+    : (usable.find((u) => u.name === last) ?? (usable.length === 1 ? usable[0] : null))?.name ?? null;
+  const target = unitParam ?? resolved;
 
+  useEffect(() => {
+    if (!unitParam && resolved) navigate(`/${encodeURIComponent(resolved)}`, { replace: true });
+  }, [unitParam, resolved, navigate]);
+
+  if (target) return <KitchenBoard unit={target} canSwitch={!loading && usable.length > 1} />;
+  if (loading) return <KitchenLoader />;
+
+  const now = Date.now();
   return (
     <div className="min-h-screen bg-gray-100">
       <header className="border-b border-gray-200 bg-white px-6 py-4">

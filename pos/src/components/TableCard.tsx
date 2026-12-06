@@ -1,14 +1,14 @@
 import { type MouseEvent } from 'react';
-import { AlertTriangle, Eye, Loader2, Printer, Users } from 'lucide-react';
-import { cn } from '@ury/ui';
-import { formatInvoiceTime } from '@ury/core';
+import { BellRing, CalendarClock, Eye, Loader2, Printer, Receipt, Users } from 'lucide-react';
+import { Badge, cn } from '@ury/ui';
+import { formatCurrency } from '@ury/core';
 import type { Table, TableReservation } from '../lib/table-api';
-import { Badge } from '@ury/ui';
 import { TableShapeIcon } from './TableShapeIcon';
 import TableActionsMenu from './TableActionsMenu';
 import { formatReservationTime, isReservationLockWindowActive } from '../lib/table-utils';
 import { t } from '../i18n';
 
+/** Colours used by the spatial layout view (kept for LayoutView). */
 export const TABLE_STATE_STYLES = {
   available: 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:border-emerald-400',
   occupied: 'border-amber-400 bg-amber-50 text-amber-900',
@@ -16,16 +16,71 @@ export const TABLE_STATE_STYLES = {
   restricted: 'border-emerald-300 bg-emerald-50 text-emerald-900 opacity-60 cursor-not-allowed',
 } as const;
 
+export type TableStatus = 'free' | 'occupied' | 'billed' | 'reserved';
+
+export interface TableOrderSummary {
+  invoice: string;
+  amount: number;
+  pax: number;
+  waiter?: string | null;
+  billed: boolean;
+  since: string;
+}
+
+export const STATUS_STYLES: Record<TableStatus, { label: string; dot: string; tile: string; pill: string }> = {
+  free: {
+    label: 'Free',
+    dot: 'bg-emerald-500',
+    tile: 'border-gray-200 hover:border-emerald-300',
+    pill: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  },
+  occupied: {
+    label: 'Occupied',
+    dot: 'bg-amber-500',
+    tile: 'border-amber-300 bg-amber-50/40',
+    pill: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+  billed: {
+    label: 'Billing',
+    dot: 'bg-azure-500',
+    tile: 'border-azure-200 bg-azure-50/50',
+    pill: 'bg-azure-50 text-azure-700 border-azure-200',
+  },
+  reserved: {
+    label: 'Reserved',
+    dot: 'bg-primary',
+    tile: 'border-primary-300 bg-primary-50/40',
+    pill: 'bg-primary-50 text-primary-800 border-primary-200',
+  },
+};
+
+export function minutesSince(iso: string | null | undefined, now: number): number | null {
+  if (!iso) return null;
+  const ts = new Date(iso.replace(' ', 'T')).getTime();
+  if (Number.isNaN(ts)) return null;
+  return Math.max(0, Math.floor((now - ts) / 60000));
+}
+
+export function formatRunning(mins: number | null): string {
+  if (mins === null) return '—';
+  if (mins < 60) return `${mins}m`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}
+
 interface TableCardProps {
   table: Table;
+  status: TableStatus;
+  order?: TableOrderSummary | null;
+  now: number;
+  ready?: boolean;
+  longRunning?: boolean;
+  highlighted?: boolean;
   isReserved?: boolean;
   upcomingReservation?: TableReservation | null;
   activeReservation?: TableReservation | null;
   reservationEnabled?: boolean;
   mergeGroupLabel?: string;
   className?: string;
-  menuOpen: boolean;
-  onMenuOpenChange: (open: boolean) => void;
   onMerge: () => void;
   onUnmerge: () => void;
   onTransferTable?: () => void;
@@ -41,14 +96,17 @@ interface TableCardProps {
 
 const TableCard = ({
   table,
+  status,
+  order = null,
+  now,
+  ready = false,
+  longRunning = false,
+  highlighted = false,
   isReserved = false,
-  upcomingReservation = null,
   activeReservation = null,
   reservationEnabled = true,
   mergeGroupLabel,
   className,
-  menuOpen,
-  onMenuOpenChange,
   onMerge,
   onUnmerge,
   onTransferTable,
@@ -61,186 +119,123 @@ const TableCard = ({
   onReserve,
   isRestricted = false,
 }: TableCardProps) => {
-  const isOccupied = table.occupied === 1;
-  const isLockedByReservation =
+  const occupied = table.occupied === 1;
+  const style = STATUS_STYLES[status];
+  const mins = occupied ? minutesSince(order?.since ?? table.latest_invoice_time, now) : null;
+  const locked =
     isReserved &&
     !!activeReservation &&
     (activeReservation.is_lock_window_active || isReservationLockWindowActive(activeReservation)) &&
     activeReservation.status === 'Confirmed';
+  const openable = !occupied && !isRestricted;
 
   return (
     <div
-      role={isOccupied ? 'group' : 'button'}
-      tabIndex={isOccupied ? -1 : 0}
-      onClick={() => {
-        if (!isOccupied && !isRestricted) {
+      role={openable ? 'button' : 'group'}
+      tabIndex={openable ? 0 : -1}
+      aria-label={`Table ${table.name}, ${style.label}`}
+      onClick={() => openable && onNavigate()}
+      onKeyDown={(e) => {
+        if (openable && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
           onNavigate();
         }
       }}
       className={cn(
-        'relative flex min-h-[15.5rem] flex-col rounded-lg border-2 bg-white p-4 transition-colors',
-        isOccupied
-          ? TABLE_STATE_STYLES.occupied
-          : isLockedByReservation
-            ? cn(TABLE_STATE_STYLES.reserved, 'cursor-pointer hover:shadow-md')
-            : isRestricted
-              ? TABLE_STATE_STYLES.restricted
-              : cn(TABLE_STATE_STYLES.available, 'cursor-pointer hover:shadow-md'),
-        menuOpen ? 'z-20' : 'z-0',
-        className
+        'relative flex min-h-[10.5rem] flex-col rounded-xl border bg-white p-3.5 shadow-xs transition-all duration-150',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+        style.tile,
+        openable && 'cursor-pointer hover:-translate-y-px hover:shadow-md',
+        isRestricted && !occupied && 'opacity-60',
+        longRunning && 'border-red-300',
+        highlighted && 'ring-4 ring-amber-400 ring-offset-2',
+        className,
       )}
     >
-      <div className="flex flex-1 flex-col">
-        <div className="mb-3 flex items-start justify-between gap-1">
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="shrink-0">
-              <TableShapeIcon
-                shape={table.table_shape || 'Rectangle'}
-                className={cn(
-                  'h-5 w-5',
-                  isOccupied
-                    ? 'text-amber-600'
-                    : isLockedByReservation
-                    ? 'text-primary-600'
-                    : 'text-gray-600'
-                )}
-              />
-            </div>
-            <span className="shrink-0 text-lg font-semibold text-gray-900" title={mergeGroupLabel ?? table.name}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
+            <TableShapeIcon shape={table.table_shape || 'Rectangle'} className="h-4 w-4" />
+            <span className={cn('absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white', style.dot)} />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-base font-semibold text-gray-900" title={mergeGroupLabel ?? table.name}>
               {table.name}
-            </span>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {isOccupied ? (
-              <>
-                <Badge variant="warning" className="whitespace-nowrap">
-                  {t('tables.occupied')}
-                </Badge>
-                {isLockedByReservation && (
-                  <Badge
-                    variant="outline"
-                    className="whitespace-nowrap text-xs border-primary-200 bg-primary-100 text-primary-800 font-medium"
-                  >
-                    Reserved
-                  </Badge>
-                )}
-              </>
-            ) : isLockedByReservation ? (
-              <Badge
-                variant="outline"
-                className="whitespace-nowrap text-xs border-primary-200 bg-primary-100 text-primary-800 font-medium"
-              >
-                Reserved
-              </Badge>
-            ) : (
-              <Badge variant="success" className="whitespace-nowrap">
-                {t('tables.available')}
-              </Badge>
-            )}
-            <TableActionsMenu
-              table={table}
-              isReserved={isReserved}
-              hasUpcomingReservation={!!upcomingReservation}
-              reservationEnabled={reservationEnabled}
-              isOpen={menuOpen}
-              onOpenChange={onMenuOpenChange}
-              onMerge={onMerge}
-              onUnmerge={onUnmerge}
-              onTransferTable={onTransferTable}
-              onTransferCaptain={onTransferCaptain}
-              showCaptainTransfer={showCaptainTransfer}
-              onReserve={onReserve}
-            />
+            </p>
+            <p className="flex items-center gap-1 text-caption text-gray-500">
+              <Users className="h-3 w-3" />
+              {occupied && order?.pax ? `${order.pax} / ${table.no_of_seats ?? '—'}` : (table.no_of_seats ?? '—')}
+              {table.is_take_away === 1 && <span className="ms-1 text-primary-700">· Take away</span>}
+            </p>
           </div>
         </div>
-
-        <p
-          className={cn(
-            'mb-2 min-h-[1.25rem] truncate text-xs font-medium',
-            mergeGroupLabel && mergeGroupLabel !== table.name
-              ? 'text-primary-700'
-              : 'invisible'
-          )}
-          title={mergeGroupLabel ?? undefined}
-        >
-          {mergeGroupLabel && mergeGroupLabel !== table.name
-            ? t('tables.merged_with_list', { tables: mergeGroupLabel })
-            : '\u00a0'}
-        </p>
-
-        <div className="space-y-2 text-sm text-gray-700">
-          <div className="flex items-center justify-between">
-            <span className="font-medium">{t('tables.room')}</span>
-            <span>{table.restaurant_room}</span>
-          </div>
-          <div className="flex min-h-[1.25rem] items-center justify-between">
-            <span className="font-medium">{t('tables.started_at')}</span>
-            <span>{isOccupied ? formatInvoiceTime(table.latest_invoice_time) : '—'}</span>
-          </div>
-          {typeof table.no_of_seats === 'number' && (
-            <div className="flex items-center justify-between">
-              <span className="font-medium">{t('tables.seats')}</span>
-              <span className="flex items-center gap-1">
-                <Users className="h-3 w-3" />
-                {table.no_of_seats}
-              </span>
-            </div>
-          )}
-          {table.is_take_away === 1 && (
-            <Badge variant="pending" className="mt-2">
-              Take away
-            </Badge>
-          )}
-          {isLockedByReservation && (
-            <div className="mt-2 flex items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 py-1.5 text-xs font-medium text-primary-950">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-primary-600" />
-              <span className="truncate">
-                Reserved for {formatReservationTime(activeReservation?.reserved_at)}
-              </span>
-            </div>
-          )}
-        </div>
+        <TableActionsMenu
+          table={table}
+          reservationEnabled={reservationEnabled}
+          onMerge={onMerge}
+          onUnmerge={onUnmerge}
+          onTransferTable={onTransferTable}
+          onTransferCaptain={onTransferCaptain}
+          showCaptainTransfer={showCaptainTransfer}
+          onReserve={onReserve}
+        />
       </div>
 
-      <div
-        className={cn(
-          'mt-auto flex min-h-[2.75rem] gap-2 border-t pt-3',
-          isOccupied ? 'border-amber-200' : 'border-transparent'
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <Badge variant="outline" className={cn('border font-medium', style.pill)}>
+          {style.label}
+        </Badge>
+        {ready && (
+          <Badge variant="outline" className="animate-pulse gap-1 border-emerald-300 bg-emerald-500 font-semibold text-white">
+            <BellRing className="h-3 w-3" /> Ready
+          </Badge>
         )}
-      >
-        {isOccupied ? (
-          <>
+        {locked && (
+          <Badge variant="outline" className="gap-1 border-primary-200 bg-primary-50 text-primary-800">
+            <CalendarClock className="h-3 w-3" /> {formatReservationTime(activeReservation?.reserved_at)}
+          </Badge>
+        )}
+        {mergeGroupLabel && mergeGroupLabel !== table.name && (
+          <span className="truncate text-caption text-primary-700" title={mergeGroupLabel}>
+            {t('tables.merged_with_list', { tables: mergeGroupLabel })}
+          </span>
+        )}
+      </div>
+
+      {occupied ? (
+        <>
+          <div className="mt-auto flex items-end justify-between pt-3">
+            <div>
+              <p className="text-caption text-gray-500">{order?.waiter ? order.waiter.split('@')[0] : 'Running'}</p>
+              <p className={cn('text-base font-semibold tabular-nums', longRunning ? 'text-red-600' : 'text-gray-900')}>
+                {formatRunning(mins)}
+              </p>
+            </div>
+            <p className="text-base font-bold tabular-nums text-gray-900">{order ? formatCurrency(order.amount) : ''}</p>
+          </div>
+          <div className="mt-3 flex gap-2">
             <button
+              type="button"
               onClick={onPreview}
               disabled={isRestricted}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-2 rounded bg-white py-2 text-xs font-semibold transition hover:bg-amber-100",
-                isRestricted ? "opacity-50 cursor-not-allowed hover:bg-white" : ""
-              )}
+              className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-semibold text-white transition-colors duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Eye className="h-3 w-3" />
-              Preview
+              <Eye className="h-3.5 w-3.5" /> Open
             </button>
             <button
+              type="button"
               onClick={onPrint}
               disabled={isPrinting}
-              className="flex flex-1 items-center justify-center gap-2 rounded bg-white py-2 text-xs font-semibold transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 transition-colors duration-150 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isPrinting ? (
-                <>
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Printing...
-                </>
-              ) : (
-                <>
-                  <Printer className="h-3 w-3" />
-                  Print
-                </>
-              )}
+              {isPrinting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : status === 'billed' ? <Receipt className="h-3.5 w-3.5" /> : <Printer className="h-3.5 w-3.5" />}
+              {isPrinting ? 'Printing' : 'Bill'}
             </button>
-          </>
-        ) : null}
-      </div>
+          </div>
+        </>
+      ) : (
+        <p className="mt-auto pt-3 text-caption text-gray-400">{openable ? 'Tap to start an order' : ''}</p>
+      )}
     </div>
   );
 };

@@ -2,6 +2,8 @@ import frappe
 
 from frappe.utils import get_datetime, datetime, add_to_date, today
 
+from ury.ury.api.trevo_setup import check_branch
+
 
 @frappe.whitelist(methods=["GET"])
 def get_dashboard_stats(branch=None):
@@ -75,70 +77,137 @@ def get_dashboard_stats(branch=None):
 	return result_dict
 
 
+BILLING_ROLES = {"URY Cashier", "URY Manager", "URY Admin", "System Manager"}
+DESK_ROLES = {"URY Manager", "URY Admin", "System Manager"}
+KITCHEN_ROLES = {"URY Manager", "URY Admin", "System Manager", "URY Kitchen"}
+
+
+def _user_roles():
+	user = frappe.session.user
+	roles = set(frappe.get_roles(user))
+	if user == "Administrator":
+		roles |= BILLING_ROLES | KITCHEN_ROLES | DESK_ROLES
+	return roles
+
+
+def _branch_filter(branches):
+	"""Filter dict fragment limiting a `branch` field to the scoped branches."""
+	return {"branch": ["in", branches or [""]]} if branches is not None else {}
+
+
 @frappe.whitelist(methods=["GET"])
 def get_needs_attention(branch=None):
-	cache_key = f"ury_dashboard_needs_attention:{branch}"
+	"""Things going wrong right now that *this user* can fix, each with an action to fix it.
+
+	Item: {type, message, severity, reference, references, action: {kind, label, target, references}}
+	"""
+	user = frappe.session.user
+	branches = check_branch(branch)
+	cache_key = f"ury_dashboard_needs_attention:{user}:{branch}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached:
 		return cached
 
+	roles = _user_roles()
 	items = []
 
-	threshold = add_to_date(get_datetime(), minutes=-15)
-	shift_start = today()
-	pending = frappe.db.sql(
-		"""SELECT name, creation FROM `tabPOS Invoice`
-		   WHERE docstatus = 0 AND creation < %(threshold)s AND creation >= %(shift_start)s""" +
-		(" AND branch = %(branch)s" if branch else ""),
-		{"threshold": threshold, "shift_start": shift_start, "branch": branch},
-		as_dict=True,
-	)
-	if pending:
+	def add(type_, message, severity, references, kind, label, target):
 		items.append({
-			"type": "pending_payment",
-			"message": f"{len(pending)} order(s) pending payment for over 15 minutes",
-			"severity": "high",
-			"reference": None,
+			"type": type_,
+			"message": message,
+			"severity": severity,
+			"reference": references[0] if len(references) == 1 else None,
+			"references": references,
+			"action": {"kind": kind, "label": label, "target": target, "references": references},
 		})
 
-	tables = frappe.get_all(
-		"URY Table",
-		filters={"occupied": 1, "latest_invoice_time": ["<", add_to_date(get_datetime(), minutes=-60)], **({"branch": branch} if branch else {})},
-		fields=["name"],
-	)
-	if tables:
-		items.append({
-			"type": "table_occupied_long",
-			"message": f"{len(tables)} table(s) occupied for over 60 minutes",
-			"severity": "medium",
-			"reference": None,
-		})
+	# Unpaid orders: billing roles only.
+	if BILLING_ROLES & roles and frappe.has_permission("POS Invoice", "write"):
+		threshold = add_to_date(get_datetime(), minutes=-15)
+		pending = frappe.get_list(
+			"POS Invoice",
+			filters={
+				"docstatus": 0,
+				"creation": ["between", [today(), threshold]],
+				**_branch_filter(branches),
+			},
+			pluck="name",
+			limit_page_length=200,
+		)
+		if pending:
+			add(
+				"pending_payment",
+				f"{len(pending)} order(s) pending payment for over 15 minutes",
+				"high", pending, "orders", "Review orders", "/orders",
+			)
 
-	kot_errors = frappe.get_all(
-		"URY KOT Error Log",
-		filters={"creation": [">", add_to_date(get_datetime(), minutes=-60)]},
-		fields=["name"],
-	)
-	if kot_errors:
-		items.append({
-			"type": "kot_errors",
-			"message": f"{len(kot_errors)} KOT generation issue(s) in the last hour",
-			"severity": "high",
-			"reference": None,
-		})
+	# Tables held for a long time: anyone who can see tables (waiters included).
+	if frappe.has_permission("URY Table", "read"):
+		tables = frappe.get_list(
+			"URY Table",
+			filters={
+				"occupied": 1,
+				"latest_invoice_time": ["<", add_to_date(get_datetime(), minutes=-60)],
+				**_branch_filter(branches),
+			},
+			pluck="name",
+			limit_page_length=200,
+		)
+		if tables:
+			add(
+				"table_occupied_long",
+				f"{len(tables)} table(s) occupied for over 60 minutes",
+				"medium", tables, "tables", "See tables", "/tables",
+			)
 
-	stale_sessions = frappe.get_all(
+	# KOT errors: kitchen and managers.
+	if KITCHEN_ROLES & roles and frappe.has_permission("URY KOT Error Log", "read"):
+		kot_errors = frappe.get_list(
+			"URY KOT Error Log",
+			filters={"creation": [">", add_to_date(get_datetime(), minutes=-60)], **_branch_filter(branches)},
+			pluck="name",
+			limit_page_length=200,
+		)
+		if kot_errors:
+			if DESK_ROLES & roles:
+				kind, label, target = "desk", "Open error log", "/desk/ury-kot-error-log"
+			else:
+				kind, label, target = "kitchen", "Open kitchen screen", "/kitchen"
+			add(
+				"kot_errors",
+				f"{len(kot_errors)} KOT generation issue(s) in the last hour",
+				"high", kot_errors, kind, label, target,
+			)
+
+	# Sessions left open from an earlier day: the session owner, or someone allowed to close it.
+	stale = frappe.get_all(
 		"POS Opening Entry",
 		filters={"status": "Open", "docstatus": 1, "posting_date": ["<", today()]},
-		fields=["name"],
+		fields=["name", "user", "pos_profile"],
 	)
-	if stale_sessions:
-		items.append({
-			"type": "unclosed_pos_session",
-			"message": f"{len(stale_sessions)} POS session(s) left open from a previous day",
-			"severity": "high",
-			"reference": None,
-		})
+	if stale:
+		profile_branch = {
+			p.name: p.branch
+			for p in frappe.get_all("POS Profile", filters={"name": ["in", list({s.pos_profile for s in stale})]}, fields=["name", "branch"])
+		}
+		can_close_any = frappe.has_permission("POS Closing Entry", "create")
+		for s in stale:
+			if branches is not None and profile_branch.get(s.pos_profile) not in branches:
+				continue
+			mine = s.user == user
+			if not (mine or can_close_any):
+				continue
+			who = "Your POS session" if mine else f"{s.user}'s POS session"
+			if mine:
+				kind, label, target = "close_session", "Close session", s.name
+			else:
+				kind, label = "desk", "Close in Desk"
+				target = f"/desk/pos-closing-entry/new?pos_opening_entry={s.name}"
+			add(
+				"unclosed_pos_session",
+				f"{who} ({s.pos_profile}) was left open from a previous day",
+				"high", [s.name], kind, label, target,
+			)
 
 	frappe.cache().set_value(cache_key, items, expires_in_sec=30)
 	return items
@@ -283,16 +352,21 @@ def get_baseline(branch=None, weeks=6):
 
 @frappe.whitelist(methods=["GET"])
 def get_floor_load(branch=None):
-	cache_key = f"ury_dashboard_floor_load:{branch}"
+	if not frappe.has_permission("URY Table", "read"):
+		frappe.throw(frappe._("Not permitted"), frappe.PermissionError)
+	branches = check_branch(branch)
+	cache_key = f"ury_dashboard_floor_load:{frappe.session.user}:{branch}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached:
 		return cached
 
 	conditions = "t.`occupied` = 1 AND i.`waiter` IS NOT NULL AND i.`waiter` != ''"
 	params = {}
-	if branch:
-		conditions += " AND t.`branch` = %(branch)s"
-		params["branch"] = branch
+	if branches is not None:
+		if not branches:
+			return []
+		conditions += " AND t.`branch` IN %(branches)s"
+		params["branches"] = tuple(branches)
 
 	rows = frappe.db.sql(
 		f"""
@@ -316,3 +390,32 @@ def get_floor_load(branch=None):
 
 	frappe.cache().set_value(cache_key, rows, expires_in_sec=30)
 	return rows
+
+
+@frappe.whitelist(methods=["GET"])
+def get_table_orders(branch=None):
+	"""Open order summary per occupied table: {table: {invoice, amount, pax, waiter, billed, since}}.
+
+	Read-only; limited to the invoices (and branches) the current user may read.
+	"""
+	if not frappe.has_permission("POS Invoice", "read"):
+		return {}
+	branches = check_branch(branch)
+	rows = frappe.get_list(
+		"POS Invoice",
+		filters={"docstatus": 0, "restaurant_table": ["is", "set"], **_branch_filter(branches)},
+		fields=["name", "restaurant_table", "grand_total", "no_of_pax", "waiter", "invoice_printed", "creation"],
+		order_by="creation asc",
+		limit_page_length=500,
+	)
+	out = {}
+	for r in rows:  # ascending, so the newest order of a table wins
+		out[r.restaurant_table] = {
+			"invoice": r.name,
+			"amount": r.grand_total or 0,
+			"pax": r.no_of_pax or 0,
+			"waiter": r.waiter,
+			"billed": bool(r.invoice_printed),
+			"since": str(r.creation),
+		}
+	return out

@@ -80,66 +80,117 @@ class TestGetDashboardStats(FrappeTestCase):
         mock_sql.assert_called_once()
 
 
+MOD = "ury.ury.api.ury_dashboard"
+
+
+def _run_attention(roles, user="cashier@example.com", pending=(), tables=(), kot=(), stale=(), perms=None, branch=None, profile_branch="B1"):
+    """Run get_needs_attention with all data access mocked. perms: set of (doctype, ptype) allowed."""
+    perms = perms if perms is not None else {
+        ("POS Invoice", "write"), ("URY Table", "read"), ("URY KOT Error Log", "read"), ("POS Closing Entry", "create"),
+    }
+    lists = {"POS Invoice": list(pending), "URY Table": list(tables), "URY KOT Error Log": list(kot)}
+
+    def fake_get_list(doctype, **kw):
+        return lists[doctype]
+
+    def fake_get_all(doctype, **kw):
+        if doctype == "POS Opening Entry":
+            return [frappe._dict(r) for r in stale]
+        if doctype == "POS Profile":
+            return [frappe._dict(name=r["pos_profile"], branch=profile_branch) for r in stale]
+        return []
+
+    cache = MagicMock()
+    cache.get_value.return_value = None
+    with patch(f"{MOD}.frappe.session", frappe._dict(user=user)), \
+         patch(f"{MOD}.frappe.get_roles", return_value=list(roles)), \
+         patch(f"{MOD}.frappe.has_permission", side_effect=lambda dt, ptype="read", *a, **k: (dt, ptype) in perms), \
+         patch(f"{MOD}.frappe.get_list", side_effect=fake_get_list), \
+         patch(f"{MOD}.frappe.get_all", side_effect=fake_get_all), \
+         patch(f"{MOD}.check_branch", return_value=[branch] if branch else None), \
+         patch(f"{MOD}.frappe.cache", return_value=cache):
+        return get_needs_attention(branch=branch), cache
+
+
 class TestGetNeedsAttention(FrappeTestCase):
 
-    @patch("ury.ury.api.ury_dashboard.frappe.cache")
-    def test_cache_hit_returns_immediately(self, mock_cache_obj):
-        mock_cache_instance = MagicMock()
-        mock_cache_obj.return_value = mock_cache_instance
+    @patch(f"{MOD}.check_branch", return_value=None)
+    @patch(f"{MOD}.frappe.session", frappe._dict(user="u@example.com"))
+    @patch(f"{MOD}.frappe.cache")
+    def test_cache_hit_returns_immediately_and_key_includes_user(self, mock_cache_obj, _cb):
+        cache = MagicMock()
+        mock_cache_obj.return_value = cache
         cached_items = [{"type": "pending_payment", "severity": "high"}]
-        mock_cache_instance.get_value.return_value = cached_items
+        cache.get_value.return_value = cached_items
 
         result = get_needs_attention(branch="URY Branch")
 
         self.assertEqual(result, cached_items)
-        mock_cache_instance.get_value.assert_called_once_with("ury_dashboard_needs_attention:URY Branch")
+        cache.get_value.assert_called_once_with("ury_dashboard_needs_attention:u@example.com:URY Branch")
 
-    @patch("ury.ury.api.ury_dashboard.frappe.get_all")
-    @patch("ury.ury.api.ury_dashboard.frappe.db.sql")
-    @patch("ury.ury.api.ury_dashboard.frappe.cache")
-    @patch("ury.ury.api.ury_dashboard.add_to_date")
-    @patch("ury.ury.api.ury_dashboard.get_datetime")
-    @patch("ury.ury.api.ury_dashboard.today")
-    def test_cache_miss_with_pending_payments(self, mock_today, mock_get_datetime, mock_add_to_date, mock_cache_obj, mock_sql, mock_get_all):
-        mock_cache_instance = MagicMock()
-        mock_cache_obj.return_value = mock_cache_instance
-        mock_cache_instance.get_value.return_value = None
+    def test_cashier_gets_pending_payment_with_orders_action(self):
+        items, cache = _run_attention({"URY Cashier"}, pending=["INV-1", "INV-2"])
+        item = next(i for i in items if i["type"] == "pending_payment")
+        self.assertEqual(item["severity"], "high")
+        self.assertEqual(item["action"], {"kind": "orders", "label": "Review orders", "target": "/orders", "references": ["INV-1", "INV-2"]})
+        self.assertEqual(item["references"], ["INV-1", "INV-2"])
+        self.assertEqual(cache.set_value.call_args[0][0], "ury_dashboard_needs_attention:cashier@example.com:None")
 
-        mock_today.return_value = "2026-08-19"
-        mock_get_datetime.return_value = "2026-08-19 10:00:00"
-        mock_add_to_date.return_value = "2026-08-19 09:45:00"
+    def test_captain_does_not_see_billing_or_kot_items(self):
+        perms = {("URY Table", "read"), ("URY KOT Error Log", "read"), ("POS Invoice", "write")}
+        items, _ = _run_attention({"URY Captain"}, pending=["INV-1"], tables=["T1"], kot=["E1"], perms=perms)
+        self.assertEqual([i["type"] for i in items], ["table_occupied_long"])
+        self.assertEqual(items[0]["action"]["kind"], "tables")
+        self.assertEqual(items[0]["references"], ["T1"])
 
-        mock_sql.return_value = [{"name": "INV-001", "creation": "2026-08-19 09:00:00"}]
-        mock_get_all.side_effect = [[], [], []]
+    def test_pending_payment_needs_write_permission_even_with_role(self):
+        items, _ = _run_attention({"URY Cashier"}, pending=["INV-1"], perms=set())
+        self.assertEqual(items, [])
 
-        result = get_needs_attention(branch="URY Branch")
+    def test_kot_errors_for_manager_link_to_desk_list(self):
+        items, _ = _run_attention({"URY Manager"}, user="m@example.com", kot=["E1", "E2"])
+        item = next(i for i in items if i["type"] == "kot_errors")
+        self.assertEqual(item["action"]["kind"], "desk")
+        self.assertEqual(item["action"]["target"], "/desk/ury-kot-error-log")
 
-        pending_items = [item for item in result if item["type"] == "pending_payment"]
-        self.assertEqual(len(pending_items), 1)
-        self.assertEqual(pending_items[0]["severity"], "high")
-        mock_cache_instance.set_value.assert_called_once()
+    def test_kitchen_role_gets_kitchen_screen_not_desk(self):
+        items, _ = _run_attention({"URY Kitchen"}, user="k@example.com", kot=["E1"])
+        item = next(i for i in items if i["type"] == "kot_errors")
+        self.assertEqual(item["action"]["kind"], "kitchen")
+        self.assertEqual(item["action"]["target"], "/kitchen")
 
-    @patch("ury.ury.api.ury_dashboard.frappe.get_all")
-    @patch("ury.ury.api.ury_dashboard.frappe.db.sql")
-    @patch("ury.ury.api.ury_dashboard.frappe.cache")
-    @patch("ury.ury.api.ury_dashboard.add_to_date")
-    @patch("ury.ury.api.ury_dashboard.get_datetime")
-    @patch("ury.ury.api.ury_dashboard.today")
-    def test_cache_miss_all_empty(self, mock_today, mock_get_datetime, mock_add_to_date, mock_cache_obj, mock_sql, mock_get_all):
-        mock_cache_instance = MagicMock()
-        mock_cache_obj.return_value = mock_cache_instance
-        mock_cache_instance.get_value.return_value = None
+    def test_own_stale_session_opens_closing_flow(self):
+        stale = [{"name": "POS-OPE-1", "user": "cashier@example.com", "pos_profile": "P"}]
+        items, _ = _run_attention({"URY Cashier"}, stale=stale, perms=set())
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["type"], "unclosed_pos_session")
+        self.assertEqual(items[0]["action"]["kind"], "close_session")
+        self.assertEqual(items[0]["action"]["target"], "POS-OPE-1")
 
-        mock_today.return_value = "2026-08-19"
-        mock_get_datetime.return_value = "2026-08-19 10:00:00"
-        mock_add_to_date.return_value = "2026-08-19 09:45:00"
+    def test_someone_elses_stale_session_hidden_without_closing_permission(self):
+        stale = [{"name": "POS-OPE-2", "user": "other@example.com", "pos_profile": "P"}]
+        items, _ = _run_attention({"URY Cashier"}, stale=stale, perms=set())
+        self.assertEqual(items, [])
 
-        mock_sql.return_value = []
-        mock_get_all.side_effect = [[], [], []]
+    def test_manager_sees_others_stale_session_with_desk_action(self):
+        stale = [{"name": "POS-OPE-2", "user": "other@example.com", "pos_profile": "P"}]
+        items, _ = _run_attention({"URY Manager"}, user="m@example.com", stale=stale, perms={("POS Closing Entry", "create")})
+        self.assertEqual(items[0]["action"]["kind"], "desk")
+        self.assertIn("pos_opening_entry=POS-OPE-2", items[0]["action"]["target"])
 
-        result = get_needs_attention(branch=None)
+    def test_stale_session_of_other_branch_is_skipped(self):
+        stale = [{"name": "POS-OPE-3", "user": "cashier@example.com", "pos_profile": "P"}]
+        items, _ = _run_attention({"URY Cashier"}, stale=stale, branch="B2", profile_branch="B1")
+        self.assertEqual(items, [])
 
-        self.assertEqual(result, [])
+    def test_all_empty(self):
+        items, _ = _run_attention({"URY Manager"})
+        self.assertEqual(items, [])
+
+    def test_branch_outside_user_permission_is_rejected(self):
+        with patch("ury.ury.api.trevo_setup.permitted_branches", return_value=["B1"]):
+            with self.assertRaises(frappe.PermissionError):
+                get_needs_attention(branch="B2")
 
 
 class TestGetShiftMetrics(FrappeTestCase):
@@ -269,11 +320,13 @@ class TestGetBaseline(FrappeTestCase):
         self.assertEqual(result["median_covers"], 10.0)
 
 
+@patch(f"{MOD}.check_branch", return_value=None)
+@patch(f"{MOD}.frappe.has_permission", return_value=True)
 class TestGetFloorLoad(FrappeTestCase):
 
     @patch("ury.ury.api.ury_dashboard.frappe.cache")
     @patch("ury.ury.api.ury_dashboard.frappe.db.sql")
-    def test_floor_load_returns_waiter_data(self, mock_sql, mock_cache_obj):
+    def test_floor_load_returns_waiter_data(self, mock_sql, mock_cache_obj, _perm, _cb):
         mock_cache_instance = MagicMock()
         mock_cache_obj.return_value = mock_cache_instance
         mock_cache_instance.get_value.return_value = None
@@ -292,7 +345,7 @@ class TestGetFloorLoad(FrappeTestCase):
 
     @patch("ury.ury.api.ury_dashboard.frappe.cache")
     @patch("ury.ury.api.ury_dashboard.frappe.db.sql")
-    def test_floor_load_cache_hit(self, mock_sql, mock_cache_obj):
+    def test_floor_load_cache_hit(self, mock_sql, mock_cache_obj, _perm, _cb):
         mock_cache_instance = MagicMock()
         mock_cache_obj.return_value = mock_cache_instance
         cached_data = [{"waiter": "Alice", "table_count": 2}]
@@ -302,3 +355,38 @@ class TestGetFloorLoad(FrappeTestCase):
 
         self.assertEqual(result, cached_data)
         mock_sql.assert_not_called()
+
+
+class TestFloorLoadScoping(FrappeTestCase):
+
+    @patch(f"{MOD}.frappe.has_permission", return_value=False)
+    def test_floor_load_requires_table_read_permission(self, _perm):
+        with self.assertRaises(frappe.PermissionError):
+            get_floor_load(branch="B1")
+
+    @patch(f"{MOD}.frappe.has_permission", return_value=True)
+    def test_floor_load_rejects_branch_outside_user_permission(self, _perm):
+        with patch("ury.ury.api.trevo_setup.permitted_branches", return_value=["B1"]):
+            with self.assertRaises(frappe.PermissionError):
+                get_floor_load(branch="B2")
+
+
+class TestGetTableOrders(FrappeTestCase):
+
+    @patch(f"{MOD}.check_branch", return_value=None)
+    @patch(f"{MOD}.frappe.has_permission", return_value=True)
+    @patch(f"{MOD}.frappe.get_list")
+    def test_newest_order_per_table_wins(self, mock_list, _perm, _cb):
+        from ury.ury.api.ury_dashboard import get_table_orders
+        mock_list.return_value = [
+            frappe._dict(name="I1", restaurant_table="T1", grand_total=10, no_of_pax=2, waiter="a", invoice_printed=0, creation="2026-01-01 10:00:00"),
+            frappe._dict(name="I2", restaurant_table="T1", grand_total=25, no_of_pax=3, waiter="b", invoice_printed=1, creation="2026-01-01 11:00:00"),
+        ]
+        out = get_table_orders()
+        self.assertEqual(out["T1"]["invoice"], "I2")
+        self.assertTrue(out["T1"]["billed"])
+
+    @patch(f"{MOD}.frappe.has_permission", return_value=False)
+    def test_no_permission_returns_empty(self, _perm):
+        from ury.ury.api.ury_dashboard import get_table_orders
+        self.assertEqual(get_table_orders(), {})

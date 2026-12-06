@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Layout, Square } from 'lucide-react';
+import { SegmentedControl, cn } from '@ury/ui';
+import { useKotAlerts } from '../lib/kot-alerts';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
 import {
@@ -23,13 +25,11 @@ import {
 } from '../lib/table-api';
 import { getMergeGroupMembers, formatMergedTableLabelFromGroup, getTableRenderGroups, sortTablesByMergeGroups, formatReservationTime, isReservationLockWindowActive } from '../lib/table-utils';
 import { Spinner } from '@ury/ui';
-import { Button } from '@ury/ui';
-import { Badge } from '@ury/ui';
 import { DINE_IN } from '../data/order-types';
 import { captainTransfer, getTableOrder, tableTransfer } from '../lib/order-api';
 import { printOrder } from '../lib/print';
 import { resolvePrintFormat } from '../lib/invoice-api';
-import { canCaptainTransfer, isUserRestrictedFromTableOrders } from '@ury/core';
+import { call, canCaptainTransfer, isUserRestrictedFromTableOrders } from '@ury/core';
 import { showToast } from '@ury/ui';
 import { t } from '../i18n';
 import LayoutView from '../components/LayoutView';
@@ -37,7 +37,7 @@ import TableMergeDialog from '../components/TableMergeDialog';
 import TableUnmergeDialog from '../components/TableUnmergeDialog';
 import TableTransferDialog from '../components/TableTransferDialog';
 import CaptainTransferDialog from '../components/CaptainTransferDialog';
-import TableCard, { TABLE_STATE_STYLES } from '../components/TableCard';
+import TableCard, { STATUS_STYLES, minutesSince, type TableOrderSummary, type TableStatus } from '../components/TableCard';
 import MergeLinkConnector from '../components/MergeLinkConnector';
 import TableReservationDialog, { type ReservationFormData } from '../components/TableReservationDialog';
 import TableReservationEditDialog, { type EditReservationFormData } from '../components/TableReservationEditDialog';
@@ -45,6 +45,10 @@ import TableReservationCancelDialog from '../components/TableReservationCancelDi
 
 const TableView = () => {
   const navigate = useNavigate();
+  // /tables?highlight=T1,T2 (from "Needs attention"): jump to and ring those tables.
+  const [searchParams] = useSearchParams();
+  const highlightParam = searchParams.get('highlight') || '';
+  const highlighted = useMemo(() => new Set(highlightParam.split(',').filter(Boolean)), [highlightParam]);
   const { posProfile, setSelectedTable, setSelectedOrderType } = usePOSStore();
   const user = useRootStore((state) => state.user);
   const showCaptainTransfer = canCaptainTransfer(user, posProfile);
@@ -65,7 +69,10 @@ const TableView = () => {
 
   const [error, setError] = useState<string | null>(null);
   const [printingTable, setPrintingTable] = useState<string | null>(null);
-  const [menuOpenForTable, setMenuOpenForTable] = useState<string | null>(null);
+  const [orderSummaries, setOrderSummaries] = useState<Record<string, TableOrderSummary>>({});
+  const [now, setNow] = useState(() => Date.now());
+  const [statusFilter, setStatusFilter] = useState<'all' | TableStatus>('all');
+  const { readyTables } = useKotAlerts();
   const [mergeSourceTable, setMergeSourceTable] = useState<Table | null>(null);
   const [unmergeSourceTable, setUnmergeSourceTable] = useState<Table | null>(null);
   const [transferSourceTable, setTransferSourceTable] = useState<Table | null>(null);
@@ -227,6 +234,40 @@ const TableView = () => {
     if (!selectedRoom) return;
     loadTables(selectedRoom);
   }, [selectedRoom, loadTables]);
+
+  // Keep the floor live: tick the running clocks, refresh tables and open-order totals.
+  const selectedRoomRef = useRef(selectedRoom);
+  useEffect(() => {
+    selectedRoomRef.current = selectedRoom;
+  }, [selectedRoom]);
+  const refreshSummaries = useCallback(() => {
+    if (!branch) return;
+    call
+      .get('ury.ury.api.ury_dashboard.get_table_orders', { branch })
+      .then((res: { message?: Record<string, TableOrderSummary> }) => setOrderSummaries(res?.message ?? {}))
+      .catch(() => undefined);
+  }, [branch]);
+  useEffect(() => {
+    refreshSummaries();
+    const tick = setInterval(() => setNow(Date.now()), 30000);
+    const poll = setInterval(() => {
+      const room = selectedRoomRef.current;
+      if (room) {
+        getTables(room)
+          .then((fresh) => {
+            const sorted = sortTablesByMergeGroups(fresh);
+            setTables(sorted);
+            setTablesCache((prev) => ({ ...prev, [room]: sorted }));
+          })
+          .catch(() => undefined);
+      }
+      refreshSummaries();
+    }, 20000);
+    return () => {
+      clearInterval(tick);
+      clearInterval(poll);
+    };
+  }, [refreshSummaries]);
 
   // Fetch all branch tables for edit dialog dropdown
   useEffect(() => {
@@ -643,6 +684,23 @@ const TableView = () => {
     });
   }, [mergeSourceTable, tables]);
 
+  // Open the room that holds the first highlighted table.
+  useEffect(() => {
+    const first = highlightParam.split(',').filter(Boolean)[0];
+    if (!first) return;
+    let live = true;
+    call
+      .get('frappe.client.get_value', { doctype: 'URY Table', filters: { name: first }, fieldname: 'restaurant_room' })
+      .then((res: { message?: { restaurant_room?: string } }) => {
+        const room = res?.message?.restaurant_room;
+        if (live && room) setSelectedRoom(room);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [highlightParam]);
+
   const tablesToDisplay = useMemo(() => sortTablesByMergeGroups(tables), [tables]);
 
   const unmergeGroupMembers = useMemo(() => {
@@ -651,6 +709,11 @@ const TableView = () => {
   }, [unmergeSourceTable, tablesToDisplay]);
 
   const tableRenderGroups = useMemo(() => getTableRenderGroups(tablesToDisplay), [tablesToDisplay]);
+
+  const statusOf = (table: Table, isReservedLock: boolean): TableStatus => {
+    if (table.occupied === 1) return orderSummaries[table.name]?.billed ? 'billed' : 'occupied';
+    return isReservedLock ? 'reserved' : 'free';
+  };
 
   const renderTableCard = (table: Table, className?: string) => {
     const mergeMembers = getMergeGroupMembers(table, tables);
@@ -661,19 +724,25 @@ const TableView = () => {
     const isReservedLock = lockActiveReservationsByTable.has(table.name);
     const upcomingRes = upcomingReservationsByTable.get(table.name) || null;
     const activeRes = lockActiveReservationsByTable.get(table.name) || null;
+    const order = orderSummaries[table.name] ?? null;
+    const mins = table.occupied === 1 ? minutesSince(order?.since ?? table.latest_invoice_time, now) : null;
 
     return (
       <TableCard
         key={table.name}
         table={table}
+        status={statusOf(table, isReservedLock)}
+        order={order}
+        now={now}
+        ready={table.name in readyTables}
+        longRunning={mins !== null && mins >= 60}
+        highlighted={highlighted.has(table.name)}
         isReserved={isReservedLock}
         upcomingReservation={upcomingRes}
         activeReservation={activeRes}
         reservationEnabled={isReservationEnabled}
         mergeGroupLabel={mergeGroupLabel}
         className={className}
-        menuOpen={menuOpenForTable === table.name}
-        onMenuOpenChange={(open) => setMenuOpenForTable(open ? table.name : null)}
         onMerge={() => setMergeSourceTable(table)}
         onUnmerge={() => setUnmergeSourceTable(table)}
         onTransferTable={canTransferTable ? () => void handleOpenTransferTable(table) : undefined}
@@ -688,6 +757,24 @@ const TableView = () => {
       />
     );
   };
+
+  const counts = useMemo(() => {
+    const c: Record<'all' | TableStatus, number> = { all: tables.length, free: 0, occupied: 0, billed: 0, reserved: 0 };
+    for (const tb of tables) {
+      const st: TableStatus =
+        tb.occupied === 1 ? (orderSummaries[tb.name]?.billed ? 'billed' : 'occupied') : lockActiveReservationsByTable.has(tb.name) ? 'reserved' : 'free';
+      c[st] += 1;
+    }
+    return c;
+  }, [tables, orderSummaries, lockActiveReservationsByTable]);
+
+  const matchesFilter = (tb: Table): boolean => {
+    if (statusFilter === 'all') return true;
+    const st: TableStatus =
+      tb.occupied === 1 ? (orderSummaries[tb.name]?.billed ? 'billed' : 'occupied') : lockActiveReservationsByTable.has(tb.name) ? 'reserved' : 'free';
+    return statusFilter === 'occupied' ? st === 'occupied' : st === statusFilter;
+  };
+  const visibleGroups = tableRenderGroups.filter((g) => g.some(matchesFilter));
 
   const hasRooms = rooms.length > 0;
   const showGridSkeleton = loadingTables || !selectedRoom;
@@ -729,59 +816,87 @@ const TableView = () => {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header with Rooms and Layout View */}
-      <div className="p-4 bg-white border-b border-gray-200">
-        <div className="w-full">
-          <div className="flex flex-col gap-3">
-            <div className="flex justify-between items-start gap-4">
-              <div className="flex flex-wrap gap-2">
-                {loadingRooms && (
-                  <div className="flex-1 min-w-[160px]">
-                    <Spinner message="Loading rooms..." />
-                  </div>
-                )}
-
-                {!loadingRooms && !hasRooms && (
-                  <div className="flex items-center gap-2 text-gray-500 text-sm">
-                    <AlertTriangle className="w-4 h-4" />
-                    No rooms found for this branch
-                  </div>
-                )}
-
-                {rooms.map((room) => (
-                  <Button
-                    key={room.name}
-                    variant="tab"
-                    data-selected={selectedRoom === room.name}
-                    onClick={() => handleRoomChange(room.name)}
-                  >
-                    {room.name}
-                    {typeof roomCounts[room.name] === 'number' ? (
-                      <Badge variant="outline" className="ml-2 bg-white/80 border-gray-200 text-gray-700 font-semibold">
-                        {roomCounts[room.name]}
-                      </Badge>
-                    ) : null}
-                  </Button>
-                ))}
-              </div>
-
-              <div className="flex-shrink-0">
-                <Button
-                  variant="tab"
-                  className="flex items-center gap-2 text-sm"
-                  onClick={() => handleLayoutView()}
-                >
-                  <Layout className="w-4 h-4" />
-                  {t('tables.layout_view')}
-                </Button>
-              </div>
+      {/* Header: room tabs (only when several), status filter, legend */}
+      <div className="border-b border-gray-200 bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {loadingRooms && <Spinner message="Loading rooms..." />}
+          {!loadingRooms && !hasRooms && (
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <AlertTriangle className="h-4 w-4" />
+              No rooms found for this branch
             </div>
+          )}
+          {rooms.length > 1 && (
+            <div className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1" role="tablist" aria-label="Rooms">
+              {rooms.map((room) => (
+                <button
+                  key={room.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedRoom === room.name}
+                  onClick={() => handleRoomChange(room.name)}
+                  className={cn(
+                    'flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-150',
+                    selectedRoom === room.name
+                      ? 'border-primary bg-primary text-white'
+                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50',
+                  )}
+                >
+                  {room.name}
+                  {typeof roomCounts[room.name] === 'number' && (
+                    <span className={cn('rounded-full px-1.5 text-xs', selectedRoom === room.name ? 'bg-white/20' : 'bg-gray-100')}>
+                      {roomCounts[room.name]}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="ms-auto flex items-center gap-2">
+            <SegmentedControl
+              size="sm"
+              aria-label="Filter tables by status"
+              value={statusFilter}
+              onValueChange={setStatusFilter}
+              options={[
+                { value: 'all', label: `All ${counts.all}` },
+                { value: 'free', label: `Free ${counts.free}` },
+                { value: 'occupied', label: `Occupied ${counts.occupied}` },
+                { value: 'billed', label: `Billing ${counts.billed}` },
+              ]}
+            />
+            <button
+              type="button"
+              onClick={handleLayoutView}
+              className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition-colors duration-150 hover:bg-gray-50"
+            >
+              <Layout className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('tables.layout_view')}</span>
+            </button>
           </div>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-gray-500">
+          {(['free', 'occupied', 'billed'] as TableStatus[]).map((k) => (
+            <span key={k} className="flex items-center gap-1.5">
+              <span className={cn('h-2 w-2 rounded-full', STATUS_STYLES[k].dot)} />
+              {STATUS_STYLES[k].label}
+            </span>
+          ))}
+          {isReservationEnabled && (
+            <span className="flex items-center gap-1.5">
+              <span className={cn('h-2 w-2 rounded-full', STATUS_STYLES.reserved.dot)} />
+              Reserved
+            </span>
+          )}
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+            Food ready
+          </span>
         </div>
       </div>
 
       {/* Main Grid View */}
-      <div className="flex-1 overflow-auto bg-gray-50 p-6">
+      <div className="flex-1 overflow-auto bg-zinc-50 p-4 sm:p-6">
         <div className="w-full">
           {error && !loadingTables ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 text-red-500">
@@ -796,14 +911,17 @@ const TableView = () => {
               <p>{t('tables.no_tables_found')}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 pb-40">
-              {tableRenderGroups.map((group) =>
+            <div className="grid grid-cols-2 gap-3 pb-24 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+              {visibleGroups.length === 0 && (
+                <p className="col-span-full py-16 text-center text-sm text-gray-500">No tables match this filter.</p>
+              )}
+              {visibleGroups.map((group) =>
                 group.length === 1 ? (
                   renderTableCard(group[0])
                 ) : (
                   <div
                     key={group.map((t) => t.name).join('-')}
-                    className="col-span-full flex flex-wrap items-stretch gap-y-2 rounded-lg border border-blue-200/70 bg-blue-50/40 p-2"
+                    className="col-span-full flex flex-wrap items-stretch gap-y-2 rounded-xl border border-blue-200/70 bg-blue-50/40 p-2"
                   >
                     {group.map((table, index) => (
                       <Fragment key={table.name}>
@@ -881,27 +999,6 @@ const TableView = () => {
         onConfirm={handleReserveConfirm}
       />
 
-      {/* Status Legend */}
-      <div className="fixed bottom-[4.5rem] w-full p-4 bg-white border-t border-gray-200">
-        <div className="w-full">
-          <div className="flex items-center justify-center gap-6 text-sm">
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-emerald-50 border border-emerald-300 rounded"></div>
-              <span>{t('tables.available')}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 bg-amber-50 border border-amber-400 rounded"></div>
-              <span>{t('tables.occupied')}</span>
-            </div>
-            {isReservationEnabled && (
-              <div className="flex items-center gap-2">
-                <div className="w-4 h-4 bg-primary-50 border border-primary-400 rounded"></div>
-                <span>Reserved</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

@@ -1,532 +1,484 @@
-import { TrendingUp, ShoppingCart, Clock, Users, AlertTriangle, Bell } from 'lucide-react';
-import { Card, CardContent } from '@ury/ui';
-import { useState, useEffect } from 'react';
-import { usePOSStore } from '../store/pos-store';
+import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle,
+  Bell,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  ExternalLink,
+  LayoutGrid,
+  ShoppingCart,
+  TrendingUp,
+  Users,
+  ChefHat,
+  CheckCircle2,
+  Lock,
+} from 'lucide-react';
+import { cn, Skeleton } from '@ury/ui';
 import { formatCurrency, call } from '@ury/core';
+import POSClosingDialog from '../components/POSClosingDialog';
+import { usePOSStore } from '../store/pos-store';
 
-// Helper function to format relative time
-function getRelativeTime(creationDate: string): string {
-  const now = new Date();
-  const date = new Date(creationDate);
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return 'just now';
-  if (diffMins < 60) return `${diffMins} min ago`;
-  if (diffHours < 24) return `${diffHours} hr ago`;
-  return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+interface DashboardStats {
+  todays_sales: number;
+  orders_today: number;
+  avg_order_value: number;
+  active_tables: number;
+  total_tables: number;
+}
+interface ServiceLineRow {
+  table: string;
+  stage: 'open' | 'seated' | 'fired' | 'served' | 'over';
+  minutes: number | null;
+}
+interface ShiftMetrics {
+  sales: number;
+  covers: number;
+  avg_per_cover: number;
+  avg_ticket_minutes: number | null;
+}
+interface Baseline {
+  sample_days: number;
+  median_sales: number;
+  median_covers: number;
+}
+interface FloorLoadRow {
+  waiter: string;
+  table_count: number;
+}
+interface RunningLowItem {
+  item_name: string;
+  eta_minutes: number | null;
+  remaining: number;
+  qty_sold_today: number;
+  data_quality_issue?: boolean;
+}
+interface AttentionAction {
+  kind: 'close_session' | 'orders' | 'tables' | 'kitchen' | 'desk';
+  label: string;
+  target: string;
+  references?: string[];
+}
+interface AttentionItem {
+  type: string;
+  message: string;
+  severity: 'high' | 'medium' | 'low';
+  action?: AttentionAction;
+}
+interface NotificationRow {
+  name: string;
+  subject: string;
+  creation: string;
+}
+interface ApiRes<T> {
+  message: T;
 }
 
-// Helper to format ETA minutes into readable time
+function getRelativeTime(creationDate: string): string {
+  const diffMs = Date.now() - new Date(creationDate).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days > 1 ? 's' : ''} ago`;
+}
+
 function formatETA(minutes: number | null): string {
   if (minutes === null) return 'Holds';
   if (minutes <= 90) return `~${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  return `~${hours} hr ${mins > 0 ? `${mins} min` : ''}`.trim();
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `~${h} hr${m > 0 ? ` ${m} min` : ''}`;
+}
+
+const STAGE_COLOR: Record<ServiceLineRow['stage'], string> = {
+  open: 'bg-gray-300',
+  seated: 'bg-primary-300',
+  fired: 'bg-primary-500',
+  served: 'bg-primary-700',
+  over: 'bg-red-500',
+};
+
+type Load<T> = { data: T; loading: boolean; error: boolean };
+const initial = <T,>(data: T): Load<T> => ({ data, loading: true, error: false });
+
+function SectionCard({
+  title,
+  icon: Icon,
+  right,
+  className,
+  children,
+}: {
+  title: string;
+  icon?: ComponentType<{ className?: string }>;
+  right?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={cn('rounded-xl border border-gray-200 bg-white p-5 shadow-xs', className)}>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-heading font-semibold text-gray-900">
+          {Icon && <Icon className="h-4 w-4 text-gray-500" />}
+          {title}
+        </h3>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const Muted = ({ children }: { children: React.ReactNode }) => <p className="py-2 text-sm text-gray-500">{children}</p>;
+const Failed = () => <p className="py-2 text-sm text-red-600">Could not load this section.</p>;
+
+function KpiCard({
+  label,
+  value,
+  icon: Icon,
+  tone,
+  loading,
+}: {
+  label: string;
+  value: string;
+  icon: ComponentType<{ className?: string }>;
+  tone: string;
+  loading: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition-shadow duration-150 hover:shadow-md sm:p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-caption font-medium text-gray-500">{label}</span>
+        <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', tone)}>
+          <Icon className="h-4 w-4" />
+        </span>
+      </div>
+      {loading ? <Skeleton className="h-8 w-24" /> : <p className="text-display font-bold tracking-tight text-gray-900 tabular-nums">{value}</p>}
+    </div>
+  );
 }
 
 export default function Dashboard() {
   const { posProfile } = usePOSStore();
-  const [stats, setStats] = useState<any[]>([]);
-  const [serviceLine, setServiceLine] = useState<any[]>([]);
-  const [shiftMetrics, setShiftMetrics] = useState<any>(null);
-  const [baseline, setBaseline] = useState<any>(null);
-  const [floorLoad, setFloorLoad] = useState<any[]>([]);
-  const [runningLow, setRunningLow] = useState<any[]>([]);
-  const [needsAttention, setNeedsAttention] = useState<any[]>([]);
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [statsLoading, setStatsLoading] = useState(false);
-  const [serviceLineLoading, setServiceLineLoading] = useState(false);
-  const [metricsLoading, setMetricsLoading] = useState(false);
-  const [floorLoadLoading, setFloorLoadLoading] = useState(false);
-  const [runningLowLoading, setRunningLowLoading] = useState(false);
-  const [needsAttentionLoading, setNeedsAttentionLoading] = useState(false);
-  const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const [statsError, setStatsError] = useState<string | null>(null);
-  const [serviceLineError, setServiceLineError] = useState<string | null>(null);
-  const [metricsError, setMetricsError] = useState<string | null>(null);
-  const [floorLoadError, setFloorLoadError] = useState<string | null>(null);
-  const [runningLowError, setRunningLowError] = useState<string | null>(null);
-  const [needsAttentionError, setNeedsAttentionError] = useState<string | null>(null);
-  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const branch = posProfile?.branch;
+  const [closingEntry, setClosingEntry] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [stats, setStats] = useState<Load<DashboardStats | null>>(initial(null));
+  const [serviceLine, setServiceLine] = useState<Load<ServiceLineRow[]>>(initial([]));
+  const [metrics, setMetrics] = useState<Load<{ shift: ShiftMetrics; baseline: Baseline } | null>>(initial(null));
+  const [floorLoad, setFloorLoad] = useState<Load<FloorLoadRow[]>>(initial([]));
+  const [runningLow, setRunningLow] = useState<Load<RunningLowItem[]>>(initial([]));
+  const [attention, setAttention] = useState<Load<AttentionItem[]>>(initial([]));
+  const [notifications, setNotifications] = useState<Load<NotificationRow[]>>(initial([]));
+
+  const run = useCallback(async <T,>(set: (l: Load<T>) => void, fallback: T, fn: () => Promise<T>) => {
+    try {
+      set({ data: await fn(), loading: false, error: false });
+    } catch (err) {
+      console.error('Dashboard section failed', err);
+      set({ data: fallback, loading: false, error: true });
+    }
+  }, []);
 
   useEffect(() => {
-    if (!posProfile?.branch) return;
+    if (!branch) return;
+    const params = { branch };
+    const list = <T,>(res: ApiRes<T>, fallback: T): T => (Array.isArray(fallback) && !Array.isArray(res.message) ? fallback : res.message);
 
-    const fetchDashboardData = async () => {
+    void run(setStats, null, async () => (await call.get('ury.ury.api.ury_dashboard.get_dashboard_stats', params) as ApiRes<DashboardStats>).message);
+    void run(setServiceLine, [], async () => list(await call.get('ury.ury.api.ury_service_line.get_service_line', params) as ApiRes<ServiceLineRow[]>, []));
+    void run(setMetrics, null, async () => {
+      const [shift, baseline] = await Promise.all([
+        call.get('ury.ury.api.ury_dashboard.get_shift_metrics', params) as Promise<ApiRes<ShiftMetrics>>,
+        call.get('ury.ury.api.ury_dashboard.get_baseline', params) as Promise<ApiRes<Baseline>>,
+      ]);
+      return { shift: shift.message, baseline: baseline.message };
+    });
+    void run(setFloorLoad, [], async () => list(await call.get('ury.ury.api.ury_dashboard.get_floor_load', params) as ApiRes<FloorLoadRow[]>, []));
+    void run(setRunningLow, [], async () => list(await call.get('ury.ury.api.ury_service_line.get_running_low', params) as ApiRes<RunningLowItem[]>, []));
+    void run(setAttention, [], async () => list(await call.get('ury.ury.api.ury_dashboard.get_needs_attention', params) as ApiRes<AttentionItem[]>, []));
+    void run(setNotifications, [], async () => {
+      const res = (await call.get('frappe.client.get_list', {
+        doctype: 'Notification Log',
+        fields: ['name', 'subject', 'creation'],
+        order_by: 'creation desc',
+        limit_page_length: 8,
+      })) as ApiRes<NotificationRow[]>;
+      return res.message ?? [];
+    });
+  }, [branch, reloadKey, run]);
 
-      // Fetch dashboard stats
-      setStatsLoading(true);
-      setStatsError(null);
-      try {
-        const statsRes = await call.get('ury.ury.api.ury_dashboard.get_dashboard_stats', {
-          branch: posProfile.branch
-        });
-        const statsData = statsRes.message;
-        setStats([
-          {
-            label: "Today's Sales",
-            value: formatCurrency(statsData.todays_sales),
-            icon: TrendingUp,
-            color: 'text-green-600'
-          },
-          {
-            label: 'Orders Today',
-            value: String(statsData.orders_today),
-            icon: ShoppingCart,
-            color: 'text-blue-600'
-          },
-          {
-            label: 'Avg. Order Value',
-            value: formatCurrency(statsData.avg_order_value),
-            icon: Clock,
-            color: 'text-purple-600'
-          },
-          {
-            label: 'Active Tables',
-            value: `${statsData.active_tables} / ${statsData.total_tables}`,
-            icon: Users,
-            color: 'text-orange-600'
-          }
-        ]);
-      } catch (err) {
-        setStatsError('Failed to load stats');
-        console.error('Error fetching stats:', err);
-      } finally {
-        setStatsLoading(false);
-      }
+  const runAction = (action: AttentionAction) => {
+    const refs = (action.references ?? []).map(encodeURIComponent).join(',');
+    switch (action.kind) {
+      case 'close_session':
+        setClosingEntry(action.target);
+        break;
+      case 'orders':
+        navigate(`/orders?names=${refs}`);
+        break;
+      case 'tables':
+        navigate(`/tables?highlight=${refs}`);
+        break;
+      case 'kitchen':
+        window.open('/kitchen', '_blank', 'noopener');
+        break;
+      case 'desk':
+        window.open(action.target, '_blank', 'noopener');
+        break;
+    }
+  };
 
-      // Fetch service line
-      setServiceLineLoading(true);
-      setServiceLineError(null);
-      try {
-        const serviceRes = await call.get('ury.ury.api.ury_service_line.get_service_line', {
-          branch: posProfile.branch
-        });
-        const serviceData = Array.isArray(serviceRes.message) ? serviceRes.message : [];
-        setServiceLine(serviceData);
-      } catch (err) {
-        setServiceLineError('Failed to load service line');
-        console.error('Error fetching service line:', err);
-      } finally {
-        setServiceLineLoading(false);
-      }
+  const s = stats.data;
+  const maxMinutes = Math.max(90, ...serviceLine.data.map((r) => r.minutes ?? 0));
+  const maxTables = Math.max(1, ...floorLoad.data.map((f) => f.table_count));
+  const overCount = serviceLine.data.filter((r) => r.stage === 'over').length;
+  const occupancyPct = s && s.total_tables ? Math.round((s.active_tables / s.total_tables) * 100) : 0;
 
-      // Fetch shift metrics and baseline
-      setMetricsLoading(true);
-      setMetricsError(null);
-      try {
-        const metricsRes = await call.get('ury.ury.api.ury_dashboard.get_shift_metrics', {
-          branch: posProfile.branch
-        });
-        setShiftMetrics(metricsRes.message);
+  const kpis = [
+    { label: "Today's sales", value: formatCurrency(s?.todays_sales ?? 0), icon: TrendingUp, tone: 'bg-emerald-50 text-emerald-600' },
+    { label: 'Orders today', value: String(s?.orders_today ?? 0), icon: ShoppingCart, tone: 'bg-azure-50 text-azure-600' },
+    { label: 'Avg. order value', value: formatCurrency(s?.avg_order_value ?? 0), icon: Clock, tone: 'bg-violet-50 text-violet-600' },
+    { label: 'Tables in use', value: `${s?.active_tables ?? 0} / ${s?.total_tables ?? 0}`, icon: Users, tone: 'bg-amber-50 text-amber-600' },
+  ];
 
-        const baselineRes = await call.get('ury.ury.api.ury_dashboard.get_baseline', {
-          branch: posProfile.branch
-        });
-        setBaseline(baselineRes.message);
-      } catch (err) {
-        setMetricsError('Failed to load metrics');
-        console.error('Error fetching metrics:', err);
-      } finally {
-        setMetricsLoading(false);
-      }
-
-      // Fetch floor load
-      setFloorLoadLoading(true);
-      setFloorLoadError(null);
-      try {
-        const floorRes = await call.get('ury.ury.api.ury_dashboard.get_floor_load', {
-          branch: posProfile.branch
-        });
-        const floorData = Array.isArray(floorRes.message) ? floorRes.message : [];
-        setFloorLoad(floorData);
-      } catch (err) {
-        setFloorLoadError('Failed to load floor load');
-        console.error('Error fetching floor load:', err);
-      } finally {
-        setFloorLoadLoading(false);
-      }
-
-      // Fetch running low items
-      setRunningLowLoading(true);
-      setRunningLowError(null);
-      try {
-        const runningRes = await call.get('ury.ury.api.ury_service_line.get_running_low', {
-          branch: posProfile.branch
-        });
-        const runningData = Array.isArray(runningRes.message) ? runningRes.message : [];
-        setRunningLow(runningData);
-      } catch (err) {
-        setRunningLowError('Failed to load running low items');
-        console.error('Error fetching running low:', err);
-      } finally {
-        setRunningLowLoading(false);
-      }
-
-      // Fetch needs attention
-      setNeedsAttentionLoading(true);
-      setNeedsAttentionError(null);
-      try {
-        const attentionRes = await call.get('ury.ury.api.ury_dashboard.get_needs_attention', {
-          branch: posProfile.branch
-        });
-        const attentionData = attentionRes.message;
-        if (Array.isArray(attentionData) && attentionData.length > 0) {
-          const processedAttention = attentionData.map((item, idx) => ({
-            id: idx,
-            message: item.message,
-            icon: item.severity === 'high' ? AlertTriangle : Clock,
-            severity: item.severity
-          }));
-          setNeedsAttention(processedAttention);
-        } else {
-          setNeedsAttention([]);
-        }
-      } catch (err) {
-        setNeedsAttentionError('Failed to load needs attention');
-        console.error('Error fetching needs attention:', err);
-      } finally {
-        setNeedsAttentionLoading(false);
-      }
-
-      // Fetch recent notifications
-      setNotificationsLoading(true);
-      setNotificationsError(null);
-      try {
-        const params = new URLSearchParams({
-          doctype: 'Notification Log',
-          fields: JSON.stringify(['name', 'subject', 'creation']),
-          order_by: 'creation desc',
-          limit_page_length: '10'
-        });
-        const notificationsRes = await fetch(
-          `/api/method/frappe.client.get_list?${params.toString()}`
-        );
-        if (!notificationsRes.ok) throw new Error('Failed to fetch notifications');
-        const notificationsData = await notificationsRes.json();
-        const processedNotifications = (notificationsData.message || []).map((notif: any) => ({
-          id: notif.name,
-          message: notif.subject,
-          timestamp: getRelativeTime(notif.creation)
-        }));
-        setNotifications(processedNotifications);
-      } catch (err) {
-        setNotificationsError('Failed to load notifications');
-        console.error('Error fetching notifications:', err);
-      } finally {
-        setNotificationsLoading(false);
-      }
-    };
-
-    fetchDashboardData();
-  }, [posProfile?.branch]);
-
-  // Calculate max minutes for service line bar height
-  const maxMinutes = Math.max(90, ...serviceLine.filter(t => t.minutes !== null).map((t: any) => t.minutes), 1);
-  const maxTableCount = Math.max(...floorLoad.map((f: any) => f.table_count), 1);
+  const pctDelta = (now: number, base: number) => (base ? Math.round(((now - base) / base) * 100) : null);
 
   return (
-    <div className="h-full overflow-y-auto p-6 bg-gray-50 space-y-6">
-      {/* 1. Stat Cards Row (Aligned with Core UI & Icons Preserved) */}
-      <section className="w-full">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statsError ? (
-            <div className="col-span-full text-red-600 text-sm">Failed to load stats</div>
-          ) : statsLoading ? (
-            <div className="col-span-full text-gray-600 text-sm">Loading...</div>
-          ) : (
-            stats.map((stat, index) => {
-              const IconComponent = stat.icon;
-              return (
-                <Card
-                  key={index}
-                  className="rounded-lg border border-gray-200 bg-white p-5 shadow-xs transition-all duration-200 hover:shadow-md hover:border-primary/20"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-medium text-gray-600">{stat.label}</span>
-                    {IconComponent && <IconComponent className={`w-4 h-4 ${stat.color}`} />}
-                  </div>
-                  <p className="text-2xl font-bold text-gray-900 tracking-tight">{stat.value}</p>
-                </Card>
-              );
-            })
-          )}
-        </div>
-      </section>
+    <div className="h-full space-y-4 overflow-y-auto bg-zinc-50 p-4 pb-24 sm:space-y-5 sm:p-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+        {kpis.map((k) => (
+          <KpiCard key={k.label} {...k} loading={stats.loading} />
+        ))}
+      </div>
+      {stats.error && <Failed />}
 
-      {/* 2. Service Line Section (v3-test design) */}
-      <div>
-        <Card className="bg-white border border-gray-200">
-          <CardContent className="p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Service Line</h3>
-            {serviceLineError ? (
-              <p className="text-red-600 text-sm">Failed to load service line</p>
-            ) : serviceLineLoading ? (
-              <p className="text-gray-600 text-sm">Loading...</p>
-            ) : serviceLine.length === 0 ? (
-              <p className="text-gray-600 text-sm">No tables currently seated.</p>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px] sm:gap-5">
+        <div className="space-y-4 sm:space-y-5">
+          <SectionCard
+            title="Needs attention"
+            icon={AlertTriangle}
+            right={attention.data.length > 0 ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">{attention.data.length}</span> : undefined}
+          >
+            {attention.error ? (
+              <Failed />
+            ) : attention.loading ? (
+              <Skeleton className="h-12 w-full" />
+            ) : attention.data.length === 0 ? (
+              <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-3 text-sm font-medium text-emerald-800">
+                <CheckCircle2 className="h-4 w-4" /> All clear, nothing needs your attention.
+              </div>
             ) : (
-              <div>
-                {/* Legend */}
-                <div className="flex flex-wrap gap-4 mb-4 text-xs text-gray-600">
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-gray-300 rounded"></div>
-                    <span>Open</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-blue-300 rounded"></div>
-                    <span>Seated</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded"></div>
-                    <span>Fired</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-blue-700 rounded"></div>
-                    <span>Served</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-red-600 rounded"></div>
-                    <span>Over time</span>
-                  </div>
-                </div>
-
-                {/* Bars */}
-                <div className="flex items-end gap-1 h-24 border-b border-gray-200 pb-2 overflow-x-auto">
-                  {serviceLine.map((table: any, idx: number) => {
-                    let barColor = 'bg-gray-300';
-                    if (table.stage === 'open') barColor = 'bg-gray-300';
-                    else if (table.stage === 'seated') barColor = 'bg-blue-300';
-                    else if (table.stage === 'fired') barColor = 'bg-blue-500';
-                    else if (table.stage === 'served') barColor = 'bg-blue-700';
-                    else if (table.stage === 'over') barColor = 'bg-red-600';
-
-                    const barHeight = table.minutes !== null ? (table.minutes / maxMinutes) * 100 : 5;
-
-                    return (
-                      <div key={idx} className="flex flex-col items-center flex-shrink-0">
-                        {table.minutes !== null && (
-                          <span className="text-xs text-gray-600 mb-1 h-4">{table.minutes}</span>
+              <ul className="space-y-2">
+                {attention.data.map((item, idx) => {
+                  const high = item.severity === 'high';
+                  const Icon = item.action?.kind === 'close_session' ? Lock : item.action?.kind === 'kitchen' || item.type === 'kot_errors' ? ChefHat : item.action?.kind === 'tables' ? LayoutGrid : item.action?.kind === 'orders' ? ClipboardList : AlertTriangle;
+                  return (
+                    <li key={`${item.type}-${idx}`}>
+                      <button
+                        type="button"
+                        disabled={!item.action}
+                        onClick={() => item.action && runAction(item.action)}
+                        className={cn(
+                          'group flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 text-start transition-colors duration-150',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-default',
+                          high ? 'border-red-200 bg-red-50/60 hover:bg-red-50' : 'border-amber-200 bg-amber-50/60 hover:bg-amber-50',
                         )}
-                        <div
-                          className={`w-8 ${barColor} rounded-t transition-all`}
-                          style={{ height: `${barHeight}%`, minHeight: '4px' }}
-                        />
-                        <span className="text-xs text-gray-700 mt-1">{table.table}</span>
+                      >
+                        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white', high ? 'text-red-600' : 'text-amber-600')}>
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1 text-sm text-gray-800">{item.message}</span>
+                        {item.action && (
+                          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-gray-900">
+                            {item.action.label}
+                            {item.action.kind === 'desk' ? <ExternalLink className="h-3.5 w-3.5" /> : <ChevronRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </SectionCard>
+
+          <SectionCard
+            title="Service line"
+            icon={Clock}
+            right={overCount > 0 ? <span className="text-xs font-semibold text-red-600">{overCount} over time</span> : undefined}
+          >
+            {serviceLine.error ? (
+              <Failed />
+            ) : serviceLine.loading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : serviceLine.data.length === 0 ? (
+              <Muted>No tables currently seated.</Muted>
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-caption text-gray-500">
+                  {(['open', 'seated', 'fired', 'served', 'over'] as const).map((k) => (
+                    <span key={k} className="flex items-center gap-1.5 capitalize">
+                      <span className={cn('h-2.5 w-2.5 rounded-sm', STAGE_COLOR[k])} />
+                      {k === 'over' ? 'Over time' : k}
+                    </span>
+                  ))}
+                </div>
+                <div className="flex h-28 items-end gap-2 overflow-x-auto border-b border-gray-200 pb-2">
+                  {serviceLine.data.map((row) => {
+                    const h = row.minutes !== null ? Math.max(6, (row.minutes / maxMinutes) * 100) : 6;
+                    return (
+                      <div key={row.table} className="flex h-full min-w-10 flex-col items-center justify-end">
+                        {row.minutes !== null && <span className="mb-1 text-caption tabular-nums text-gray-500">{row.minutes}</span>}
+                        <div className={cn('w-7 rounded-t', STAGE_COLOR[row.stage])} style={{ height: `${h}%` }} />
                       </div>
                     );
                   })}
                 </div>
+                <div className="flex gap-2 overflow-x-auto pt-1">
+                  {serviceLine.data.map((row) => (
+                    <span key={row.table} className="min-w-10 text-center text-caption text-gray-600" title={row.table}>
+                      {row.table.length > 8 ? `${row.table.slice(0, 7)}…` : row.table}
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
+          </SectionCard>
 
-                {/* Summary */}
-                {serviceLine.filter((t: any) => t.stage === 'over').length > 0 && (
-                  <div className="mt-3 text-sm text-red-600">
-                    {serviceLine.filter((t: any) => t.stage === 'over').length} table{serviceLine.filter((t: any) => t.stage === 'over').length !== 1 ? 's' : ''} running over time
+          <SectionCard title="This shift vs usual">
+            {metrics.error ? (
+              <Failed />
+            ) : metrics.loading ? (
+              <Skeleton className="h-20 w-full" />
+            ) : !metrics.data ? (
+              <Muted>No data available.</Muted>
+            ) : (
+              (() => {
+                const { shift, baseline } = metrics.data;
+                const salesDelta = pctDelta(shift.sales, baseline.median_sales);
+                return (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <Metric label="Sales" value={formatCurrency(shift.sales)} sub={baseline.sample_days > 0 && salesDelta !== null ? `${salesDelta >= 0 ? '+' : ''}${salesDelta}% vs ${formatCurrency(baseline.median_sales)}` : undefined} good={(salesDelta ?? 0) >= 0} />
+                    <Metric label="Covers" value={String(shift.covers)} sub={baseline.sample_days > 0 ? `${shift.covers - baseline.median_covers >= 0 ? '+' : ''}${shift.covers - baseline.median_covers} vs ${baseline.median_covers}` : undefined} good={shift.covers >= baseline.median_covers} />
+                    <Metric label="Per cover" value={formatCurrency(shift.avg_per_cover)} />
+                    <Metric label="Ticket time" value={shift.avg_ticket_minutes !== null ? `${shift.avg_ticket_minutes} min` : '—'} />
                   </div>
-                )}
+                );
+              })()
+            )}
+          </SectionCard>
+        </div>
+
+        <div className="space-y-4 sm:space-y-5">
+          <SectionCard title="Floor load" icon={Users}>
+            {s && s.total_tables > 0 && (
+              <div className="mb-4">
+                <div className="mb-1 flex justify-between text-caption text-gray-500">
+                  <span>Occupancy</span>
+                  <span className="tabular-nums">{occupancyPct}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                  <div className="h-full rounded-full bg-amber-500 transition-all duration-300" style={{ width: `${occupancyPct}%` }} />
+                </div>
               </div>
             )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* 3. Two-column layout (v3-test design) */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-        {/* Left column - stacked sections */}
-        <div className="space-y-6">
-          {/* Needs Attention Section */}
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <AlertTriangle className="w-5 h-5 text-amber-600" />
-                <h3 className="text-lg font-semibold text-gray-900">Needs Attention</h3>
-              </div>
-              <div className="space-y-3">
-                {needsAttentionError ? (
-                  <p className="text-red-600 text-sm">Failed to load</p>
-                ) : needsAttentionLoading ? (
-                  <p className="text-gray-600 text-sm">Loading...</p>
-                ) : needsAttention.length === 0 ? (
-                  <p className="text-gray-600 text-sm">Nothing needs attention right now.</p>
-                ) : (
-                  needsAttention.map((item) => {
-                    const ItemIcon = item.icon;
-                    const severityColor = item.severity === 'high'
-                      ? 'border-l-4 border-l-red-500 bg-red-50'
-                      : 'border-l-4 border-l-amber-500 bg-amber-50';
-                    return (
-                      <div key={item.id} className={`p-3 rounded ${severityColor}`}>
-                        <div className="flex items-center gap-3">
-                          <ItemIcon className={`w-4 h-4 flex-shrink-0 ${item.severity === 'high' ? 'text-red-600' : 'text-amber-600'}`} />
-                          <p className="text-sm text-gray-700">{item.message}</p>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Tonight vs Baseline */}
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Tonight vs Baseline</h3>
-              {metricsError ? (
-                <p className="text-red-600 text-sm">Failed to load metrics</p>
-              ) : metricsLoading ? (
-                <p className="text-gray-600 text-sm">Loading...</p>
-              ) : !shiftMetrics || !baseline ? (
-                <p className="text-gray-600 text-sm">No data available</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Sales */}
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs text-gray-600 mb-1">Sales</p>
-                    <p className="text-lg font-bold text-gray-900">{formatCurrency(shiftMetrics.sales)}</p>
-                    {baseline.sample_days > 0 && (
-                      <p className="text-xs mt-1">
-                        <span className={shiftMetrics.sales >= baseline.median_sales ? 'text-green-600' : 'text-red-600'}>
-                          {shiftMetrics.sales >= baseline.median_sales ? '+' : ''}{((shiftMetrics.sales - baseline.median_sales) / baseline.median_sales * 100).toFixed(0)}%
-                        </span>
-                        <span className="text-gray-600"> vs {formatCurrency(baseline.median_sales)}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Covers */}
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs text-gray-600 mb-1">Covers</p>
-                    <p className="text-lg font-bold text-gray-900">{shiftMetrics.covers}</p>
-                    {baseline.sample_days > 0 && (
-                      <p className="text-xs mt-1">
-                        <span className={shiftMetrics.covers >= baseline.median_covers ? 'text-green-600' : 'text-red-600'}>
-                          {shiftMetrics.covers >= baseline.median_covers ? '+' : ''}{shiftMetrics.covers - baseline.median_covers}
-                        </span>
-                        <span className="text-gray-600"> vs {baseline.median_covers}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Avg per Cover */}
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs text-gray-600 mb-1">Avg per Cover</p>
-                    <p className="text-lg font-bold text-gray-900">{formatCurrency(shiftMetrics.avg_per_cover)}</p>
-                  </div>
-
-                  {/* Avg Ticket Time */}
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs text-gray-600 mb-1">Avg Ticket Time</p>
-                    <p className="text-lg font-bold text-gray-900">
-                      {shiftMetrics.avg_ticket_minutes !== null ? `${shiftMetrics.avg_ticket_minutes} min` : '—'}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Running Low Section */}
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Running Low</h3>
-              {runningLowError ? (
-                <p className="text-red-600 text-sm">Failed to load</p>
-              ) : runningLowLoading ? (
-                <p className="text-gray-600 text-sm">Loading...</p>
-              ) : runningLow.length === 0 ? (
-                <p className="text-gray-600 text-sm">No items selling fast enough to forecast yet.</p>
-              ) : (
-                <div className="space-y-3">
-                  {runningLow.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm font-medium text-gray-900 truncate">{item.item_name}</span>
-                          <span className="text-xs text-gray-600 ml-2 flex-shrink-0">{formatETA(item.eta_minutes)}</span>
-                        </div>
-                        <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-amber-500 rounded-full"
-                            style={{ width: `${Math.min((item.remaining / (item.remaining + item.qty_sold_today)) * 100, 100)}%` }}
-                          />
-                        </div>
-                        {item.data_quality_issue && (
-                          <p className="text-xs text-gray-500 mt-1">(stock data needs review)</p>
-                        )}
-                      </div>
+            {floorLoad.error ? (
+              <Failed />
+            ) : floorLoad.loading ? (
+              <Skeleton className="h-16 w-full" />
+            ) : floorLoad.data.length === 0 ? (
+              <Muted>No tables currently assigned.</Muted>
+            ) : (
+              <ul className="space-y-3">
+                {floorLoad.data.map((w) => (
+                  <li key={w.waiter}>
+                    <div className="mb-1 flex items-center justify-between">
+                      <span className="truncate text-sm font-medium text-gray-700">{w.waiter}</span>
+                      <span className="text-caption text-gray-500">{w.table_count} table{w.table_count !== 1 ? 's' : ''}</span>
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right column - narrow rail */}
-        <div className="space-y-6">
-          {/* Floor Load Section */}
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Floor Load</h3>
-              {floorLoadError ? (
-                <p className="text-red-600 text-sm">Failed to load</p>
-              ) : floorLoadLoading ? (
-                <p className="text-gray-600 text-sm">Loading...</p>
-              ) : floorLoad.length === 0 ? (
-                <p className="text-gray-600 text-sm">No tables currently assigned.</p>
-              ) : (
-                <div className="space-y-3">
-                  {floorLoad.map((waiter, idx) => (
-                    <div key={idx}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm font-medium text-gray-700">{waiter.waiter}</span>
-                        <span className="text-xs text-gray-600">{waiter.table_count} table{waiter.table_count !== 1 ? 's' : ''}</span>
-                      </div>
-                      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-600 rounded-full"
-                          style={{ width: `${(waiter.table_count / maxTableCount) * 100}%` }}
-                        />
-                      </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${(w.table_count / maxTables) * 100}%` }} />
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
 
-          {/* Recent Notifications Section */}
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Bell className="w-5 h-5 text-blue-600" />
-                <h3 className="text-lg font-semibold text-gray-900">Recent Notifications</h3>
-              </div>
-              <div className="space-y-2">
-                {notificationsError ? (
-                  <p className="text-red-600 text-sm">Failed to load</p>
-                ) : notificationsLoading ? (
-                  <p className="text-gray-600 text-sm">Loading...</p>
-                ) : notifications.length === 0 ? (
-                  <p className="text-gray-600 text-sm">No recent notifications.</p>
-                ) : (
-                  notifications.map((notification) => (
-                    <div key={notification.id} className="flex items-start justify-between py-2 border-b border-gray-100 last:border-b-0">
-                      <p className="text-xs text-gray-700">{notification.message}</p>
-                      <span className="text-xs text-gray-500 ml-2 flex-shrink-0 whitespace-nowrap">{notification.timestamp}</span>
+          <SectionCard title="Running low">
+            {runningLow.error ? (
+              <Failed />
+            ) : runningLow.loading ? (
+              <Skeleton className="h-16 w-full" />
+            ) : runningLow.data.length === 0 ? (
+              <Muted>No items selling fast enough to forecast yet.</Muted>
+            ) : (
+              <ul className="space-y-3">
+                {runningLow.data.map((item) => (
+                  <li key={item.item_name}>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-medium text-gray-900">{item.item_name}</span>
+                      <span className="shrink-0 text-caption text-gray-500">{formatETA(item.eta_minutes)}</span>
                     </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                    <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+                      <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.min((item.remaining / Math.max(1, item.remaining + item.qty_sold_today)) * 100, 100)}%` }} />
+                    </div>
+                    {item.data_quality_issue && <p className="mt-1 text-caption text-gray-500">Stock data needs review</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+
+          <SectionCard title="Recent notifications" icon={Bell}>
+            {notifications.error ? (
+              <Failed />
+            ) : notifications.loading ? (
+              <Skeleton className="h-16 w-full" />
+            ) : notifications.data.length === 0 ? (
+              <Muted>No recent notifications.</Muted>
+            ) : (
+              <ul className="divide-y divide-gray-100">
+                {notifications.data.map((n) => (
+                  <li key={n.name} className="flex items-start justify-between gap-3 py-2">
+                    <p className="text-sm text-gray-700">{n.subject.replace(/<[^>]*>/g, '')}</p>
+                    <span className="shrink-0 whitespace-nowrap text-caption text-gray-400">{getRelativeTime(n.creation)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
         </div>
       </div>
+
+      {closingEntry && (
+        <POSClosingDialog
+          open
+          openingEntryName={closingEntry}
+          onOpenChange={(open) => {
+            if (!open) setClosingEntry(null);
+          }}
+          onClosingSubmitted={() => {
+            setClosingEntry(null);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Metric({ label, value, sub, good }: { label: string; value: string; sub?: string; good?: boolean }) {
+  return (
+    <div className="rounded-lg bg-gray-50 p-3">
+      <p className="text-caption text-gray-500">{label}</p>
+      <p className="text-heading font-bold tabular-nums text-gray-900">{value}</p>
+      {sub && <p className={cn('mt-0.5 text-caption', good ? 'text-emerald-600' : 'text-red-600')}>{sub}</p>}
     </div>
   );
 }

@@ -51,7 +51,7 @@ export interface ProductionUnit {
   branch?: string;
 }
 
-const unwrap = <T>(res: any): T => (res?.message ?? res) as T;
+const unwrap = <T>(res: unknown): T => ((res as { message?: unknown } | null)?.message ?? res) as T;
 
 export async function fetchActiveKots(): Promise<KotBoard> {
   return unwrap<KotBoard>(await call.get('ury.ury.api.ury_kot_display.kot_list', {}));

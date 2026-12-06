@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Button, cn } from '@ury/ui';
-import { Check, MessageSquareWarning, ShieldCheck } from 'lucide-react';
+import { Check, Flame, MessageSquareWarning, ShieldCheck } from 'lucide-react';
 import { isCancelType, isTakeaway, itemQty, orderNumber, tableLabel, type Kot } from './api';
 import { formatClock, splitNote, type Density } from './kitchenUtils';
 
@@ -35,12 +35,15 @@ interface Props {
   density: Density;
   course: string | null;
   busy: boolean;
+  isStarted: boolean;
+  fresh: boolean;
+  onStart: (kot: Kot) => void;
   strikes: Record<string, boolean>;
   onStrike: (kot: Kot, item: string) => void;
   onDone: (kot: Kot) => void;
 }
 
-function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, course, busy, strikes, onStrike, onDone }: Props) {
+function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, course, busy, isStarted, fresh, onStart, strikes, onStrike, onDone }: Props) {
   const tv = density === 'tv';
   const age = now - startedAt;
   const late = age >= alertMs;
@@ -48,6 +51,7 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
   const cancel = isCancelType(k.type);
   const pct = Math.min(100, Math.round((age / alertMs) * 100));
   const items = [...k.kot_items].sort((a, b) => (a.serve_priority ?? 0) - (b.serve_priority ?? 0));
+  const multiCourse = new Set(items.map((i) => i.course || '')).size > 1;
 
   const headTone = cancel
     ? 'bg-red-100 text-red-900'
@@ -63,7 +67,8 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
   return (
     <article
       className={cn(
-        'flex flex-col overflow-hidden rounded-2xl border-2 bg-white shadow-sm',
+        'flex flex-col overflow-hidden rounded-xl border-2 bg-white shadow-xs transition-shadow duration-150',
+        fresh && 'animate-pulse shadow-lg ring-4 ring-primary/50',
         cancel ? 'border-red-400' : late ? 'border-red-500' : warn ? 'border-amber-400' : 'border-gray-200',
       )}
     >
@@ -95,11 +100,14 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
       {k.comments && <Note text={k.comments} className={cn('border-b border-amber-200 bg-amber-100 px-4 py-2', tv ? 'text-2xl' : 'text-xl')} />}
 
       <ul className="divide-y divide-gray-100">
-        {items.map((it) => {
+        {items.map((it, idx) => {
           const struck = strikes[STRIKE_KEY(k.name, it.name)];
           const dim = course !== null && it.course !== course;
           return (
             <li key={it.name} className={cn(dim && 'opacity-40')}>
+              {multiCourse && (idx === 0 || items[idx - 1].course !== it.course) && (
+                <p className="bg-gray-50 px-4 py-1 text-xs font-bold uppercase tracking-wide text-gray-500">{it.course || 'Other'}</p>
+              )}
               <button
                 onClick={() => onStrike(k, it.name)}
                 className={cn('flex min-h-12 w-full items-start gap-3 px-4 py-2.5 text-start', struck && 'bg-primary-50')}
@@ -117,7 +125,7 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
                   <span className={cn('font-semibold text-gray-900', tv ? 'text-[28px]' : 'text-[22px]', struck && 'text-primary-700 line-through')}>
                     {it.item_name}
                   </span>
-                  {it.indicate_course === 1 && it.course && <span className="ms-2 text-sm text-gray-500">({it.course})</span>}
+                  {!multiCourse && it.indicate_course === 1 && it.course && <span className="ms-2 text-sm text-gray-500">({it.course})</span>}
                   {cancel && (
                     <span className="block text-sm text-red-700">
                       was {Number(it.quantity)}, cancelled {Number(it.cancelled_qty) || 0}
@@ -132,16 +140,31 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
         })}
       </ul>
 
-      <Button
-        disabled={busy}
-        onClick={() => onDone(k)}
-        variant={cancel ? 'danger' : 'default'}
-        size="lg"
-        className="mt-auto h-14 w-full rounded-none text-lg font-bold"
-      >
-        {cancel ? <ShieldCheck className="me-2 h-5 w-5" /> : <Check className="me-2 h-5 w-5" />}
-        {cancel ? 'Confirm cancellation' : 'Done'}
-      </Button>
+      <div className="mt-auto flex">
+        {!cancel && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={busy || isStarted}
+            onClick={() => onStart(k)}
+            className="h-14 flex-1 rounded-none border-0 border-t border-e text-lg font-bold"
+          >
+            <Flame className="me-2 h-5 w-5" />
+            {isStarted ? 'Cooking' : 'Start'}
+          </Button>
+        )}
+        <Button
+          disabled={busy}
+          onClick={() => onDone(k)}
+          variant={cancel ? 'danger' : 'default'}
+          size="lg"
+          className="h-14 flex-[1.4] rounded-none text-lg font-bold"
+        >
+          {cancel ? <ShieldCheck className="me-2 h-5 w-5" /> : <Check className="me-2 h-5 w-5" />}
+          {cancel ? 'Confirm cancellation' : 'Ready'}
+        </Button>
+      </div>
     </article>
   );
 }
