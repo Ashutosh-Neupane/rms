@@ -17,3 +17,9 @@ Charts follow the shadcn/ui pattern on Recharts: `ChartContainer` (config -> `--
 Recharts finds axes only as direct children of the chart, so never wrap `XAxis`/`YAxis` in a fragment.
 
 Plain `<table>` list pages can opt into the phone card layout with `class="responsive-table"` and a `data-label` on each `<td>` (see theme.css).
+
+## shadcn primitives (Radix-based)
+`Sheet` (side: right/left/top/bottom; bottom = mobile drawer), `Tabs`, `ToggleGroup`, `SegmentedControl` (pill single-select: `options`, `value`, `onValueChange`),
+`ScrollArea`, `Tooltip` (wrap app in `TooltipProvider`), `Popover`, `DropdownMenu`, `Separator`, `Avatar`, `Switch`, `Command` (cmdk: `CommandInput/List/Item/...`).
+Status colours: `Badge` variants `success` (free) / `warning` (occupied) / `info` (billed) / `danger`. `azure-*` is true blue (`blue-*`/`sky-*` are remapped to the brand emerald).
+Cards are `rounded-xl` + `shadow-xs`.

@@ -23,3 +23,16 @@ export * from './components/searchable-select';
 
 export * from './components/trevo-logo';
 export * from './components/course-icon';
+
+export * from './components/sheet';
+export * from './components/tabs';
+export * from './components/toggle-group';
+export * from './components/segmented-control';
+export * from './components/scroll-area';
+export * from './components/tooltip';
+export * from './components/popover';
+export * from './components/separator';
+export * from './components/avatar';
+export * from './components/switch';
+export * from './components/dropdown-menu';
+export * from './components/command';

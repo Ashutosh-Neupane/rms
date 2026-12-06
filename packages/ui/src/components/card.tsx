@@ -6,11 +6,11 @@ const cardVariants = cva(
   // Elevation is a per-variant decision, not a base default: `outlined` and
   // `ghost` were both inheriting `shadow-sm` from the base and so read as
   // half-elevated surfaces that the variant name promised they weren't.
-  "rounded-lg border bg-card text-card-foreground",
+  "rounded-xl border bg-card text-card-foreground",
   {
     variants: {
       variant: {
-        default: "border-border bg-card shadow-sm",
+        default: "border-border bg-card shadow-xs",
         elevated: "border-border bg-card shadow-md",
         outlined: "border-input bg-card shadow-none",
         ghost: "border-transparent bg-transparent shadow-none",

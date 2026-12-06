@@ -90,6 +90,8 @@ export default {
         indigo: trevo,
         sky: trevo,
         trevo,
+        // True blue for "billed/info" status (blue-*/sky-* are remapped to the brand emerald).
+        azure: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8' },
         white: "hsl(var(--white))",
         black: "hsl(var(--black))",
       },
