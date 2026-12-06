@@ -2,19 +2,19 @@ import { useEffect, useState } from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { Button, Textarea, showToast } from '@ury/ui';
 import BottomSheet from './BottomSheet';
-import type { OrderDeltaLine } from '../hooks/useTableOrderContext';
+import type { SentOrderLine } from '../lib/useSentOrderLines';
 
-interface CaptainLineSheetProps {
-  line: OrderDeltaLine | null;
+interface LineActionSheetProps {
+  line: SentOrderLine | null;
   canModify: boolean;
   /** `reduce_items` permission: may lower the qty of an item already sent. */
   canReduce: boolean;
   /** `remove_items` permission: may void an item already sent. */
   canRemove: boolean;
   onClose: () => void;
-  onSetQty: (line: OrderDeltaLine, qty: number) => void;
-  onSaveNote: (line: OrderDeltaLine, note: string) => void;
-  onVoid: (line: OrderDeltaLine, reason: string) => void;
+  onSetQty: (line: SentOrderLine, qty: number) => void;
+  onSaveNote: (line: SentOrderLine, note: string) => void;
+  onVoid: (line: SentOrderLine, reason: string) => void;
 }
 
 /**
@@ -22,7 +22,7 @@ interface CaptainLineSheetProps {
  * edit note, void with a required reason. Every control honours the same
  * permission flags the inline buttons used.
  */
-const CaptainLineSheet = ({
+const LineActionSheet = ({
   line,
   canModify,
   canReduce,
@@ -31,7 +31,7 @@ const CaptainLineSheet = ({
   onSetQty,
   onSaveNote,
   onVoid,
-}: CaptainLineSheetProps) => {
+}: LineActionSheetProps) => {
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState('');
   const [voiding, setVoiding] = useState(false);
@@ -153,4 +153,4 @@ const CaptainLineSheet = ({
   );
 };
 
-export default CaptainLineSheet;
+export default LineActionSheet;

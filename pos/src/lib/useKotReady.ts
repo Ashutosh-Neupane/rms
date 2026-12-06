@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { showToast } from '@ury/ui';
 import { subscribeToChannels } from './realtime';
-import { pushKotReady, type KotReadyPayload } from '../captain/lib/captain-alerts';
+import { pushKotReady, type KotReadyPayload } from './kot-alerts';
 
 /** Realtime event published by the backend to the order's waiter (user room). */
 export const KOT_READY_EVENT = 'trevo_kot_ready';

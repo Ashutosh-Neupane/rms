@@ -291,8 +291,8 @@ website_redirects = [
         "target": "/ury/setup-wizard/0",
         "redirect_http_status": 302,
     },
-    # The old Vue waiter app (/urypos) is gone; its links and home-screen icons land in the React waiter app.
-    {"source": r"/urypos(/.*)?", "target": "/pos/order"},
+    # The old Vue waiter app (/urypos) is gone; its links and home-screen icons land in the React POS.
+    {"source": r"/urypos(/.*)?", "target": "/pos/pos"},
 ]
 
 extend_bootinfo = [

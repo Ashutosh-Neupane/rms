@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button, Spinner, cn, showToast } from '@ury/ui';
 import BottomSheet from './BottomSheet';
-import type { Table } from '../../lib/table-api';
+import type { Table } from '../lib/table-api';
 
-interface CaptainMoveTableSheetProps {
+interface MoveTableSheetProps {
   open: boolean;
   sourceTable: string;
   tables: Table[];
@@ -14,14 +14,14 @@ interface CaptainMoveTableSheetProps {
 }
 
 /** Move the order to a vacant table, picked from a bottom sheet grouped by room. */
-const CaptainMoveTableSheet = ({
+const MoveTableSheet = ({
   open,
   sourceTable,
   tables,
   loading,
   onClose,
   onConfirm,
-}: CaptainMoveTableSheetProps) => {
+}: MoveTableSheetProps) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -97,4 +97,4 @@ const CaptainMoveTableSheet = ({
   );
 };
 
-export default CaptainMoveTableSheet;
+export default MoveTableSheet;

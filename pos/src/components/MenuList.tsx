@@ -1,15 +1,16 @@
 import { useEffect, useMemo } from 'react';
-import { usePOSStore } from '../store/pos-store';
+import { usePOSStore, type MenuItem } from '../store/pos-store';
 import MenuCard from './MenuCard';
 import { Spinner } from '@ury/ui';
 import { cn } from '@ury/ui';
 import { t } from '../i18n';
 
 interface MenuListProps {
-  onItemClick: (item: any) => void;
+  onItemClick: (item: MenuItem) => void;
+  onQuickAdd?: (item: MenuItem) => void;
 }
 
-const MenuList: React.FC<MenuListProps> = ({ onItemClick }) => {
+const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
   const {
     menuItems,
     menuLoading,
@@ -19,8 +20,15 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick }) => {
     quickFilter,
     fetchMenuItems,
     isMenuInteractionDisabled,
-    isOrderInteractionDisabled
+    isOrderInteractionDisabled,
+    activeOrders,
   } = usePOSStore();
+
+  const qtyById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const o of activeOrders) map.set(o.id, (map.get(o.id) ?? 0) + o.quantity);
+    return map;
+  }, [activeOrders]);
 
   useEffect(() => {
     fetchMenuItems();
@@ -49,7 +57,7 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick }) => {
 
   return (
     <div className="flex-1 overflow-auto bg-gray-50">
-      <div className="p-4 pb-40">
+      <div className="p-3 pb-4 sm:p-4">
         {menuLoading ? (
           <div className="h-96">
             <Spinner message={t('common.loading_menu_items')} />
@@ -70,8 +78,8 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick }) => {
           </div>
         ) : (
           <div className={cn(
-            // Fills any screen width: as many 160px+ tiles as fit.
-            "grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3",
+            // Phones: 2 columns. Wider: as many 160px+ tiles as fit.
+            "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] sm:gap-4",
             isInteractionDisabled && "opacity-50 pointer-events-none"
           )}>
             {filteredItems.map((item) => (
@@ -83,7 +91,11 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick }) => {
                 item_image={item.image}
                 course={item.course_label || item.course}
                 item={item.item}
+                qty={qtyById.get(item.id) ?? 0}
+                isVeg={item.is_veg}
+                soldOut={item.sold_out}
                 onClick={() => onItemClick(item)}
+                onQuickAdd={onQuickAdd ? () => onQuickAdd(item) : undefined}
                 disabled={isInteractionDisabled}
               />
             ))}

@@ -40,6 +40,9 @@ export interface MenuItem extends Omit<APIMenuItem, 'rate' | 'item_image'> {
   tax_rate?: number;
   /** Set on a variant (e.g. Chicken Momo): the dish it is picked from (Momo). */
   variant_of?: string | null;
+  /** Optional menu data: 1 = vegetarian, 0 = non-veg, absent = unmarked. */
+  is_veg?: 0 | 1 | null;
+  sold_out?: boolean;
 }
 
 export interface Customer {
@@ -205,12 +208,10 @@ interface POSStore extends POSState {
   setNoOfPax: (pax: number) => void;
   /**
    * Updates only the comment/note on an existing cart line, leaving quantity
-   * and everything else untouched. Additive — used by the Captain order
-   * screen (`pos/src/captain`) to support note-only edits on already-sent
-   * items without going through the full `ProductDialog` edit flow (which
-   * removes+re-adds the line and would also expose variant/addon controls
-   * that don't apply to a sent item). Does not affect existing Cashier
-   * `OrderPanel`/`ProductDialog` behavior, which never calls this.
+   * and everything else untouched. Used by the order panel
+   * for note-only edits on already-sent items, without the full `ProductDialog`
+   * edit flow (which removes+re-adds the line and exposes variant/addon
+   * controls that don't apply to a sent item).
    */
   updateItemComment: (uniqueId: string, comment: string) => void;
   setShowVoluntaryClosing: (show: boolean) => void;
@@ -432,6 +433,8 @@ export const usePOSStore = create<POSStore>((set, get) => ({
         special_dish: item.special_dish || 0,
         tax_rate: 0,
         variant_of: item.variant_of || null,
+        is_veg: item.is_veg ?? null,
+        sold_out: Boolean(item.sold_out),
       }));
 
       set({ menuItems });

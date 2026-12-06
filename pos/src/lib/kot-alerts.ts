@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Tiny external store for the waiter's kitchen-ready alerts. Fed by
- * `useKotReady` (src/lib/useKotReady.ts); read by the Alerts tab, the tab-bar
- * badge and the "Ready" badge on table cards. Last 30 alerts are persisted in
+ * Tiny external store for kitchen-ready alerts. Fed by
+ * `useKotReady` (src/lib/useKotReady.ts); read by the header bell, and
+ * the "Ready" badge on table cards. Last 30 alerts are persisted in
  * localStorage so a page refresh does not lose them.
  */
 export interface KotReadyItem {
@@ -20,7 +20,7 @@ export interface KotReadyPayload {
   items?: KotReadyItem[];
 }
 
-export interface CaptainAlert {
+export interface KotAlert {
   id: string;
   receivedAt: number;
   read: boolean;
@@ -28,11 +28,11 @@ export interface CaptainAlert {
 }
 
 interface AlertState {
-  alerts: CaptainAlert[];
+  alerts: KotAlert[];
   readyTables: Record<string, number>;
 }
 
-const STORAGE_KEY = 'trevo.captain.alerts.v1';
+const STORAGE_KEY = 'trevo.kot.alerts.v1';
 const MAX_ALERTS = 30;
 
 const load = (): AlertState => {
@@ -70,7 +70,7 @@ const subscribe = (listener: () => void) => {
 
 export const pushKotReady = (payload: KotReadyPayload) => {
   const now = Date.now();
-  const alert: CaptainAlert = {
+  const alert: KotAlert = {
     id: `${payload.kot ?? 'kot'}-${now}`,
     receivedAt: now,
     read: false,
@@ -96,7 +96,7 @@ export const markAllAlertsRead = () => {
 
 export const clearAlerts = () => commit({ alerts: [], readyTables: {} });
 
-export const useCaptainAlerts = (): AlertState => useSyncExternalStore(subscribe, () => state);
+export const useKotAlerts = (): AlertState => useSyncExternalStore(subscribe, () => state);
 
 export const useUnreadAlertCount = (): number =>
   useSyncExternalStore(subscribe, () => state.alerts.filter((a) => !a.read).length);

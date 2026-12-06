@@ -1,5 +1,5 @@
 import type { Socket } from 'socket.io-client';
-import { getRealtimeSocket } from '../../lib/realtime';
+import { getRealtimeSocket } from './realtime';
 
 /**
  * Runs `attach` once the shared realtime socket is ready and returns an

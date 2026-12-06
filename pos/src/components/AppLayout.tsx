@@ -1,16 +1,24 @@
 import { Outlet } from 'react-router-dom';
+import { TooltipProvider } from '@ury/ui';
 import Header from './Header';
-import Footer from './Footer';
+import Footer, { NavRail } from './Footer';
+import OfflineBanner from './OfflineBanner';
 
 const AppLayout = () => {
   return (
-    <div className="flex flex-col h-screen bg-gray-100 font-inter">
-      <Header />
-      <div className="flex-1 overflow-hidden">
-        <Outlet />
+    <TooltipProvider delayDuration={200}>
+      <div className="flex h-dvh bg-gray-50 font-inter">
+        <NavRail />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header />
+          <OfflineBanner />
+          <main className="min-h-0 flex-1 overflow-hidden">
+            <Outlet />
+          </main>
+          <Footer />
+        </div>
       </div>
-      <Footer />
-    </div>
+    </TooltipProvider>
   );
 };
 

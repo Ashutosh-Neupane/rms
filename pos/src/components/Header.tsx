@@ -3,24 +3,26 @@ import { t } from '../i18n';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Command,
-  User,
+  Search,
   ChevronDown,
   Monitor,
   LogOut,
   RefreshCw,
   Lock,
 } from 'lucide-react';
-import { Button, Input } from '@ury/ui';
+import {
+  Input, Avatar, AvatarFallback, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
+  DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
+} from '@ury/ui';
 import { useRootStore } from '../store/root-store';
 import { usePOSStore } from '../store/pos-store';
 import type { RootState } from '../store/root-store';
 import { logout } from '@ury/core';
 import { TrevoLogo } from '@ury/ui';
 import { showToast } from '@ury/ui';
+import NotificationsBell from './NotificationsBell';
 
 const Header = () => {
-  const [showUserMenu, setShowUserMenu] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement>(null);
   const user = useRootStore((state: RootState) => state.user);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
@@ -63,20 +65,6 @@ const Header = () => {
     }
   }, [location.pathname, orderSearchQuery]);
 
-  // Handle clicks outside of menus
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
-        setShowUserMenu(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -87,10 +75,6 @@ const Header = () => {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
-
-  const handleUserMenuToggle = () => {
-    setShowUserMenu(!showUserMenu);
-  };
 
   const handleLogout = async () => {
     try {
@@ -110,112 +94,87 @@ const Header = () => {
     window.location.reload();
   };
 
-  const handleCloseShift = () => {
-    setShowUserMenu(false);
-    setShowVoluntaryClosing(true);
-  };
+  const initials = (user?.full_name || user?.name || 'U')
+    .split(/\s+/)
+    .map((w: string) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
   return (
-    <header className="bg-white border-b border-gray-200">
-      <div className="flex items-center justify-between h-16 px-6">
-        {/* Logo */}
-        <div className="flex items-center">
-        <Link to="/dashboard" className="flex items-center gap-3">
-            <TrevoLogo product="POS" />
-          </Link>
-        </div>
+    <header className="shrink-0 border-b border-gray-200 bg-white">
+      <div className="flex h-14 items-center gap-3 px-3 lg:h-16 lg:px-5">
+        <Link to="/dashboard" className="flex items-center lg:hidden">
+          <TrevoLogo markOnly />
+        </Link>
 
-        {/* Search Bar */}
         {location.pathname !== '/dashboard' ? (
-          <div className="px-4 py-2 flex-1 flex items-center max-w-2xl mx-8 bg-gray-50 hover:bg-gray-100 border border-input rounded-md">
+          <div className="relative flex min-w-0 max-w-xl flex-1 items-center">
+            <Search className="pointer-events-none absolute start-3 h-4 w-4 text-gray-400" />
             <Input
               ref={searchInputRef}
               placeholder={searchPlaceholder}
-              className="h-fit p-0 w-full bg-transparent border-0 focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+              aria-label={searchPlaceholder}
+              className="h-10 rounded-lg border-gray-200 bg-gray-50 ps-9 pe-14 text-sm shadow-none hover:bg-gray-100 focus-visible:bg-white"
               value={searchValue}
               onChange={searchOnChange}
             />
-            <div className="flex items-center gap-2 text-gray-400">
-              <Command className="w-4 h-4" />
-              <span>K</span>
-            </div>
+            <kbd className="pointer-events-none absolute end-3 hidden items-center gap-1 rounded border border-gray-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-gray-500 lg:flex">
+              <Command className="h-3 w-3" />K
+            </kbd>
           </div>
         ) : (
-          <div className="flex-1" />
+          <h1 className="text-heading hidden text-gray-900 lg:block">{t('footer.dashboard')}</h1>
         )}
+        <div className="hidden flex-1 sm:block" />
 
-        {/* Right side actions */}
-        <div className="flex items-center gap-4">
-          {/* User menu */}
-          <div className="relative" ref={userMenuRef}>
-            <Button
-              onClick={handleUserMenuToggle}
-              variant="ghost"
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-            >
-              <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
-                <User className="w-4 h-4 text-white" />
-              </div>
-              <span className="text-sm font-medium">{user?.full_name || 'User'}</span>
-              <ChevronDown className="w-4 h-4" />
-            </Button>
-
-            {/* User dropdown */}
-            {showUserMenu && (
-              <div className="absolute end-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                <div className="p-4 border-b border-gray-200">
-                  <p className="text-sm font-medium text-gray-900">{user?.full_name || 'User'}</p>
-                  <p className="text-sm text-gray-500">{user?.name || ''}</p>
-                </div>
-                <div className="py-2">
-                  <Button
-                    variant="ghost"
-                    className="flex justify-start items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                    onClick={handleCloseShift}
-                  >
-                    <Lock className="w-4 h-4 me-3" />
-                    {t('header.close_shift')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="flex justify-start items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                    onClick={() => window.location.href = '/ury/dashboard'}
-                  >
-                    <Monitor className="w-4 h-4 me-3" />
-                    Switch to Dashboard
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="flex justify-start items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                    onClick={() => window.location.href = '/app'}
-                  >
-                    <Monitor className="w-4 h-4 me-3" />
-                    {t('header.switch_to_desk')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="flex justify-start items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                    onClick={handleClearCache}
-                  >
-                    <RefreshCw className="w-4 h-4 me-3" />
-                    {t('header.clear_cache')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="flex justify-start items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors"
-                    onClick={handleLogout}
-                  >
-                    <LogOut className="w-4 h-4 me-3" />
-                    {t('header.logout')}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="flex items-center gap-1 lg:gap-2">
+          <NotificationsBell />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="User menu"
+                className="flex h-10 cursor-pointer items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:px-2"
+              >
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback>{initials}</AvatarFallback>
+                </Avatar>
+                <span className="hidden max-w-[10rem] truncate text-sm font-medium text-gray-800 lg:inline">
+                  {user?.full_name || 'User'}
+                </span>
+                <ChevronDown className="hidden h-4 w-4 text-gray-400 lg:block" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuLabel className="normal-case">
+                <p className="text-sm font-medium text-gray-900">{user?.full_name || 'User'}</p>
+                <p className="text-xs font-normal text-gray-500">{user?.name || ''}</p>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setShowVoluntaryClosing(true)}>
+                <Lock />
+                {t('header.close_shift')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => (window.location.href = '/ury/dashboard')}>
+                <Monitor />
+                Switch to Dashboard
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleClearCache}>
+                <RefreshCw />
+                {t('header.clear_cache')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem destructive onSelect={() => void handleLogout()}>
+                <LogOut />
+                {t('header.logout')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
   );
 };
 
-export default Header; 
+export default Header;

@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { Button, Textarea, showToast } from '@ury/ui';
 import { parseFrappeError } from '@ury/core';
 import BottomSheet from './BottomSheet';
-import { cancelOrderWithReason } from '../lib/captain-table-api';
+import { cancelOrderWithReason } from '../lib/order-api';
 
 interface CancelOrderSheetProps {
   invoice: string | null;
@@ -12,7 +12,7 @@ interface CancelOrderSheetProps {
   onCancelled: () => void;
 }
 
-/** Cancel an unpaid order; a reason is mandatory (carried over from legacy urypos). */
+/** Cancel an unpaid order; a reason is mandatory. */
 const CancelOrderSheet = ({ invoice, label, onClose, onCancelled }: CancelOrderSheetProps) => {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);

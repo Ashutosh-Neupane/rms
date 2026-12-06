@@ -1,19 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { t } from '../i18n';
-import { Star, TrendingUp } from 'lucide-react';
-import Sidebar from '../components/Sidebar';
+import CategoryChips from '../components/CategoryChips';
 import OrderPanel from '../components/OrderPanel';
 import ProductDialog from '../components/ProductDialog';
 import MenuList from '../components/MenuList';
 import { usePOSStore, type MenuItem } from '../store/pos-store';
-import { cn } from '@ury/ui';
+import { useIsDesktop } from '../lib/useMediaQuery';
 import { Spinner } from '@ury/ui';
 import InitialLoader from '../components/InitialLoader';
 
 export default function POS() {
   const {
-    quickFilter,
-    setQuickFilter,
     setSelectedItem,
     addToOrder,
     loading,
@@ -23,6 +20,7 @@ export default function POS() {
     menuItems,
   } = usePOSStore();
   
+  const isDesktop = useIsDesktop();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
   const clickCountRef = useRef(0);
@@ -40,6 +38,13 @@ export default function POS() {
 
     // A dish with variants opens straight away: the guest must pick one.
     if (menuItems.some((m) => m.variant_of === item.item)) {
+      setSelectedItem(item);
+      setIsDialogOpen(true);
+      return;
+    }
+
+    // Touch layout: a tap opens the customise dialog; the tile's "+" adds in one tap.
+    if (!isDesktop) {
       setSelectedItem(item);
       setIsDialogOpen(true);
       return;
@@ -64,26 +69,16 @@ export default function POS() {
     }, 250); // 250ms threshold for double click
   };
 
-  const QuickFilterButton = ({ filter, icon: Icon, label }: { 
-    filter: 'all' | 'special';
-    icon: React.ElementType;
-    label: string;
-  }) => (
-    <button
-      onClick={() => setQuickFilter(filter)}
-      className={cn(
-        'flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
-        quickFilter === filter
-          ? 'bg-blue-100 text-blue-700'
-          : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
-        isMenuInteractionDisabled() && 'opacity-50 cursor-not-allowed pointer-events-none'
-      )}
-      disabled={isMenuInteractionDisabled()}
-    >
-      <Icon className="w-4 h-4" />
-      {label}
-    </button>
-  );
+  const handleQuickAdd = (item: MenuItem) => {
+    if (isMenuInteractionDisabled()) return;
+    // A dish with variants needs a choice first.
+    if (menuItems.some((m) => m.variant_of === item.item)) {
+      setSelectedItem(item);
+      setIsDialogOpen(true);
+      return;
+    }
+    addToOrder({ ...item, quantity: 1 });
+  };
 
   if (isInitializing) {
     return <InitialLoader />;
@@ -115,27 +110,10 @@ export default function POS() {
   }
 
   return (
-    <div className="flex flex-1 overflow-hidden">
-      <Sidebar disabled={isMenuInteractionDisabled()} />
-      <div className="flex-1 flex flex-col h-screen overflow-hidden pe-96">
-        <div className="p-4 bg-white border-b border-gray-200">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 overflow-x-auto overflow-y-hidden">
-              {/* <SearchBar
-                value={searchQuery}
-                onChange={setSearchQuery}
-                onVisibilityChange={setShowSearch}
-                isVisible={showSearch}
-                disabled={isMenuInteractionDisabled()}
-              /> */}
-              
-              <QuickFilterButton filter="all" icon={Star} label={t('common.all')} />
-              <QuickFilterButton filter="special" icon={TrendingUp} label={t('menu.special_items')} />
-            </div>
-          </div>
-        </div>
-
-        <MenuList onItemClick={handleItemClick} />
+    <div className="flex h-full overflow-hidden max-lg:flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <CategoryChips disabled={isMenuInteractionDisabled()} />
+        <MenuList onItemClick={handleItemClick} onQuickAdd={isDesktop ? undefined : handleQuickAdd} />
       </div>
       <OrderPanel />
       {isDialogOpen && <ProductDialog onClose={() => setIsDialogOpen(false)} />}

@@ -38,6 +38,8 @@ interface POSClosingDialogProps {
    * submission), right before the dialog itself closes.
    */
   onClosingSubmitted?: () => void | Promise<void>;
+  /** Close this specific POS Opening Entry (e.g. one left open from a previous day) instead of the first open one. */
+  openingEntryName?: string;
 }
 
 interface OpeningBalanceDetail {
@@ -164,7 +166,7 @@ function buildRows(
   return Array.from(rows.values());
 }
 
-const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted }: POSClosingDialogProps) => {
+const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntryName }: POSClosingDialogProps) => {
   const { posProfile } = usePOSStore();
   const { user } = useRootStore();
 
@@ -207,7 +209,8 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted }: POSClosing
 
     try {
       const openEntries = await getOpenPosOpeningEntries(posProfile.name);
-      const ownEntry = openEntries.find((entry) => entry.user === user.name) ?? null;
+      const ownEntry =
+        openEntries.find((entry) => entry.user === user.name && (!openingEntryName || entry.name === openingEntryName)) ?? null;
 
       if (!ownEntry) {
         setOpeningEntry(null);
@@ -267,7 +270,7 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted }: POSClosing
     } finally {
       setIsLoading(false);
     }
-  }, [posProfile, user]);
+  }, [posProfile, user, openingEntryName]);
 
   useEffect(() => {
     if (!open) return;

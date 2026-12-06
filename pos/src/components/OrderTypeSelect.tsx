@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
-import { cn } from '@ury/ui';
-import { Button } from '@ury/ui';
+import { SegmentedControl } from '@ury/ui';
+import PaxPromptSheet from './PaxPromptSheet';
 import TableSelectionDialog from './TableSelectionDialog';
 import { DEFAULT_ORDER_TYPE, DINE_IN, ORDER_TYPES , type OrderType} from '../data/order-types';
 import { HandPlatter } from 'lucide-react';
@@ -15,9 +15,10 @@ interface OrderTypeSelectProps {
 }
 
 const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
-  const { selectedOrderType, setSelectedOrderType, selectedTable, tableOrder, posProfile, isUpdatingOrder } = usePOSStore();
+  const { selectedOrderType, setSelectedOrderType, setNoOfPax, selectedTable, tableOrder, posProfile, isUpdatingOrder } = usePOSStore();
   const { user } = useRootStore();
   const [showTableDialog, setShowTableDialog] = useState(false);
+  const [paxTable, setPaxTable] = useState<string | null>(null);
 
   // Check if user is restricted from table orders
   const isRestrictedFromTableOrders = isUserRestrictedFromTableOrders(user, posProfile);
@@ -41,6 +42,9 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
       const currentState = usePOSStore.getState();
       if (currentState.selectedOrderType === DINE_IN && !currentState.selectedTable) {
         setSelectedOrderType(DEFAULT_ORDER_TYPE);
+      } else if (currentState.selectedOrderType === DINE_IN && currentState.selectedTable && !currentState.isUpdatingOrder) {
+        // A free table was just picked for a new order: ask for the guest count.
+        setPaxTable(currentState.selectedTable);
       }
     }, 100);
   };
@@ -53,62 +57,56 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
         )
       : selectedTable;
 
-  return (
-    <div>
-      {/* All order types always visible (it used to scroll and cut off "Delivery"). */}
-      <div className="grid grid-cols-2 gap-2 pb-2">
-        {ORDER_TYPES.map(({ value, icon: Icon }) => {
-          const isDineIn = value === DINE_IN;
-          
-          let isUpdatingDisabled = isUpdatingOrder;
-          if (isUpdatingOrder && posProfile?.edit_order_type) {
-            const isCurrentTypeToggleable = selectedOrderType === 'Take Away' || selectedOrderType === 'Delivery';
-            const isValueToggleable = value === 'Take Away' || value === 'Delivery';
-            if (isCurrentTypeToggleable && isValueToggleable) {
-              isUpdatingDisabled = false;
-            }
-          }
+  const options = ORDER_TYPES.map(({ value, icon: Icon }) => {
+    let isUpdatingDisabled = isUpdatingOrder;
+    if (isUpdatingOrder && posProfile?.edit_order_type) {
+      const isCurrentTypeToggleable = selectedOrderType === 'Take Away' || selectedOrderType === 'Delivery';
+      const isValueToggleable = value === 'Take Away' || value === 'Delivery';
+      if (isCurrentTypeToggleable && isValueToggleable) isUpdatingDisabled = false;
+    }
+    const isDisabled = disabled || (value === DINE_IN && isRestrictedFromTableOrders) || isUpdatingDisabled;
+    return {
+      value,
+      disabled: isDisabled,
+      icon: <Icon className="h-4 w-4" />,
+      label: t(`order_types.${value.toLowerCase().replace(/ /g, '_')}`),
+    };
+  });
 
-          const isDisabled = disabled || (isDineIn && isRestrictedFromTableOrders) || isUpdatingDisabled;
-          
-          return (
-            <Button
-              key={value}
-              onClick={() => handleOrderTypeSelect(value)}
-              variant={selectedOrderType === value ? 'default' : 'outline'}
-              className={cn(
-                'h-10 w-full flex items-center justify-center gap-2 px-3 rounded-lg text-sm font-medium whitespace-nowrap bg-white border transition-colors',
-                selectedOrderType === value
-                ? 'text-primary-700 bg-primary-50 border-primary-600 hover:bg-primary-50'
-                : 'text-gray-700 border-gray-200 hover:bg-gray-50',
-                isDisabled && 'opacity-50 cursor-not-allowed'
-              )}
-              disabled={isDisabled}
-              title={isDineIn && isRestrictedFromTableOrders ? t('errors.dine_in_restricted') || 'Dine In is not available for your role' : undefined}
-            >
-              <Icon className="w-4 h-4" />
-              {t(`order_types.${value.toLowerCase().replace(/ /g, '_')}`)}
-            </Button>
-          );
-        })}
-      </div>
+  return (
+    <div className="space-y-2">
+      <SegmentedControl
+        aria-label="Order type"
+        value={selectedOrderType}
+        onValueChange={handleOrderTypeSelect}
+        options={options}
+        size="sm"
+        className="flex w-full flex-wrap"
+        itemClassName="h-8 flex-1 basis-[30%] px-2"
+      />
 
       {selectedOrderType === DINE_IN && selectedTable && (
-        <Button
+        <button
+          type="button"
           onClick={() => setShowTableDialog(true)}
-          variant="ghost"
-          className="h-fit w-fit gap-x-2 mt-2 text-sm text-primary-600 hover:text-primary-700"
           disabled={disabled}
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-primary-50 px-3 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <HandPlatter className="w-4 h-4" /> {tableDisplayLabel}
-        </Button>
+          <HandPlatter className="h-4 w-4" /> {tableDisplayLabel}
+        </button>
       )}
 
-      {showTableDialog && (
-        <TableSelectionDialog onClose={handleTableDialogClose} />
-      )}
+      <PaxPromptSheet
+        table={paxTable}
+        onCancel={() => setPaxTable(null)}
+        onConfirm={(pax) => {
+          setNoOfPax(pax);
+          setPaxTable(null);
+        }}
+      />
+      {showTableDialog && <TableSelectionDialog onClose={handleTableDialogClose} />}
     </div>
   );
 };
 
-export default OrderTypeSelect; 
+export default OrderTypeSelect;

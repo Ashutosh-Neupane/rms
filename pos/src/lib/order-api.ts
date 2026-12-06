@@ -159,3 +159,11 @@ export async function reprintKot(invoiceNumber: string): Promise<void> {
     invoice_number: invoiceNumber,
   });
 }
+
+/** Cancels an unpaid order. Server enforces permission, branch scope and the reason. */
+export async function cancelOrderWithReason(invoice: string, reason: string): Promise<void> {
+  await call.post('ury.ury.doctype.ury_order.ury_order.cancel_order', {
+    invoice_id: invoice,
+    reason,
+  });
+}

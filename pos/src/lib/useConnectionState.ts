@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { withSocket } from '../lib/socket-subscribe';
+import { withSocket } from './socket-subscribe';
 
 export type ConnectionState = 'online' | 'offline' | 'reconnecting';
 
