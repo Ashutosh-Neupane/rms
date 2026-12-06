@@ -125,7 +125,7 @@ function BreakupTable({
 }
 
 export function DailyPnl() {
-  const { branches } = useBranchContext();
+  const { branches, isMultiBranch } = useBranchContext();
   const [branch, setBranch] = useState<string>('');
   const [date, setDate] = useState<string>(() => toApiDate(new Date()));
   const [availableDates, setAvailableDates] = useState<string[]>([]);
@@ -185,7 +185,7 @@ export function DailyPnl() {
           <p className="text-sm text-muted-foreground">Full daily profit &amp; loss breakdown</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="w-48">
+          {isMultiBranch && <div className="w-48">
             <SearchableSelect
               id="branch-select"
               value={branch}
@@ -196,7 +196,7 @@ export function DailyPnl() {
               }))}
               strict
             />
-          </div>
+          </div>}
           {availableDates.length > 0 ? (
             <div className="w-40">
               <SearchableSelect

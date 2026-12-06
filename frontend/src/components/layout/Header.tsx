@@ -2,10 +2,23 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useBranchContext } from '../../context/BranchContext';
 import { logout, call, getLoggedUser, getUserRoles } from '@ury/core';
-import { TrevoLogo } from '@ury/ui';
+import {
+  TrevoLogo,
+  Avatar,
+  AvatarFallback,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Button,
+} from '@ury/ui';
+import { CommandPalette } from './CommandPalette';
+import { crumbsFor } from './nav';
+import { reportsRegistry } from '../../pages/Reports/reportsRegistry';
 import {
   Bell,
-  User,
   ChevronDown,
   X,
   CheckCircle2,
@@ -16,9 +29,10 @@ import {
   Store,
   Building2,
   Check,
-  Monitor,
   RefreshCw,
-  Menu as MenuIcon
+  Menu as MenuIcon,
+  Search,
+  ChevronRight
 } from 'lucide-react';
 
 interface NotificationItem {
@@ -36,23 +50,19 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
   const navigate = useNavigate();
   const location = useLocation();
   const isBranchPage = location.pathname === '/branch' || location.pathname.startsWith('/branch/');
-  const { activeBranchId, setActiveBranchId, branches, activeBranch, filterContext } = useBranchContext();
+  const { activeBranchId, setActiveBranchId, branches, activeBranch, isMultiBranch } = useBranchContext();
 
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [userInfo, setUserInfo] = useState({ fullName: 'Admin User', email: '' });
 
-  const userMenuRef = useRef<HTMLDivElement>(null);
   const branchMenuRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const handleClickOutside = useCallback((event: MouseEvent) => {
-    if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
-      setIsUserMenuOpen(false);
-    }
     if (branchMenuRef.current && !branchMenuRef.current.contains(event.target as Node)) {
       setIsBranchDropdownOpen(false);
     }
@@ -130,83 +140,93 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
     }
   };
 
+  const initials = userInfo.fullName
+    .split(' ')
+    .map((p) => p.charAt(0))
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  const seg = location.pathname.split('/').filter(Boolean);
+  const reportLabel = reportsRegistry.find((r) => r.path === seg.slice(1).join('/'))?.label;
+  const crumbs = crumbsFor(location.pathname, reportLabel);
+  const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform);
+
   return (
-    <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-200 shadow-sm">
-      <div className="flex items-center justify-between h-14 lg:h-16 px-3 md:px-6 gap-2">
-        {/* Left Section: menu button (phone/tablet) + logo */}
-        <div className="flex items-center gap-1 min-w-0">
+    <header className="sticky top-0 z-40 w-full border-b border-gray-200 bg-white/90 backdrop-blur">
+      <div className="flex h-14 items-center justify-between gap-2 px-3 md:px-6">
+        <div className="flex min-w-0 items-center gap-1">
           <button
             onClick={onMenuClick}
-            className="lg:hidden -ms-1 rounded-lg p-2 text-gray-600 hover:bg-gray-100"
+            className="-ms-1 cursor-pointer rounded-lg p-2 text-gray-600 transition-colors duration-150 hover:bg-gray-100 lg:hidden"
             aria-label="Open menu"
           >
             <MenuIcon className="h-5 w-5" />
           </button>
-          <Link to="/dashboard" className="flex items-center group">
-            <TrevoLogo product="Restaurant" className="hidden sm:inline-flex" />
-            <TrevoLogo markOnly className="sm:hidden" />
+          <Link to="/dashboard" className="me-2 lg:hidden" aria-label="Home">
+            <TrevoLogo markOnly />
           </Link>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+            {crumbs.map((c, i) => (
+              <React.Fragment key={c.label}>
+                {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-300" />}
+                {c.to ? (
+                  <Link to={c.to} className="truncate text-gray-500 transition-colors hover:text-gray-900">
+                    {c.label}
+                  </Link>
+                ) : (
+                  <span className="truncate font-semibold text-gray-900">{c.label}</span>
+                )}
+              </React.Fragment>
+            ))}
+          </nav>
         </div>
 
-        {/* Right Section: Actions, Notifications, Branch Selector, User Profile */}
-        <div className="flex items-center gap-1 sm:gap-3 min-w-0">
-          {/* Branch Selector Dropdown */}
-          {!isBranchPage && (
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="hidden h-9 w-56 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-gray-400 transition-colors duration-150 hover:border-gray-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 md:flex"
+          >
+            <Search className="h-4 w-4" />
+            <span className="flex-1 text-start">Search…</span>
+            <kbd className="rounded border border-gray-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-gray-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+          </button>
+          <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search pages" onClick={() => setPaletteOpen(true)}>
+            <Search className="h-5 w-5" />
+          </Button>
+
+          {/* Branch switcher: only for sites with more than one branch */}
+          {!isBranchPage && isMultiBranch && (
             <div className="relative" ref={branchMenuRef}>
               <button
                 onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                className="flex items-center space-x-2 px-3 py-1.5 bg-primary-50 hover:bg-primary-100/80 border border-primary-200 rounded-md text-sm font-medium text-primary transition-colors"
+                className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 text-sm font-medium text-primary-800 transition-colors duration-150 hover:bg-primary-100/70"
               >
-                <Building2 className="w-4 h-4 text-primary" />
-                <span className="max-w-[110px] sm:max-w-[160px] truncate">
-                  {activeBranchId === 'all' ? 'All Branches' : (activeBranch?.name || 'Select Branch')}
+                <Building2 className="h-4 w-4" />
+                <span className="max-w-[110px] truncate sm:max-w-[160px]">
+                  {activeBranchId === 'all' ? 'All branches' : activeBranch?.name || 'Select branch'}
                 </span>
-                <ChevronDown className={`w-4 h-4 transition-transform ${isBranchDropdownOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`h-4 w-4 transition-transform ${isBranchDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
-
               {isBranchDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-gray-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                  <div className="px-3 py-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                    Select Active Branch
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setActiveBranchId('all');
-                      setIsBranchDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-3 py-2 text-sm text-left transition-colors ${
-                      activeBranchId === 'all'
-                        ? 'bg-blue-50 text-primary font-semibold'
-                        : 'text-gray-700 hover:bg-gray-50'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-2">
-                      <Store className="w-4 h-4" />
-                      <span>All Branches</span>
-                    </div>
-                    {activeBranchId === 'all' && <Check className="w-4 h-4 text-primary" />}
-                  </button>
-
-                  <div className="my-1 border-t border-gray-100" />
-
-                  {branches.map((b) => (
+                <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg">
+                  <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">Active branch</div>
+                  {[{ id: 'all', name: 'All branches' }, ...branches.map((b) => ({ id: b.id, name: b.name }))].map((b) => (
                     <button
                       key={b.id}
                       onClick={() => {
                         setActiveBranchId(b.id);
                         setIsBranchDropdownOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between px-3 py-2 text-sm text-left transition-colors ${
-                        activeBranchId === b.id
-                          ? 'bg-blue-50 text-primary font-semibold'
-                          : 'text-gray-700 hover:bg-gray-50'
+                      className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm transition-colors ${
+                        activeBranchId === b.id ? 'bg-primary-50 font-semibold text-primary-800' : 'text-gray-700 hover:bg-gray-50'
                       }`}
                     >
-                      <div className="flex items-center space-x-2 truncate">
+                      <span className="flex items-center gap-2 truncate">
+                        {b.id === 'all' && <Store className="h-4 w-4" />}
                         <span className="truncate">{b.name}</span>
-                      </div>
-                      {activeBranchId === b.id && <Check className="w-4 h-4 text-primary shrink-0" />}
+                      </span>
+                      {activeBranchId === b.id && <Check className="h-4 w-4 shrink-0 text-primary" />}
                     </button>
                   ))}
                 </div>
@@ -214,74 +234,49 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
             </div>
           )}
 
-          {/* Notifications Bell */}
           <button
             onClick={() => setIsNotificationOpen(true)}
-            className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-xl transition-colors"
+            className="relative cursor-pointer rounded-lg p-2 text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-800"
             aria-label="Open notifications"
           >
-            <Bell className="w-5 h-5" />
-            {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-primary rounded-full ring-2 ring-white" />
-            )}
+            <Bell className="h-5 w-5" />
+            {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-white" />}
           </button>
 
-          {/* User Menu Dropdown */}
-          <div className="relative" ref={userMenuRef}>
-            <button
-              onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-              className="flex items-center gap-2 p-1 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 hover:text-gray-900"
-            >
-              <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                <User className="w-4 h-4 text-white" />
-              </div>
-              <span className="hidden md:inline text-sm font-medium">{userInfo.fullName}</span>
-              <ChevronDown className="hidden md:block w-4 h-4 text-gray-500" />
-            </button>
-
-            {isUserMenuOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                <div className="p-4 border-b border-gray-200">
-                  <p className="text-sm font-medium text-gray-900">{userInfo.fullName}</p>
-                  <p className="text-sm text-gray-500 truncate">{userInfo.email}</p>
-                </div>
-
-                <div className="py-2">
-                  <button
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      window.location.href = '/desk';
-                    }}
-                    className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                  >
-                    <Monitor className="w-4 h-4" />
-                    <span>Switch To Desk</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      handleClearCache();
-                    }}
-                    className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
-                  >
-                    <RefreshCw className="w-4 h-4" />
-                    <span>Clear Cache</span>
-                  </button>
-
-                  <button
-                    onClick={handleLogout}
-                    className="w-full flex items-center space-x-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
-                  >
-                    <LogOut className="w-4 h-4 text-red-500" />
-                    <span>Logout</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className="flex cursor-pointer items-center gap-2 rounded-lg p-1 transition-colors duration-150 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                aria-label="Account menu"
+              >
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback>{initials || 'U'}</AvatarFallback>
+                </Avatar>
+                <span className="hidden max-w-[140px] truncate text-sm font-medium text-gray-700 md:inline">{userInfo.fullName}</span>
+                <ChevronDown className="hidden h-4 w-4 text-gray-400 md:block" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuLabel className="font-normal">
+                <p className="truncate text-sm font-semibold text-gray-900">{userInfo.fullName}</p>
+                <p className="truncate text-xs text-gray-500">{userInfo.email}</p>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => navigate('/settings')}>
+                <Settings className="h-4 w-4" /> Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleClearCache}>
+                <RefreshCw className="h-4 w-4" /> Clear cache
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem destructive onSelect={handleLogout}>
+                <LogOut className="h-4 w-4" /> Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
       {/* Notifications Slide-over Drawer */}
       {isNotificationOpen && (

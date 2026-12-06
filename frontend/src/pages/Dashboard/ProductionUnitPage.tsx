@@ -26,7 +26,7 @@ const createEmptyItemGroupRow = (): ItemGroupRow => ({
 });
 
 export const ProductionUnitPage: React.FC = () => {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [units, setUnits] = useState<ProductionUnitRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
@@ -285,7 +285,7 @@ export const ProductionUnitPage: React.FC = () => {
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
                 <th className="px-6 py-4">Kitchen & printer</th>
-                <th className="px-6 py-4">Branch</th>
+                {isMultiBranch && <th className="px-6 py-4">Branch</th>}
                 <th className="px-6 py-4">Item Groups</th>
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
@@ -301,7 +301,7 @@ export const ProductionUnitPage: React.FC = () => {
                 return (
                   <tr key={unit.name} className="transition-colors hover:bg-gray-50/50">
                     <td className="px-6 py-4 font-semibold text-gray-900" data-label="Kitchen & printer">{unit.production || unit.production_unit_name || unit.name}</td>
-                    <td className="px-6 py-4" data-label="Branch">{unit.branch || 'Main'}</td>
+                    {isMultiBranch && <td className="px-6 py-4" data-label="Branch">{unit.branch || 'Main'}</td>}
                     <td className="px-6 py-4" data-label="Item Groups">{itemGroupsStr || '-'}</td>
                     <td className="px-6 py-4 text-right" data-label="Actions">
                       <Button
@@ -341,7 +341,7 @@ export const ProductionUnitPage: React.FC = () => {
             />
           </div>
 
-          <div>
+          {isMultiBranch && <div>
             <label className="block font-semibold text-gray-700 mb-1.5">
               Branch <span className="text-red-500">*</span>
             </label>
@@ -352,7 +352,7 @@ export const ProductionUnitPage: React.FC = () => {
               options={branches.map(b => ({ value: b.name, label: b.name }))}
               placeholder="Select Branch..."
             />
-          </div>
+          </div>}
 
           {/* Item Groups Section */}
           <div className="space-y-3 pt-2">

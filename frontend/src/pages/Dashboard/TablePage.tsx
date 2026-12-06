@@ -23,7 +23,7 @@ interface UryTableRecord {
 }
 
 export const TablePage: React.FC = () => {
-  const { activeBranchId, activeBranch } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [tables, setTables] = useState<UryTableRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
@@ -313,7 +313,7 @@ export const TablePage: React.FC = () => {
                   <Users className="w-3.5 h-3.5 mr-1 text-primary" />
                   {t.no_of_seats || 4} Seats
                 </span>
-                <span className="text-gray-400">Branch: {t.branch || 'Main'}</span>
+                {isMultiBranch && <span className="text-gray-400">Branch: {t.branch || 'Main'}</span>}
               </div>
               <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
                 <Edit2 className="w-6 h-6 text-primary" />
@@ -402,7 +402,7 @@ export const TablePage: React.FC = () => {
             </div>
 
             {/* Branch — Select from Branch doctype */}
-            <div>
+            {isMultiBranch && <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1">Branch</label>
               <SearchableSelect
                 id="branch"
@@ -413,7 +413,7 @@ export const TablePage: React.FC = () => {
                   ...branches.map(b => ({ value: b.name, label: b.name }))
                 ]}
               />
-            </div>
+            </div>}
 
             {/* Room — Select from URY Room docs */}
             <div>

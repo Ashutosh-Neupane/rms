@@ -76,7 +76,7 @@ interface MenuItemRow {
 type DrawerMode = 'none' | 'add-item' | 'edit-item' | 'add-menu' | 'add-course' | 'courses';
 
 export const MenuPage: React.FC = () => {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [menus, setMenus] = useState<URYMenuRecord[]>([]);
   const [selectedMenu, setSelectedMenu] = useState<string>('');
   const [availableCourses, setAvailableCourses] = useState<{ name: string; icon?: string | null }[]>([]);
@@ -813,8 +813,8 @@ export const MenuPage: React.FC = () => {
     <div className="space-y-4 max-w-[1600px] mx-auto">
 
       {/* Section: Menu Selector — Partition Style */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 pb-3 border-b border-gray-200 -mx-6 px-6 -mt-6 pt-6">
-        <div className="flex items-center gap-3 w-full md:w-auto">
+      <div className="flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap md:items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <div className="w-full sm:w-48">
             <SearchableSelect
               id="selected-menu"
@@ -844,20 +844,22 @@ export const MenuPage: React.FC = () => {
           <div className="flex items-center bg-gray-100 p-1 rounded-lg shrink-0">
             <button
               onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-md transition-all flex items-center justify-center ${viewMode === 'grid' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
+              aria-label="Grid view"
+              className={`cursor-pointer p-1.5 rounded-md transition-all flex items-center justify-center ${viewMode === 'grid' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode('list')}
-              className={`p-1.5 rounded-md transition-all flex items-center justify-center ${viewMode === 'list' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
+              aria-label="List view"
+              className={`cursor-pointer p-1.5 rounded-md transition-all flex items-center justify-center ${viewMode === 'list' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
             >
               <List className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           <div className="relative w-full md:w-56">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
@@ -1355,7 +1357,7 @@ export const MenuPage: React.FC = () => {
             />
           </div>
 
-          <div>
+          {isMultiBranch && <div>
             <label className="block font-semibold text-gray-700 mb-1.5">Branch <span className="text-red-500">*</span></label>
             <SearchableSelect
               id="branch"
@@ -1364,7 +1366,7 @@ export const MenuPage: React.FC = () => {
               options={branchOptions.map(b => ({ value: b.name, label: b.title || b.name }))}
               placeholder="Select Branch..."
             />
-          </div>
+          </div>}
 
           {/* Menu Items Section */}
           <div className="space-y-4 pt-2">
@@ -1562,7 +1564,7 @@ export const MenuPage: React.FC = () => {
           <div>
             <span className="block font-semibold text-gray-700 mb-1.5">Icon</span>
             <CourseIconPicker value={newCourseIcon} onChange={setNewCourseIcon} courseName={newCourseName} />
-            <p className="mt-1.5 text-xs text-gray-500">Shown on the POS, the waiter app and the QR menu.</p>
+            <p className="mt-1.5 text-xs text-gray-500">Shown on the POS and the QR menu.</p>
           </div>
 
           <div className="pt-6 flex justify-end gap-3 border-t mt-8 border-gray-100">

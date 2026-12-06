@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { PageHeader, SkeletonChart, buttonVariants, cn } from '@ury/ui';
-import { ChefHat, MonitorSmartphone, Smartphone } from 'lucide-react';
+import { ChefHat, MonitorSmartphone } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import KPIGrid from './KPIGrid';
 import ReportWidgets from './ReportWidgets';
@@ -67,10 +67,6 @@ export const DashboardPage: React.FC = () => {
             <a href="/kitchen" className={launch}>
               <ChefHat className="me-1.5 h-4 w-4" />
               Open Kitchen
-            </a>
-            <a href="/pos/order" className={launch}>
-              <Smartphone className="me-1.5 h-4 w-4" />
-              Open waiter app
             </a>
           </>
         }

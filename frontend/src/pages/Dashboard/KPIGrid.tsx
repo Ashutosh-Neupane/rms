@@ -46,6 +46,24 @@ export const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }
   const occupied = summary?.occupied_tables ?? 0;
   const pending = summary?.pending_kitchen_orders ?? 0;
 
+  // No sales yet today: a big empty hero card looks broken, so show one compact row.
+  if (!hourlyTrend) {
+    return (
+      <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        <StatCard
+          label="Today's sales"
+          value={formatCurrency(summary?.today_sales ?? 0)}
+          delta={deltaVsYesterday(comparison)}
+          icon={<Wallet />}
+        />
+        <StatCard label="Orders" value={summary?.today_orders ?? 0} icon={<Receipt />} />
+        <StatCard label="Average bill" value={formatCurrency(summary?.avg_order_value ?? 0)} icon={<Wallet />} />
+        <StatCard label="Tables in use" value={`${occupied} of ${totalTables}`} icon={<Armchair />} />
+        <StatCard label="Waiting in kitchen" value={pending} icon={<ChefHat />} />
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-3">

@@ -56,7 +56,7 @@ const INVOICE_TIMINGS = [
 ];
 
 export const PosProfilePage: React.FC = () => {
-  const { activeBranchId, branches = [] } = useBranchContext();
+  const { activeBranchId, branches = [], isMultiBranch } = useBranchContext();
   const [profiles, setProfiles] = useState<PosProfileRecord[]>([]);
   const [selectedProfile, setSelectedProfile] = useState<PosProfileRecord | null>(null);
   const [isEditMode, setIsEditMode] = useState<boolean>(false);
@@ -853,7 +853,7 @@ export const PosProfilePage: React.FC = () => {
                 placeholder="Select Company"
               />
             </div>
-            <div>
+            {isMultiBranch && <div>
               <label className="block font-semibold text-gray-700 mb-1.5">Branch</label>
               {activeBranchId === 'all' ? (
                 <SearchableSelect
@@ -869,7 +869,7 @@ export const PosProfilePage: React.FC = () => {
               ) : (
                 <Input value={addForm.branch} disabled />
               )}
-            </div>
+            </div>}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>

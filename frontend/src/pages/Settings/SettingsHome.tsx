@@ -1,3 +1,4 @@
+import { useBranchContext } from '../../context/BranchContext';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, PageHeader } from '@ury/ui';
@@ -89,12 +90,17 @@ function Tile({ s }: { s: SettingLink }) {
 
 export const SettingsHome: React.FC = () => {
   const [advanced, setAdvanced] = useState(false);
+  const { isMultiBranch } = useBranchContext();
+  // One branch: say "Restaurant", not "Restaurant & branches".
+  const everyday = EVERYDAY.map((s) =>
+    s.to === '/branch' && !isMultiBranch ? { ...s, title: 'Restaurant', hint: 'Name, address, logo' } : s,
+  );
   return (
     <div className="mx-auto max-w-[1600px] space-y-6">
       <PageHeader className="mb-0" title="Settings" description="Everything about your restaurant in one place." />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {EVERYDAY.map((s) => (
+        {everyday.map((s) => (
           <Tile key={s.to} s={s} />
         ))}
       </div>

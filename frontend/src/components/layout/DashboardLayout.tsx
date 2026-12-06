@@ -18,11 +18,11 @@ export const DashboardLayout: React.FC = () => {
 
   return (
     <BranchProvider>
-      <div className="h-[100dvh] flex flex-col bg-background text-foreground font-inter text-sm overflow-hidden">
-        <Header onMenuClick={() => setDrawerOpen(true)} />
-        <div className="flex flex-1 min-h-0 overflow-hidden">
-          <Sidebar mobileOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
-          <main className="flex-1 p-4 pb-24 lg:p-6 lg:pb-6 overflow-y-auto min-w-0">
+      <div className="flex h-[100dvh] overflow-hidden bg-zinc-50 font-inter text-sm text-foreground">
+        <Sidebar mobileOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header onMenuClick={() => setDrawerOpen(true)} />
+          <main className="min-w-0 flex-1 overflow-y-auto p-4 pb-24 lg:p-6 lg:pb-6">
             <Outlet />
           </main>
         </div>

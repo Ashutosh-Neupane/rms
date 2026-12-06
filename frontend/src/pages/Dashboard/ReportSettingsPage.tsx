@@ -64,7 +64,7 @@ interface ReportSettingsData {
 }
 
 export const ReportSettingsPage: React.FC = () => {
-  const { activeBranchId, activeBranch } = useBranchContext();
+  const { activeBranchId, activeBranch, isMultiBranch } = useBranchContext();
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [reportSettingsData, setReportSettingsData] = useState<ReportSettingsData | null>(null);
@@ -412,7 +412,7 @@ export const ReportSettingsPage: React.FC = () => {
     );
   }
 
-  const branchLabel = activeBranchId === 'all' ? 'All Branches' : (activeBranch?.name || 'Selected Branch');
+  const branchLabel = !isMultiBranch ? 'your restaurant' : activeBranchId === 'all' ? 'All Branches' : (activeBranch?.name || 'Selected Branch');
 
   return (
     <div className="min-h-screen bg-gray-50/50 p-6 md:p-8">

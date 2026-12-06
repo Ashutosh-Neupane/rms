@@ -19,7 +19,7 @@ interface UryRoomRecord {
 }
 
 export const RoomPage: React.FC = () => {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [rooms, setRooms] = useState<UryRoomRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
@@ -217,7 +217,7 @@ export const RoomPage: React.FC = () => {
               <tr>
                 <th className="px-6 py-4">Room Name</th>
                 <th className="px-6 py-4">Room Type</th>
-                <th className="px-6 py-4">Branch</th>
+                {isMultiBranch && <th className="px-6 py-4">Branch</th>}
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -231,7 +231,7 @@ export const RoomPage: React.FC = () => {
                       {room.room_type === 'NON-AC' ? 'Non-AC' : (room.room_type || 'General')}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4" data-label="Branch">{room.branch || 'Main'}</td>
+                  {isMultiBranch && <td className="px-6 py-4" data-label="Branch">{room.branch || 'Main'}</td>}
                   <td className="px-6 py-4 text-right" data-label="Actions">
                     <Button variant="ghost" size="sm" onClick={() => openEditDrawer(room)} className="text-gray-500 hover:text-primary">
                       <Edit2 className="w-4 h-4" />
@@ -273,8 +273,8 @@ export const RoomPage: React.FC = () => {
             />
           </div>
 
-          {/* Branch field */}
-          <div>
+          {/* Branch field (only when there is more than one branch) */}
+          {isMultiBranch && <div>
             <label className="block font-semibold text-gray-700 mb-1">Branch</label>
             <SearchableSelect
               id="branch"
@@ -285,7 +285,7 @@ export const RoomPage: React.FC = () => {
                 ...branches.map(b => ({ value: b.name, label: b.name }))
               ]}
             />
-          </div>
+          </div>}
 
           <div className="pt-4 border-t border-gray-100">
             <h3 className="font-semibold text-gray-900 mb-3">Printer Configuration</h3>

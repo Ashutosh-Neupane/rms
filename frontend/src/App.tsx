@@ -39,6 +39,13 @@ import { EmployeeSales } from './pages/Reports/EmployeeSales';
 import { EmployeeItemWiseSales } from './pages/Reports/EmployeeItemWiseSales';
 import { CompletedWorkOrders } from './pages/Reports/CompletedWorkOrders';
 import { DailyPnl } from './pages/Reports/DailyPnl';
+import {
+  IrdSalesRegister,
+  IrdSalesReturnRegister,
+  IrdCancellationRegister,
+  IrdMaterializedView,
+  IrdVatSummary,
+} from './pages/Reports/ird/IrdReportPage';
 
 interface WizardStatus {
   step1_complete: boolean;
@@ -180,6 +187,11 @@ function App() {
               element={<CompletedWorkOrders />}
             />
             <Route path="daily-pnl" element={<DailyPnl />} />
+            <Route path="ird/sales" element={<IrdSalesRegister />} />
+            <Route path="ird/sales-return" element={<IrdSalesReturnRegister />} />
+            <Route path="ird/cancellation" element={<IrdCancellationRegister />} />
+            <Route path="ird/materialized" element={<IrdMaterializedView />} />
+            <Route path="ird/vat-summary" element={<IrdVatSummary />} />
           </Route>
         </Route>
       </Route>

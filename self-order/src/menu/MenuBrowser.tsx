@@ -142,9 +142,9 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
 
   return (
     <>
-      <div className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
+      <div className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md">
         <div className="flex items-center gap-2 px-4 pt-3">
-          <label className="flex flex-1 items-center gap-2 rounded-xl border bg-muted/40 px-3 py-2">
+          <label className="flex flex-1 items-center gap-2 rounded-xl border bg-white px-3 py-2.5 shadow-xs transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/15">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input
               value={query}
@@ -160,13 +160,13 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
             )}
           </label>
           {hasFoodTypes && (
-            <div className="flex rounded-xl border p-0.5 text-xs font-medium" role="group" aria-label="Food type">
+            <div className="flex rounded-xl bg-gray-100 p-0.5 text-xs font-medium" role="group" aria-label="Food type">
               {(['all', 'veg', 'nonveg'] as Filter[]).map((f) => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
                   aria-pressed={filter === f}
-                  className={`rounded-lg px-2.5 py-1.5 ${filter === f ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+                  className={`cursor-pointer rounded-lg px-2.5 py-2 transition-all duration-150 ${filter === f ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                   {f === 'all' ? 'All' : f === 'veg' ? 'Veg' : 'Non-veg'}
                 </button>
@@ -180,8 +180,8 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
               key={g.course}
               data-chip={g.course}
               onClick={() => jump(g.course)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
-                activeCourse === g.course ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
+              className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all duration-150 ${
+                activeCourse === g.course ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-gray-200 bg-white text-foreground hover:border-primary-200'
               }`}
             >
               <CourseIcon name={courseIcons?.[g.course]} courseName={g.course} className="h-4 w-4" />
@@ -228,17 +228,21 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
           }}
           className="px-4 pt-6"
         >
-          <h2 className="mb-2 font-display text-lg font-semibold">{g.course}</h2>
-          <ul className="divide-y">
+          <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold">
+            <CourseIcon name={courseIcons?.[g.course]} courseName={g.course} className="h-5 w-5 text-primary" />
+            {g.course}
+            <span className="text-xs font-normal text-muted-foreground">{g.items.length}</span>
+          </h2>
+          <ul className="space-y-3">
             {g.items.map((d) => (
-              <li key={d.item} className="flex gap-3 py-3">
-                <button onClick={() => setOpen(d)} className="min-w-0 flex-1 text-left">
+              <li key={d.item} className="flex gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-xs transition-shadow duration-150 hover:shadow-md">
+                <button onClick={() => setOpen(d)} className="min-w-0 flex-1 cursor-pointer text-left">
                   <div className="flex items-center gap-1.5">
                     <FoodMark type={d.food_type} />
                     {d.special ? <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-label="Chef's special" /> : null}
                   </div>
-                  <p className="mt-1 font-medium">{d.name}</p>
-                  <Price dish={d} className="text-sm font-semibold" />
+                  <p className="mt-1 font-medium leading-snug">{d.name}</p>
+                  <Price dish={d} className="mt-0.5 text-sm font-semibold text-primary-700" />
                   {d.variants && d.variants.length > 0 && (
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{d.variants.map((v) => v.name).join(' · ')}</p>
                   )}
@@ -254,7 +258,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                 <div className="flex w-24 shrink-0 flex-col items-center">
                   {showImages && d.image && (
                     <button onClick={() => setOpen(d)} className="w-24" aria-label={`About ${d.name}`}>
-                      <Thumb dish={d} className="h-24 w-24 rounded-xl" />
+                      <Thumb dish={d} className="h-24 w-24 rounded-xl shadow-xs" />
                     </button>
                   )}
                   {renderAction && <div className={showImages && d.image ? '-mt-4 w-20' : 'mt-2 w-20'}>{renderAction(d)}</div>}

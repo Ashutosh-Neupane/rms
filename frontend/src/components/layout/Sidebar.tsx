@@ -1,136 +1,96 @@
 import React from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
+import { ArrowLeft, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { cn, TrevoLogo } from '@ury/ui';
 import { useAuth } from '../../store/useAuth';
 import { groupReports, reportsFor } from '../../pages/Reports/reportsRegistry';
 import { useReportAccess } from '../../store/useReportAccess';
-import { SidebarContainer, SidebarActiveIndicator, sidebarItemVariants, cn, TrevoLogo } from '@ury/ui';
-import {
-  LayoutDashboard,
-  UtensilsCrossed,
-  Grid3X3,
-  Map,
-  Building2,
-  SlidersHorizontal,
-  Users,
-  FileText,
-  Settings,
-  Store,
-  BarChart3,
-  ArrowLeft,
-  Grid,
-  QrCode,
-  X
-} from 'lucide-react';
+import { NAV_GROUPS, SETTINGS_PAGES, type NavEntry } from './nav';
 
-interface NavItem {
-  label: string;
-  path: string;
-  icon: React.ElementType;
+const COLLAPSE_KEY = 'trevo_sidebar_collapsed';
+
+interface RailProps {
+  collapsed: boolean;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-  { label: 'Menu', path: '/menu', icon: UtensilsCrossed },
-  { label: 'Tables', path: '/table', icon: Grid3X3 },
-];
+const itemClass = (active: boolean, collapsed: boolean) =>
+  cn(
+    'group relative flex cursor-pointer items-center gap-3 rounded-lg text-sm font-medium transition-colors duration-150',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+    collapsed ? 'h-10 w-10 justify-center' : 'px-3 py-2',
+    active ? 'bg-primary-50 text-primary-800' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+  );
 
-/** Listed after Reports (managers only). */
-const AFTER_REPORTS: NavItem[] = [{ label: 'QR Codes', path: '/qr-codes', icon: QrCode }];
-
-const SETTINGS_ITEMS: NavItem[] = [
-  { label: 'Billing counters', path: '/pos-profile', icon: SlidersHorizontal },
-  { label: 'Staff', path: '/user', icon: Users },
-  { label: 'Delivery apps', path: '/aggregator', icon: Store },
-  { label: 'Daily P&L Settings', path: '/report-settings', icon: FileText },
-  { label: 'Kitchens & printers', path: '/production-unit', icon: Grid },
-  { label: 'Branches', path: '/branch', icon: Building2 },
-  { label: 'Rooms', path: '/room', icon: Map },
-];
-
-const ReportsPanel: React.FC = () => {
-  const reportGroupEntries = Object.entries(groupReports(reportsFor(useReportAccess())));
+function Item({ entry, active, collapsed, to }: { entry: NavEntry; active: boolean; collapsed: boolean; to?: string }) {
+  const Icon = entry.icon;
   return (
-  <nav className="flex-1 px-3 py-4 overflow-y-auto">
-    <Link
-      to="/dashboard"
-      className={cn(sidebarItemVariants({ active: false }), 'mb-4')}
-    >
-      <div className="flex items-center gap-3 ms-1">
-        <ArrowLeft className="w-4 h-4 text-gray-500 shrink-0" />
-        <span>Back</span>
-      </div>
+    <Link to={to ?? entry.path} title={collapsed ? entry.label : undefined} className={itemClass(active, collapsed)} aria-current={active ? 'page' : undefined}>
+      <Icon className={cn('h-[18px] w-[18px] shrink-0', active ? 'text-primary-700' : 'text-gray-400 group-hover:text-gray-600')} />
+      {!collapsed && <span className="truncate">{entry.label}</span>}
     </Link>
+  );
+}
 
-    <div className="space-y-4">
-      {reportGroupEntries.map(([group, reports], index) => (
-        <div key={group} className={index > 0 ? 'pt-3 border-t border-gray-200' : undefined}>
-          <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2 px-2">
-            {group}
-          </h3>
-          <div className="space-y-1">
-            {reports.map((report) => {
-              const Icon = report.icon;
-              return (
+const ReportsPanel: React.FC<RailProps> = ({ collapsed }) => {
+  const groups = Object.entries(groupReports(reportsFor(useReportAccess())));
+  return (
+    <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Reports">
+      <Link to="/dashboard" title="Back" className={cn(itemClass(false, collapsed), 'mb-3')}>
+        <ArrowLeft className="h-[18px] w-[18px] shrink-0 text-gray-400" />
+        {!collapsed && <span>Back to dashboard</span>}
+      </Link>
+      <div className="space-y-4">
+        {groups.map(([group, reports]) => (
+          <div key={group}>
+            {!collapsed && <h3 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{group}</h3>}
+            <div className={cn('space-y-0.5', collapsed && 'flex flex-col items-center')}>
+              {reports.map((r) => (
                 <NavLink
-                  key={report.id}
-                  to={`/reports/${report.path}`}
-                  className={({ isActive }) => sidebarItemVariants({ active: isActive })}
+                  key={r.id}
+                  to={`/reports/${r.path}`}
+                  title={collapsed ? r.label : undefined}
+                  className={({ isActive }) => itemClass(isActive, collapsed)}
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive && <SidebarActiveIndicator />}
-                      <div className="flex items-center gap-3 ms-1">
-                        <Icon className="w-4 h-4 text-gray-500 shrink-0" />
-                        <span>{report.label}</span>
-                      </div>
+                      <r.icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-primary-700' : 'text-gray-400 group-hover:text-gray-600')} />
+                      {!collapsed && <span className="truncate">{r.label}</span>}
                     </>
                   )}
                 </NavLink>
-              );
-            })}
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
-  </nav>
+        ))}
+      </div>
+    </nav>
   );
 };
 
-const MainPanel: React.FC<{ isManager: boolean }> = ({ isManager }) => {
-  const location = useLocation();
-  // Every setting lives under the Settings home; it stays highlighted on each of them.
-  const isSettingsPath = ['/settings', ...SETTINGS_ITEMS.map((i) => i.path)].some((p) => location.pathname.startsWith(p));
-
-  const link = (item: NavItem) => {
-    const Icon = item.icon;
-    return (
-      <NavLink key={item.path} to={item.path} className={({ isActive }) => sidebarItemVariants({ active: isActive })}>
-        {({ isActive }) => (
-          <>
-            {isActive && <SidebarActiveIndicator />}
-            <div className="flex items-center gap-3 ms-1">
-              <Icon className="w-4 h-4 text-gray-500 shrink-0" />
-              <span>{item.label}</span>
-            </div>
-          </>
-        )}
-      </NavLink>
-    );
+const MainPanel: React.FC<RailProps & { isManager: boolean }> = ({ collapsed, isManager }) => {
+  const { pathname } = useLocation();
+  const isActive = (e: NavEntry) => {
+    if (e.path === '/settings') return ['/settings', ...SETTINGS_PAGES.map((s) => s.path)].some((p) => pathname.startsWith(p));
+    return pathname.startsWith(e.path);
   };
-
   return (
-    <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">
-      {NAV_ITEMS.map(link)}
-      {isManager && link({ label: 'Reports', path: '/reports', icon: BarChart3 })}
-      {AFTER_REPORTS.map(link)}
-
-      <NavLink to="/settings" className={() => sidebarItemVariants({ active: isSettingsPath })}>
-        {isSettingsPath && <SidebarActiveIndicator />}
-        <div className="flex items-center gap-3 ms-1">
-          <Settings className="w-4 h-4 text-gray-500 shrink-0" />
-          <span>Settings</span>
-        </div>
-      </NavLink>
+    <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Main">
+      <div className="space-y-4">
+        {NAV_GROUPS.map((g) => {
+          const items = g.items.filter((i) => !i.managerOnly || isManager);
+          if (!items.length) return null;
+          return (
+            <div key={g.label}>
+              {!collapsed && <h3 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{g.label}</h3>}
+              <div className={cn('space-y-0.5', collapsed && 'flex flex-col items-center')}>
+                {items.map((i) => (
+                  <Item key={i.path} entry={i} active={isActive(i)} collapsed={collapsed} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </nav>
   );
 };
@@ -138,24 +98,55 @@ const MainPanel: React.FC<{ isManager: boolean }> = ({ isManager }) => {
 export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> = ({ mobileOpen, onClose }) => {
   const location = useLocation();
   const { isManager } = useAuth();
+  const [collapsed, setCollapsed] = React.useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const inReports = location.pathname.startsWith('/reports');
-  const panel = inReports ? <ReportsPanel /> : <MainPanel isManager={isManager} />;
+
+  const toggle = () => {
+    localStorage.setItem(COLLAPSE_KEY, collapsed ? '0' : '1');
+    setCollapsed(!collapsed);
+  };
+
+  const panel = (isCollapsed: boolean) =>
+    inReports ? <ReportsPanel collapsed={isCollapsed} /> : <MainPanel collapsed={isCollapsed} isManager={isManager} />;
 
   return (
     <>
-      <SidebarContainer className="hidden lg:flex">{panel}</SidebarContainer>
+      <aside
+        className={cn(
+          'hidden shrink-0 flex-col border-e border-gray-200 bg-white transition-[width] duration-150 lg:flex',
+          collapsed ? 'w-[68px]' : 'w-64'
+        )}
+      >
+        <div className={cn('flex h-14 shrink-0 items-center border-b border-gray-100', collapsed ? 'justify-center' : 'px-4')}>
+          <Link to="/dashboard" aria-label="Trevo Restaurant home">
+            {collapsed ? <TrevoLogo markOnly /> : <TrevoLogo product="Restaurant" />}
+          </Link>
+        </div>
+        {panel(collapsed)}
+        <div className={cn('border-t border-gray-100 p-3', collapsed && 'flex justify-center')}>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="h-4 w-4" /> Collapse</>}
+          </button>
+        </div>
+      </aside>
+
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-          <SidebarContainer className="relative w-72 max-w-[85vw] shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-black/40" onClick={onClose} role="presentation" aria-hidden="true" />
+          <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+            <div className="flex h-14 items-center justify-between border-b border-gray-100 px-4">
               <TrevoLogo product="Restaurant" size="sm" />
-              <button onClick={onClose} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Close menu">
+              <button onClick={onClose} className="cursor-pointer rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Close menu">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {panel}
-          </SidebarContainer>
+            {panel(false)}
+          </div>
         </div>
       )}
     </>
