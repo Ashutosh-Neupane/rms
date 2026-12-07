@@ -13,6 +13,7 @@ no_cache = 1
 
 base_template_path = "www/printview.html"
 standard_format = "templates/print_formats/standard.html"
+DEFAULT_BILL_PRINT_FORMAT = "Trevo Receipt"
 
 from frappe.www.printview import validate_print_permission
 
@@ -27,6 +28,7 @@ def network_printing(
     no_letterhead=0,
 ):
     validate_print_permission(frappe.get_doc(doctype, name))
+    print_format = print_format or DEFAULT_BILL_PRINT_FORMAT
 
     try:
         print_settings = frappe.get_doc("Network Printer Settings", printer_setting)
@@ -86,13 +88,17 @@ def network_printing(
 
 
 @frappe.whitelist()
-def select_network_printer(pos_profile, invoice_id):
+def select_network_printer(pos_profile, invoice_id, print_format=None):
     invoice_doc = frappe.get_doc("POS Invoice", invoice_id)
     if not frappe.has_permission("POS Invoice", "write", doc=invoice_doc):
         frappe.throw(_("Not permitted to print this invoice"), frappe.PermissionError)
 
     table = frappe.db.get_value("POS Invoice", invoice_id, "restaurant_table")
-    print_format = frappe.db.get_value("POS Profile", pos_profile, "print_format")
+    print_format = (
+        print_format
+        or frappe.db.get_value("POS Profile", pos_profile, "print_format")
+        or DEFAULT_BILL_PRINT_FORMAT
+    )
 
     if table:
         room = frappe.db.get_value("URY Table", table, "restaurant_room")
