@@ -4,6 +4,7 @@ import { StatCard } from '@ury/ui';
 import { Receipt, Wallet, Percent, Sigma, Equal, BadgePercent } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
+import { ReportBarItem } from '../../components/reports/ReportBar';
 import { DatePicker } from '../../components/setup/DatePicker';
 
 interface TodaySalesData {
@@ -66,7 +67,7 @@ export function TodaysSales() {
             {isMultiBranch && activeBranchId === 'all' ? ' · All Branches' : ''}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <ReportBarItem className="flex items-center gap-3">
           <DatePicker
             id="todays-sales-date"
             value={date}
@@ -79,7 +80,7 @@ export function TodaysSales() {
               Updated {new Date(data.last_updated_at).toLocaleTimeString()}
             </span>
           )}
-        </div>
+        </ReportBarItem>
       </div>
 
       {error && (

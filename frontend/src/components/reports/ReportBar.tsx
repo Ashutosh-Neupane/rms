@@ -17,7 +17,8 @@ export function ReportBarProvider({ children }: { children: ReactNode }) {
     <SlotContext.Provider value={slot}>
       <div
         ref={setSlot}
-        className="sticky top-0 z-20 -mx-4 -mt-4 mb-5 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur empty:hidden lg:-mx-6 lg:-mt-6 lg:px-6"
+        // Sticky offsets start inside <main>'s padding; the negative top joins the bar to the top bar.
+        className="sticky -top-4 z-20 -mx-4 -mt-4 mb-5 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur empty:hidden lg:-top-6 lg:-mx-6 lg:-mt-6 lg:px-6"
       />
       {children}
     </SlotContext.Provider>

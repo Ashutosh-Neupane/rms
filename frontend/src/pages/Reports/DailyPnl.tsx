@@ -4,6 +4,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, StatCard } from '@ury
 import { Wallet, TrendingUp, TrendingDown, Percent, AlertTriangle, ChevronDown } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
+import { ReportBarItem } from '../../components/reports/ReportBar';
 import { DatePicker } from '../../components/setup/DatePicker';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
@@ -188,7 +189,7 @@ export function DailyPnl() {
           <h1 className="text-xl font-semibold">Daily P&amp;L</h1>
           <p className="text-sm text-muted-foreground">Full daily profit &amp; loss breakdown</p>
         </div>
-        <div className="flex items-center gap-3">
+        <ReportBarItem className="flex items-center gap-3">
           {isMultiBranch && <div className="w-48">
             <SearchableSelect
               id="branch-select"
@@ -222,7 +223,7 @@ export function DailyPnl() {
               className="w-36"
             />
           )}
-        </div>
+        </ReportBarItem>
       </div>
 
       {error && (

@@ -4,6 +4,7 @@ import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
 import { Wallet, TrendingUp, Trophy, TrendingDown } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
+import { ReportBarItem } from '../../components/reports/ReportBar';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
 interface MonthRow {
@@ -82,7 +83,7 @@ export function MonthWiseSales() {
             Monthly revenue trend {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
-        <div className="w-44">
+        <ReportBarItem className="w-44">
           <SearchableSelect
             id="months-back"
             value={String(monthsBack)}
@@ -93,7 +94,7 @@ export function MonthWiseSales() {
             }))}
             strict
           />
-        </div>
+        </ReportBarItem>
       </div>
 
       {error && (
