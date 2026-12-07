@@ -171,6 +171,10 @@ before_uninstall = "ury.uninstall.uninstall"
 # 	"ToDo": "custom_app.overrides.CustomToDo"
 # }
 
+extend_doctype_class = {
+    "POS Closing Entry": "ury.ury.api.trevo_closing.TrevoPOSClosingEntry",
+}
+
 # Document Events
 # ---------------
 # Hook on document methods and events
@@ -210,10 +214,7 @@ doc_events = {
     "POS Closing Entry": {
         "before_save": "ury.ury.hooks.ury_pos_closing_entry.before_save",
         "validate": "ury.ury.hooks.ury_pos_closing_entry.validate",
-        "on_submit": [
-            "ury.ury.hooks.ury_pos_closing_entry.on_submit",
-            "ury.ury.api.trevo_invoicing.on_closing_submit",
-        ],
+        "on_submit": "ury.ury.hooks.ury_pos_closing_entry.on_submit",
         "on_cancel": "ury.ury.hooks.ury_pos_closing_entry.on_cancel",
     },
     "URY Menu Course": {

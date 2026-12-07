@@ -17,7 +17,7 @@ import { MenuSection } from '../../components/setup/sections/MenuSection';
 import { PaymentSection } from '../../components/setup/sections/PaymentSection';
 import { UserSection } from '../../components/setup/sections/UserSection';
 import { setupService } from '../../services/setup';
-import { call } from '@ury/core';
+import { call, parseFrappeError } from '@ury/core';
 import { CONFIGURE_PROGRESS_STEPS } from '../../components/setup/constants';
 import { ProgressModal } from '../../components/setup/ProgressModal';
 
@@ -76,29 +76,7 @@ function classifyError(err: unknown): {
     };
   }
 
-  // Parse Frappe _server_messages
-  let serverMsg = '';
-
-  if (
-    typeof err === 'object' &&
-    err !== null &&
-    '_server_messages' in err
-  ) {
-    try {
-      const parsed = JSON.parse((err as any)._server_messages);
-
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const inner =
-          typeof parsed[0] === 'string'
-            ? JSON.parse(parsed[0])
-            : parsed[0];
-
-        serverMsg = inner.message || '';
-      }
-    } catch {
-      // Ignore parse errors
-    }
-  }
+  const serverMsg = parseFrappeError(err, 'Failed to configure setup. Check backend logs.');
 
   // Frappe DuplicateEntryError
   const excType: string = (err as any)?.exc_type ?? '';
@@ -124,16 +102,9 @@ function classifyError(err: unknown): {
     };
   }
 
-  const msg =
-    serverMsg ||
-    (typeof err === 'string' ? err : '') ||
-    ((err as any)?.message ?? '') ||
-    ((err as any)?.exception ?? '') ||
-    'Failed to configure setup. Check backend logs.';
-
   return {
     type: 'unknown',
-    msg,
+    msg: serverMsg,
   };
 }
 
@@ -373,4 +344,4 @@ export default function ConfigurePage() {
       <ConfigurePageContent />
     </ConfigureProvider>
   );
-}
+}

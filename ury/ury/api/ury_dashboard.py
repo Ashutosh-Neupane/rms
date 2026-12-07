@@ -2,6 +2,7 @@ import frappe
 
 from frappe.utils import get_datetime, datetime, add_to_date, today
 
+from ury.ury.api.trevo_closing import SUPERVISOR_ROLES
 from ury.ury.api.trevo_setup import check_branch
 from ury.ury.api.trevo_stock import low_stock
 
@@ -191,7 +192,7 @@ def get_needs_attention(branch=None):
 			p.name: p.branch
 			for p in frappe.get_all("POS Profile", filters={"name": ["in", list({s.pos_profile for s in stale})]}, fields=["name", "branch"])
 		}
-		can_close_any = frappe.has_permission("POS Closing Entry", "create")
+		can_close_any = bool(SUPERVISOR_ROLES & roles) and frappe.has_permission("POS Closing Entry", "create")
 		for s in stale:
 			if branches is not None and profile_branch.get(s.pos_profile) not in branches:
 				continue
@@ -199,15 +200,10 @@ def get_needs_attention(branch=None):
 			if not (mine or can_close_any):
 				continue
 			who = "Your POS session" if mine else f"{s.user}'s POS session"
-			if mine:
-				kind, label, target = "close_session", "Close session", s.name
-			else:
-				kind, label = "desk", "Close in Desk"
-				target = f"/desk/pos-closing-entry/new?pos_opening_entry={s.name}"
 			add(
 				"unclosed_pos_session",
 				f"{who} ({s.pos_profile}) was left open from a previous day",
-				"high", [s.name], kind, label, target,
+				"high", [s.name], "close_session", "Close session", s.name,
 			)
 
 	# Ingredients running low: managers, who can buy or recount them.

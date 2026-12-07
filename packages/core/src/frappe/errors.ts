@@ -1,3 +1,15 @@
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' };
+
+/** Frappe messages contain HTML (`<strong>`, links, line breaks): turn it into plain text. */
+export function htmlToText(str: string): string {
+  return str
+    .replace(/<br\s*\/?>|<\/(p|li|div|tr)>/gi, '\n')
+    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/gi, (_, name: string) => ENTITIES[name.toLowerCase()])
+    .replace(/\n\s*\n/g, '\n')
+    .trim();
+}
+
 /**
  * Parses any Frappe API error object, exception, or server response into a human-readable string.
  *
@@ -16,24 +28,13 @@ export function parseFrappeError(err: unknown, fallback = 'An unexpected error o
 
   // Direct string errors
   if (typeof err === 'string') {
-    const trimmed = err.trim();
-    return trimmed || fallback;
+    return htmlToText(err) || fallback;
   }
 
   if (typeof err !== 'object') return fallback;
 
   const e = err as Record<string, unknown>;
   const parsedMessages: string[] = [];
-
-  // Helper to sanitize HTML markup into readable multiline text
-  const cleanHtml = (str: string): string => {
-    return str
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/p>/gi, '\n')
-      .replace(/<[^>]*>/g, '')
-      .replace(/\n\s*\n/g, '\n')
-      .trim();
-  };
 
   // Strategy 1: Parse _server_messages (from frappe.msgprint / frappe.throw)
   // Handles double-JSON encoded strings, arrays of JSON strings, or arrays of objects
@@ -56,7 +57,7 @@ export function parseFrappeError(err: unknown, fallback = 'An unexpected error o
           try {
             msgObj = JSON.parse(item);
           } catch {
-            const clean = cleanHtml(item);
+            const clean = htmlToText(item);
             if (clean) parsedMessages.push(clean);
           }
         } else if (typeof item === 'object') {
@@ -67,9 +68,11 @@ export function parseFrappeError(err: unknown, fallback = 'An unexpected error o
           const mainMsg =
             typeof msgObj.message === 'string'
               ? msgObj.message
-              : typeof msgObj.msg === 'string'
-                ? msgObj.msg
-                : '';
+              : Array.isArray(msgObj.message)
+                ? msgObj.message.join('\n')
+                : typeof msgObj.msg === 'string'
+                  ? msgObj.msg
+                  : '';
 
           const title =
             typeof msgObj.title === 'string' &&
@@ -80,7 +83,7 @@ export function parseFrappeError(err: unknown, fallback = 'An unexpected error o
               : '';
 
           if (mainMsg) {
-            const cleaned = cleanHtml(mainMsg);
+            const cleaned = htmlToText(mainMsg);
             if (cleaned) {
               parsedMessages.push(title ? `${title}: ${cleaned}` : cleaned);
             }
@@ -113,14 +116,14 @@ export function parseFrappeError(err: unknown, fallback = 'An unexpected error o
     if (match && match[1]) {
       const firstLine = match[1].split('\n')[0].trim();
       if (firstLine && firstLine !== 'There was an error.') {
-        return cleanHtml(firstLine);
+        return htmlToText(firstLine);
       }
     }
   }
 
   // Strategy 3: Check top-level .message property
   if (typeof e.message === 'string' && e.message) {
-    const cleaned = cleanHtml(e.message);
+    const cleaned = htmlToText(e.message);
     if (cleaned && cleaned !== 'There was an error.' && cleaned !== 'ValidationError') {
       return cleaned;
     }
@@ -128,13 +131,13 @@ export function parseFrappeError(err: unknown, fallback = 'An unexpected error o
 
   // Strategy 4: Check _error_message / error_message
   if (typeof e._error_message === 'string' && e._error_message) {
-    const cleaned = cleanHtml(e._error_message);
+    const cleaned = htmlToText(e._error_message);
     if (cleaned) return cleaned;
   }
 
   // Strategy 5: Standard Error instance
   if (err instanceof Error && err.message) {
-    const cleaned = cleanHtml(err.message);
+    const cleaned = htmlToText(err.message);
     if (cleaned && cleaned !== 'There was an error.') return cleaned;
   }
 

@@ -153,15 +153,6 @@
     "session_opened_success": "Session PDV ouverte"
   },
   "pos_closing": {
-    "help_expected": "Le montant attendu par le systeme pour ce mode de paiement, base sur les factures du jour.",
-    "help_closing": "Saisissez le montant reel compte pour ce mode de paiement.",
-    "help_difference": "Montant compte moins montant attendu. Positif signifie un excedent, negatif un manque.",
-    "validation_missing_rows": "Saisissez un montant de cloture pour chaque mode de paiement avant de valider.",
-    "validation_all_zero": "Le montant total de cloture ne peut pas etre nul. Saisissez les montants comptes.",
-    "validation_zero_row_warning": "Un ou plusieurs modes de paiement sont restes a 0 alors qu'il y a eu de l'activite aujourd'hui. Verifiez avant de valider.",
-    "confirm_title": "Confirmer la cloture PDV",
-    "confirm_message": "Cette action soumettra l'ecriture de cloture et est irreversible. Voulez-vous vraiment continuer ?",
-    "confirm_submit": "Oui, cloturer le PDV",
     "confirm_back": "Retour",
     "checklist_skip": "Ignorer pour l'instant",
     "checklist_skip_hint": "La cloture PDV a deja ete soumise. Vous pourrez terminer cette liste de controle plus tard."

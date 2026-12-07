@@ -102,6 +102,13 @@ Entry. A paid bill creates one Material Issue in the background, posted to cost 
 - Stock lives in the warehouse of the branch's billing counter.
 - Tests (rolled back): `cd sites && ../env/bin/python -m ury.ury.api.test_trevo_stock <site>`.
 
+## Closing a session
+
+`ury/ury/api/trevo_closing.py` builds and submits the POS Closing Entry in one request. It lists
+every unposted bill of the till, whoever created it (ERPNext refuses a closing that misses one).
+Ten or more unposted bills are posted by the background worker; the POS waits for it. ERPNext
+blocks orders while a session from an earlier day is open, so the POS asks to close it first.
+
 ### Clean-up of the interrupted IRD work in this repo
 
 The stopped "IRD reports" work started copying IRD logic into `ury`

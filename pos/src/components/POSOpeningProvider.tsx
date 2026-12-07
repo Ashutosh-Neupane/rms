@@ -45,6 +45,13 @@ function normalizeOpenEntries(
   );
 }
 
+function isFromEarlierDay(start?: string): boolean {
+  if (!start) return false;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return start.slice(0, 10) < today;
+}
+
 function getHttpStatus(error: unknown): number | undefined {
   if (!error || typeof error !== 'object') return undefined;
   const e = error as Record<string, unknown>;
@@ -144,6 +151,14 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
 
       if (!isSameContext) {
         setBlockingState('crossCompanyOpen');
+        setIsLoading(false);
+        return;
+      }
+
+      // ERPNext refuses every order and payment while the session is from an earlier
+      // day, whatever the "daily close" setting says, so closing it comes first.
+      if (isFromEarlierDay(matchingEntry.period_start_date)) {
+        setBlockingState('dailyClosePending');
         setIsLoading(false);
         return;
       }

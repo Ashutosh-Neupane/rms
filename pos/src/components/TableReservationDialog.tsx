@@ -17,7 +17,8 @@ import { TableShapeIcon } from './TableShapeIcon';
 import { CustomerPicker } from './CustomerPicker';
 import { DatePicker } from './DatePicker';
 
-import { type Table, extractErrorMessage } from '../lib/table-api';
+import { parseFrappeError } from '@ury/core';
+import { type Table } from '../lib/table-api';
 import type { Customer } from '../store/pos-store';
 
 export interface ReservationFormData {
@@ -141,7 +142,7 @@ const TableReservationDialog = ({
 
       onOpenChange(false);
     } catch (err: any) {
-      setValidationError(extractErrorMessage(err, 'Failed to reserve table.'));
+      setValidationError(parseFrappeError(err, 'Failed to reserve table.'));
     } finally {
       setLoading(false);
     }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, cn, Input, Spinner, Switch } from '@ury/ui';
+import { parseFrappeError } from '@ury/core';
 import { t } from '../i18n';
 import {
   getChecklist,
@@ -19,28 +20,6 @@ interface ChecklistRowState {
   is_mandatory: boolean;
   is_checked: boolean;
   remarks: string;
-}
-
-/**
- * Extracts a human-readable message from a Frappe API error, unwrapping
- * `_server_messages` when present. Falls back to the error's own message,
- * then to a generic string. Mirrors the helper in POSClosingDialog.tsx.
- */
-function extractServerErrorMessage(error: unknown, fallback: string): string {
-  if (error && typeof error === 'object' && '_server_messages' in error) {
-    const raw = (error as { _server_messages?: unknown })._server_messages;
-    if (typeof raw === 'string') {
-      try {
-        const messages = JSON.parse(raw);
-        const first = JSON.parse(messages[0]);
-        if (first?.message) return first.message as string;
-      } catch {
-        // fall through to other extraction strategies
-      }
-    }
-  }
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
 }
 
 const toRowState = (items: ChecklistItem[]): ChecklistRowState[] =>
@@ -84,7 +63,7 @@ const ChecklistGateDialog = ({ posProfile, checklistType, onComplete }: Checklis
       setLogName(fetchedLogName);
     } catch (error) {
       console.error('Failed to load checklist:', error);
-      setLoadError(extractServerErrorMessage(error, t('checklist.load_failed')));
+      setLoadError(parseFrappeError(error, t('checklist.load_failed')));
     } finally {
       setIsLoading(false);
     }
@@ -133,7 +112,7 @@ const ChecklistGateDialog = ({ posProfile, checklistType, onComplete }: Checklis
       }
     } catch (error) {
       console.error('Failed to submit checklist:', error);
-      setSubmitError(extractServerErrorMessage(error, t('checklist.submit_failed')));
+      setSubmitError(parseFrappeError(error, t('checklist.submit_failed')));
     } finally {
       setIsSubmitting(false);
     }

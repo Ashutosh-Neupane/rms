@@ -1027,7 +1027,7 @@ def validate_pos_close(pos_profile):
         unclosed_pos_opening = frappe.db.exists(
             "POS Opening Entry",
             {
-                "posting_date": previous_day.date(),
+                "posting_date": ["<=", previous_day.date()],
                 "status": "Open",
                 "pos_profile": pos_profile,
                 "docstatus": 1

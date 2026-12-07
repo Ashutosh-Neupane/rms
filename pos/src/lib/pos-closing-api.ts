@@ -1,97 +1,12 @@
 /**
- * Type definitions and API facade for the POS Closing flow.
+ * Closing a till session.
  *
- * Wraps the whitelisted backend methods used by both the sub-cashier close
- * (Sub POS Closing) and the main-cashier / single-cashier close (POS Closing
- * Entry), plus create/submit helpers for both doctypes.
- *
- * Backend sources:
- * - ury/ury/ury/doctype/sub_pos_closing/sub_pos_closing.py
- *   (get_pos_profile, get_cashiers, get_pos_invoices)
- * - ury/ury/ury_pos/api.py (get_open_pos_opening_entries)
- * - erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py
- *   (get_cashiers, get_pos_invoices)
- *
- * Note: the standard ERPNext POS Closing Entry module exposes a whitelisted
- * `get_pos_invoices(start, end, pos_profile, user)` -- there is no separate
- * `get_invoices` method, and it returns the same "list of full POS Invoice
- * dicts" shape as the Sub POS Closing method (POSClosingInvoice[]), not a
- * {invoices, payments, taxes} object. Both are wrapped below using the same
- * POSClosingInvoice[] return type.
+ * Main / single cashier: `ury.ury.api.trevo_closing` works out what should be in the till
+ * and creates the POS Closing Entry. Sub-cashier (several cashiers on one till): the
+ * Sub POS Closing document.
  */
-
 import { call, db } from '@ury/core';
 
-/**
- * Represents a tax line from a POS Invoice
- */
-export interface POSClosingTax {
-  account_head: string;
-  rate: number;
-  tax_amount: number;
-}
-
-/**
- * Represents a payment record from a POS Invoice
- */
-export interface POSClosingPayment {
-  mode_of_payment: string;
-  amount: number;
-  account: string;
-}
-
-/**
- * Represents a complete POS Invoice as returned by the backend get_pos_invoices method
- * This matches the .as_dict() shape of a POS Invoice doctype with all relevant closing fields
- */
-export interface POSClosingInvoice {
-  name: string;
-  grand_total: number;
-  net_total: number;
-  total_qty: number;
-  change_amount: number;
-  account_for_change_amount: string;
-  taxes: POSClosingTax[];
-  payments: POSClosingPayment[];
-}
-
-/**
- * Represents an aggregated payment summary for a single payment mode
- * Used in the closing breakdown table to show totals by payment method
- */
-export interface ClosingPaymentSummary {
-  mode_of_payment: string;
-  opening_amount: number;
-  expected_amount: number;
-  closing_amount: number;
-  difference: number;
-}
-
-/**
- * A single cashier option as returned by the get_cashiers whitelisted
- * methods (both Sub POS Closing and POS Closing Entry expose an identical
- * `[user]` list-as-list row shape: frappe.get_all(..., as_list=1)).
- */
-export type CashierOption = [user: string];
-
-/**
- * Filters accepted by the get_cashiers link-query methods. These mirror the
- * standard Frappe query-report/search-field signature
- * (doctype, txt, searchfield, start, page_len, filters).
- */
-export interface GetCashiersArgs {
-  doctype: string;
-  txt: string;
-  searchfield: string;
-  start: number;
-  page_len: number;
-  filters?: Record<string, unknown>;
-}
-
-/**
- * A single open POS Opening Entry as returned by
- * ury.ury_pos.api.get_open_pos_opening_entries(pos_profile).
- */
 export interface OpenPosOpeningEntry {
   name: string;
   period_start_date: string;
@@ -99,196 +14,161 @@ export interface OpenPosOpeningEntry {
   pos_profile: string;
 }
 
-/**
- * Data required to create a Sub POS Closing document. Mirrors the fields
- * consumed by SubPOSClosing.validate() (pos_profile, pos_opening_entry,
- * user, period_start_date) plus any other fields the caller wants to set;
- * docstatus is always forced to 0 on create.
- */
-export interface SubPosClosingCreateData {
-  pos_profile: string;
-  pos_opening_entry: string;
-  user: string;
-  period_start_date: string;
-  [key: string]: unknown;
+export interface ClosingPayment {
+  mode_of_payment: string;
+  opening_amount: number;
+  /** Opening cash plus what was paid in this mode. */
+  expected_amount: number;
 }
 
-/**
- * Data required to create a POS Closing Entry document. Mirrors the fields
- * on POSClosingEntry (pos_profile, pos_opening_entry, user, company,
- * period_start_date, period_end_date) plus any other fields the caller
- * wants to set; docstatus is always forced to 0 on create.
- */
-export interface PosClosingEntryCreateData {
-  pos_profile: string;
-  pos_opening_entry: string;
-  user: string;
-  company: string;
-  period_start_date: string;
-  period_end_date: string;
-  [key: string]: unknown;
+export interface ClosingSummary {
+  bills: number;
+  grand_total: number;
+  net_total: number;
+  total_qty?: number;
+  unpaid_orders: number;
+  unpaid_total: number;
+  payments: ClosingPayment[];
 }
 
-/**
- * Returns the POS Profile name for the current session's branch.
- * Wraps ury.ury.doctype.sub_pos_closing.sub_pos_closing.get_pos_profile (no args).
- */
-export async function getSubPosClosingProfile(): Promise<string> {
-  try {
-    const response = await call.get<{ message: string }>(
-      'ury.ury.doctype.sub_pos_closing.sub_pos_closing.get_pos_profile'
-    );
+export interface ClosingStatus {
+  name: string;
+  status: string;
+  error: string | null;
+}
 
-    return response.message;
-  } catch (error) {
-    console.error('Error fetching POS profile for Sub POS Closing:', error);
-    throw error;
+interface SubCashierInvoice {
+  grand_total: number;
+  net_total: number;
+  total_qty: number;
+  change_amount: number;
+  account_for_change_amount: string;
+  payments: { mode_of_payment: string; amount: number; account: string }[];
+}
+
+export async function getOpenPosOpeningEntries(posProfile: string): Promise<OpenPosOpeningEntry[]> {
+  const response = await call.get<{ message: OpenPosOpeningEntry[] }>(
+    'ury.ury_pos.api.get_open_pos_opening_entries',
+    { pos_profile: posProfile }
+  );
+  return response.message;
+}
+
+export async function getClosingSummary(openingEntry: string): Promise<ClosingSummary> {
+  const response = await call.get<{ message: ClosingSummary }>('ury.ury.api.trevo_closing.get_closing_summary', {
+    pos_opening_entry: openingEntry,
+  });
+  return response.message;
+}
+
+export async function closeSession(
+  openingEntry: string,
+  counted: Record<string, number>,
+  bills: number
+): Promise<ClosingStatus> {
+  const response = await call.post<{ message: ClosingStatus }>('ury.ury.api.trevo_closing.close_session', {
+    pos_opening_entry: openingEntry,
+    counted,
+    bills,
+  });
+  return response.message;
+}
+
+/** Waits while ten or more bills are posted in the background. Gives up after about 2 minutes. */
+export async function waitForPosting(closing: ClosingStatus): Promise<ClosingStatus> {
+  let current = closing;
+  for (let i = 0; i < 60 && current.status === 'Queued'; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const response = await call.get<{ message: ClosingStatus }>('ury.ury.api.trevo_closing.get_closing_status', {
+      name: closing.name,
+    });
+    current = response.message;
   }
+  return current;
 }
 
-/**
- * Wraps ury.ury.doctype.sub_pos_closing.sub_pos_closing.get_cashiers(...),
- * the sub-cashier close's cashier link-query method.
- */
-export async function getSubPosClosingCashiers(
-  args: GetCashiersArgs
-): Promise<CashierOption[]> {
-  try {
-    const response = await call.get<{ message: CashierOption[] }>(
-      'ury.ury.doctype.sub_pos_closing.sub_pos_closing.get_cashiers',
-      args as unknown as Record<string, unknown>
-    );
+/** The sub-cashier's own bills and what should be in their drawer. */
+export async function getSubCashierSummary(entry: OpenPosOpeningEntry, end: string): Promise<ClosingSummary> {
+  const [response, opening] = await Promise.all([
+    call.get<{ message: SubCashierInvoice[] }>('ury.ury.doctype.sub_pos_closing.sub_pos_closing.get_pos_invoices', {
+      start: entry.period_start_date,
+      end,
+      pos_profile: entry.pos_profile,
+      user: entry.user,
+    }),
+    db.getDoc<{ balance_details?: { mode_of_payment: string; opening_amount: number }[] }>(
+      'POS Opening Entry',
+      entry.name
+    ),
+  ]);
 
-    return response.message;
-  } catch (error) {
-    console.error('Error fetching cashiers for Sub POS Closing:', error);
-    throw error;
+  const payments = new Map<string, ClosingPayment>();
+  for (const row of opening.balance_details ?? []) {
+    const amount = Number(row.opening_amount) || 0;
+    payments.set(row.mode_of_payment, {
+      mode_of_payment: row.mode_of_payment,
+      opening_amount: amount,
+      expected_amount: amount,
+    });
   }
-}
 
-/**
- * Wraps erpnext.accounts.doctype.pos_closing_entry.pos_closing_entry.get_cashiers(...),
- * the main-cashier close's cashier link-query method.
- */
-export async function getPosClosingEntryCashiers(
-  args: GetCashiersArgs
-): Promise<CashierOption[]> {
-  try {
-    const response = await call.get<{ message: CashierOption[] }>(
-      'erpnext.accounts.doctype.pos_closing_entry.pos_closing_entry.get_cashiers',
-      args as unknown as Record<string, unknown>
-    );
-
-    return response.message;
-  } catch (error) {
-    console.error('Error fetching cashiers for POS Closing Entry:', error);
-    throw error;
+  let grandTotal = 0;
+  let netTotal = 0;
+  let totalQty = 0;
+  for (const invoice of response.message) {
+    grandTotal += Number(invoice.grand_total) || 0;
+    netTotal += Number(invoice.net_total) || 0;
+    totalQty += Number(invoice.total_qty) || 0;
+    // Change is given once per bill, from the first payment on the change account.
+    let change = Number(invoice.change_amount) || 0;
+    for (const payment of invoice.payments ?? []) {
+      let amount = Number(payment.amount) || 0;
+      if (change && payment.account === invoice.account_for_change_amount) {
+        amount -= change;
+        change = 0;
+      }
+      const row = payments.get(payment.mode_of_payment) ?? {
+        mode_of_payment: payment.mode_of_payment,
+        opening_amount: 0,
+        expected_amount: 0,
+      };
+      row.expected_amount += amount;
+      payments.set(payment.mode_of_payment, row);
+    }
   }
+
+  return {
+    bills: response.message.length,
+    grand_total: grandTotal,
+    net_total: netTotal,
+    total_qty: totalQty,
+    unpaid_orders: 0,
+    unpaid_total: 0,
+    payments: [...payments.values()],
+  };
 }
 
-/**
- * Returns the currently open POS Opening Entries for a POS Profile.
- * Wraps ury.ury_pos.api.get_open_pos_opening_entries(pos_profile)
- * (added by task C0).
- */
-export async function getOpenPosOpeningEntries(
-  posProfile: string
-): Promise<OpenPosOpeningEntry[]> {
-  try {
-    const response = await call.get<{ message: OpenPosOpeningEntry[] }>(
-      'ury.ury_pos.api.get_open_pos_opening_entries',
-      { pos_profile: posProfile }
-    );
-
-    return response.message;
-  } catch (error) {
-    console.error('Error fetching open POS Opening Entries:', error);
-    throw error;
-  }
-}
-
-/**
- * Sub-cashier path: returns the full POS Invoice dicts (with taxes and
- * payments) for a single cashier within a time window.
- * Wraps ury.ury.doctype.sub_pos_closing.sub_pos_closing.get_pos_invoices(start, end, pos_profile, user).
- */
-export async function getSubCashierPosInvoices(
-  start: string,
+/** Creates the Sub POS Closing already submitted, so a refused attempt leaves no draft. */
+export async function closeSubCashierSession(
+  entry: OpenPosOpeningEntry,
   end: string,
-  posProfile: string,
-  user: string
-): Promise<POSClosingInvoice[]> {
-  try {
-    const response = await call.get<{ message: POSClosingInvoice[] }>(
-      'ury.ury.doctype.sub_pos_closing.sub_pos_closing.get_pos_invoices',
-      { start, end, pos_profile: posProfile, user }
-    );
-
-    return response.message;
-  } catch (error) {
-    console.error('Error fetching sub-cashier POS invoices:', error);
-    throw error;
-  }
-}
-
-/**
- * Main-cashier / single-cashier path: returns the full POS Invoice dicts
- * (with taxes and payments) for a cashier within a time window.
- * Wraps ury.ury.api.trevo_invoicing.get_session_invoices: every paid bill of the
- * till session (POS Opening Entry), in the same POSClosingInvoice[] shape as the
- * Sub POS Closing variant above.
- */
-export async function getMainCashierPosInvoices(
-  posOpeningEntry: string,
-  end: string
-): Promise<POSClosingInvoice[]> {
-  try {
-    const response = await call.get<{ message: POSClosingInvoice[] }>(
-      // ERPNext v16 removed pos_closing_entry.get_pos_invoices. This returns every paid
-      // bill of the session, including ones already turned into Sales Invoices.
-      'ury.ury.api.trevo_invoicing.get_session_invoices',
-      { pos_opening_entry: posOpeningEntry, end }
-    );
-
-    return response.message;
-  } catch (error) {
-    console.error('Error fetching main-cashier POS invoices:', error);
-    throw error;
-  }
-}
-
-/**
- * Creates a new Sub POS Closing document as a draft (docstatus: 0).
- */
-export async function createSubPosClosing(
-  data: SubPosClosingCreateData
-): Promise<{ name: string }> {
-  return db.createDoc('Sub POS Closing', { ...data, docstatus: 0 });
-}
-
-/**
- * Submits an existing Sub POS Closing document (docstatus: 1).
- */
-export async function submitSubPosClosing(
-  name: string
-): Promise<{ name: string }> {
-  return db.updateDoc('Sub POS Closing', name, { docstatus: 1 });
-}
-
-/**
- * Creates a new POS Closing Entry document as a draft (docstatus: 0).
- */
-export async function createPosClosingEntry(
-  data: PosClosingEntryCreateData
-): Promise<{ name: string }> {
-  return db.createDoc('POS Closing Entry', { ...data, docstatus: 0 });
-}
-
-/**
- * Submits an existing POS Closing Entry document (docstatus: 1).
- */
-export async function submitPosClosingEntry(
-  name: string
-): Promise<{ name: string }> {
-  return db.updateDoc('POS Closing Entry', name, { docstatus: 1 });
+  summary: ClosingSummary,
+  counted: Record<string, number>
+): Promise<void> {
+  await db.createDoc('Sub POS Closing', {
+    docstatus: 1,
+    pos_profile: entry.pos_profile,
+    pos_opening_entry: entry.name,
+    user: entry.user,
+    period_start_date: entry.period_start_date,
+    period_end_date: end,
+    grand_total: summary.grand_total,
+    net_total: summary.net_total,
+    total_quantity: summary.total_qty ?? 0,
+    payment_reconciliation: summary.payments.map((row) => ({
+      ...row,
+      closing_amount: counted[row.mode_of_payment] ?? 0,
+      difference: (counted[row.mode_of_payment] ?? 0) - row.expected_amount,
+    })),
+  });
 }

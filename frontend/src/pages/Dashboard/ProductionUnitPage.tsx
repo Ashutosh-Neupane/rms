@@ -4,7 +4,7 @@ import { Factory, Plus, Trash2, Edit2 } from 'lucide-react';
 import { Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { dashboardService } from '../../services/dashboard';
-import { call } from '@ury/core';
+import { call, parseFrappeError } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 
 interface ProductionUnitRecord {
@@ -222,23 +222,9 @@ export const ProductionUnitPage: React.FC = () => {
       fetchUnits();
       setIsDrawerOpen(false);
       showToast.success(`Kitchen & printer ${editingUnit ? 'updated' : 'added'} successfully`);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to save Production Unit', err);
-      let errorMessage = 'Failed to save Kitchen & printer';
-      if (err._server_messages) {
-        try {
-          const messages = JSON.parse(err._server_messages);
-          if (messages.length > 0) {
-            const lastMessage = JSON.parse(messages[messages.length - 1]);
-            if (lastMessage.message) {
-              errorMessage = lastMessage.message.replace(/<[^>]*>?/gm, '');
-            }
-          }
-        } catch (e) {}
-      } else if (err.message) {
-        errorMessage = err.message;
-      }
-      showToast.error(errorMessage);
+      showToast.error(parseFrappeError(err, 'Failed to save Kitchen & printer'));
     } finally {
       setSaving(false);
     }

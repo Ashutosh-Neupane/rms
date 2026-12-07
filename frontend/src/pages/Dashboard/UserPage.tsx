@@ -5,7 +5,7 @@ import { Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows }
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
-import { call, roleLabel } from '@ury/core';
+import { call, parseFrappeError, roleLabel } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 
 interface UserRecord {
@@ -183,25 +183,9 @@ export const UserPage: React.FC = () => {
       fetchUsers();
       setIsDrawerOpen(false);
       showToast.success(`User ${editingUser ? 'updated' : 'added'} successfully`);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to save User', err);
-      let errorMessage = 'Failed to save User';
-      if (err._server_messages) {
-        try {
-          const messages = JSON.parse(err._server_messages);
-          if (messages.length > 0) {
-            const lastMessage = JSON.parse(messages[messages.length - 1]);
-            if (lastMessage.message) {
-              errorMessage = lastMessage.message.replace(/<[^>]*>?/gm, '');
-            }
-          }
-        } catch (e) {}
-      } else if (err.message) {
-        errorMessage = err.message;
-      } else if (err.exc) {
-        errorMessage = 'Duplicate entry or server error occurred.';
-      }
-      showToast.error(errorMessage);
+      showToast.error(parseFrappeError(err, 'Failed to save User'));
     } finally {
       setSaving(false);
     }

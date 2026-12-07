@@ -9,16 +9,11 @@ through a POS Invoice Merge Log. Each POS Profile picks when that happens
 * "At day close" — ERPNext's usual behaviour: bills are merged when the POS Closing
   Entry is submitted.
 
-Either way the day close merges every bill of the POS Profile that is still a POS
-Invoice. ERPNext v15 did that by itself when the closing listed no invoices; v16 only
-merges the invoices listed on the closing, and the POS app never lists them (sub-
-cashier bills cannot be listed: ERPNext requires a listed bill's owner to be the
-closing user), so without this nothing was ever posted.
+Either way the day close posts every bill of the POS Profile that is still a POS Invoice
+(see trevo_closing.py).
 """
 
 import frappe
-from frappe import _
-from frappe.utils import get_datetime
 
 from erpnext.accounts.doctype.pos_invoice_merge_log.pos_invoice_merge_log import (
 	consolidate_pos_invoices,
@@ -27,8 +22,6 @@ from erpnext.accounts.doctype.pos_invoice_merge_log.pos_invoice_merge_log import
 TIMING_FIELD = "custom_sales_invoice_timing"
 AFTER_PAYMENT = "Right after payment"
 AT_DAY_CLOSE = "At day close"
-
-SUPERVISOR_ROLES = {"URY Manager", "URY Admin", "System Manager", "Accounts Manager"}
 
 
 def get_timing(pos_profile):
@@ -95,64 +88,20 @@ def make_sales_invoice_now(pos_invoice):
 # ---------------------------------------------------------------------- day close
 
 
-def on_closing_submit(doc, method=None):
-	"""Merge every bill of this POS Profile that is still a POS Invoice."""
-	listed = {d.pos_invoice for d in doc.get("pos_invoices") or []}
-	end = get_datetime(doc.period_end_date) if doc.period_end_date else get_datetime()
-
-	pending = frappe.db.sql(
-		"""SELECT name FROM `tabPOS Invoice`
-		WHERE pos_profile = %(profile)s AND docstatus = 1
-			AND IFNULL(consolidated_invoice, '') = '' AND status != 'Consolidated'
-			AND TIMESTAMP(posting_date, posting_time) <= %(end)s
-		ORDER BY posting_date, posting_time""",
-		{"profile": doc.pos_profile, "end": end},
+def get_unposted_bills(pos_profile):
+	"""Every paid bill of the till that is not a Sales Invoice yet, whoever created it."""
+	names = frappe.get_all(
+		"POS Invoice",
+		filters={
+			"pos_profile": pos_profile,
+			"docstatus": 1,
+			"consolidated_invoice": ["is", "not set"],
+			"status": ["!=", "Consolidated"],
+		},
+		order_by="posting_date, posting_time",
 		pluck="name",
 	)
-	rows = [_merge_row(n) for n in pending if n not in listed]
-	if rows:
-		consolidate_pos_invoices(pos_invoices=rows, closing_entry=doc)
-
-
-# -------------------------------------------------------- what the closing should expect
-
-
-@frappe.whitelist(methods=["GET"])
-def get_session_invoices(pos_opening_entry, end=None):
-	"""Every paid bill of a till session — already turned into a Sales Invoice or not —
-	with payments and taxes, so the closing's expected cash is right in both modes.
-
-	Single-cashier profiles: all bills of the POS Profile in the session.
-	Multi-cashier profiles: the bills whose cashier is the session user (sub-cashiers
-	close their own bills through Sub POS Closing).
-	"""
-	opening = frappe.get_doc("POS Opening Entry", pos_opening_entry)
-	user = frappe.session.user
-	if opening.user != user and user != "Administrator" and not (SUPERVISOR_ROLES & set(frappe.get_roles())):
-		frappe.throw(_("You can only close your own till session."), frappe.PermissionError)
-	frappe.has_permission("POS Invoice", "read", throw=True)
-
-	conditions = [
-		"pos_profile = %(profile)s",
-		"docstatus = 1",
-		"TIMESTAMP(posting_date, posting_time) >= %(start)s",
-		"TIMESTAMP(posting_date, posting_time) <= %(end)s",
-	]
-	params = {
-		"profile": opening.pos_profile,
-		"start": get_datetime(opening.period_start_date),
-		"end": get_datetime(end) if end else get_datetime(),
-	}
-	if frappe.db.get_value("POS Profile", opening.pos_profile, "custom_enable_multiple_cashier"):
-		conditions.append("cashier = %(cashier)s")
-		params["cashier"] = opening.user
-
-	names = frappe.db.sql(
-		f"SELECT name FROM `tabPOS Invoice` WHERE {' AND '.join(conditions)} ORDER BY posting_date, posting_time",
-		params,
-		pluck="name",
-	)
-	return [frappe.get_doc("POS Invoice", n).as_dict() for n in names]
+	return [_merge_row(name) for name in names]
 
 
 # ------------------------------------------------------------------------ setup

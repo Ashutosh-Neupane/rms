@@ -172,11 +172,11 @@ class TestGetNeedsAttention(FrappeTestCase):
         items, _ = _run_attention({"URY Cashier"}, stale=stale, perms=set())
         self.assertEqual(items, [])
 
-    def test_manager_sees_others_stale_session_with_desk_action(self):
+    def test_manager_can_close_others_stale_session(self):
         stale = [{"name": "POS-OPE-2", "user": "other@example.com", "pos_profile": "P"}]
         items, _ = _run_attention({"URY Manager"}, user="m@example.com", stale=stale, perms={("POS Closing Entry", "create")})
-        self.assertEqual(items[0]["action"]["kind"], "desk")
-        self.assertIn("pos_opening_entry=POS-OPE-2", items[0]["action"]["target"])
+        self.assertEqual(items[0]["action"]["kind"], "close_session")
+        self.assertEqual(items[0]["action"]["target"], "POS-OPE-2")
 
     def test_stale_session_of_other_branch_is_skipped(self):
         stale = [{"name": "POS-OPE-3", "user": "cashier@example.com", "pos_profile": "P"}]

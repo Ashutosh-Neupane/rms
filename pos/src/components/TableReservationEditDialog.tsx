@@ -1,3 +1,4 @@
+import { parseFrappeError } from '@ury/core';
 import { useEffect, useState, useMemo } from 'react';
 import { Clock, Phone, Users } from 'lucide-react';
 
@@ -19,7 +20,6 @@ import { CustomerPicker } from './CustomerPicker';
 import { DatePicker } from './DatePicker';
 import {
   getAvailableTablesForReservation,
-  extractErrorMessage,
   type Table,
   type TableReservation,
 } from '../lib/table-api';
@@ -219,7 +219,7 @@ const TableReservationEditDialog = ({
 
       onOpenChange(false);
     } catch (err: any) {
-      setValidationError(extractErrorMessage(err, 'Failed to update reservation.'));
+      setValidationError(parseFrappeError(err, 'Failed to update reservation.'));
     } finally {
       setLoading(false);
     }
