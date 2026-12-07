@@ -16,3 +16,4 @@ ury.patches.v2_0.trevo_dish_variants
 ury.patches.v2_0.trevo_remove_legacy_urypos
 ury.patches.v2_0.trevo_website_branding
 ury.patches.v2_0.trevo_print_formats
+ury.patches.v2_0.trevo_kot_series_rename
