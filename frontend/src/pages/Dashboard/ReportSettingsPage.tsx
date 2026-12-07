@@ -10,7 +10,7 @@ import {
   Calculator,
   FileSpreadsheet
 } from 'lucide-react';
-import { Button, Input, Select, SelectItem, Card, Spinner, showToast } from '@ury/ui';
+import { Button, Input, Switch, Select, SelectItem, Card, Spinner, showToast } from '@ury/ui';
 import { call } from '@ury/core';
 import { useBranchContext } from '../../context/BranchContext';
 
@@ -443,9 +443,13 @@ export const ReportSettingsPage: React.FC = () => {
 
           {/* Accordion 1: Business Hours */}
           <Card className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-xs">
-            <button
+            <Button
+              type="button"
+              variant="plain"
+              size="auto"
+              aria-expanded={!!openSections.businessHours}
               onClick={() => toggleSection('businessHours')}
-              className="w-full px-6 py-4 bg-white flex items-center justify-between border-b border-gray-100 hover:bg-gray-50/80 transition-colors text-left"
+              className="min-h-11 w-full justify-between rounded-none border-b border-gray-100 bg-white px-6 py-4 hover:bg-gray-50/80"
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-purple-50 text-primary flex items-center justify-center">
@@ -461,7 +465,7 @@ export const ReportSettingsPage: React.FC = () => {
               ) : (
                 <ChevronDown className="w-5 h-5 text-gray-400" />
               )}
-            </button>
+            </Button>
 
             {openSections.businessHours && (
               <div className="p-6 space-y-6 bg-white">
@@ -471,15 +475,7 @@ export const ReportSettingsPage: React.FC = () => {
                       <span className="text-sm font-semibold text-gray-900 block">Extended Hours</span>
                       <span className="text-xs text-gray-500">Enable shift calculation beyond midnight (00:00).</span>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={extendedHours}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setExtendedHours(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                    </label>
+                    <Switch checked={extendedHours} onCheckedChange={setExtendedHours} aria-label="Extended hours" />
                   </div>
 
                   <div>
@@ -503,9 +499,13 @@ export const ReportSettingsPage: React.FC = () => {
 
           {/* Accordion 2: Cost Configuration */}
           <Card className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-xs">
-            <button
+            <Button
+              type="button"
+              variant="plain"
+              size="auto"
+              aria-expanded={!!openSections.costConfig}
               onClick={() => toggleSection('costConfig')}
-              className="w-full px-6 py-4 bg-white flex items-center justify-between border-b border-gray-100 hover:bg-gray-50/80 transition-colors text-left"
+              className="min-h-11 w-full justify-between rounded-none border-b border-gray-100 bg-white px-6 py-4 hover:bg-gray-50/80"
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -521,7 +521,7 @@ export const ReportSettingsPage: React.FC = () => {
               ) : (
                 <ChevronDown className="w-5 h-5 text-gray-400" />
               )}
-            </button>
+            </Button>
 
             {openSections.costConfig && (
               <div className="p-6 space-y-6 bg-white">
@@ -551,7 +551,7 @@ export const ReportSettingsPage: React.FC = () => {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                      Electricity Charges ($ / month)
+                      Electricity Charges (Rs / month)
                     </label>
                     <Input
                       type="number"
@@ -566,9 +566,13 @@ export const ReportSettingsPage: React.FC = () => {
 
           {/* Accordion 3: Expenses Repeatable Tables */}
           <Card className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-xs">
-            <button
+            <Button
+              type="button"
+              variant="plain"
+              size="auto"
+              aria-expanded={!!openSections.expenses}
               onClick={() => toggleSection('expenses')}
-              className="w-full px-6 py-4 bg-white flex items-center justify-between border-b border-gray-100 hover:bg-gray-50/80 transition-colors text-left"
+              className="min-h-11 w-full justify-between rounded-none border-b border-gray-100 bg-white px-6 py-4 hover:bg-gray-50/80"
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -584,7 +588,7 @@ export const ReportSettingsPage: React.FC = () => {
               ) : (
                 <ChevronDown className="w-5 h-5 text-gray-400" />
               )}
-            </button>
+            </Button>
 
             {openSections.expenses && (
               <div className="p-6 space-y-8 bg-white">
@@ -606,7 +610,7 @@ export const ReportSettingsPage: React.FC = () => {
                       <thead className="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
                         <tr>
                           <th className="p-3.5">Expense</th>
-                          <th className="p-3.5">Amount ($)</th>
+                          <th className="p-3.5">Amount (Rs)</th>
                           <th className="p-3.5 text-right">Action</th>
                         </tr>
                       </thead>
@@ -639,14 +643,18 @@ export const ReportSettingsPage: React.FC = () => {
                               />
                             </td>
                             <td className="p-3.5 text-right">
-                              <button
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Delete row"
                                 onClick={() =>
                                   setDirectFixedExpenses(directFixedExpenses.filter((item) => item.id !== row.id))
                                 }
-                                className="text-red-500 hover:text-red-700 p-1 rounded-md hover:bg-red-50"
+                                className="-m-2 text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
                                 <Trash2 className="w-4 h-4" />
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         ))}
@@ -672,7 +680,7 @@ export const ReportSettingsPage: React.FC = () => {
                       <thead className="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
                         <tr>
                           <th className="p-3.5">Expense</th>
-                          <th className="p-3.5">Amount ($)</th>
+                          <th className="p-3.5">Amount (Rs)</th>
                           <th className="p-3.5 text-right">Action</th>
                         </tr>
                       </thead>
@@ -705,14 +713,18 @@ export const ReportSettingsPage: React.FC = () => {
                               />
                             </td>
                             <td className="p-3.5 text-right">
-                              <button
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Delete row"
                                 onClick={() =>
                                   setIndirectFixedExpenses(indirectFixedExpenses.filter((item) => item.id !== row.id))
                                 }
-                                className="text-red-500 hover:text-red-700 p-1 rounded-md hover:bg-red-50"
+                                className="-m-2 text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
                                 <Trash2 className="w-4 h-4" />
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         ))}
@@ -789,14 +801,18 @@ export const ReportSettingsPage: React.FC = () => {
                               </Select>
                             </td>
                             <td className="p-3.5 text-right">
-                              <button
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Delete row"
                                 onClick={() =>
                                   setPercentageExpenses(percentageExpenses.filter((item) => item.id !== row.id))
                                 }
-                                className="text-red-500 hover:text-red-700 p-1 rounded-md hover:bg-red-50"
+                                className="-m-2 text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
                                 <Trash2 className="w-4 h-4" />
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         ))}
@@ -822,7 +838,7 @@ export const ReportSettingsPage: React.FC = () => {
                       <thead className="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
                         <tr>
                           <th className="p-3.5">Expense</th>
-                          <th className="p-3.5">Amount ($)</th>
+                          <th className="p-3.5">Amount (Rs)</th>
                           <th className="p-3.5 text-right">Action</th>
                         </tr>
                       </thead>
@@ -855,14 +871,18 @@ export const ReportSettingsPage: React.FC = () => {
                               />
                             </td>
                             <td className="p-3.5 text-right">
-                              <button
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Delete row"
                                 onClick={() =>
                                   setEmployeeCosts(employeeCosts.filter((item) => item.id !== row.id))
                                 }
-                                className="text-red-500 hover:text-red-700 p-1 rounded-md hover:bg-red-50"
+                                className="-m-2 text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
                                 <Trash2 className="w-4 h-4" />
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         ))}
@@ -888,7 +908,7 @@ export const ReportSettingsPage: React.FC = () => {
                       <thead className="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
                         <tr>
                           <th className="p-3.5">Expense</th>
-                          <th className="p-3.5">Amount ($)</th>
+                          <th className="p-3.5">Amount (Rs)</th>
                           <th className="p-3.5 text-right">Action</th>
                         </tr>
                       </thead>
@@ -921,14 +941,18 @@ export const ReportSettingsPage: React.FC = () => {
                               />
                             </td>
                             <td className="p-3.5 text-right">
-                              <button
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Delete row"
                                 onClick={() =>
                                   setMonthlyFixedExpenses(monthlyFixedExpenses.filter((item) => item.id !== row.id))
                                 }
-                                className="text-red-500 hover:text-red-700 p-1 rounded-md hover:bg-red-50"
+                                className="-m-2 text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
                                 <Trash2 className="w-4 h-4" />
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         ))}
@@ -954,7 +978,7 @@ export const ReportSettingsPage: React.FC = () => {
                       <thead className="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
                         <tr>
                           <th className="p-3.5">Material</th>
-                          <th className="p-3.5">Cost Per Unit ($)</th>
+                          <th className="p-3.5">Cost Per Unit (Rs)</th>
                           <th className="p-3.5 text-right">Action</th>
                         </tr>
                       </thead>
@@ -987,14 +1011,18 @@ export const ReportSettingsPage: React.FC = () => {
                               />
                             </td>
                             <td className="p-3.5 text-right">
-                              <button
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Delete row"
                                 onClick={() =>
                                   setConsumables(consumables.filter((item) => item.id !== row.id))
                                 }
-                                className="text-red-500 hover:text-red-700 p-1 rounded-md hover:bg-red-50"
+                                className="-m-2 text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
                                 <Trash2 className="w-4 h-4" />
-                              </button>
+                              </Button>
                             </td>
                           </tr>
                         ))}

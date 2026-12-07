@@ -35,7 +35,7 @@
         },
         "electricity_charges": {
           "type": "number",
-          "title": "Electricity Charges ($/mo)",
+          "title": "Electricity Charges (Rs/mo)",
           "default": 1200.0
         }
       }

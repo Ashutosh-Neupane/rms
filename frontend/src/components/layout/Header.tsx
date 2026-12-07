@@ -155,13 +155,16 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
     <header className="sticky top-0 z-40 w-full border-b border-gray-200 bg-white/90 backdrop-blur">
       <div className="flex h-14 items-center justify-between gap-2 px-3 md:px-6">
         <div className="flex min-w-0 items-center gap-1">
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={onMenuClick}
-            className="-ms-1 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors duration-150 hover:bg-gray-100 lg:hidden"
+            className="-ms-1 text-gray-600 lg:hidden"
             aria-label="Open menu"
           >
             <MenuIcon className="h-5 w-5" />
-          </button>
+          </Button>
           <Link to="/dashboard" className="me-1 inline-flex h-11 min-w-11 items-center justify-center lg:hidden" aria-label="Home">
             <TrevoLogo markOnly />
           </Link>
@@ -182,15 +185,17 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <button
+          <Button
             type="button"
+            variant="plain"
+            size="auto"
             onClick={() => setPaletteOpen(true)}
-            className="hidden h-9 w-56 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-gray-400 transition-colors duration-150 hover:border-gray-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 md:flex"
+            className="hidden h-11 w-56 gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-gray-400 hover:border-gray-300 hover:bg-white md:flex"
           >
             <Search className="h-4 w-4" />
             <span className="flex-1 text-start">Search…</span>
             <kbd className="rounded border border-gray-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-gray-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
-          </button>
+          </Button>
           <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search pages" onClick={() => setPaletteOpen(true)}>
             <Search className="h-5 w-5" />
           </Button>
@@ -198,27 +203,34 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
           {/* Branch switcher: only for sites with more than one branch */}
           {!isBranchPage && isMultiBranch && (
             <div className="relative" ref={branchMenuRef}>
-              <button
+              <Button
+                type="button"
+                variant="plain"
                 onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 text-sm font-medium text-primary-800 transition-colors duration-150 hover:bg-primary-100/70"
+                aria-haspopup="menu"
+                aria-expanded={isBranchDropdownOpen}
+                className="h-11 gap-2 border border-primary-200 bg-primary-50 px-3 font-medium text-primary-800 hover:bg-primary-100/70"
               >
                 <Building2 className="h-4 w-4" />
                 <span className="max-w-[110px] truncate sm:max-w-[160px]">
                   {activeBranchId === 'all' ? 'All branches' : activeBranch?.name || 'Select branch'}
                 </span>
                 <ChevronDown className={`h-4 w-4 transition-transform ${isBranchDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
+              </Button>
               {isBranchDropdownOpen && (
                 <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg">
                   <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">Active branch</div>
                   {[{ id: 'all', name: 'All branches' }, ...branches.map((b) => ({ id: b.id, name: b.name }))].map((b) => (
-                    <button
+                    <Button
                       key={b.id}
+                      type="button"
+                      variant="plain"
+                      size="auto"
                       onClick={() => {
                         setActiveBranchId(b.id);
                         setIsBranchDropdownOpen(false);
                       }}
-                      className={`flex w-full cursor-pointer items-center justify-between px-3 py-2 text-left text-sm transition-colors ${
+                      className={`min-h-11 w-full justify-between rounded-none px-3 py-2 text-left text-sm ${
                         activeBranchId === b.id ? 'bg-primary-50 font-semibold text-primary-800' : 'text-gray-700 hover:bg-gray-50'
                       }`}
                     >
@@ -227,26 +239,32 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
                         <span className="truncate">{b.name}</span>
                       </span>
                       {activeBranchId === b.id && <Check className="h-4 w-4 shrink-0 text-primary" />}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
             </div>
           )}
 
-          <button
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setIsNotificationOpen(true)}
-            className="relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-800"
+            className="relative text-gray-500 hover:text-gray-800"
             aria-label="Open notifications"
           >
             <Bell className="h-5 w-5" />
             {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-white" />}
-          </button>
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg p-1 transition-colors duration-150 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              <Button
+                type="button"
+                variant="ghost"
+                size="auto"
+                className="min-h-11 min-w-11 gap-2 p-1"
                 aria-label="Account menu"
               >
                 <Avatar className="h-8 w-8">
@@ -254,7 +272,7 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
                 </Avatar>
                 <span className="hidden max-w-[140px] truncate text-sm font-medium text-gray-700 md:inline">{userInfo.fullName}</span>
                 <ChevronDown className="hidden h-4 w-4 text-gray-400 md:block" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuLabel className="font-normal">
@@ -302,19 +320,20 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
 
                 <div className="flex items-center space-x-2">
                   {unreadCount > 0 && (
-                    <button
-                      onClick={handleMarkAllRead}
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
+                    <Button type="button" variant="link" size="sm" onClick={handleMarkAllRead} className="text-xs">
                       Mark all read
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setIsNotificationOpen(false)}
-                    className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-200/50"
+                    className="-me-2 text-gray-400 hover:text-gray-600"
+                    aria-label="Close notifications"
                   >
                     <X className="w-5 h-5" />
-                  </button>
+                  </Button>
                 </div>
               </div>
 

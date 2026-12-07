@@ -668,10 +668,10 @@ export const BranchPage: React.FC = () => {
                                   />
                                 </div>
                                 {isEditMode && (
-                                  <button type="button" className="text-gray-400 hover:text-red-500 shrink-0" onClick={() => {
+                                  <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
                                     const newRows = restaurantForm.menu_for_room.filter((_: any, i: number) => i !== idx);
                                     setRestaurantForm({ ...restaurantForm, menu_for_room: newRows });
-                                  }}><X className="w-4 h-4" /></button>
+                                  }}><X className="w-4 h-4" /></Button>
                                 )}
                               </td>
                             </tr>
@@ -787,10 +787,10 @@ export const BranchPage: React.FC = () => {
                                   />
                                 </div>
                                 {isEditMode && (
-                                  <button type="button" className="text-gray-400 hover:text-red-500 shrink-0" onClick={() => {
+                                  <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
                                     const newRows = restaurantForm.order_type_menu.filter((_: any, i: number) => i !== idx);
                                     setRestaurantForm({ ...restaurantForm, order_type_menu: newRows });
-                                  }}><X className="w-4 h-4" /></button>
+                                  }}><X className="w-4 h-4" /></Button>
                                 )}
                               </td>
                             </tr>
@@ -973,7 +973,7 @@ export const BranchPage: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleBranchView(b)}
-                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11 md:h-8 md:w-8"
+                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11"
                         title="View Branch"
                       >
                         <Eye className="w-4 h-4" />
@@ -982,7 +982,7 @@ export const BranchPage: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleBranchEdit(b)}
-                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11 md:h-8 md:w-8"
+                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11"
                         title="Edit Branch"
                       >
                         <Edit2 className="w-4 h-4" />

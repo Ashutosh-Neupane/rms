@@ -54,14 +54,17 @@ function UserRow({ user, usersLength, updateUser, deleteUser }: any) {
             className="w-full text-sm bg-white pr-9"
             autoComplete="new-password"
           />
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
+            className="absolute right-0 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground active:scale-100"
             title={showPassword ? "Hide password" : "Show password"}
+            aria-label={showPassword ? "Hide password" : "Show password"}
           >
             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
+          </Button>
         </div>
 
         <div>

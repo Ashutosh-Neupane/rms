@@ -231,16 +231,18 @@ export const TablePage: React.FC = () => {
           <>
           <div className="flex rounded-lg bg-gray-100 p-1" role="group" aria-label="Table view">
             {([['list', List, 'List view'], ['grid', Grid, 'Grid view']] as const).map(([mode, Icon, label]) => (
-              <button
+              <Button
                 key={mode}
                 type="button"
+                variant="ghost"
+                size="icon"
                 aria-label={label}
                 aria-pressed={viewMode === mode}
                 onClick={() => setViewMode(mode)}
-                className={`flex h-11 w-11 items-center justify-center rounded-md transition-colors sm:h-9 sm:w-9 ${viewMode === mode ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}`}
+                className={`rounded-md ${viewMode === mode ? 'bg-white text-gray-900 shadow-sm hover:bg-white' : 'text-gray-500 hover:text-gray-900'}`}
               >
                 <Icon className="w-4 h-4" />
-              </button>
+              </Button>
             ))}
           </div>
           <div className="flex w-full items-center gap-3 md:w-auto">

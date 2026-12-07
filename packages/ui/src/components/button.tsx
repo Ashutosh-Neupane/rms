@@ -43,6 +43,8 @@ const buttonVariants = cva(
           "bg-orange-600 text-white shadow-sm hover:bg-orange-700 active:bg-orange-800 active:shadow-none",
         danger:
           "bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800 active:shadow-none",
+        // Tappable cards, rows and tiles: shared focus/press behaviour, look set by the call site.
+        plain: "whitespace-normal text-start font-normal leading-normal tracking-normal",
       },
       // Control height scale, shared with Input/Select so a button always
       // lines up with the field next to it: xs 32 / sm 36 / default 44 / lg 48.
@@ -54,6 +56,8 @@ const buttonVariants = cva(
         lg: "h-12 px-6 text-base rounded-lg",
         icon: "h-11 w-11 shrink-0 p-0",
         xs: "h-10 px-3 text-xs rounded-md md:h-8 md:px-2.5 [@media(pointer:coarse)]:h-11",
+        // Height comes from the content; pair with variant="plain".
+        auto: "h-auto p-0",
       },
     },
     defaultVariants: {

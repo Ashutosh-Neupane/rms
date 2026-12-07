@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
 import { ArrowLeft, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
-import { cn, TrevoLogo } from '@ury/ui';
+import { Button, cn, TrevoLogo } from '@ury/ui';
 import { useAuth } from '../../store/useAuth';
 import { groupReports, reportsFor } from '../../pages/Reports/reportsRegistry';
 import { useReportAccess } from '../../store/useReportAccess';
@@ -124,14 +124,16 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> =
         </div>
         {panel(collapsed)}
         <div className={cn('border-t border-gray-100 p-3', collapsed && 'flex justify-center')}>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size={collapsed ? 'icon' : 'default'}
             onClick={toggle}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            className="gap-2 text-xs text-gray-500 hover:text-gray-800"
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="h-4 w-4" /> Collapse</>}
-          </button>
+          </Button>
         </div>
       </aside>
 
@@ -141,9 +143,9 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> =
           <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-gray-100 px-4">
               <TrevoLogo product="Restaurant" size="sm" />
-              <button onClick={onClose} className="cursor-pointer rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Close menu">
+              <Button type="button" variant="ghost" size="icon" onClick={onClose} className="text-gray-500" aria-label="Close menu">
                 <X className="h-5 w-5" />
-              </button>
+              </Button>
             </div>
             {panel(false)}
           </div>

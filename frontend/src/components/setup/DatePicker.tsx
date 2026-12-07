@@ -8,6 +8,7 @@ import {
   endOfMonth,
   format,
 } from 'date-fns';
+import { Button } from '@ury/ui';
 
 export interface DateRangeValue {
   from: Date;
@@ -243,12 +244,13 @@ export function DatePicker({
 
   return (
     <div ref={containerRef} className={`relative ${className ?? 'w-full'}`}>
-      <button
+      <Button
         id={id}
         type="button"
+        variant="outline"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`w-full inline-flex items-center justify-between gap-2 rounded-md border bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/10 shadow-sm cursor-pointer transition-colors ${
-          error ? 'border-red-300' : 'border-gray-200 hover:border-gray-300'
+        className={`w-full justify-between gap-2 text-gray-700 ${
+          error ? 'border-red-300' : ''
         }`}
       >
         <span>{displayText || placeholder}</span>
@@ -266,7 +268,7 @@ export function DatePicker({
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
-      </button>
+      </Button>
 
       {isOpen && (
         <div
@@ -276,27 +278,33 @@ export function DatePicker({
         >
           {/* Header Month / Year Navigation */}
           <div className="flex items-center justify-between mb-2 px-1">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={handlePrevMonth}
-              className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              className="-mx-2 rounded-full text-gray-400 hover:text-gray-700"
+              aria-label="Previous month"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
               </svg>
-            </button>
+            </Button>
             <span className="text-sm font-semibold text-gray-800">
               {MONTH_NAMES[viewDate.getMonth()]}, {viewDate.getFullYear()}
             </span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={handleNextMonth}
-              className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              className="-mx-2 rounded-full text-gray-400 hover:text-gray-700"
+              aria-label="Next month"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
               </svg>
-            </button>
+            </Button>
           </div>
 
           {/* Weekday headers */}
@@ -342,13 +350,9 @@ export function DatePicker({
 
           {/* Footer Today Button */}
           <div className="border-t border-gray-100 pt-2 mt-2 text-center">
-            <button
-              type="button"
-              onClick={handleTodayClick}
-              className="text-sm font-medium text-gray-700 hover:text-primary transition-colors"
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={handleTodayClick} className="text-gray-700 hover:text-primary">
               Today
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -513,16 +517,17 @@ export function UryDateRangePicker({ value, onChange, className }: UryDateRangeP
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className ?? ''}`}>
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-2 rounded-md border border-input bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/10 shadow-sm transition-colors"
+        className="justify-between gap-2 text-gray-700"
       >
         <span>{labelText}</span>
         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
         </svg>
-      </button>
+      </Button>
 
       {isOpen && (
         <div
@@ -533,40 +538,48 @@ export function UryDateRangePicker({ value, onChange, className }: UryDateRangeP
           {/* Presets Header */}
           <div className="flex items-center justify-between gap-1.5 pb-3 mb-3 border-b border-gray-100">
             {presets.map((preset) => (
-              <button
+              <Button
                 key={preset.label}
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => applyPreset(preset.getRange())}
-                className="flex-1 px-2 py-1 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-primary/10 hover:text-primary rounded-lg transition-colors text-center"
+                className="flex-1 px-2 text-xs text-gray-600 shadow-none hover:bg-primary/10 hover:text-primary"
               >
                 {preset.label}
-              </button>
+              </Button>
             ))}
           </div>
 
           {/* Month / Year Header */}
           <div className="flex items-center justify-between mb-4 px-1">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={handlePrevMonth}
-              className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              className="-mx-2 rounded-full text-gray-400 hover:text-gray-700"
+              aria-label="Previous month"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
               </svg>
-            </button>
+            </Button>
             <span className="text-sm font-semibold text-gray-800">
               {MONTH_NAMES[viewDate.getMonth()]}, {viewDate.getFullYear()}
             </span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={handleNextMonth}
-              className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              className="-mx-2 rounded-full text-gray-400 hover:text-gray-700"
+              aria-label="Next month"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
               </svg>
-            </button>
+            </Button>
           </div>
 
           {/* Weekday headers */}

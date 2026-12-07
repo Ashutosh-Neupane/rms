@@ -31,13 +31,20 @@ required_apps = ["erpnext", "hrms", "trevo_compliance"]
      with a thin, permission-checked adapter, plus Excel export,
   4. shows the CBMS sync status of each bill and lets a manager retry.
 
-### Blocking gap: POS Invoice vs Sales Invoice
+### Gap: POS Invoice vs Sales Invoice
 
-trevo_compliance hooks and reports work on **Sales Invoice**. Trevo Restaurant currently
-bills with **POS Invoice** (`POS Settings.invoice_type = POS Invoice` on the site), which
-ERPNext later merges into one consolidated Sales Invoice per closing. Result today:
-no per-bill CBMS sync, no buyer PAN per bill, and the IRD registers show consolidated
-lumps instead of individual bills.
+trevo_compliance hooks and reports work on **Sales Invoice**. Trevo Restaurant bills with
+**POS Invoice** and turns them into Sales Invoices depending on the billing counter's
+"Create Sales Invoice" setting (`ury/ury/api/trevo_invoicing.py`):
+
+- **Right after payment** (default): each paid bill gets its own Sales Invoice within
+  seconds, so ledger, stock and CBMS work per bill. Checked: INV-00012 became
+  ACC-SINV-2026-00001.
+- **At day close**: bills are merged when the till closes; the registers show lumps.
+
+Still open in "Right after payment" mode: the customer's printed bill shows the POS Invoice
+number while the ledger and CBMS use the Sales Invoice number, and print copies are counted
+on the Sales Invoice only. One number must be used everywhere before going live with IRD.
 
 **Owner decision (2026-12-04): the Sales Invoice is created only when the bill is printed.**
 

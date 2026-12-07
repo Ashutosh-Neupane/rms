@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@ury/core';
-import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { Button, Input, StatCard, DataTable, type DataTableColumn } from '@ury/ui';
 import { Receipt, Wallet, TrendingUp, Search } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -103,9 +103,8 @@ export function CustomerData() {
       </div>
 
       <div className="relative max-w-sm">
-        <div className="flex items-center border border-input rounded-md px-3 py-2 gap-2">
-          <Search className="w-4 h-4 text-muted-foreground shrink-0" />
-          <input
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
             type="text"
             placeholder="Search customer by name..."
             value={query}
@@ -114,24 +113,26 @@ export function CustomerData() {
               setSelectedCustomer(null);
               setData(null);
             }}
-            className="flex-1 text-sm outline-none"
+            className="pl-9"
           />
-        </div>
         {suggestions.length > 0 && !selectedCustomer && (
           <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
             {suggestions.map((s) => (
-              <button
+              <Button
+                type="button"
+                variant="plain"
+                size="auto"
                 key={s.name}
                 onClick={() => {
                   setSelectedCustomer(s.customer_name);
                   setQuery(s.customer_name);
                   setSuggestions([]);
                 }}
-                className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 flex items-center justify-between"
+                className="min-h-11 w-full justify-between rounded-none px-3 py-2 text-sm hover:bg-blue-50"
               >
                 <span>{s.customer_name}</span>
                 {s.mobile_no && <span className="text-xs text-muted-foreground">{s.mobile_no}</span>}
-              </button>
+              </Button>
             ))}
           </div>
         )}

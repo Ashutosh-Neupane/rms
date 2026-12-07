@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Lock, Pin, PinOff, Search } from 'lucide-react';
-import { EmptyState, Input, PageHeader, Skeleton, cn } from '@ury/ui';
+import { Button, EmptyState, Input, PageHeader, Skeleton, cn } from '@ury/ui';
 import { groupReports, reportsFor, type ReportEntry } from './reportsRegistry';
 import { useReportAccess } from '../../store/useReportAccess';
 
@@ -48,18 +48,20 @@ function ReportCard({ report, pinned, onPin, large }: { report: ReportEntry; pin
           </span>
         )}
       </Link>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         onClick={onPin}
         aria-label={pinned ? `Unpin ${report.label}` : `Pin ${report.label}`}
         aria-pressed={pinned}
         className={cn(
-          'absolute end-1 top-1 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 transition-all duration-150 hover:bg-gray-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+          'absolute end-0 top-0 focus-visible:opacity-100',
           pinned ? 'text-primary-700' : 'text-gray-400 opacity-0 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100'
         )}
       >
         {pinned ? <Pin className="h-4 w-4 fill-current" /> : <PinOff className="h-4 w-4" />}
-      </button>
+      </Button>
     </div>
   );
 }

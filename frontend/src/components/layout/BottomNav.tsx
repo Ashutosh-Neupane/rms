@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { cn } from '@ury/ui';
+import { Button, cn } from '@ury/ui';
 import { BarChart3, Grid3X3, LayoutDashboard, Menu as MenuIcon, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../../store/useAuth';
 
@@ -38,12 +38,12 @@ export const BottomNav: React.FC<{ onMore: () => void }> = ({ onMore }) => {
           )}
         </NavLink>
       ))}
-      <button onClick={onMore} className={cn(item, 'text-gray-500')}>
+      <Button type="button" variant="plain" size="auto" onClick={onMore} className={cn(item, 'rounded-none text-gray-500')}>
         <span className="rounded-full px-4 py-1">
           <MenuIcon className="h-5 w-5" />
         </span>
         More
-      </button>
+      </Button>
     </nav>
   );
 };

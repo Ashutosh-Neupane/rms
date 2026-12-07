@@ -322,12 +322,15 @@ function ConfigurePageContent() {
               {error}
             </div>
 
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => setError(null)}
-              className="text-xs text-red-500 hover:text-red-700 font-semibold underline shrink-0"
+              className="shrink-0 text-xs font-semibold text-red-600 hover:text-red-700"
             >
               Dismiss
-            </button>
+            </Button>
           </div>
         )}
 
@@ -370,4 +373,4 @@ export default function ConfigurePage() {
       <ConfigurePageContent />
     </ConfigureProvider>
   );
-}
+}

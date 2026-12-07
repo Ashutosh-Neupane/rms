@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useBranchContext } from '../../context/BranchContext';
 import { Utensils, Search, Plus, LayoutGrid, List, Edit2, Check, X, Trash2, Layers } from 'lucide-react';
-import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb } from '@ury/ui';
+import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch } from '@ury/ui';
 import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
 import { formatCurrency, call, parseFrappeError } from '@ury/core';
 import { dashboardService } from '../../services/dashboard';
@@ -843,22 +843,17 @@ export const MenuPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center bg-gray-100 p-1 rounded-lg shrink-0">
-            <button
-              onClick={() => setViewMode('grid')}
-              aria-label="Grid view"
-              className={`cursor-pointer h-10 w-10 rounded-md transition-all flex items-center justify-center md:h-8 md:w-8 ${viewMode === 'grid' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              aria-label="List view"
-              className={`cursor-pointer h-10 w-10 rounded-md transition-all flex items-center justify-center md:h-8 md:w-8 ${viewMode === 'list' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
-            >
-              <List className="w-4 h-4" />
-            </button>
-          </div>
+          <SegmentedControl
+            aria-label="View mode"
+            className="shrink-0"
+            itemClassName="w-11 px-0"
+            value={viewMode}
+            onValueChange={(v) => setViewMode(v)}
+            options={[
+              { value: 'grid', label: <><LayoutGrid className="h-4 w-4" /><span className="sr-only">Grid view</span></> },
+              { value: 'list', label: <><List className="h-4 w-4" /><span className="sr-only">List view</span></> },
+            ]}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
@@ -957,13 +952,17 @@ export const MenuPage: React.FC = () => {
                   <span className="text-sm font-semibold text-gray-900 tabular-nums">
                     {formatCurrency(item.rate || 0)}
                   </span>
-                  <button
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={(e) => { e.stopPropagation(); openEditItemDrawer(item); }}
-                    className="p-1.5 text-gray-400 hover:text-primary hover:bg-primary/5 rounded-md transition-colors -mr-1.5 -mb-1.5"
+                    className="-mr-3 -mb-3 text-gray-400 hover:text-primary"
                     title="Edit Item"
+                    aria-label="Edit item"
                   >
                     <Edit2 className="w-4 h-4" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -1058,16 +1057,18 @@ export const MenuPage: React.FC = () => {
                   <div className="absolute inset-x-0 bottom-0 flex gap-1 bg-gradient-to-t from-black/60 to-transparent p-2">
                     <label className="flex-1 cursor-pointer rounded-md bg-white/90 py-1 text-center text-xs font-medium text-gray-800 hover:bg-white">
                       Change
-                      <input type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
+                      <Input type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
                     </label>
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="icon"
                       onClick={() => setNewItem(prev => ({ ...prev, image: '', image_name: '' }))}
-                      className="rounded-md bg-white/90 px-2 text-xs font-medium text-gray-800 hover:bg-white"
+                      className="bg-white/90 hover:bg-white"
                       aria-label="Remove photo"
                     >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                      <X className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -1077,7 +1078,7 @@ export const MenuPage: React.FC = () => {
                   {uploadingImage ? <Spinner className="h-5 w-5 text-primary" /> : <Utensils className="h-6 w-6" />}
                   <span className="font-medium">{uploadingImage ? 'Uploading…' : 'Add a photo'}</span>
                   <span className="hidden text-xs text-gray-400 sm:block">Dishes with photos sell better</span>
-                  <input type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
+                  <Input type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
                 </label>
               )}
             </div>
@@ -1137,25 +1138,17 @@ export const MenuPage: React.FC = () => {
 
               <div>
                 <span className="mb-1.5 block font-medium text-gray-700">Food type</span>
-                <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Food type">
-                  {(['', ...FOOD_TYPES] as string[]).map((t) => (
-                    <button
-                      key={t || 'none'}
-                      type="button"
-                      role="radio"
-                      aria-checked={newItem.food_type === t}
-                      onClick={() => setNewItem({ ...newItem, food_type: t })}
-                      className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-medium transition ${
-                        newItem.food_type === t ? 'border-primary bg-primary-50 text-primary-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'
-                      }`}
-                    >
-                      {t && (
-                        <FoodMark type={t} />
-                      )}
-                      {t || 'Not set'}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  aria-label="Food type"
+                  className="grid w-full grid-cols-4"
+                  itemClassName="gap-1.5 px-2 text-xs"
+                  value={newItem.food_type || NO_FOOD_TYPE}
+                  onValueChange={(v) => setNewItem({ ...newItem, food_type: v === NO_FOOD_TYPE ? '' : v })}
+                  options={[NO_FOOD_TYPE, ...FOOD_TYPES].map((t) => ({
+                    value: t,
+                    label: <>{t !== NO_FOOD_TYPE && <FoodMark type={t} />}{t === NO_FOOD_TYPE ? 'Not set' : t}</>,
+                  }))}
+                />
               </div>
 
               <div className="grid gap-3 min-[420px]:grid-cols-2">
@@ -1210,16 +1203,18 @@ export const MenuPage: React.FC = () => {
                     return (
                       <div key={v.key} className="rounded-lg bg-gray-50/70 p-1.5">
                         <div className="flex items-center gap-2">
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="icon"
                             aria-expanded={!!v.open}
                             aria-label={`Food type of ${v.label || 'variant'}: ${v.food_type || 'same as dish'}`}
                             title="Food type"
                             onClick={() => update({ open: !v.open }, false)}
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border bg-white transition hover:border-primary ${v.open ? 'border-primary' : 'border-gray-200'}`}
+                            className={v.open ? 'border-primary' : ''}
                           >
                             <FoodMark type={shown} dimmed={!v.food_type} />
-                          </button>
+                          </Button>
                           {v.item ? (
                             <div className="min-w-0 flex-1 px-1" title={`Saved as ${v.item}`}>
                               <p className="truncate font-medium text-gray-800">{v.label}</p>
@@ -1262,22 +1257,19 @@ export const MenuPage: React.FC = () => {
                           </Button>
                         </div>
                         {v.open && (
-                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1 pb-1" role="radiogroup" aria-label={`Food type of ${v.label || 'variant'}`}>
-                            {['', ...FOOD_TYPES].map((t) => (
-                              <button
-                                key={t || 'same'}
-                                type="button"
-                                role="radio"
-                                aria-checked={v.food_type === t}
-                                onClick={() => update({ food_type: t, open: false })}
-                                className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium ${
-                                  v.food_type === t ? 'border-primary bg-primary-50 text-primary-800' : 'border-gray-200 bg-white text-gray-600'
-                                }`}
-                              >
-                                {t && <FoodMark type={t} />}
-                                {t || `Same as dish${newItem.food_type ? ` (${newItem.food_type})` : ''}`}
-                              </button>
-                            ))}
+                          <div className="mt-1.5 px-1 pb-1">
+                            <SegmentedControl
+                              aria-label={`Food type of ${v.label || 'variant'}`}
+                              className="flex flex-wrap"
+                              size="sm"
+                              itemClassName="gap-1.5"
+                              value={v.food_type || NO_FOOD_TYPE}
+                              onValueChange={(t) => update({ food_type: t === NO_FOOD_TYPE ? '' : t, open: false })}
+                              options={[NO_FOOD_TYPE, ...FOOD_TYPES].map((t) => ({
+                                value: t,
+                                label: <>{t !== NO_FOOD_TYPE && <FoodMark type={t} />}{t === NO_FOOD_TYPE ? `Same as dish${newItem.food_type ? ` (${newItem.food_type})` : ''}` : t}</>,
+                              }))}
+                            />
                           </div>
                         )}
                       </div>
@@ -1516,15 +1508,17 @@ export const MenuPage: React.FC = () => {
             {availableCourses.map((c) => (
               <li key={c.name} className="p-2">
                 <div className="flex items-center gap-3">
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="icon"
                     onClick={() => setIconCourse(iconCourse === c.name ? null : c.name)}
                     aria-expanded={iconCourse === c.name}
                     aria-label={`Change icon of ${c.name}`}
-                    className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition hover:border-primary ${iconCourse === c.name ? 'border-primary bg-primary-50 text-primary-800' : 'border-gray-200 text-gray-600'}`}
+                    className={iconCourse === c.name ? 'border-primary bg-primary-50 text-primary-800' : 'text-gray-600'}
                   >
                     <CourseIcon name={c.icon} courseName={c.name} className="h-5 w-5" />
-                  </button>
+                  </Button>
                   <span className="min-w-0 flex-1 truncate font-medium text-gray-800">{c.name}</span>
                   <span className="text-xs text-gray-400">{items.filter((i) => i.course === c.name).length} dishes</span>
                 </div>
@@ -1587,14 +1581,16 @@ export const MenuPage: React.FC = () => {
             className="relative max-w-4xl max-h-[85vh] flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
+            <Button
               type="button"
+              size="icon"
               onClick={() => setPreviewImageUrl(null)}
-              className="absolute top-3 right-3 p-1.5 bg-black/60 hover:bg-black/80 text-white rounded-full transition-colors shadow-md z-10 cursor-pointer"
+              className="absolute top-3 right-3 z-10 rounded-full bg-black/60 text-white shadow-md hover:bg-black/80 active:bg-black"
               title="Close preview"
+              aria-label="Close preview"
             >
               <X className="w-5 h-5" />
-            </button>
+            </Button>
             <img
               src={previewImageUrl}
               alt="Image Preview"
@@ -1610,6 +1606,8 @@ export const MenuPage: React.FC = () => {
 
 export default MenuPage;
 
+const NO_FOOD_TYPE = 'none';
+
 function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2">
@@ -1617,11 +1615,7 @@ function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: st
         <span className="block text-sm font-medium text-gray-700">{label}</span>
         <span className="block truncate text-xs text-gray-500">{hint}</span>
       </span>
-      <span className="relative shrink-0">
-        <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-        <span className="block h-5 w-9 rounded-full bg-gray-200 transition peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/30" />
-        <span className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition peer-checked:translate-x-4" />
-      </span>
+      <Switch checked={checked} onCheckedChange={onChange} />
     </label>
   );
 }

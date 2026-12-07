@@ -1,3 +1,4 @@
+import { Button } from '@ury/ui';
 import { useConfigure, SectionId } from '../../context/ConfigureContext';
 import { Building2, Map, Grid3X3, UtensilsCrossed, CreditCard, Users, Check } from 'lucide-react';
 
@@ -35,10 +36,12 @@ export function ConfigureSidebar() {
 
             return (
               <div key={item.id}>
-                <button
+                <Button
                   type="button"
+                  variant="plain"
+                  size="auto"
                   onClick={() => setActiveSection(item.id)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium transition-all duration-200 group relative rounded-md ${
+                  className={`w-full min-h-11 justify-between px-3 py-2.5 text-sm font-medium group relative rounded-md ${
                     isActive
                       ? 'bg-white text-gray-900 shadow-sm font-semibold'
                       : 'text-gray-700 hover:bg-white/60 hover:text-gray-900'
@@ -55,7 +58,7 @@ export function ConfigureSidebar() {
                   {isCompleted && !isActive && (
                     <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
                   )}
-                </button>
+                </Button>
               </div>
             );
           })}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Search, Sparkles } from 'lucide-react';
-import { COURSE_ICONS, COURSE_ICON_NAMES, CourseIcon, courseIconLabel, fuzzyMatchIcon, Input, cn } from '@ury/ui';
+import { COURSE_ICONS, COURSE_ICON_NAMES, CourseIcon, courseIconLabel, fuzzyMatchIcon, Input, Button, cn } from '@ury/ui';
 
 interface Props {
   /** Lucide icon name; '' means "pick for me from the course name". */
@@ -21,7 +21,7 @@ export function CourseIconPicker({ value, onChange, courseName }: Props) {
 
   const tile = (selected: boolean) =>
     cn(
-      'flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border text-gray-600 transition hover:border-primary hover:text-primary-700',
+      'aspect-square flex-col gap-1 rounded-lg border text-gray-600 hover:border-primary hover:text-primary-700',
       selected ? 'border-primary bg-primary-50 text-primary-800 ring-[3px] ring-primary/10' : 'border-gray-200 bg-white'
     );
 
@@ -33,15 +33,15 @@ export function CourseIconPicker({ value, onChange, courseName }: Props) {
       </div>
       <div className="grid max-h-60 grid-cols-6 gap-1.5 overflow-y-auto p-0.5 sm:grid-cols-8" role="radiogroup" aria-label="Course icon">
         {!query && (
-          <button type="button" role="radio" aria-checked={!value} title="Automatic" onClick={() => onChange('')} className={tile(!value)}>
+          <Button type="button" variant="plain" size="auto" role="radio" aria-checked={!value} title="Automatic" onClick={() => onChange('')} className={tile(!value)}>
             {guessed && COURSE_ICONS[guessed] ? <CourseIcon name={guessed} className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
             <span className="text-[10px] leading-none">Auto</span>
-          </button>
+          </Button>
         )}
         {names.map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={value === n} title={courseIconLabel(n)} aria-label={courseIconLabel(n)} onClick={() => onChange(n)} className={tile(value === n)}>
+          <Button key={n} type="button" variant="plain" size="auto" role="radio" aria-checked={value === n} title={courseIconLabel(n)} aria-label={courseIconLabel(n)} onClick={() => onChange(n)} className={tile(value === n)}>
             <CourseIcon name={n} className="h-5 w-5" />
-          </button>
+          </Button>
         ))}
         {names.length === 0 && <p className="col-span-full py-4 text-center text-xs text-gray-500">No icon matches "{query}"</p>}
       </div>

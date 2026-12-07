@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Printer, Shield, Settings2, Plus, X, ArrowLeft, Edit2, Eye, Layers, Save } from 'lucide-react';
-import { Card, Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
+import { Card, Button, Badge, Input, SegmentedControl, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { Switch } from '../../components/ui/switch';
 import { call } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
@@ -396,35 +396,18 @@ export const PosProfilePage: React.FC = () => {
         </div>
 
         {/* Detail Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-lg w-fit">
-          <button
-            onClick={() => setActiveDetailTab('details')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-              activeDetailTab === 'details' ? 'bg-white text-primary shadow-xs font-bold' : 'text-gray-600 hover:bg-gray-200/60'
-            }`}
-          >
-            <Settings2 className="w-4 h-4" />
-            <span>Details</span>
-          </button>
-          <button
-            onClick={() => setActiveDetailTab('print_settings')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-              activeDetailTab === 'print_settings' ? 'bg-white text-primary shadow-xs font-bold' : 'text-gray-600 hover:bg-gray-200/60'
-            }`}
-          >
-            <Printer className="w-4 h-4" />
-            <span>Print Settings</span>
-          </button>
-          <button
-            onClick={() => setActiveDetailTab('users_payments')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-              activeDetailTab === 'users_payments' ? 'bg-white text-primary shadow-xs font-bold' : 'text-gray-600 hover:bg-gray-200/60'
-            }`}
-          >
-            <Shield className="w-4 h-4" />
-            <span>Staff & Payments</span>
-          </button>
-        </div>
+        <SegmentedControl
+          aria-label="Profile sections"
+          className="max-w-full overflow-x-auto"
+          itemClassName="gap-2 px-4 text-xs font-semibold"
+          value={activeDetailTab}
+          onValueChange={(v) => setActiveDetailTab(v)}
+          options={[
+            { value: 'details', label: <><Settings2 className="w-4 h-4" /><span>Details</span></> },
+            { value: 'print_settings', label: <><Printer className="w-4 h-4" /><span>Print Settings</span></> },
+            { value: 'users_payments', label: <><Shield className="w-4 h-4" /><span>Staff & Payments</span></> },
+          ]}
+        />
 
         {/* Tab Contents */}
         <Card className="p-6 bg-white border border-gray-200 rounded-lg shadow-xs">
@@ -487,14 +470,16 @@ export const PosProfilePage: React.FC = () => {
                     {INVOICE_TIMINGS.map((opt) => {
                       const selected = (profileForm.custom_sales_invoice_timing || INVOICE_TIMINGS[0].value) === opt.value;
                       return (
-                        <button
+                        <Button
                           type="button"
+                          variant="plain"
+                          size="auto"
                           key={opt.value}
                           role="radio"
                           aria-checked={selected}
                           disabled={!isEditMode}
                           onClick={() => setProfileForm((p) => ({ ...p, custom_sales_invoice_timing: opt.value }))}
-                          className={`text-start rounded-xl border-2 p-4 transition-colors disabled:cursor-default ${
+                          className={`flex flex-col items-start justify-start rounded-xl border-2 p-4 text-start disabled:cursor-default disabled:opacity-100 ${
                             selected ? 'border-primary bg-primary-50' : 'border-gray-200 bg-white hover:border-gray-300'
                           }`}
                         >
@@ -503,7 +488,7 @@ export const PosProfilePage: React.FC = () => {
                             {opt.title}
                           </span>
                           <span className="mt-1 block text-xs text-gray-600">{opt.hint}</span>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
@@ -643,12 +628,12 @@ export const PosProfilePage: React.FC = () => {
                           <span>Default</span>
                         </div>
                         {isEditMode && (
-                          <button type="button" className="text-gray-400 hover:text-red-500 p-1" onClick={() => {
+                          <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
                             const newRows = (profileForm.applicable_for_users || []).filter((_: any, i: number) => i !== idx);
                             setProfileForm({...profileForm, applicable_for_users: newRows});
                           }}>
                             <X className="w-4 h-4" />
-                          </button>
+                          </Button>
                         )}
                       </div>
                     ))}
@@ -705,12 +690,12 @@ export const PosProfilePage: React.FC = () => {
                           <span>Default</span>
                         </div>
                         {isEditMode && (
-                          <button type="button" className="text-gray-400 hover:text-red-500 p-1" onClick={() => {
+                          <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
                             const newRows = (profileForm.payments || []).filter((_: any, i: number) => i !== idx);
                             setProfileForm({...profileForm, payments: newRows});
                           }}>
                             <X className="w-4 h-4" />
-                          </button>
+                          </Button>
                         )}
                       </div>
                     ))}
@@ -805,7 +790,7 @@ export const PosProfilePage: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleProfileView(p)}
-                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11 md:h-8 md:w-8"
+                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11"
                         title="View Profile"
                       >
                         <Eye className="w-4 h-4" />
@@ -814,7 +799,7 @@ export const PosProfilePage: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleProfileEdit(p)}
-                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11 md:h-8 md:w-8"
+                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11"
                         title="Edit Profile"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -935,10 +920,10 @@ export const PosProfilePage: React.FC = () => {
                     />
                     <span>Default</span>
                   </div>
-                  <button type="button" className="text-gray-400 hover:text-red-500 p-1" onClick={() => {
+                  <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
                     const newRows = addForm.applicable_for_users.filter((_, i) => i !== idx);
                     setAddForm({...addForm, applicable_for_users: newRows});
-                  }}><X className="w-4 h-4" /></button>
+                  }}><X className="w-4 h-4" /></Button>
                 </div>
               ))}
             </div>
@@ -988,10 +973,10 @@ export const PosProfilePage: React.FC = () => {
                     />
                     <span>Default</span>
                   </div>
-                  <button type="button" className="text-gray-400 hover:text-red-500 p-1" onClick={() => {
+                  <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
                     const newRows = addForm.payments.filter((_, i) => i !== idx);
                     setAddForm({...addForm, payments: newRows});
-                  }}><X className="w-4 h-4" /></button>
+                  }}><X className="w-4 h-4" /></Button>
                 </div>
               ))}
             </div>

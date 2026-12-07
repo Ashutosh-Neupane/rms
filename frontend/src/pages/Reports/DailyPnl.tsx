@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@ury/core';
-import { Card, CardContent, CardHeader, CardTitle, StatCard } from '@ury/ui';
+import { Button, Card, CardContent, CardHeader, CardTitle, StatCard } from '@ury/ui';
 import { Wallet, TrendingUp, TrendingDown, Percent, AlertTriangle, ChevronDown } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
@@ -56,9 +56,13 @@ function MissingPricesWarning({ sections }: { sections: MissingPriceSection[] })
 
   return (
     <div className="rounded-md border border-amber-200 bg-amber-50 text-amber-800 overflow-hidden">
-      <button
+      <Button
+        type="button"
+        variant="plain"
+        size="auto"
+        aria-expanded={expanded}
         onClick={() => setExpanded((e) => !e)}
-        className="w-full flex items-center justify-between gap-2 px-4 py-3 text-sm text-left"
+        className="min-h-11 w-full justify-between gap-2 rounded-none px-4 py-3 text-sm"
       >
         <span className="flex items-center gap-2 font-medium">
           <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -66,7 +70,7 @@ function MissingPricesWarning({ sections }: { sections: MissingPriceSection[] })
           understated
         </span>
         <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-      </button>
+      </Button>
       {expanded && (
         <div className="px-4 pb-4 space-y-3 border-t border-amber-200 pt-3">
           {sections.map((s) => (

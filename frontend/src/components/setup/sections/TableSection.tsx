@@ -133,11 +133,13 @@ function RoomGroup({
   return (
     <div className="rounded-lg border border-border bg-card overflow-hidden">
       <div className="flex flex-col md:flex-row md:items-center gap-3 p-4 bg-muted/50">
-        <button
+        <Button
           type="button"
+          variant="plain"
+          size="auto"
           onClick={onToggle}
           aria-expanded={expanded}
-          className="flex items-center gap-2 text-left text-sm font-semibold text-foreground flex-1 min-w-0"
+          className="min-h-11 justify-start gap-2 text-left text-sm font-semibold text-foreground flex-1 min-w-0"
         >
           {expanded ? (
             <ChevronDown className="w-4 h-4 shrink-0 text-muted-foreground" />
@@ -148,7 +150,7 @@ function RoomGroup({
           <span className="text-xs font-normal text-muted-foreground shrink-0">
             {roomTables.length} table{roomTables.length === 1 ? '' : 's'}
           </span>
-        </button>
+        </Button>
 
         {roomTables.length > 0 && (
           <div className="flex items-center gap-2 shrink-0">

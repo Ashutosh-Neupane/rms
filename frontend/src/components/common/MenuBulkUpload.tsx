@@ -1,5 +1,5 @@
 import { useState, useRef, DragEvent, ChangeEvent } from 'react';
-import { Button } from '@ury/ui';
+import { Button, Input } from '@ury/ui';
 import { Upload, FileText, X, Download } from 'lucide-react';
 import { parseMenuCsv, ParsedMenuRow } from '../../utils/csvParser';
 
@@ -100,7 +100,7 @@ export function MenuBulkUpload({
         </a>
       </div>
 
-      <input
+      <Input
         ref={fileInputRef}
         type="file"
         accept=".csv"

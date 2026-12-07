@@ -3,7 +3,7 @@ import { Pencil as Edit3, Save, Users, Move, X, Grid3x3 as Grid3X3, ZoomIn, Zoom
 import { cn } from '@ury/ui';
 import { formatInvoiceTime } from '@ury/core';
 import { call } from '@ury/core';
-import { Button } from '@ury/ui';
+import { Button, Input } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
 export interface Table {
@@ -455,47 +455,56 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
       <div className="flex-1 relative h-full">
         {/* Edit Mode Toggle in Canvas Space */}
         <div className="absolute top-4 right-4 z-30">
-          <button
+          <Button
+            type="button"
+            variant={isEditMode ? 'default' : 'outline'}
             onClick={() => {
               if (isEditMode) {
                 onRefresh?.();
               }
               setIsEditMode(!isEditMode);
             }}
-            className={cn(
-              'flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg shadow-lg text-sm font-medium border transition-all',
-              isEditMode
-                ? 'bg-blue-600 hover:bg-blue-700 text-white border-green-700'
-                : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
-            )}
+            className="gap-2 shadow-lg"
           >
             {isEditMode ? <Save className="w-4 h-4" /> : <Edit3 className="w-4 h-4" />}
             {isEditMode ? t('tables.finish_editing') : t('tables.edit_layout')}
-          </button>
+          </Button>
         </div>
         {/* Zoom Controls */}
         <div className="absolute top-4 left-4 z-30 flex flex-col gap-2">
-          <button
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
             onClick={handleZoomIn}
-            className="flex h-11 w-11 items-center justify-center bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
+            className="shadow-lg"
             title="Zoom In"
+            aria-label="Zoom In"
           >
             <ZoomIn className="w-5 h-5 text-gray-700" />
-          </button>
-          <button
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
             onClick={handleZoomOut}
-            className="flex h-11 w-11 items-center justify-center bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
+            className="shadow-lg"
             title="Zoom Out"
+            aria-label="Zoom Out"
           >
             <ZoomOut className="w-5 h-5 text-gray-700" />
-          </button>
-          <button
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
             onClick={handleResetZoom}
-            className="flex h-11 w-11 items-center justify-center bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
+            className="shadow-lg"
             title="Reset Zoom & Pan"
+            aria-label="Reset Zoom & Pan"
           >
             <RotateCcw className="w-5 h-5 text-gray-700" />
-          </button>
+          </Button>
           <div className="px-2 py-1 bg-white rounded-lg shadow-lg border border-gray-200 text-xs font-medium text-gray-600">
             {Math.round(zoom * 100)}%
           </div>
@@ -554,42 +563,40 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             <h4 className="font-semibold text-gray-900">
               {isEditMode ? t('tables.edit_settings') : t('tables.table_info')}
             </h4>
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={() => setSelectedTable(null)}
-              className="flex h-11 w-11 items-center justify-center hover:bg-gray-100 rounded"
+              className="-me-2"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
 
           <div className="space-y-3">
             <div>
               <label className="block text-sm font-medium mb-1">{t('tables.table_name')}</label>
-              <input
+              <Input
                 type="text"
                 value={selectedTableData.name}
                 disabled={true}
-                className="w-full px-3 py-2 border rounded-md text-base sm:text-sm border-gray-200 bg-gray-50 cursor-not-allowed"
+                className="w-full"
                 title={t('tables.table_name_title')}
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium mb-1">{t('tables.capacity')}</label>
-              <input
+              <Input
                 type="number"
                 min="0"
                 max="20"
                 value={capacityInput}
                 onChange={(e) => handleCapacityChange(e.target.value)}
                 disabled={!isEditMode}
-                className={cn(
-                  "w-full min-h-11 px-3 py-2 border rounded-md text-base sm:text-sm",
-                  isEditMode
-                    ? "border-gray-300 bg-white"
-                    : "border-gray-200 bg-gray-50 cursor-not-allowed"
-                )}
+                className="w-full"
                 placeholder={t('tables.capacity_placeholder')}
               />
               <p className="text-xs text-gray-500 mt-1">{t('tables.capacity_range_hint')}</p>
