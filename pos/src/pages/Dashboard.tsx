@@ -55,7 +55,7 @@ interface RunningLowItem {
   data_quality_issue?: boolean;
 }
 interface AttentionAction {
-  kind: 'close_session' | 'orders' | 'tables' | 'kitchen' | 'desk';
+  kind: 'close_session' | 'orders' | 'tables' | 'kitchen' | 'desk' | 'stock';
   label: string;
   target: string;
   references?: string[];
@@ -226,6 +226,9 @@ export default function Dashboard() {
         break;
       case 'kitchen':
         window.open('/kitchen', '_blank', 'noopener');
+        break;
+      case 'stock':
+        window.location.assign(action.target);
         break;
       case 'desk':
         window.open(action.target, '_blank', 'noopener');

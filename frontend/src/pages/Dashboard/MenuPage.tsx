@@ -9,6 +9,9 @@ import { formatCurrency, call, parseFrappeError } from '@ury/core';
 import { dashboardService } from '../../services/dashboard';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { DishRecipes } from '../../components/stock/DishRecipes';
+import { RecipeEditor } from '../../components/stock/RecipeEditor';
+import type { DishRecipe } from '../../services/stock';
 import { MenuBulkUpload } from '../../components/common/MenuBulkUpload';
 
 interface URYMenuRecord {
@@ -54,6 +57,7 @@ const newVariantRow = (label = '', rate = '', food_type = ''): VariantRow => ({ 
 
 /** Item fields the dish form reads (custom_* fields come from ury.ury.api.trevo_menu). */
 interface DishItem {
+  custom_ingredient_type?: string | null;
   name: string;
   item_name: string;
   standard_rate?: number;
@@ -100,6 +104,8 @@ export const MenuPage: React.FC = () => {
   const [savingMenu, setSavingMenu] = useState<boolean>(false);
   const [savingCourse, setSavingCourse] = useState<boolean>(false);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [recipeDish, setRecipeDish] = useState<DishRecipe | null>(null);
+  const [recipeVersion, setRecipeVersion] = useState(0);
   const [variantRows, setVariantRows] = useState<VariantRow[]>([]);
   const [variantsDirty, setVariantsDirty] = useState(false);
   const [variantsLoading, setVariantsLoading] = useState(false);
@@ -221,7 +227,8 @@ export const MenuPage: React.FC = () => {
   const fetchAllItems = async () => {
     try {
       const items = await dashboardService.getModuleRecords<DishItem>('Item', 'all');
-      setAllItems(items || []);
+      // Kitchen ingredients are items too, but never dishes.
+      setAllItems((items || []).filter((i) => !i.custom_ingredient_type));
     } catch {
       setAllItems([]);
     }
@@ -1283,6 +1290,12 @@ export const MenuPage: React.FC = () => {
             </div>
           )}
 
+          {editingItem ? (
+            <DishRecipes branch={activeBranchId} dish={editingItem.item} version={recipeVersion} onEdit={setRecipeDish} />
+          ) : (
+            creatingItemForRowIndex === null && <p className="text-xs text-gray-500">Save the dish first, then open it again to add its recipe.</p>
+          )}
+
           {/* Rarely changed */}
           <details className="group rounded-xl border border-gray-200">
             <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 font-medium text-gray-700">
@@ -1570,6 +1583,20 @@ export const MenuPage: React.FC = () => {
           </div>
         </form>
       </SideDrawer>
+
+      {recipeDish && (
+        <RecipeEditor
+          branch={activeBranchId}
+          item={recipeDish.item}
+          name={recipeDish.name}
+          price={recipeDish.price}
+          onClose={() => setRecipeDish(null)}
+          onSaved={() => {
+            setRecipeDish(null);
+            setRecipeVersion((v) => v + 1);
+          }}
+        />
+      )}
 
       {/* Reusable Image Preview Modal */}
       {previewImageUrl && createPortal(

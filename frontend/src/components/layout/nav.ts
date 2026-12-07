@@ -15,6 +15,7 @@ import {
   QrCode,
   CreditCard,
   ShieldCheck,
+  Package,
 } from 'lucide-react';
 
 export interface NavEntry {
@@ -37,6 +38,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Restaurant',
     items: [
       { label: 'Menu', path: '/menu', icon: UtensilsCrossed },
+      { label: 'Stock & recipes', path: '/stock', icon: Package, managerOnly: true },
       { label: 'Tables', path: '/table', icon: Grid3X3 },
       { label: 'QR Codes', path: '/qr-codes', icon: QrCode, managerOnly: true },
     ],

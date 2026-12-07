@@ -18,6 +18,8 @@ def after_install():
         make_print_format_fields()
         from ury.patches.v2_0.trevo_payment_first import make_custom_fields as make_estimate_field
         make_estimate_field()
+        from ury.ury.api.trevo_stock import make_custom_fields as make_stock_fields
+        make_stock_fields()
         from ury.patches.v2_0 import trevo_report_access_defaults, trevo_fonepay_mode_of_payment
         trevo_report_access_defaults.execute()
         trevo_fonepay_mode_of_payment.execute()

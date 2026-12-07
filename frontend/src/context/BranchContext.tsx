@@ -76,8 +76,9 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   useEffect(() => {
-    call<any>('ury.ury.api.trevo_setup.get_site_shape')
-      .then((res) => {
+    call
+      .get('ury.ury.api.trevo_setup.get_site_shape')
+      .then((res: any) => {
         const next: SiteShape | undefined = res?.message ?? res;
         if (next && typeof next.multi_branch === 'boolean') {
           setShape(next);

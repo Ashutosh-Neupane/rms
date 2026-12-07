@@ -187,9 +187,13 @@ doc_events = {
         "on_submit": [
             "ury.ury.hooks.ury_pos_invoice.on_submit",
             "ury.ury.api.trevo_invoicing.on_pos_invoice_submit",
+            "ury.ury.api.trevo_stock.on_pos_invoice_submit",
         ],
         "on_update": "ury.ury.hooks.ury_pos_invoice.on_update",
-        "on_cancel": "ury.ury.hooks.ury_pos_invoice.on_trash",
+        "on_cancel": [
+            "ury.ury.hooks.ury_pos_invoice.on_trash",
+            "ury.ury.api.trevo_stock.on_pos_invoice_cancel",
+        ],
         "on_trash": "ury.ury.hooks.ury_pos_invoice.on_trash",
     },
     "POS Profile": {"validate": "ury.ury.hooks.ury_pos_profile.validate"},
@@ -221,6 +225,7 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
+    "hourly": ["ury.ury.api.trevo_stock.retry_pending"],
     "cron":{
 		"* * * * *":[
 			"ury.ury.api.ury_kot_validation.kotValidationThread",

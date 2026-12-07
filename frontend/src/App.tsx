@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { call } from '@ury/core';
-import SetupPage from './pages/Setup/SetupPage';
-import ConfigurePage from './pages/Setup/ConfigurePage';
+import { SkeletonRows } from '@ury/ui';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { DashboardPage } from './pages/Dashboard/DashboardPage';
 import { MenuPage } from './pages/Dashboard/MenuPage';
@@ -46,6 +45,12 @@ import {
   IrdMaterializedView,
   IrdVatSummary,
 } from './pages/Reports/ird/IrdReportPage';
+
+// Loaded when opened, to keep the main bundle small.
+const SetupPage = lazy(() => import('./pages/Setup/SetupPage'));
+const ConfigurePage = lazy(() => import('./pages/Setup/ConfigurePage'));
+const StockPage = lazy(() => import('./pages/Stock/StockPage').then((m) => ({ default: m.StockPage })));
+const later = (page: ReactNode) => <Suspense fallback={<SkeletonRows rows={6} />}>{page}</Suspense>;
 
 interface WizardStatus {
   step1_complete: boolean;
@@ -120,8 +125,8 @@ function App() {
   return (
     <Routes>
       <Route element={<SetupGuard />}>
-        <Route path="setup-wizard/0" element={<SetupPage />} />
-        <Route path="setup-wizard/1" element={<ConfigurePage />} />
+        <Route path="setup-wizard/0" element={later(<SetupPage />)} />
+        <Route path="setup-wizard/1" element={later(<ConfigurePage />)} />
 
         <Route
           path="/"
@@ -134,6 +139,7 @@ function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="menu" element={<MenuPage />} />
+          <Route path="stock" element={later(<StockPage />)} />
           <Route path="table" element={<TablePage />} />
           <Route path="room" element={<RoomPage />} />
           <Route path="pos-profile" element={<PosProfilePage />} />

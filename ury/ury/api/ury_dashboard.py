@@ -3,6 +3,7 @@ import frappe
 from frappe.utils import get_datetime, datetime, add_to_date, today
 
 from ury.ury.api.trevo_setup import check_branch
+from ury.ury.api.trevo_stock import low_stock
 
 
 @frappe.whitelist(methods=["GET"])
@@ -207,6 +208,16 @@ def get_needs_attention(branch=None):
 				"unclosed_pos_session",
 				f"{who} ({s.pos_profile}) was left open from a previous day",
 				"high", [s.name], kind, label, target,
+			)
+
+	# Ingredients running low: managers, who can buy or recount them.
+	if "URY Manager" in roles:
+		low = low_stock(branches)
+		if low:
+			add(
+				"low_stock",
+				f"{len(low)} ingredient(s) running low: {', '.join(low[:3])}{'…' if len(low) > 3 else ''}",
+				"medium", low, "stock", "Open stock", "/ury/stock?low=1",
 			)
 
 	frappe.cache().set_value(cache_key, items, expires_in_sec=30)

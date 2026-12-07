@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Button } from '@ury/ui';
@@ -17,9 +17,13 @@ interface SideDrawerProps {
 const WIDTHS = { md: 'sm:max-w-lg', lg: 'sm:max-w-3xl' };
 
 export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, title, children, size = 'md', footer }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // Drawers can be stacked (recipe over dish form): Escape closes only the top one.
+      const drawers = document.querySelectorAll('[data-side-drawer]');
+      if (e.key === 'Escape' && drawers[drawers.length - 1] === rootRef.current) onClose();
     };
     if (isOpen) window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
@@ -38,7 +42,9 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, title, 
   };
 
   return createPortal(
-    <div 
+    <div
+      ref={rootRef}
+      data-side-drawer=""
       className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
       onClick={(e) => e.stopPropagation()}
     >

@@ -89,6 +89,19 @@ apply unchanged. Work involved:
 Alternative (not recommended): extend trevo_compliance to POS Invoice too. That doubles
 every report and hook there and still leaves the consolidated invoice problem.
 
+## Stock and recipes
+
+`ury/ury/api/trevo_stock.py`, screens under `/ury/stock` and in the dish form. ERPNext does the
+bookkeeping: recipe = BOM, purchase = Purchase Invoice (updates stock), waste / count = Stock
+Entry. A paid bill creates one Material Issue in the background, posted to cost of goods sold.
+
+- Ingredients are kept in grams / ml / pieces because ERPNext rounds stock to the site's float
+  precision; screens show kg and litre.
+- Stock may go below zero; it never blocks a sale. Failed deductions are retried hourly for 7 days.
+- Cancelling a bill puts its ingredients back. A return does not: the food was cooked.
+- Stock lives in the warehouse of the branch's billing counter.
+- Tests (rolled back): `cd sites && ../env/bin/python -m ury.ury.api.test_trevo_stock <site>`.
+
 ### Clean-up of the interrupted IRD work in this repo
 
 The stopped "IRD reports" work started copying IRD logic into `ury`
