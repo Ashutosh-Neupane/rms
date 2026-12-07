@@ -9,21 +9,25 @@ interface RoleGuardProps {
 export const RoleGuard: React.FC<RoleGuardProps> = ({ children }) => {
   const [hasRole, setHasRole] = useState<boolean | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [needsLogin, setNeedsLogin] = useState(false);
+
+  useEffect(() => {
+    if (!needsLogin) return;
+    const redirectTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.replace(`/login?redirect-to=${encodeURIComponent(redirectTo)}`);
+  }, [needsLogin]);
 
   useEffect(() => {
     const checkUserRole = async () => {
       try {
         const userId = await getLoggedUser();
-        if (userId) {
-          const roles = await getUserRoles(userId);
-          const userRoles = roles.roles || [];
-          const hasURYManagerRole = userRoles.some(
-            (role: any) => role === 'URY Manager' || role.name === 'URY Manager'
-          );
-          setHasRole(hasURYManagerRole);
-        } else {
-          setHasRole(false);
+        if (!userId) {
+          setNeedsLogin(true);
+          return;
         }
+
+        const roles = await getUserRoles(userId);
+        setHasRole(roles.roles.includes('URY Manager'));
       } catch (e) {
         console.error('Failed to check user role', e);
         setHasRole(false);
@@ -35,7 +39,7 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({ children }) => {
     checkUserRole();
   }, []);
 
-  if (isLoading) {
+  if (isLoading || needsLogin) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Spinner />

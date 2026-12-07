@@ -32,7 +32,8 @@ import {
   RefreshCw,
   Menu as MenuIcon,
   Search,
-  ChevronRight
+  ChevronRight,
+  Monitor,
 } from 'lucide-react';
 
 interface NotificationItem {
@@ -42,6 +43,14 @@ interface NotificationItem {
   timestamp: string;
   type: 'info' | 'warning' | 'success';
   read: boolean;
+}
+
+interface NotificationRecord {
+  name: string;
+  subject?: string | null;
+  email_content?: string | null;
+  creation?: string | null;
+  read?: boolean | 0 | 1;
 }
 
 
@@ -94,13 +103,13 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
-        const res = await call<{ message?: any }>('frappe.client.get_list', {
+        const res = await call<{ message?: NotificationRecord[] }>('frappe.client.get_list', {
           doctype: 'Notification Log',
           fields: ['name', 'subject', 'email_content', 'creation', 'read'],
           limit_page_length: 5
         });
         if (res && res.message) {
-          const mapped = res.message.map((n: any) => ({
+          const mapped: NotificationItem[] = res.message.map((n) => ({
             id: n.name,
             title: n.subject || 'Notification',
             message: n.email_content || '',
@@ -282,6 +291,9 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => navigate('/settings')}>
                 <Settings className="h-4 w-4" /> Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => window.open('/app', '_blank', 'noopener,noreferrer')}>
+                <Monitor className="h-4 w-4" /> Frappe Desk
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={handleClearCache}>
                 <RefreshCw className="h-4 w-4" /> Clear cache

@@ -43,7 +43,6 @@ const Header = () => {
     searchPlaceholder = 'Search reservations by customer, table...';
     searchValue = searchQuery;
     searchOnChange = (e) => setSearchQuery(e.target.value);
-  } else if (location.pathname === '/') {
   } else if (location.pathname === '/pos') {
     searchPlaceholder = t('header.search_placeholder_menu');
     searchValue = searchQuery;
@@ -81,7 +80,7 @@ const Header = () => {
     try {
       await logout();
       window.location.href = '/login?redirect-to=%2Fpos';
-    } catch (error) {
+    } catch {
       showToast.error(t('errors.failed_logout'));
     }
   };
@@ -160,6 +159,10 @@ const Header = () => {
               <DropdownMenuItem onSelect={() => (window.location.href = '/ury/dashboard')}>
                 <Monitor />
                 Switch to Dashboard
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => window.open('/app', '_blank', 'noopener,noreferrer')}>
+                <Monitor />
+                Frappe Desk
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={handleClearCache}>
                 <RefreshCw />

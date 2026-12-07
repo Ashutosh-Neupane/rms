@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Spinner } from '@ury/ui';
 import { useAuth } from '../store/useAuth';
 
@@ -8,6 +9,12 @@ interface AuthGuardProps {
 export function AuthGuard({ children }: AuthGuardProps) {
   const { user, isLoading, error, isManager } = useAuth();
 
+  useEffect(() => {
+    if (isLoading || error || user) return;
+    const redirectTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.replace(`/login?redirect-to=${encodeURIComponent(redirectTo)}`);
+  }, [error, isLoading, user]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen">
@@ -16,7 +23,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
     );
   }
 
-  if (error || !user) {
+  if (error) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -28,6 +35,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
         </div>
       </div>
     );
+  }
+
+  if (!user) {
+    return <Spinner message="Sending you to staff login..." />;
   }
 
   if (!isManager) {
