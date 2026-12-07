@@ -170,6 +170,7 @@ export const ReceiptSettingsSection: React.FC<ReceiptSettingsSectionProps> = ({ 
                 key={previewSrc}
                 title={`${preview} preview`}
                 src={previewSrc}
+                sandbox="allow-same-origin"
                 className="w-full h-[460px] rounded-md border border-gray-200 bg-white"
               />
               <p className="mt-1.5 text-xs text-gray-500">Live preview of {sourceName}</p>
