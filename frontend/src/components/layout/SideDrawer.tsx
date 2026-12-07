@@ -39,7 +39,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, title, 
 
   return createPortal(
     <div 
-      className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
       onClick={(e) => e.stopPropagation()}
     >
       <div 
@@ -50,7 +50,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, title, 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative z-[101] flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl ${WIDTHS[size]}`}
+        className={`relative flex max-h-[94vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl ${WIDTHS[size]}`}
         onClick={handleContentClick}
       >
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-6">

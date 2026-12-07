@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { popupContainer } from '../lib/popup-container';
 import { Input } from './input';
 import { cn } from '../lib/cn';
 
@@ -272,7 +273,7 @@ export function SearchableSelect({
         </div>
       </div>
 
-      {typeof document !== 'undefined' && createPortal(dropdownContent, document.body)}
+      {typeof document !== 'undefined' && dropdownContent && createPortal(dropdownContent, popupContainer(containerRef.current))}
     </div>
   );
 }

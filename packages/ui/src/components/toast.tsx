@@ -74,6 +74,8 @@ export const showToast = {
 export const ToastProvider = () => {
   return (
     <ToastContainer
+      // Stay tappable while a modal has switched off clicks on the page.
+      toastStyle={{ pointerEvents: "auto" }}
       position="top-right"
       autoClose={2000}
       hideProgressBar={false}

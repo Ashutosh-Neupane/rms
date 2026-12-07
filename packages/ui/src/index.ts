@@ -1,4 +1,5 @@
 export { cn } from './lib/cn';
+export { popupContainer } from './lib/popup-container';
 export { stopNumberInputScroll } from './lib/number-inputs';
 
 export * from './components/button';
