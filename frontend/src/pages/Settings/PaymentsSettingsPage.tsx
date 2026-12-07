@@ -160,7 +160,9 @@ export const PaymentsSettingsPage: React.FC = () => {
               <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 sm:mt-6">
                 <span className="text-sm text-gray-700">
                   Test mode
-                  <span className="block text-xs text-gray-500">Uses Fonepay's test server</span>
+                  <span className="block text-xs text-gray-500">
+                    Uses Fonepay's developer server. It still needs your Fonepay test merchant credentials.
+                  </span>
                 </span>
                 <Switch checked={form.is_test_mode} onCheckedChange={(v: boolean) => set({ is_test_mode: v })} aria-label="Test mode" />
               </label>
@@ -168,8 +170,8 @@ export const PaymentsSettingsPage: React.FC = () => {
 
             <p className="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600" />
-              The password and secret key are stored encrypted and are never shown again. A bill marked as Fonepay cannot be settled until
-              Fonepay confirms the money.
+              Both test and live mode need a merchant code, API username, password, and secret key. The password and secret key are stored
+              encrypted and are never shown again. Test mode does not simulate a payment; the POS only marks a bill paid after Fonepay confirms it.
             </p>
 
             {saved.enabled ? (
@@ -198,7 +200,11 @@ export const PaymentsSettingsPage: React.FC = () => {
             {saving ? 'Saving…' : 'Save'}
           </Button>
         </div>
-        {missing && <p className="mt-2 text-right text-xs text-amber-700">Fill in all Fonepay details to switch it on.</p>}
+        {missing && (
+          <p className="mt-2 text-right text-xs text-amber-700">
+            Enter the merchant code, API username, password, and secret key to switch on Fonepay. Use the test account details when Test mode is on.
+          </p>
+        )}
       </Card>
     </div>
   );
