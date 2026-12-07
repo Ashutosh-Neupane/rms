@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { call, parseFrappeError } from '@ury/core'
+import { BookOpen } from 'lucide-react'
 import MenuBrowser, { type Dish } from './MenuBrowser'
 import RestaurantHeader from './RestaurantHeader'
 
@@ -62,13 +63,23 @@ export default function PublicMenu() {
           ) : undefined
         }
       />
+      <aside
+        aria-label="Ordering information"
+        className="mx-4 mt-4 flex items-start gap-3 rounded-xl border bg-card px-3 py-3 text-sm"
+      >
+        <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <div>
+          <p className="font-medium">Browse the menu</p>
+          <p className="mt-0.5 text-muted-foreground">To order, please ask our team.</p>
+        </div>
+      </aside>
       <MenuBrowser
         dishes={data.items}
         courses={data.courses.map((c) => c.name)}
         courseIcons={Object.fromEntries(data.courses.map((c) => [c.name, c.icon]))}
       />
       <footer className="mt-10 px-4 text-center text-xs text-muted-foreground">
-        {TABLE ? `Ready to order? Tell our staff your table: ${TABLE}` : 'Please order with our staff'} · Prices may include taxes as applicable
+        {TABLE ? `To order, tell our team your table: ${TABLE}` : 'To order, please ask our team'} · Prices may include taxes as applicable
         <div className="mt-2 opacity-70">Powered by Trevo Restaurant</div>
       </footer>
     </div>
