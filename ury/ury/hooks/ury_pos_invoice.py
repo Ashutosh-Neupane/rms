@@ -15,11 +15,17 @@ def validate(doc, method):
     validate_customer(doc, method)
     validate_price_list(doc, method)
     validate_table_reservation_lock(doc, method)
+    reset_stale_estimate(doc)
+
+
+def reset_stale_estimate(doc):
+    # The guest ordered more after asking for the total, so the printed estimate is out of date.
+    if doc.docstatus == 0 and doc.get("custom_estimate_printed") and doc.has_value_changed("grand_total"):
+        doc.custom_estimate_printed = 0
 
 
 def before_submit(doc, method):
     calculate_and_set_times(doc, method)
-    validate_invoice_print(doc, method)
     ro_reload_submit(doc, method)
 
 
@@ -104,21 +110,6 @@ def calculate_and_set_times(doc, method):
 
         formatted_spend_time = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
         doc.total_spend_time = formatted_spend_time
-
-
-def validate_invoice_print(doc, method):
-    # The POS payment endpoint explicitly opts into paying an unprinted order.
-    # Keep the guard for other submit paths that still require a printed bill.
-    if doc.flags.get("allow_unprinted_payment"):
-        return
-
-    invoice_printed = frappe.db.get_value("POS Invoice", doc.name, "invoice_printed")
-
-    # If the invoice is associated with a restaurant table and hasn't been printed
-    if doc.restaurant_table and invoice_printed == 0:
-        frappe.throw(
-            "Printing the invoice is mandatory before submitting. Please print the invoice."
-        )
 
 
 def table_status_delete(doc, method):

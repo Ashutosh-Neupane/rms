@@ -7,15 +7,33 @@ import os
 from pypdf import PdfWriter
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
-from ury.ury.doctype.ury_order.ury_order import release_merge_cluster_tables
 
 no_cache = 1
 
 base_template_path = "www/printview.html"
 standard_format = "templates/print_formats/standard.html"
 DEFAULT_BILL_PRINT_FORMAT = "Trevo Receipt"
+DEFAULT_ESTIMATE_PRINT_FORMAT = "Trevo Estimate"
 
 from frappe.www.printview import validate_print_permission
+
+
+def check_paid_before_bill(invoice, print_format):
+    """Payment comes first: an unpaid order can only be printed as an estimate."""
+    docstatus, pos_profile = frappe.db.get_value("POS Invoice", invoice, ["docstatus", "pos_profile"])
+    if docstatus != 0:
+        return
+    estimate_format = frappe.db.get_value("POS Profile", pos_profile, "custom_estimate_print_format")
+    if print_format not in (DEFAULT_ESTIMATE_PRINT_FORMAT, estimate_format):
+        frappe.throw(_("Take the payment first. Before payment you can print an estimate."))
+
+
+def mark_printed(invoice):
+    """Record a print. Tables are freed by the payment, never by printing: a reprint must
+    not free a table that already has new guests."""
+    paid = frappe.db.get_value("POS Invoice", invoice, "docstatus") == 1
+    field = "invoice_printed" if paid else "custom_estimate_printed"
+    frappe.db.set_value("POS Invoice", invoice, field, 1, update_modified=False)
 
 
 @frappe.whitelist()
@@ -29,6 +47,8 @@ def network_printing(
 ):
     validate_print_permission(frappe.get_doc(doctype, name))
     print_format = print_format or DEFAULT_BILL_PRINT_FORMAT
+    if doctype == "POS Invoice":
+        check_paid_before_bill(name, print_format)
 
     try:
         print_settings = frappe.get_doc("Network Printer Settings", printer_setting)
@@ -64,15 +84,8 @@ def network_printing(
                     output.write(f)
                 conn.printFile(print_settings.printer_name, file_path, name, {})
 
-                restaurant_table, invoice_printed, name = frappe.db.get_value(
-                    "POS Invoice", name, ["restaurant_table", "invoice_printed", "name"]
-                )
-
-                if restaurant_table and invoice_printed == 0:
-                    frappe.db.set_value("POS Invoice", name, "invoice_printed", 1)
-                    release_merge_cluster_tables(restaurant_table)
-                else:
-                    frappe.db.set_value("POS Invoice", name, "invoice_printed", 1)
+                if doctype == "POS Invoice":
+                    mark_printed(name)
 
                 return "Success"
             finally:
@@ -137,35 +150,7 @@ def qz_print_update(invoice):
         if not frappe.has_permission("POS Invoice", "write", doc=invoice_doc):
             frappe.throw(_("Not permitted to print this invoice"), frappe.PermissionError)
 
-        table = frappe.db.get_value("POS Invoice", invoice, "restaurant_table")
-        
-        if table == None or table == "":
-            # Update invoice_printed
-            frappe.db.set_value(
-                "POS Invoice", invoice, "invoice_printed", 1, update_modified=False
-            )
-            
-            # Validate the update
-            new_invoice_printed = frappe.db.get_value("POS Invoice", invoice, "invoice_printed")
-            if new_invoice_printed != 1:
-                return {"status": "Failure"}                
-        else:
-            invoice_printed = frappe.db.get_value("POS Invoice", invoice, "invoice_printed")
-
-            if invoice_printed == 0:
-                # Update invoice_printed
-                frappe.db.set_value(
-                    "POS Invoice", invoice, "invoice_printed", 1, update_modified=False
-                )
-
-                release_merge_cluster_tables(table)
-                # Validate both updates
-                new_invoice_printed = frappe.db.get_value("POS Invoice", invoice, "invoice_printed")
-                new_table_status = frappe.db.get_value("URY Table", table, "occupied")
-                
-                if new_invoice_printed != 1 or new_table_status != 0:
-                    return {"status": "Failure"}
-        
+        mark_printed(invoice)
         return {"status": "Success"}
         
     except Exception as e:
@@ -180,21 +165,14 @@ def print_pos_page(doctype, name, print_format):
     if not frappe.has_permission(doctype, "write", doc=doc_to_check):
         frappe.throw(_("Not permitted to print this document"), frappe.PermissionError)
 
+    check_paid_before_bill(name, print_format)
     data = {"name": name, "doctype": doctype, "print_format": print_format}
 
-    restaurant_table, branch, name = frappe.db.get_value(
-        "POS Invoice", name, ["restaurant_table", "branch", "name"]
-    )
+    branch = frappe.db.get_value("POS Invoice", name, "branch")
     print_channel = "{}_{}".format("print", branch)
     frappe.publish_realtime(print_channel, {"data": data})
 
-    invoice_printed = frappe.db.get_value("POS Invoice", name, "invoice_printed")
-
-    if invoice_printed == 0:
-        frappe.db.set_value("POS Invoice", name, "invoice_printed", 1)
-
-        if restaurant_table:
-            release_merge_cluster_tables(restaurant_table)
+    mark_printed(name)
 
 
 @frappe.whitelist()

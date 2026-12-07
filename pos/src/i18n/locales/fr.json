@@ -58,6 +58,7 @@
   },
   "order": {
     "print_bill": "Imprimer l'addition",
+    "estimate": "Estimation",
     "print_estimate": "Imprimer l'estimation",
     "estimate_printed": "Estimation imprimée",
     "bill_options": "Options de l'addition",
@@ -71,6 +72,7 @@
     "order_actions": "Actions sur la commande"
   },
   "payment": {
+    "done": "Terminé",
     "title": "Paiement",
     "apply_discount": "Appliquer une remise",
     "discount_placeholder": "Entrer %",
@@ -399,7 +401,7 @@
     "aggregators": "Agrégateurs"
   },
   "order_status_types": {
-    "draft": "Brouillon",
+    "draft": "En cours",
     "unbilled": "Non facturé",
     "recently_paid": "Payé récemment",
     "paid": "Payé",

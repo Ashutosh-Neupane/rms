@@ -404,7 +404,7 @@ def get_table_orders(branch=None):
 	rows = frappe.get_list(
 		"POS Invoice",
 		filters={"docstatus": 0, "restaurant_table": ["is", "set"], **_branch_filter(branches)},
-		fields=["name", "restaurant_table", "grand_total", "no_of_pax", "waiter", "invoice_printed", "creation"],
+		fields=["name", "restaurant_table", "grand_total", "no_of_pax", "waiter", "invoice_printed", "custom_estimate_printed", "creation"],
 		order_by="creation asc",
 		limit_page_length=500,
 	)
@@ -415,7 +415,7 @@ def get_table_orders(branch=None):
 			"amount": r.grand_total or 0,
 			"pax": r.no_of_pax or 0,
 			"waiter": r.waiter,
-			"billed": bool(r.invoice_printed),
+			"billed": bool(r.invoice_printed or r.custom_estimate_printed),
 			"since": str(r.creation),
 		}
 	return out

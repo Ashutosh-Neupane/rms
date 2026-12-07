@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, Percent, Coins, QrCode } from 'lucide-react';
+import { CheckCircle2, Printer, X, Percent, Coins, QrCode } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
 import { formatCurrency, call, parseFrappeError } from '@ury/core';
 import { Button, Input, Dialog, DialogContent, showToast } from '@ury/ui';
 import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
+import { printOrder } from '../lib/print';
 import FonepayQRDialog, { getFonepayConfig } from './FonepayQRDialog';
 
 
@@ -23,6 +24,8 @@ interface PaymentDialogProps {
   clearSelectedOrder: () => void;
   discountPercentage?: number;
   discountAmount?: number;
+  /** Overrides the bill format, e.g. for merged bills. */
+  printFormat?: string | null;
 }
 
 const PaymentDialog: React.FC<PaymentDialogProps> = ({
@@ -39,11 +42,15 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   fetchOrders,
   clearSelectedOrder,
   discountPercentage,
-  discountAmount
+  discountAmount,
+  printFormat
 }) => {
   const { paymentModes, fetchPaymentModes, posProfile: storePosProfile } = usePOSStore();
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Payment comes first; the bill can be printed once this is set.
+  const [paidAmount, setPaidAmount] = useState<number | null>(null);
+  const [isPrinting, setIsPrinting] = useState(false);
   
   // Calculate effective percentage if only amount is provided (for invoice-level discounts)
   const effectivePercentage = discountPercentage 
@@ -154,7 +161,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     setError(null);
     try {
       await call.post('ury.ury.doctype.ury_order.ury_order.make_invoice', {
-        additionalDiscount: appliedDiscount > 0 ? appliedDiscount : null,
+        // The server expects a percentage, not the discount amount.
+        additionalDiscount: appliedDiscount > 0 && baseTotal > 0 ? (appliedDiscount / baseTotal) * 100 : null,
         cashier,
         customer,
         invoice,
@@ -163,16 +171,32 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         pos_profile: posProfile,
         table,
       });
-      showToast.success(t('payment.success', { amount: formatCurrency(paymentsTotal) }));
-      onClose();
-      clearSelectedOrder();
-      await fetchOrders();
+      setPaidAmount(paymentsTotal);
     } catch (err) {
       console.error('Payment failed:', err);
       // parseFrappeError extracts human-readable message from _server_messages (e.g. stock validation error)
       setError(parseFrappeError(err, t('errors.payment_failed')));
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const finish = () => {
+    onClose();
+    clearSelectedOrder();
+    void fetchOrders();
+  };
+
+  const handlePrintBill = async () => {
+    if (!storePosProfile) return;
+    setIsPrinting(true);
+    try {
+      await printOrder({ orderId: invoice, posProfile: storePosProfile, printFormat, kind: 'bill' });
+      finish();
+    } catch (err) {
+      showToast.error(t('errors.print_failed', { reason: parseFrappeError(err, 'Print failed') }));
+    } finally {
+      setIsPrinting(false);
     }
   };
 
@@ -185,8 +209,34 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settleAfterFonepay, needsFonepayQR]);
 
+  if (paidAmount !== null) {
+    const change = paidAmount - finalTotal;
+    return (
+      <Dialog open={true} onOpenChange={finish}>
+        <DialogContent className="w-full max-w-md bg-white p-6 text-center" showCloseButton={false}>
+          <CheckCircle2 className="mx-auto h-14 w-14 text-primary" aria-hidden="true" />
+          <h2 className="text-title mt-3 text-gray-900">{t('payment.success', { amount: formatCurrency(paidAmount) })}</h2>
+          {change > 0.005 && (
+            <p className="mt-1 text-lg font-semibold text-amber-700">
+              {t('payment.change_due', { amount: formatCurrency(change) })}
+            </p>
+          )}
+          <div className="mt-6 flex gap-3">
+            <Button type="button" variant="outline" size="lg" className="flex-1" onClick={finish} disabled={isPrinting}>
+              {t('payment.done')}
+            </Button>
+            <Button type="button" size="lg" className="flex-1 gap-2" onClick={handlePrintBill} disabled={isPrinting} autoFocus>
+              <Printer className="h-5 w-5" />
+              {t('order.print_bill')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
-    <Dialog open={true} onOpenChange={onClose}>
+    <Dialog open={true} onOpenChange={() => !isProcessing && onClose()}>
       <DialogContent variant="xlarge" className="bg-white w-full max-w-4xl max-h-dialog-max-h flex flex-col md:flex-row p-0" showCloseButton={false}>
         {/* Left Column - Discount and Payment Mode */}
         <div className="md:w-1/2 p-6 border-b md:border-b-0 md:border-r border-gray-200 overflow-y-auto">

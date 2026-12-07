@@ -46,7 +46,19 @@ Still open in "Right after payment" mode: the customer's printed bill shows the 
 number while the ledger and CBMS use the Sales Invoice number, and print copies are counted
 on the Sales Invoice only. One number must be used everywhere before going live with IRD.
 
-**Owner decision (2026-12-04): the Sales Invoice is created only when the bill is printed.**
+**Owner decision (2026-12-07): payment first, then the bill.**
+
+- Before payment only an **estimate** can be printed. The server refuses a bill print for an
+  unpaid order (`check_paid_before_bill` in `ury/ury/api/ury_print.py`).
+- After payment the cashier gets "Print bill"; paid bills stay reprintable under
+  Orders → Recently Paid.
+- Payment frees the table. Printing never does.
+- The Sales Invoice is created from the paid bill as described above.
+
+This changes the order of steps in the earlier decision below; whether the Sales Invoice
+should also wait for the print is not settled.
+
+**Earlier owner decision (2026-12-04): the Sales Invoice is created only when the bill is printed.**
 
 - While the table is open, the order lives as a URY Order / draft (no IRD bill, no number).
 - At "Print bill" the cashier picks:

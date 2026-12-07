@@ -167,16 +167,12 @@ export function getOrdersTabForInvoice(
     restaurant_table: string | null;
     status: string;
     docstatus?: number;
-  },
-  options?: { paidLimit?: number; viewAllStatus?: number }
+  }
 ): OrderStatusType {
   const isPaid = inv.docstatus === 1 || inv.status === 'Paid';
   if (isPaid) {
-    if (options?.paidLimit && options.paidLimit > 0) return 'Recently Paid';
-    if (options?.viewAllStatus === 1) return 'Paid';
     return 'Recently Paid';
   }
-  if (inv.invoice_printed === 1) return 'Unbilled';
   return 'Draft';
 }
 

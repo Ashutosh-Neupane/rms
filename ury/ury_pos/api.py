@@ -405,7 +405,6 @@ def getInvoiceForCashier(status, cashier, limit, limit_start):
                 posting_date, rounded_total, order_type 
             FROM `tabPOS Invoice` 
             WHERE branch = %s AND status = %s AND cashier = %s
-            AND invoice_printed = 0
             ORDER BY modified desc
             LIMIT %s OFFSET %s
             """,
@@ -434,7 +433,6 @@ def getInvoiceForCashier(status, cashier, limit, limit_start):
         )
         updatedlist.extend(invoices)
     elif status == "Recently Paid":
-        docstatus = "Paid"
         invoices = frappe.db.sql(
             """
             SELECT 
@@ -443,11 +441,11 @@ def getInvoiceForCashier(status, cashier, limit, limit_start):
                 total_taxes_and_charges, customer, status, mobile_number,
                 posting_date, rounded_total, order_type,additional_discount_percentage,discount_amount 
             FROM `tabPOS Invoice` 
-            WHERE branch = %s AND status = %s AND cashier = %s
+            WHERE branch = %s AND status IN ('Paid', 'Consolidated') AND cashier = %s
             ORDER BY modified desc
             LIMIT %s OFFSET %s
             """,
-            (branch, docstatus, cashier, limit, limit_start),
+            (branch, cashier, limit, limit_start),
             as_dict=True,
         )
         updatedlist.extend(invoices)    
@@ -498,7 +496,6 @@ def getPosInvoice(status, limit, limit_start):
                 additional_discount_percentage, discount_amount
             FROM `tabPOS Invoice` 
             WHERE branch = %s AND status = %s 
-            AND invoice_printed = 0
             ORDER BY modified desc
             LIMIT %s OFFSET %s
             """,
@@ -530,7 +527,6 @@ def getPosInvoice(status, limit, limit_start):
         )
         updatedlist.extend(invoices)
     elif status == "Recently Paid":
-        docstatus = "Paid"
         invoices = frappe.db.sql(
             """
             SELECT 
@@ -541,11 +537,11 @@ def getPosInvoice(status, limit, limit_start):
                 discount_amount, custom_split_group, custom_split_from,
                 custom_merged_pos_invoice, custom_merged_total
             FROM `tabPOS Invoice` 
-            WHERE branch = %s AND status = %s 
+            WHERE branch = %s AND status IN ('Paid', 'Consolidated') 
             ORDER BY modified desc
             LIMIT %s OFFSET %s
             """,
-            (branch, docstatus, limit, limit_start),
+            (branch, limit, limit_start),
             as_dict=True,
         )
         updatedlist.extend(invoices)    
@@ -584,7 +580,7 @@ def searchPosInvoice(query,status):
     if not query:
         return {"data": [], "next": False}
     query = query.lower()
-    filters = {"status": "Paid" if status == "Recently Paid" else status}
+    filters = {"status": ["in", ["Paid", "Consolidated"]] if status == "Recently Paid" else status}
     
     try:
         branch = getBranch()
@@ -606,7 +602,6 @@ def searchPosInvoice(query,status):
     elif status == "Draft":
         filters.update({
             "status": "draft",
-            "invoice_printed": 0
         })
     pos_invoices = frappe.get_all(
         "POS Invoice",

@@ -17,7 +17,6 @@ import OrderActionsMenu from '../components/OrderActionsMenu';
 import SplitGroupPanel from '../components/SplitGroupPanel';
 import MergedBillPanel from '../components/MergedBillPanel';
 import { printOrder, type PrintKind } from '../lib/print';
-import { PrintBillMenu } from '../components/PrintBillMenu';
 import { call } from '@ury/core';
 import { splitBill } from '../lib/order-api';
 import {
@@ -51,6 +50,12 @@ function kotState(k: KotStatus): { label: string; tone: string } {
 function getOrderTableLabel(order: Pick<POSInvoice, 'restaurant_table' | 'custom_merged_tables'>) {
   if (!order.restaurant_table) return null;
   return formatMergedTableLabel(order.restaurant_table, order.custom_merged_tables);
+}
+
+/** A consolidated bill is a paid bill that already has its Sales Invoice; staff only need "Paid". */
+function statusLabel(status: string) {
+  const shown = status === 'Consolidated' ? 'Paid' : status;
+  return t(`order_status_types.${shown.toLowerCase().replace(/ /g, '_')}`);
 }
 
 function isOrderEditable(status: string) {
@@ -300,7 +305,10 @@ export default function Orders() {
   }
 
 
-  async function handlePrintOrder(kind: PrintKind = 'bill') {
+  // Payment comes first: an unpaid order can only be printed as an estimate.
+  const isUnpaid = selectedOrder?.status === 'Draft' || selectedOrder?.status === 'Unbilled';
+
+  async function handlePrintOrder(kind: PrintKind) {
     if (!selectedOrder || !posStore.posProfile) return;
     setIsPrinting(true);
     try {
@@ -311,19 +319,8 @@ export default function Orders() {
         kind,
       });
       showToast.success(kind === 'estimate' ? t('order.estimate_printed') : t('success.printed'));
-      // An estimate is provisional: it leaves the order's billed state alone.
       if (kind === 'estimate') return;
-      // Locally update selectedOrder.invoice_printed to 1
-      if (selectedOrder && typeof selectedOrder === 'object') {
-        selectOrder({ ...selectedOrder, invoice_printed: 1 });
-      }
-      // If order was Unbilled, set to Draft and reload draft orders
-      if (selectedStatus === 'Draft') {
-        setSelectedStatus('Unbilled');
-        fetchOrders();
-      } else {
-        fetchOrders();
-      }
+      selectOrder({ ...selectedOrder, invoice_printed: 1 });
     } catch (err) {
       showToast.error(t('errors.print_failed', { reason: err instanceof Error ? err.message : String(err) }));
     } finally {
@@ -339,15 +336,7 @@ export default function Orders() {
     const result = await splitBill(selectedOrder.name, payload.itemsToMove, payload.customer);
     showToast.success(t('bill_split.split_success', { invoice: result.new_invoice }));
 
-    const childOnUnbilledTab =
-      !!selectedOrder.restaurant_table &&
-      String(selectedOrder.invoice_printed) === '1';
-
-    if (childOnUnbilledTab) {
-      await setSelectedStatus('Unbilled');
-    } else {
-      await fetchOrders();
-    }
+    await fetchOrders();
 
     const splitGroup = await getSplitGroup(result.new_invoice).catch(() => null);
     if (splitGroup?.invoices?.length) {
@@ -394,10 +383,7 @@ export default function Orders() {
   }
 
   async function openRelatedInvoice(sibling: SplitGroupInvoice) {
-    const tab = getOrdersTabForInvoice(sibling, {
-      paidLimit: posStore.posProfile?.paid_limit,
-      viewAllStatus: posStore.posProfile?.view_all_status,
-    });
+    const tab = getOrdersTabForInvoice(sibling);
 
     if (tab !== selectedStatus) {
       await setSelectedStatus(tab);
@@ -429,9 +415,9 @@ export default function Orders() {
           {onlyNames.size > 0 && (
             <div className="mb-3 flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               <span>Showing {onlyNames.size} order{onlyNames.size === 1 ? '' : 's'} that need attention</span>
-              <button type="button" className="cursor-pointer font-semibold underline" onClick={() => setSearchParams({}, { replace: true })}>
+              <Button variant="link" size="sm" type="button" className="font-semibold text-amber-900 underline" onClick={() => setSearchParams({}, { replace: true })}>
                 Show all
-              </button>
+              </Button>
             </div>
           )}
           {orderLoading ? (
@@ -455,13 +441,13 @@ export default function Orders() {
                 const TypeIcon = order.restaurant_table ? Utensils : ShoppingBag;
 
                 return (
-                  <button
+                  <Button variant="plain" size="auto"
                     type="button"
                     key={order.name}
                     onClick={() => handleOrderClick(order)}
                     className={cn(
-                      'flex cursor-pointer flex-col gap-3 rounded-xl border bg-white p-4 text-start shadow-xs transition-all duration-150',
-                      'hover:-translate-y-px hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                      'flex-col items-stretch justify-start gap-3 rounded-xl border bg-white p-4 shadow-xs transition-all duration-150',
+                      'hover:-translate-y-px hover:shadow-md',
                       selectedOrder?.name === order.name ? 'border-primary ring-2 ring-primary/20' : 'border-gray-200',
                     )}
                   >
@@ -480,7 +466,7 @@ export default function Orders() {
                         </div>
                       </div>
                       <Badge variant={getBadgeVariant(order.status)}>
-                        {t(`order_status_types.${order.status.toLowerCase().replace(/ /g, '_')}`)}
+                        {statusLabel(order.status)}
                       </Badge>
                     </div>
                     {(mergedBill || splitBill) && (
@@ -511,7 +497,7 @@ export default function Orders() {
                       </div>
                       <span className="text-heading font-bold tabular-nums text-gray-900">{formatCurrency(cardTotal)}</span>
                     </div>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -563,30 +549,30 @@ export default function Orders() {
                         showSplitBill={canSplitBill}
                         onSplitBill={() => setShowSplitDialog(true)}
                       />
-                      <button
+                      <Button variant="secondary" size="icon"
                         type="button"
-                        className="inline-flex items-center justify-center rounded-md p-2 bg-gray-100 hover:bg-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-auto min-w-11 px-2"
                         aria-label="Edit order"
                         onClick={handleEditOrder}
                         disabled={editLoading}
                       >
                         <Pencil className="w-4 h-4" />
                         {editLoading && <span className="ms-2 text-xs">{t('common.loading')}</span>}
-                      </button>
+                      </Button>
                       {canCancelInvoice && (
-                        <button
+                        <Button variant="secondary" size="icon"
                           type="button"
-                          className="inline-flex items-center justify-center rounded-md p-2 bg-gray-100 hover:bg-gray-200 text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500"
+                          className="text-red-600"
                           aria-label="Cancel order"
                           onClick={() => setCancelDialogOpen(true)}
                         >
                           <X className="w-4 h-4" />
-                        </button>
+                        </Button>
                       )}
                     </>
                   )}
                   <Badge variant={getBadgeVariant(selectedOrder.status)}>
-                    {t(`order_status_types.${selectedOrder.status.toLowerCase().replace(/ /g, '_')}`)}
+                    {statusLabel(selectedOrder.status)}
                   </Badge>
                 </div>
               </div>
@@ -752,17 +738,16 @@ export default function Orders() {
             <div className="sticky bottom-0 z-10 border-t border-gray-200 bg-gray-50 p-4">
               <div className="flex items-center gap-3 w-full">
                 {/* Print Icon Button */}
-                <PrintBillMenu onPrint={handlePrintOrder} disabled={isPrinting}>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="flex-shrink-0"
-                    aria-label={t('order.bill_options')}
-                    disabled={isPrinting}
-                  >
-                    {isPrinting ? <Spinner className="w-5 h-5" hideMessage  message={t('common.loading')} /> : <Printer className="w-5 h-5" />}
-                  </Button>
-                </PrintBillMenu>
+                <Button
+                  type="button"
+                  variant={isUnpaid ? 'outline' : 'default'}
+                  className="shrink-0 gap-2"
+                  onClick={() => handlePrintOrder(isUnpaid ? 'estimate' : 'bill')}
+                  disabled={isPrinting}
+                >
+                  <Printer className="h-5 w-5" />
+                  {isUnpaid ? t('order.estimate') : t('order.print_bill')}
+                </Button>
                 {/* Payment Button - Only show for Draft, Unbilled, and Recently Paid orders */}
                 {isOrderEditable(selectedOrder.status) && (
                   <Button
@@ -807,6 +792,7 @@ export default function Orders() {
           clearSelectedOrder={clearSelectedOrder}
           discountPercentage={selectedOrder.additional_discount_percentage}
           discountAmount={selectedOrder.discount_amount}
+          printFormat={resolvePrintFormat(selectedOrder, posStore.posProfile?.print_format)}
         />
       )}
       {selectedOrder && (

@@ -11,12 +11,8 @@ export const DEFAULT_BILL_PRINT_FORMAT = 'Trevo Receipt';
 export const DEFAULT_ESTIMATE_PRINT_FORMAT = 'Trevo Estimate';
 
 /**
- * 'bill' prints the final bill; 'estimate' prints a provisional, non-fiscal slip.
- *
- * TODO(billing switch): once billing moves to Sales Invoice (docs/TREVO_APP_ARCHITECTURE.md,
- * "Blocking gap"), 'bill' must create and submit a Sales Invoice (IRD number, CBMS) and print
- * that, while 'estimate' keeps printing the POS Invoice without creating one. Both print the
- * POS Invoice today.
+ * 'bill' prints the final bill and needs a paid order; 'estimate' prints a provisional,
+ * non-fiscal slip before payment. The server enforces this and records which was printed.
  */
 export type PrintKind = 'bill' | 'estimate';
 
@@ -84,8 +80,6 @@ export async function printOrder({
 }: PrintOrderParams): Promise<'qz' | 'network' | 'socket'> {
   const { print_type, qz_host, printer, name, cashier, multiple_cashier } = posProfile;
   const format = kind === 'estimate' ? resolveEstimateFormat(posProfile) : resolveBillFormat(posProfile, printFormat);
-  // An estimate is not the final bill: it must not mark the order as printed or free the table.
-  const markPrinted = kind === 'bill';
 
   if (print_type === 'qz') {
     if (!qz_host) {
@@ -93,7 +87,7 @@ export async function printOrder({
     }
     const html = await getInvoicePrintHtml(orderId, format);
     await printWithQz(qz_host, html);
-    if (markPrinted) await updatePrintStatus(orderId);
+    await updatePrintStatus(orderId);
     return 'qz';
   } else if (print_type === 'network') {
     if (cashier && !multiple_cashier) {
@@ -101,11 +95,11 @@ export async function printOrder({
     } else {
       await selectNetworkPrinter(orderId, name, format);
     }
-    if (markPrinted) await updatePrintStatus(orderId);
+    await updatePrintStatus(orderId);
     return 'network';
   } else {
     await printInHiddenFrame(buildPrintViewUrl('POS Invoice', orderId, format, true));
-    if (markPrinted) await updatePrintStatus(orderId);
+    await updatePrintStatus(orderId);
     return 'socket';
   }
 }

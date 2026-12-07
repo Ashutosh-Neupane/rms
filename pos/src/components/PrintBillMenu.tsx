@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CreditCard, FileText, Receipt } from 'lucide-react';
+import { CreditCard, FileText } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +18,7 @@ interface PrintBillMenuProps {
   onOpenPayment?: () => void;
 }
 
-/** "Print bill" / "Print estimate" choice shared by the order sheet and the order panel. */
+/** Bill options of an unpaid order: show the guest an estimate, or take the payment. */
 export function PrintBillMenu({ children, onPrint, disabled = false, onOpenPayment }: PrintBillMenuProps) {
   return (
     <DropdownMenu>
@@ -26,10 +26,6 @@ export function PrintBillMenu({ children, onPrint, disabled = false, onOpenPayme
         {children}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="min-w-44">
-        <DropdownMenuItem onSelect={() => onPrint('bill')}>
-          <Receipt className="h-4 w-4" />
-          {t('order.print_bill')}
-        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onPrint('estimate')}>
           <FileText className="h-4 w-4" />
           {t('order.print_estimate')}

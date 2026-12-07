@@ -393,23 +393,9 @@ def release_tables_after_print(invoice):
     if not frappe.has_permission("POS Invoice", "write", doc=invoice_doc):
         frappe.throw(_("Not permitted to release tables for this invoice"), frappe.PermissionError)
 
-    tables = _get_table_group(
-        invoice_doc.restaurant_table,
-        invoice_doc.custom_merged_tables,
-    )
-
-    for table in tables:
-
-        frappe.db.set_value(
-            "URY Table",
-            table,
-            {
-                "occupied": 0,
-                "latest_invoice_time": None,
-            },
-        )
-
-    frappe.db.commit()
+    # Payment frees the table. Never free it for an unpaid order, or under new guests.
+    if invoice_doc.docstatus == 1 and invoice_doc.restaurant_table:
+        _free_tables_if_no_open_invoices(invoice_doc.restaurant_table, invoice_doc.custom_merged_tables)
 
     return True
 
@@ -2058,6 +2044,7 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
     invoice.customer = customer
     invoice.pos_profile = pos_profile
     
+
     if additionalDiscount:
         discount_val = frappe.utils.flt(additionalDiscount)
         if discount_val < 0 or discount_val > 100:
@@ -2123,14 +2110,9 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
     # invoice.owner = owner
     invoice.save()
     try:
-        # Payment is the action that settles the order; printing is optional.
-        # Scope the hook bypass to this payment flow only.
-        invoice.flags.allow_unprinted_payment = True
         invoice.submit()
     except Exception as e:
         frappe.throw(f"Error while settling order: {e}")
-    finally:
-        invoice.flags.allow_unprinted_payment = False
         
     # Free the table when no other open drafts remain on this table group
 

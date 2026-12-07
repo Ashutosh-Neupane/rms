@@ -1,6 +1,6 @@
 import { type MouseEvent } from 'react';
 import { BellRing, CalendarClock, Eye, Loader2, Printer, Receipt, Users } from 'lucide-react';
-import { Badge, cn } from '@ury/ui';
+import { Badge, Button, cn } from '@ury/ui';
 import { formatCurrency } from '@ury/core';
 import type { Table, TableReservation } from '../lib/table-api';
 import { TableShapeIcon } from './TableShapeIcon';
@@ -214,23 +214,23 @@ const TableCard = ({
             <p className="text-base font-bold tabular-nums text-gray-900">{order ? formatCurrency(order.amount) : ''}</p>
           </div>
           <div className="mt-3 flex gap-2">
-            <button
+            <Button size="sm"
               type="button"
               onClick={onPreview}
               disabled={isRestricted}
-              className="flex h-11 flex-1 cursor-pointer md:h-9 items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-semibold text-white transition-colors duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex-1 gap-1.5 font-semibold"
             >
               <Eye className="h-3.5 w-3.5" /> Open
-            </button>
-            <button
+            </Button>
+            <Button variant="outline" size="sm"
               type="button"
               onClick={onPrint}
               disabled={isPrinting}
-              className="flex h-11 flex-1 cursor-pointer md:h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 transition-colors duration-150 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex-1 gap-1.5 font-semibold"
             >
               {isPrinting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : status === 'billed' ? <Receipt className="h-3.5 w-3.5" /> : <Printer className="h-3.5 w-3.5" />}
-              {isPrinting ? 'Printing' : 'Bill'}
-            </button>
+              {isPrinting ? 'Printing' : 'Estimate'}
+            </Button>
           </div>
         </>
       ) : (

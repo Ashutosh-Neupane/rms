@@ -58,6 +58,7 @@
   },
   "order": {
     "print_bill": "Print bill",
+    "estimate": "Estimate",
     "print_estimate": "Print estimate",
     "estimate_printed": "Estimate printed",
     "bill_options": "Bill options",
@@ -71,6 +72,7 @@
     "order_actions": "Order actions"
   },
   "payment": {
+    "done": "Done",
     "title": "Payment",
     "apply_discount": "Apply Discount",
     "discount_placeholder": "Enter %",
@@ -426,7 +428,7 @@
     "aggregators": "Aggregators"
   },
   "order_status_types": {
-    "draft": "Draft",
+    "draft": "Open",
     "unbilled": "Unbilled",
     "recently_paid": "Recently Paid",
     "paid": "Paid",

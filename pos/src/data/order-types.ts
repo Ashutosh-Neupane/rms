@@ -45,16 +45,12 @@ export type OrderStatusType = "Draft" | "Unbilled" | "Recently Paid" | "Paid" | 
 // Base status types that are always available
 export const BASE_ORDER_STATUS_TYPES = [
     {
-        label: "Draft",
+        label: "Open",
         value: "Draft"
-    },
-    {
-        label: "Unbilled",
-        value: "Unbilled"
     }
 ];
 
-// Recently Paid status that appears when paid_limit > 0
+// Recently Paid status; POS Profile.paid_limit sets how many are listed
 export const RECENTLY_PAID_STATUS_TYPE = [
     {
         label: "Recently Paid",
@@ -79,13 +75,11 @@ export const EXTENDED_ORDER_STATUS_TYPES = [
 ];
 
 // Function to get order status types based on POS profile settings
-export const getOrderStatusTypes = (viewAllStatus?: number, paidLimit?: number) => {
+export const getOrderStatusTypes = (viewAllStatus?: number) => {
     let statusTypes = [...BASE_ORDER_STATUS_TYPES];
     
-    // Add Recently Paid if paid_limit > 0
-    if (paidLimit && paidLimit > 0) {
-        statusTypes.push(...RECENTLY_PAID_STATUS_TYPE);
-    }
+    // Bills are printed after payment, so paid orders must always be reachable.
+    statusTypes.push(...RECENTLY_PAID_STATUS_TYPE);
     
     // Add extended statuses if view_all_status is enabled
     if (viewAllStatus === 1) {

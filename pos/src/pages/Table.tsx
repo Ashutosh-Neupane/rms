@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Layout, Square } from 'lucide-react';
-import { SegmentedControl, cn } from '@ury/ui';
+import { Button, cn, SegmentedControl } from '@ury/ui';
 import { useKotAlerts } from '../lib/kot-alerts';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
@@ -28,7 +28,6 @@ import { Spinner } from '@ury/ui';
 import { DINE_IN } from '../data/order-types';
 import { captainTransfer, getTableOrder, tableTransfer } from '../lib/order-api';
 import { printOrder } from '../lib/print';
-import { resolvePrintFormat } from '../lib/invoice-api';
 import { call, canCaptainTransfer, isUserRestrictedFromTableOrders } from '@ury/core';
 import { showToast } from '@ury/ui';
 import { t } from '../i18n';
@@ -536,12 +535,9 @@ const TableView = () => {
       await printOrder({
         orderId: invoiceId,
         posProfile,
-        printFormat: resolvePrintFormat(
-          orderResponse.message ?? {},
-          posProfile.print_format
-        ),
+        kind: 'estimate',
       });
-      showToast.success('Printed successfully');
+      showToast.success(t('order.estimate_printed'));
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
@@ -829,18 +825,13 @@ const TableView = () => {
           {rooms.length > 1 && (
             <div className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1" role="tablist" aria-label="Rooms">
               {rooms.map((room) => (
-                <button
+                <Button size="sm" variant={selectedRoom === room.name ? 'default' : 'outline'}
                   key={room.name}
                   type="button"
                   role="tab"
                   aria-selected={selectedRoom === room.name}
                   onClick={() => handleRoomChange(room.name)}
-                  className={cn(
-                    'flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 md:h-9 [@media(pointer:coarse)]:h-11 text-sm font-medium transition-colors duration-150',
-                    selectedRoom === room.name
-                      ? 'border-primary bg-primary text-white'
-                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50',
-                  )}
+                  className="shrink-0 gap-2 rounded-full px-4"
                 >
                   {room.name}
                   {typeof roomCounts[room.name] === 'number' && (
@@ -848,7 +839,7 @@ const TableView = () => {
                       {roomCounts[room.name]}
                     </span>
                   )}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -865,14 +856,14 @@ const TableView = () => {
                 { value: 'billed', label: `Billing ${counts.billed}` },
               ]}
             />
-            <button
+            <Button variant="outline" size="sm"
               type="button"
               onClick={handleLayoutView}
-              className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 md:h-9 [@media(pointer:coarse)]:h-11 text-sm font-medium text-gray-700 transition-colors duration-150 hover:bg-gray-50"
+              className="gap-2"
             >
               <Layout className="h-4 w-4" />
               <span className="hidden sm:inline">{t('tables.layout_view')}</span>
-            </button>
+            </Button>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-gray-500">
