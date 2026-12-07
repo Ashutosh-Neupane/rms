@@ -47,7 +47,7 @@ export function SegmentedControl<T extends string>({
             "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium text-muted-foreground transition-all duration-150 ease-out",
             "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50",
             "data-[state=on]:bg-white data-[state=on]:text-foreground data-[state=on]:shadow-sm",
-            size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-sm",
+            size === "sm" ? "h-10 px-3 text-xs md:h-7 md:px-2.5 [@media(pointer:coarse)]:h-11" : "h-10 px-3.5 text-sm md:h-9 [@media(pointer:coarse)]:h-11",
             itemClassName
           )}
         >

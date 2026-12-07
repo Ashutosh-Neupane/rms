@@ -15,7 +15,7 @@ const TABS = [
 export const BottomNav: React.FC<{ onMore: () => void }> = ({ onMore }) => {
   const { isManager } = useAuth();
   const tabs = TABS.filter((t) => !t.managerOnly || isManager);
-  const item = 'flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium';
+  const item = 'flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium';
 
   return (
     <nav

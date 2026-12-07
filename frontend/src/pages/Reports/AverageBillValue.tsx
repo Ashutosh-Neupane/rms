@@ -28,7 +28,7 @@ const columns: DataTableColumn<ABVRow>[] = [
 ];
 
 export function AverageBillValue() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -65,7 +65,7 @@ export function AverageBillValue() {
         <div>
           <h1 className="text-xl font-semibold">Average Bill Value</h1>
           <p className="text-sm text-muted-foreground">
-            Daily average bill trend {activeBranchId === 'all' ? '· All Branches' : ''}
+            Daily average bill trend {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -81,7 +81,7 @@ export function AverageBillValue() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : data ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             <StatCard label="Total Bills" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
             <StatCard
               label="Total Sales"

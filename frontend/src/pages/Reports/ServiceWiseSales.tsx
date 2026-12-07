@@ -30,7 +30,7 @@ const columns: DataTableColumn<ServiceRow>[] = [
 ];
 
 export function ServiceWiseSales() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -67,7 +67,7 @@ export function ServiceWiseSales() {
         <div>
           <h1 className="text-xl font-semibold">Service Wise Sales</h1>
           <p className="text-sm text-muted-foreground">
-            Revenue by order type {activeBranchId === 'all' ? '· All Branches' : ''}
+            Revenue by order type {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -83,7 +83,7 @@ export function ServiceWiseSales() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : data ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             <StatCard
               label="Total Revenue"
               value={formatCurrency(data.summary.total_revenue)}

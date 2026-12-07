@@ -284,7 +284,7 @@ export default function Dashboard() {
                         disabled={!item.action}
                         onClick={() => item.action && runAction(item.action)}
                         className={cn(
-                          'group flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 text-start transition-colors duration-150',
+                          'group flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-3 text-start transition-colors duration-150',
                           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-default',
                           high ? 'border-red-200 bg-red-50/60 hover:bg-red-50' : 'border-amber-200 bg-amber-50/60 hover:bg-amber-50',
                         )}
@@ -292,7 +292,7 @@ export default function Dashboard() {
                         <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white', high ? 'text-red-600' : 'text-amber-600')}>
                           <Icon className="h-4 w-4" />
                         </span>
-                        <span className="min-w-0 flex-1 text-sm text-gray-800">{item.message}</span>
+                        <span className="min-w-[10rem] flex-1 text-sm text-gray-800">{item.message}</span>
                         {item.action && (
                           <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-gray-900">
                             {item.action.label}

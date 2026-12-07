@@ -57,6 +57,10 @@
     "pax": "Pax"
   },
   "order": {
+    "print_bill": "Print bill",
+    "print_estimate": "Print estimate",
+    "estimate_printed": "Estimate printed",
+    "bill_options": "Bill options",
     "select_to_view": "Select an order to view details",
     "items_title": "Order Items",
     "taxes_charges": "Taxes & Charges",

@@ -3,7 +3,7 @@ import { X, Plus, Minus } from 'lucide-react';
 import { OrderItem, usePOSStore } from '../store/pos-store';
 import { cn } from '@ury/ui';
 import { formatCurrency } from '@ury/core';
-import { Button, Dialog, DialogContent, Input } from '@ury/ui';
+import { Button, Dialog, DialogContent, Input, ItemThumb } from '@ury/ui';
 import { db } from '@ury/core';
 import { t } from '../i18n';
 
@@ -43,7 +43,8 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     removeFromOrder, 
     setSelectedItem, 
     activeOrders,
-    menuItems
+    menuItems,
+    categories,
   } = usePOSStore();
   
 
@@ -339,7 +340,6 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
 
   const hasAddons = isAddonLoading || !!addonError || addonDetails.length > 0;
   const canAdd = multiVariant ? variantCount > 0 : numericQuantity > 0 && !mustPickVariant;
-  const imageName = (itemDoc?.item_name || itemDoc?.name || selectedItem.item_name || '').slice(0, 2).toUpperCase();
 
   return (
     <Dialog open={true} onOpenChange={handleClose}>
@@ -351,13 +351,13 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
       >
         {/* Photo */}
         <div className="relative h-40 shrink-0 md:h-auto md:w-2/5">
-          {itemDoc?.image ? (
-            <img src={itemDoc.image} alt="" className="h-full w-full object-cover md:rounded-l-lg" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary-50 to-gray-100 text-6xl font-semibold text-primary-200 md:rounded-l-lg">
-              {imageName}
-            </div>
-          )}
+          <ItemThumb
+            src={itemDoc?.image}
+            courseName={selectedItem.course}
+            courseIcon={categories.find((c) => c.name === selectedItem.course)?.icon}
+            iconClassName="h-16 w-16"
+            className="md:rounded-l-lg"
+          />
           <Button onClick={handleClose} variant="outline" size="icon" aria-label="Close" className="absolute top-3 right-3 bg-white/95 shadow">
             <X className="w-5 h-5" />
           </Button>

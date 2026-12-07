@@ -78,7 +78,7 @@ export function CompletedWorkOrders() {
       )}
 
       {data && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-4">
           <StatCard label="Completed" value={data.summary.total_completed} icon={<Factory className="w-4 h-4" />} />
           <StatCard label="Qty Produced" value={data.summary.total_qty_produced} icon={<Package className="w-4 h-4" />} />
         </div>

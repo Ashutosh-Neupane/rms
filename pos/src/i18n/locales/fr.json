@@ -57,6 +57,10 @@
     "pax": "Couverts"
   },
   "order": {
+    "print_bill": "Imprimer l'addition",
+    "print_estimate": "Imprimer l'estimation",
+    "estimate_printed": "Estimation imprimée",
+    "bill_options": "Options de l'addition",
     "select_to_view": "Sélectionnez une commande pour voir les détails",
     "items_title": "Articles de la commande",
     "taxes_charges": "Taxes et frais",

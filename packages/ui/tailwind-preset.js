@@ -95,13 +95,13 @@ export default {
         white: "hsl(var(--white))",
         black: "hsl(var(--black))",
       },
-      // Inter is the one UI face (loaded by each app's index.html). `font-display`
+      // Inter Variable is the one UI face (self-hosted via @fontsource, see styles/theme.css). `font-display`
       // is kept as an alias so existing markup keeps working; there is no
       // separate display typeface.
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        inter: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Inter Variable', 'Inter', 'Noto Sans Devanagari Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        inter: ['Inter Variable', 'Inter', 'Noto Sans Devanagari Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Inter Variable', 'Inter', 'Noto Sans Devanagari Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       // Type scale. Use these five for new UI instead of ad-hoc text-[13px]:
       //   text-display  page hero numbers (hero stat)
@@ -151,6 +151,10 @@ export default {
           from: { opacity: "0" },
           to: { opacity: "1" },
         },
+        "sheet-up": {
+          from: { transform: "translateY(24px)", opacity: "0.6" },
+          to: { transform: "translateY(0)", opacity: "1" },
+        },
         "dialog-in": {
           from: { opacity: "0", transform: "translateY(4px) scale(0.98)" },
           to: { opacity: "1", transform: "translateY(0) scale(1)" },
@@ -158,6 +162,7 @@ export default {
       },
       animation: {
         "overlay-in": "overlay-in 150ms cubic-bezier(0.2, 0, 0, 1)",
+        "sheet-up": "sheet-up 220ms cubic-bezier(0.2, 0, 0, 1)",
         "dialog-in": "dialog-in 200ms cubic-bezier(0.2, 0, 0, 1)",
       },
       spacing: {

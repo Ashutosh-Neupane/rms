@@ -23,6 +23,7 @@ export * from './components/searchable-select';
 
 export * from './components/trevo-logo';
 export * from './components/course-icon';
+export * from './components/item-thumb';
 
 export * from './components/sheet';
 export * from './components/tabs';

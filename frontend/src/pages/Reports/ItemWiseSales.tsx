@@ -4,6 +4,7 @@ import { StatCard, DataTable, PageHeader, Input, SkeletonCard, type DataTableCol
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { Package, Wallet, Hash, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
+import { ReportFilters } from '../../components/reports/ReportBar';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
@@ -36,7 +37,7 @@ const columns: DataTableColumn<ItemRow>[] = [
 ];
 
 export function ItemWiseSales() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -87,18 +88,20 @@ export function ItemWiseSales() {
       <PageHeader
         className="mb-0"
         title="Item Wise Sales"
-        description={`Best-selling dishes${activeBranchId === 'all' ? ' · All branches' : ''}`}
+        description={`Best-selling dishes${isMultiBranch && activeBranchId === 'all' ? ' · All branches' : ''}`}
         actions={
           <>
-            <Input
-              type="search"
-              size="sm"
-              aria-label="Search dishes"
-              placeholder="Search dishes..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-44"
-            />
+            <ReportFilters title="Search">
+              <Input
+                type="search"
+                size="sm"
+                aria-label="Search dishes"
+                placeholder="Search dishes..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full sm:w-44"
+              />
+            </ReportFilters>
             <DateRangeFilter value={range} onChange={setRange} />
           </>
         }
@@ -131,7 +134,7 @@ export function ItemWiseSales() {
       )}
 
       {data && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
           <StatCard label="Unique Items Sold" value={data.summary.unique_items} icon={<Package className="w-4 h-4" />} />
           <StatCard label="Total Qty" value={data.summary.total_qty} icon={<Hash className="w-4 h-4" />} />
           <StatCard

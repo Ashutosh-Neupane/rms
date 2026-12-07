@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
-import { CreditCard as Edit3, Save, Users, Move, X, Grid3x3 as Grid3X3, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { Pencil as Edit3, Save, Users, Move, X, Grid3x3 as Grid3X3, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@ury/ui';
 import { formatInvoiceTime } from '@ury/core';
 import { call } from '@ury/core';
@@ -20,7 +20,7 @@ export interface Table {
   latest_invoice_time?: string;
 }
 
-const updateTableLayout = async (name: string, updates: any) => {
+const updateTableLayout = async (name: string, updates: Record<string, string | number | undefined>) => {
   try {
     await call('frappe.client.set_value', {
       doctype: 'URY Table',
@@ -34,9 +34,11 @@ const updateTableLayout = async (name: string, updates: any) => {
   }
 };
 
-type POSInvoice = any;
-const getTableOrder = async (_name: string): Promise<any> => null;
-const getCombinedOrderTotals = (_order: any) => ({ roundedTotal: 0 });
+interface POSInvoice {
+  grand_total?: number;
+}
+const getTableOrder = async (_name: string): Promise<{ message: POSInvoice } | null> => null;
+const getCombinedOrderTotals = (_order: POSInvoice) => ({ roundedTotal: 0 });
 
 const t = (key: string) => {
   const parts = key.split('.');
@@ -92,12 +94,12 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
   // Merge props.tables with saved positions or dynamically auto-arrange unpositioned tables
   const tablesWithPosition = useMemo(() => {
-    const canvasWidth = canvasRef.current ? canvasRef.current.clientWidth : (typeof window !== 'undefined' ? Math.max(800, window.innerWidth - 320) : 1200);
-    const startMarginX = 60;
+    const canvasWidth = canvasRef.current ? canvasRef.current.clientWidth : (typeof window !== 'undefined' ? Math.max(320, window.innerWidth - (window.innerWidth < 640 ? 0 : 320)) : 1200);
+    const startMarginX = typeof window !== 'undefined' && window.innerWidth < 640 ? 24 : 60;
     const startMarginY = 60;
     const gapX = 40;
     const gapY = 40;
-    const maxRowWidth = Math.max(600, canvasWidth - startMarginX * 2);
+    const maxRowWidth = Math.max(260, canvasWidth - startMarginX * 2);
 
     // Track occupied bounding boxes to guarantee 0 overlaps
     const occupiedBoxes: Array<{ x: number; y: number; width: number; height: number }> = [];
@@ -231,14 +233,14 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
   }, [handleWheel]);
 
   // Pan functionality
-  const handleCanvasMouseDown = (e: React.MouseEvent) => {
+  const handleCanvasMouseDown = (e: React.PointerEvent) => {
     // Start panning if we clicked on the background (wrapper or outer container)
     // Tables stop propagation, so if we get here, it's safe to pan
     setIsPanning(true);
     setPanStart({ x: e.clientX - panOffset.x, y: e.clientY - panOffset.y });
   };
 
-  const handleCanvasMouseMove = (e: React.MouseEvent) => {
+  const handleCanvasMouseMove = (e: React.PointerEvent) => {
     if (isPanning) {
       setPanOffset({
         x: e.clientX - panStart.x,
@@ -305,7 +307,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
       : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:shadow-md';
   };
 
-  const handleMouseDown = (e: React.MouseEvent, table: typeof tablesWithPosition[0]) => {
+  const handleMouseDown = (e: React.PointerEvent, table: typeof tablesWithPosition[0]) => {
     e.stopPropagation();
 
     setSelectedTable(table.name);
@@ -381,7 +383,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
       <div
         className={cn(baseClasses, roundedClass)}
         style={style}
-        onMouseDown={(e) => handleMouseDown(e, table)}
+        onPointerDown={(e) => handleMouseDown(e, table)}
       >
         <div className="text-center p-1 overflow-hidden pointer-events-none">
           <div className="font-bold truncate px-1">{table.name}</div>
@@ -435,11 +437,11 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
       ...prev,
       [selectedTable]: {
         ...(prev[selectedTable] || {}),
-        table_shape: shape as any
+        table_shape: shape
       }
     }));
 
-    updateTableLayout(selectedTable, { table_shape: shape as any })
+    updateTableLayout(selectedTable, { table_shape: shape })
       .catch(console.error);
   }
 
@@ -461,7 +463,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
               setIsEditMode(!isEditMode);
             }}
             className={cn(
-              'flex items-center gap-2 px-4 py-2 rounded-lg shadow-lg text-sm font-medium border transition-all',
+              'flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg shadow-lg text-sm font-medium border transition-all',
               isEditMode
                 ? 'bg-blue-600 hover:bg-blue-700 text-white border-green-700'
                 : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
@@ -475,21 +477,21 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
         <div className="absolute top-4 left-4 z-30 flex flex-col gap-2">
           <button
             onClick={handleZoomIn}
-            className="p-2 bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
+            className="flex h-11 w-11 items-center justify-center bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
             title="Zoom In"
           >
             <ZoomIn className="w-5 h-5 text-gray-700" />
           </button>
           <button
             onClick={handleZoomOut}
-            className="p-2 bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
+            className="flex h-11 w-11 items-center justify-center bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
             title="Zoom Out"
           >
             <ZoomOut className="w-5 h-5 text-gray-700" />
           </button>
           <button
             onClick={handleResetZoom}
-            className="p-2 bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
+            className="flex h-11 w-11 items-center justify-center bg-white hover:bg-gray-50 rounded-lg shadow-lg border border-gray-200 transition-colors"
             title="Reset Zoom & Pan"
           >
             <RotateCcw className="w-5 h-5 text-gray-700" />
@@ -500,7 +502,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
         </div>
 
         {/* Instructions */}
-        <div className="absolute bottom-4 right-4 z-30 pointer-events-none">
+        <div className="absolute bottom-4 right-4 z-30 hidden pointer-events-none sm:block">
           {isEditMode ? (
             <div className="bg-blue-50/90 backdrop-blur border border-blue-200 rounded-lg p-3 text-sm text-blue-800 shadow-lg">
               <div className="font-medium mb-1">{t('tables.editing_layout_hint_title')}</div>
@@ -516,7 +518,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
         <div
           ref={canvasRef}
-          className="w-full h-full relative bg-white overflow-hidden cursor-grab active:cursor-grabbing"
+          className="w-full h-full relative bg-white overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
           style={{
             backgroundImage: `
               linear-gradient(to right, #e5e7eb 1px, transparent 1px),
@@ -525,10 +527,11 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
             backgroundPosition: `${panOffset.x}px ${panOffset.y}px`
           }}
-          onMouseDown={handleCanvasMouseDown}
-          onMouseMove={handleCanvasMouseMove}
-          onMouseUp={handleCanvasMouseUp}
-          onMouseLeave={handleCanvasMouseUp}
+          onPointerDown={handleCanvasMouseDown}
+          onPointerMove={handleCanvasMouseMove}
+          onPointerUp={handleCanvasMouseUp}
+          onPointerCancel={handleCanvasMouseUp}
+          onPointerLeave={handleCanvasMouseUp}
         >
           {/* Tables Container with Transform */}
           <div
@@ -546,14 +549,15 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
       {/* Table Properties Panel */}
       {selectedTable && selectedTableData && (
-        <div className={cn("absolute bottom-0 top-36 bg-white rounded-t-lg shadow-xl border-t border-l border-gray-200 p-4 w-full max-w-xs z-40 max-h-[72vh] overflow-y-auto", isRTL ? "left-0 border-r" : "right-0")}>
+        <div className={cn("absolute bottom-0 bg-white rounded-t-2xl shadow-xl border-t border-gray-200 p-4 w-full z-40 max-h-[70%] overflow-y-auto max-sm:inset-x-0 sm:top-36 sm:max-h-[72vh] sm:max-w-xs sm:rounded-t-lg sm:border-l pb-[max(1rem,env(safe-area-inset-bottom))]", isRTL ? "sm:left-0 sm:border-r" : "sm:right-0")}>
           <div className="flex justify-between items-center mb-3">
             <h4 className="font-semibold text-gray-900">
               {isEditMode ? t('tables.edit_settings') : t('tables.table_info')}
             </h4>
             <button
               onClick={() => setSelectedTable(null)}
-              className="p-1 hover:bg-gray-100 rounded"
+              className="flex h-11 w-11 items-center justify-center hover:bg-gray-100 rounded"
+              aria-label="Close"
             >
               <X className="w-4 h-4" />
             </button>
@@ -566,7 +570,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
                 type="text"
                 value={selectedTableData.name}
                 disabled={true}
-                className="w-full px-3 py-2 border rounded-md text-sm border-gray-200 bg-gray-50 cursor-not-allowed"
+                className="w-full px-3 py-2 border rounded-md text-base sm:text-sm border-gray-200 bg-gray-50 cursor-not-allowed"
                 title={t('tables.table_name_title')}
               />
             </div>
@@ -581,7 +585,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
                 onChange={(e) => handleCapacityChange(e.target.value)}
                 disabled={!isEditMode}
                 className={cn(
-                  "w-full px-3 py-2 border rounded-md text-sm",
+                  "w-full min-h-11 px-3 py-2 border rounded-md text-base sm:text-sm",
                   isEditMode
                     ? "border-gray-300 bg-white"
                     : "border-gray-200 bg-gray-50 cursor-not-allowed"

@@ -12,6 +12,7 @@ import {
   chartColor,
   type ChartConfig,
 } from "@ury/ui";
+import { useIsPhone } from "../useIsPhone";
 import { formatCompactCurrency, formatCurrency } from "@ury/core";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
@@ -26,7 +27,8 @@ export interface LineChartCardProps {
   height?: number;
 }
 
-export function LineChartCard({ title, description, data, xKey, yKeys, labels, money = true, height = 280 }: LineChartCardProps) {
+export function LineChartCard({ title, description, data, xKey, yKeys, labels, money = true, height }: LineChartCardProps) {
+  const phone = useIsPhone();
   const config: ChartConfig = Object.fromEntries(
     yKeys.map((key, i) => [key, { label: labels?.[key] ?? key, color: chartColor(i) }])
   );
@@ -39,20 +41,20 @@ export function LineChartCard({ title, description, data, xKey, yKeys, labels, m
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent className="pt-2">
-        <ChartContainer config={config} className="aspect-auto w-full" style={{ height }}>
+        <ChartContainer config={config} className="aspect-auto w-full" style={{ height: height ?? (phone ? 220 : 280) }}>
           <LineChart data={data as object[]} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
-            <XAxis dataKey={xKey} tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
+            <XAxis dataKey={xKey} tickLine={false} axisLine={false} tickMargin={8} minTickGap={phone ? 32 : 24} interval="preserveStartEnd" />
             <YAxis
               tickFormatter={(v: number) => (money ? formatCompactCurrency(v) : String(v))}
-              width={56}
+              width={phone ? 48 : 56}
               tickLine={false}
               axisLine={false}
             />
             <ChartTooltip
               content={<ChartTooltipContent valueFormatter={(v) => (money ? formatCurrency(Number(v)) : String(v))} />}
             />
-            {yKeys.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+            {yKeys.length > 1 && <ChartLegend verticalAlign="bottom" content={<ChartLegendContent />} />}
             {yKeys.map((key) => (
               <Line
                 key={key}

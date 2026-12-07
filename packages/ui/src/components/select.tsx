@@ -8,7 +8,7 @@ const selectVariants = cva(
   // Same height, radius and focus treatment as Input so the two sit flush:
   // a single border that turns primary (also while the menu is open) plus a
   // faint tint, never an offset ring.
-  "flex h-11 w-full items-center justify-between rounded-md border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-sm transition-[border-color,box-shadow] duration-150 ease-out hover:border-gray-300 focus:outline-none focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50",
+  "flex h-11 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-sm transition-[border-color,box-shadow] duration-150 ease-out hover:border-gray-300 focus:outline-none focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -52,7 +52,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
         </RadixSelect.Trigger>
         <RadixSelect.Portal>
           <RadixSelect.Content
-            className="z-50 w-[var(--radix-select-trigger-width)] min-w-[8rem] bg-white border border-gray-200 rounded-lg shadow-lg mt-1 max-h-80 overflow-y-auto px-1 py-1 outline-none focus:outline-none"
+            className="z-50 w-[var(--radix-select-trigger-width)] min-w-[8rem] bg-white border border-gray-200 rounded-xl shadow-lg mt-1 max-h-80 overflow-y-auto px-1 py-1 outline-none focus:outline-none"
             position="popper"
             sideOffset={4}
           >

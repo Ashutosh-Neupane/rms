@@ -104,7 +104,7 @@ const Header = () => {
   return (
     <header className="shrink-0 border-b border-gray-200 bg-white">
       <div className="flex h-14 items-center gap-3 px-3 lg:h-16 lg:px-5">
-        <Link to="/dashboard" className="flex items-center lg:hidden">
+        <Link to="/dashboard" className="flex h-11 min-w-11 items-center lg:hidden">
           <TrevoLogo markOnly />
         </Link>
 
@@ -115,7 +115,7 @@ const Header = () => {
               ref={searchInputRef}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="h-10 rounded-lg border-gray-200 bg-gray-50 ps-9 pe-14 text-sm shadow-none hover:bg-gray-100 focus-visible:bg-white"
+              className="h-10 rounded-lg border-gray-200 bg-gray-50 ps-9 pe-3 text-sm md:pe-14 shadow-none hover:bg-gray-100 focus-visible:bg-white"
               value={searchValue}
               onChange={searchOnChange}
             />
@@ -135,7 +135,7 @@ const Header = () => {
               <button
                 type="button"
                 aria-label="User menu"
-                className="flex h-10 cursor-pointer items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:px-2"
+                className="flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:px-2"
               >
                 <Avatar className="h-8 w-8">
                   <AvatarFallback>{initials}</AvatarFallback>

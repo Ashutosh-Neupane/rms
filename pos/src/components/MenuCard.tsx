@@ -1,5 +1,5 @@
-import { FC, useState } from 'react';
-import { cn } from '@ury/ui';
+import { FC } from 'react';
+import { cn, ItemThumb } from '@ury/ui';
 import { Plus } from 'lucide-react';
 import { formatCurrency } from '@ury/core';
 
@@ -9,6 +9,9 @@ interface MenuCardProps {
   price: number;
   item_image: string | null;
   course?: string;
+  /** Course name (tints the placeholder) and its stored icon. */
+  courseKey?: string;
+  courseIcon?: string | null;
   item: string;
   /** Units of this dish currently in the cart. */
   qty?: number;
@@ -38,6 +41,8 @@ const MenuCard: FC<MenuCardProps> = ({
   price,
   item_image,
   course,
+  courseKey,
+  courseIcon,
   qty = 0,
   isVeg,
   soldOut,
@@ -45,9 +50,7 @@ const MenuCard: FC<MenuCardProps> = ({
   onQuickAdd,
   disabled,
 }) => {
-  const [imgFailed, setImgFailed] = useState(false);
   const blocked = disabled || soldOut;
-  const showImage = Boolean(item_image) && !imgFailed;
 
   return (
     <div
@@ -70,20 +73,14 @@ const MenuCard: FC<MenuCardProps> = ({
         disabled && !soldOut && 'pointer-events-none'
       )}
     >
-      <div className="relative aspect-[3/2] w-full overflow-hidden bg-gray-100">
-        {showImage ? (
-          <img
-            src={item_image ?? undefined}
-            alt=""
-            loading="lazy"
-            onError={() => setImgFailed(true)}
-            className={cn('h-full w-full object-cover transition-transform duration-300 group-hover:scale-105', soldOut && 'grayscale')}
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary-50 to-gray-100 text-2xl font-semibold text-primary-300">
-            {name.slice(0, 2).toUpperCase()}
-          </div>
-        )}
+      <div className="relative aspect-[3/2] w-full overflow-hidden bg-gray-50">
+        <ItemThumb
+          src={item_image}
+          courseIcon={courseIcon}
+          courseName={courseKey ?? course}
+          iconClassName="h-9 w-9"
+          imgClassName={cn('transition-transform duration-300 group-hover:scale-105', soldOut && 'grayscale')}
+        />
         {isVeg != null && (
           <span className="absolute start-2 top-2">
             <FoodMark veg={isVeg === 1} />
@@ -120,7 +117,7 @@ const MenuCard: FC<MenuCardProps> = ({
                 e.stopPropagation();
                 onQuickAdd();
               }}
-              className="-mb-1 -me-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-sm transition-colors hover:bg-primary-700 active:bg-primary-800"
+              className="-mb-2 -me-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-sm transition-colors hover:bg-primary-700 active:bg-primary-800"
             >
               <Plus className="h-5 w-5" />
             </button>

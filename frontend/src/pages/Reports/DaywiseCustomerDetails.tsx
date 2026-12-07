@@ -30,7 +30,7 @@ const columns: DataTableColumn<CustomerRow>[] = [
 ];
 
 export function DaywiseCustomerDetails() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -81,7 +81,7 @@ export function DaywiseCustomerDetails() {
         <div>
           <h1 className="text-xl font-semibold">Daywise Customer Details</h1>
           <p className="text-sm text-muted-foreground">
-            Customer contact list {activeBranchId === 'all' ? '· All Branches' : ''}
+            Customer contact list {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <div className="flex items-center gap-3">

@@ -151,7 +151,7 @@ export function CustomerData() {
 
       {data && !isLoading && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             <StatCard label="Visits" value={data.summary.visit_count} icon={<Receipt className="w-4 h-4" />} />
             <StatCard
               label="Total Spend"

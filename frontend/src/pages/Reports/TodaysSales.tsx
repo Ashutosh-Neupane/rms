@@ -22,7 +22,7 @@ interface TodaySalesData {
 const REFRESH_INTERVAL_MS = 15000;
 
 export function TodaysSales() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [date, setDate] = useState<string>(() => toApiDate(new Date()));
   const [data, setData] = useState<TodaySalesData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -63,7 +63,7 @@ export function TodaysSales() {
           <h1 className="text-xl font-semibold">Today's Sales</h1>
           <p className="text-sm text-muted-foreground">
             {data ? `${data.day_of_week}, ${data.query_date}` : 'Live sales snapshot'}
-            {activeBranchId === 'all' ? ' · All Branches' : ''}
+            {isMultiBranch && activeBranchId === 'all' ? ' · All Branches' : ''}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -91,7 +91,7 @@ export function TodaysSales() {
       {isLoading && !data ? (
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : data ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <StatCard label="Total Invoices" value={data.total_invoices} icon={<Receipt className="w-4 h-4" />} />
           <StatCard
             label="Item Total"

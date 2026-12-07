@@ -6,6 +6,7 @@ import { Switch } from '../../components/ui/switch';
 import { call } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { ReceiptSettingsSection } from './ReceiptSettingsSection';
 
 interface PosProfileRecord {
   name: string;
@@ -14,6 +15,8 @@ interface PosProfileRecord {
   warehouse?: string;
   selling_price_list?: string;
   print_format?: string;
+  custom_estimate_print_format?: string;
+  custom_kot_print_format?: string;
   custom_enable_discount?: number;
   custom_multiple_cashier_configuration?: number;
   custom_enable_kot_reprint?: number;
@@ -214,6 +217,8 @@ export const PosProfilePage: React.FC = () => {
         warehouse: profile.warehouse || '',
         selling_price_list: profile.selling_price_list || '',
         print_format: profile.print_format || '',
+        custom_estimate_print_format: profile.custom_estimate_print_format || '',
+        custom_kot_print_format: profile.custom_kot_print_format || '',
         custom_enable_discount: profile.custom_enable_discount || 0,
         custom_enable_kot_reprint: profile.custom_enable_kot_reprint || 0,
         custom_multiple_cashier_configuration: profile.custom_multiple_cashier_configuration || 0,
@@ -262,6 +267,8 @@ export const PosProfilePage: React.FC = () => {
         warehouse: form.warehouse || '',
         selling_price_list: form.selling_price_list || '',
         print_format: form.print_format || '',
+        custom_estimate_print_format: form.custom_estimate_print_format || '',
+        custom_kot_print_format: form.custom_kot_print_format || '',
         custom_enable_discount: form.custom_enable_discount ? 1 : 0,
         custom_enable_kot_reprint: form.custom_enable_kot_reprint ? 1 : 0,
         custom_multiple_cashier_configuration: form.custom_multiple_cashier_configuration ? 1 : 0,
@@ -298,6 +305,8 @@ export const PosProfilePage: React.FC = () => {
           warehouse: profileForm.warehouse,
           selling_price_list: profileForm.selling_price_list,
           print_format: profileForm.print_format,
+          custom_estimate_print_format: profileForm.custom_estimate_print_format,
+          custom_kot_print_format: profileForm.custom_kot_print_format,
           custom_enable_discount: profileForm.custom_enable_discount,
           custom_enable_kot_reprint: profileForm.custom_enable_kot_reprint,
           custom_multiple_cashier_configuration: profileForm.custom_multiple_cashier_configuration,
@@ -467,15 +476,6 @@ export const PosProfilePage: React.FC = () => {
                         placeholder="Standard Selling"
                       />
                     </div>
-                    <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Print Format</label>
-                      <Input
-                        disabled={!isEditMode}
-                        value={profileForm.print_format || ''}
-                        onChange={(e) => setProfileForm(p => ({ ...p, print_format: e.target.value }))}
-                        placeholder="Default"
-                      />
-                    </div>
                   </div>
                 </div>
 
@@ -568,20 +568,20 @@ export const PosProfilePage: React.FC = () => {
             {/* PRINT SETTINGS TAB */}
             {activeDetailTab === 'print_settings' && (
               <div className="space-y-6">
+                <ReceiptSettingsSection
+                  disabled={!isEditMode}
+                  values={{
+                    print_format: profileForm.print_format || '',
+                    custom_estimate_print_format: profileForm.custom_estimate_print_format || '',
+                    custom_kot_print_format: profileForm.custom_kot_print_format || '',
+                  }}
+                  onChange={(field, value) => setProfileForm((p) => ({ ...p, [field]: value }))}
+                />
                 <div>
                   <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
                     Printer & QZ Configuration
                   </h4>
                   <div className="space-y-4">
-                    <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Default Print Format</label>
-                      <Input
-                        disabled={!isEditMode}
-                        value={profileForm.print_format || ''}
-                        onChange={(e) => setProfileForm(p => ({ ...p, print_format: e.target.value }))}
-                        placeholder="Default"
-                      />
-                    </div>
 
                     <div className="p-4 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-3">
                       <div className="flex items-center justify-between">
@@ -805,7 +805,7 @@ export const PosProfilePage: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleProfileView(p)}
-                        className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
+                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11 md:h-8 md:w-8"
                         title="View Profile"
                       >
                         <Eye className="w-4 h-4" />
@@ -814,7 +814,7 @@ export const PosProfilePage: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleProfileEdit(p)}
-                        className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
+                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11 md:h-8 md:w-8"
                         title="Edit Profile"
                       >
                         <Edit2 className="w-4 h-4" />

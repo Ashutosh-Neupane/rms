@@ -124,8 +124,8 @@ export const TablePage: React.FC = () => {
       if (editingTable) {
         const original = {
           table_name: editingTable.table_name || editingTable.name || '',
-          no_of_seats: parseInt(editingTable.no_of_seats as any) || 0,
-          minimum_seating: parseInt(editingTable.minimum_seating as any) || 0,
+          no_of_seats: Number.parseInt(String(editingTable.no_of_seats ?? ''), 10) || 0,
+          minimum_seating: Number.parseInt(String(editingTable.minimum_seating ?? ''), 10) || 0,
           branch: editingTable.branch || '',
           restaurant_room: editingTable.restaurant_room || '',
           table_shape: editingTable.table_shape || 'Square',
@@ -133,8 +133,8 @@ export const TablePage: React.FC = () => {
         };
         const current = {
           table_name: newTable.table_name || '',
-          no_of_seats: parseInt(newTable.no_of_seats as any) || 0,
-          minimum_seating: parseInt(newTable.minimum_seating as any) || 0,
+          no_of_seats: Number.parseInt(String(newTable.no_of_seats ?? ''), 10) || 0,
+          minimum_seating: Number.parseInt(String(newTable.minimum_seating ?? ''), 10) || 0,
           branch: newTable.branch || '',
           restaurant_room: newTable.restaurant_room || '',
           table_shape: newTable.table_shape || 'Square',
@@ -175,16 +175,14 @@ export const TablePage: React.FC = () => {
         let restaurantName = '';
         if (newTable.branch) {
           try {
-            const resList = await call<any>('frappe.client.get_list', {
+            const resList = await call<{ name: string }[] | { message?: { name: string }[] }>('frappe.client.get_list', {
               doctype: 'URY Restaurant',
               filters: [['branch', '=', newTable.branch]],
               fields: ['name'],
               limit: 1
             });
-            const records = resList.message || resList || [];
-            if (records.length > 0) {
-              restaurantName = records[0].name;
-            }
+            const records = Array.isArray(resList) ? resList : resList.message ?? [];
+            restaurantName = records[0]?.name ?? '';
           } catch (err) {
             console.error('Failed to fetch restaurant for branch', err);
           }
@@ -231,32 +229,32 @@ export const TablePage: React.FC = () => {
         description="The tables guests sit at. Pick a view or change the floor layout."
         actions={
           <>
-          <div className="flex bg-gray-100 rounded-lg p-1">
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}`}
-            >
-              <List className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-md flex items-center justify-center transition-colors ${viewMode === 'grid' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}`}
-            >
-              <Grid className="w-4 h-4" />
-            </button>
+          <div className="flex rounded-lg bg-gray-100 p-1" role="group" aria-label="Table view">
+            {([['list', List, 'List view'], ['grid', Grid, 'Grid view']] as const).map(([mode, Icon, label]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-label={label}
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                className={`flex h-11 w-11 items-center justify-center rounded-md transition-colors sm:h-9 sm:w-9 ${viewMode === mode ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-900'}`}
+              >
+                <Icon className="w-4 h-4" />
+              </button>
+            ))}
           </div>
-          <div className="flex items-center gap-3 w-full md:w-auto">
+          <div className="flex w-full items-center gap-3 md:w-auto">
             <Button
               variant="outline"
               onClick={() => setViewMode('layout')}
-              className={`border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 ${viewMode === 'layout' ? 'bg-primary/10 border-primary/30 text-primary' : ''}`}
+              className={`min-h-11 flex-1 border-gray-300 text-gray-700 font-semibold flex items-center justify-center gap-1.5 md:flex-none ${viewMode === 'layout' ? 'bg-primary/10 border-primary/30 text-primary' : ''}`}
             >
               <LayoutTemplate className="w-4 h-4" />
-              <span>Edit Layout</span>
+              <span>Floor layout</span>
             </Button>
             <Button
               onClick={openAddDrawer}
-              className="gap-1.5"
+              className="min-h-11 flex-1 gap-1.5 md:flex-none"
             >
               <Plus className="w-4 h-4" />
               <span>Add table</span>
@@ -283,10 +281,10 @@ export const TablePage: React.FC = () => {
           }
         />
       ) : viewMode === 'layout' ? (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-xs overflow-hidden h-[600px] relative">
+        <div className="bg-white border border-gray-200 rounded-lg shadow-xs overflow-hidden relative h-[calc(100dvh-16rem)] min-h-[420px] md:h-[600px]">
           <TableLayoutView
             selectedRoom="All"
-            tables={tables as any}
+            tables={tables.map((t) => ({ ...t, room: t.restaurant_room }))}
             onBackToGrid={() => setViewMode('list')}
             onRefresh={fetchTables}
           />
@@ -294,7 +292,7 @@ export const TablePage: React.FC = () => {
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {tables.map((t) => (
-            <Card key={t.name} className="p-5 rounded-lg border border-gray-200 bg-white shadow-xs hover:shadow-md transition-all hover:border-primary/20 flex flex-col justify-between relative group cursor-pointer" onClick={() => openEditDrawer(t)}>
+            <Card key={t.name} role="button" tabIndex={0} aria-label={`Edit ${t.table_name || t.name}`} onKeyDown={(e) => { if (e.key === 'Enter') openEditDrawer(t); }} className="p-5 rounded-lg border border-gray-200 bg-white shadow-xs hover:shadow-md transition-all hover:border-primary/20 flex flex-col justify-between relative group cursor-pointer" onClick={() => openEditDrawer(t)}>
               <div>
                 <div className="flex items-center justify-between">
                   <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
@@ -323,7 +321,27 @@ export const TablePage: React.FC = () => {
         </div>
       ) : (
         <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
-          <table className="responsive-table w-full text-left text-body text-gray-600">
+          <ul className="divide-y divide-gray-100 sm:hidden">
+            {tables.map((t) => (
+              <li key={t.name} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-gray-900">{t.table_name || t.name}</p>
+                  <p className="truncate text-xs text-gray-500">
+                    {t.restaurant_room || 'Main Hall'} · {t.no_of_seats || 4} seats · {t.table_shape || 'Square'}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Badge variant={t.status === 'Occupied' ? 'warning' : 'success'} size="sm">
+                    {t.status || 'Available'}
+                  </Badge>
+                  <Button variant="ghost" onClick={() => openEditDrawer(t)} aria-label={`Edit ${t.table_name || t.name}`} className="h-11 w-11 p-0 text-gray-500 hover:text-primary">
+                    <Edit2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden w-full text-left text-body text-gray-600 sm:table">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
                 <th className="px-6 py-4">Table Name</th>
@@ -337,21 +355,21 @@ export const TablePage: React.FC = () => {
             <tbody className="divide-y divide-gray-100">
               {tables.map((t) => (
                 <tr key={t.name} className="hover:bg-primary/10 transition-colors">
-                  <td className="px-6 py-4 font-semibold text-gray-900" data-label="Table Name">{t.table_name || t.name}</td>
-                  <td className="px-6 py-4" data-label="Room">{t.restaurant_room || 'Main Hall'}</td>
-                  <td className="px-6 py-4 font-mono" data-label="Seats">{t.no_of_seats || 4}</td>
-                  <td className="px-6 py-4" data-label="Shape">
+                  <td className="px-6 py-4 font-semibold text-gray-900">{t.table_name || t.name}</td>
+                  <td className="px-6 py-4">{t.restaurant_room || 'Main Hall'}</td>
+                  <td className="px-6 py-4 font-mono">{t.no_of_seats || 4}</td>
+                  <td className="px-6 py-4">
                     <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
                       {t.table_shape || 'Square'}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4" data-label="Status">
+                  <td className="px-6 py-4">
                     <Badge variant={t.status === 'Occupied' ? 'warning' : 'success'} size="sm">
                       {t.status || 'Available'}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4 text-right" data-label="Actions">
-                    <Button variant="ghost" size="sm" onClick={() => openEditDrawer(t)} className="text-gray-500 hover:text-primary">
+                  <td className="px-6 py-4 text-right">
+                    <Button variant="ghost" size="sm" onClick={() => openEditDrawer(t)} aria-label={`Edit ${t.table_name || t.name}`} className="text-gray-500 hover:text-primary">
                       <Edit2 className="w-4 h-4" />
                     </Button>
                   </td>

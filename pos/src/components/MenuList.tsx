@@ -22,6 +22,7 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
     isMenuInteractionDisabled,
     isOrderInteractionDisabled,
     activeOrders,
+    categories,
   } = usePOSStore();
 
   const qtyById = useMemo(() => {
@@ -29,6 +30,8 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
     for (const o of activeOrders) map.set(o.id, (map.get(o.id) ?? 0) + o.quantity);
     return map;
   }, [activeOrders]);
+
+  const iconByCourse = useMemo(() => new Map(categories.map((c) => [c.name, c.icon])), [categories]);
 
   useEffect(() => {
     fetchMenuItems();
@@ -90,6 +93,8 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
                 price={item.price}
                 item_image={item.image}
                 course={item.course_label || item.course}
+                courseKey={item.course}
+                courseIcon={iconByCourse.get(item.course)}
                 item={item.item}
                 qty={qtyById.get(item.id) ?? 0}
                 isVeg={item.is_veg}

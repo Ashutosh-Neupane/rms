@@ -71,7 +71,7 @@ export const NavRail = () => {
         const body = (active: boolean) => (
           <>
             <item.icon className="h-5 w-5" />
-            <span className="text-[11px] font-medium leading-none">{item.label}</span>
+            <span className="text-xs font-medium leading-none">{item.label}</span>
             {active && <span className="absolute start-0 top-3 bottom-3 w-[3px] rounded-e-full bg-primary" />}
           </>
         );
@@ -123,7 +123,7 @@ const Footer = () => {
             }
           >
             <item.icon className="h-5 w-5" />
-            <span className="text-[11px] font-medium leading-none">{item.label}</span>
+            <span className="text-xs font-medium leading-none">{item.label}</span>
           </NavLink>
         ))}
       </div>

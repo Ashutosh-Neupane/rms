@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ReportFilters } from '../../components/reports/ReportBar';
 import { call, formatCurrency } from '@ury/core';
 import { EmptyState, StatCard, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@ury/ui';
 import { BarChart3, Wallet, Receipt, TrendingUp, Trophy } from 'lucide-react';
@@ -43,7 +44,7 @@ const columns: DataTableColumn<IntervalRow>[] = [
 const BUCKET_OPTIONS = [1, 2, 4];
 
 export function TimeWiseSales() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [date, setDate] = useState<string>(() => toApiDate(new Date()));
   const [bucketSize, setBucketSize] = useState(2);
   const [data, setData] = useState<TimeWiseSalesData | null>(null);
@@ -77,10 +78,10 @@ export function TimeWiseSales() {
       <PageHeader
         className="mb-0"
         title="Time Wise Sales"
-        description={`Which hours are busiest${activeBranchId === 'all' ? ' · All branches' : ''}`}
+        description={`Which hours are busiest${isMultiBranch && activeBranchId === 'all' ? ' · All branches' : ''}`}
         actions={
-        <>
-          <div className="w-40">
+        <ReportFilters title="Filters">
+          <div className="w-full sm:w-40">
             <SearchableSelect
               id="bucket-size"
               value={String(bucketSize)}
@@ -97,9 +98,9 @@ export function TimeWiseSales() {
             value={date}
             maxDate={toApiDate(new Date())}
             onChange={(_id, val) => setDate(val)}
-            className="w-36"
+            className="w-full sm:w-36"
           />
-        </>
+        </ReportFilters>
         }
       />
 

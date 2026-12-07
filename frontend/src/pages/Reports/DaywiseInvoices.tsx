@@ -42,7 +42,7 @@ const columns: DataTableColumn<InvoiceRow>[] = [
 const PAGE_SIZE = 50;
 
 export function DaywiseInvoices() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -88,7 +88,7 @@ export function DaywiseInvoices() {
         <div>
           <h1 className="text-xl font-semibold">Daywise Invoices</h1>
           <p className="text-sm text-muted-foreground">
-            Invoice-level detail {activeBranchId === 'all' ? '· All Branches' : ''}
+            Invoice-level detail {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
             {pagination ? ` · ${pagination.total} invoices` : ''}
           </p>
         </div>

@@ -157,20 +157,20 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
         <div className="flex min-w-0 items-center gap-1">
           <button
             onClick={onMenuClick}
-            className="-ms-1 cursor-pointer rounded-lg p-2 text-gray-600 transition-colors duration-150 hover:bg-gray-100 lg:hidden"
+            className="-ms-1 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-600 transition-colors duration-150 hover:bg-gray-100 lg:hidden"
             aria-label="Open menu"
           >
             <MenuIcon className="h-5 w-5" />
           </button>
-          <Link to="/dashboard" className="me-2 lg:hidden" aria-label="Home">
+          <Link to="/dashboard" className="me-1 inline-flex h-11 min-w-11 items-center justify-center lg:hidden" aria-label="Home">
             <TrevoLogo markOnly />
           </Link>
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
             {crumbs.map((c, i) => (
               <React.Fragment key={c.label}>
-                {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-gray-300" />}
+                {i > 0 && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-gray-300 sm:block" />}
                 {c.to ? (
-                  <Link to={c.to} className="truncate text-gray-500 transition-colors hover:text-gray-900">
+                  <Link to={c.to} className="hidden min-h-11 min-w-11 items-center justify-center truncate text-gray-500 sm:inline-flex transition-colors hover:text-gray-900 lg:min-h-0">
                     {c.label}
                   </Link>
                 ) : (
@@ -181,7 +181,7 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
           </nav>
         </div>
 
-        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
@@ -200,7 +200,7 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
             <div className="relative" ref={branchMenuRef}>
               <button
                 onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 text-sm font-medium text-primary-800 transition-colors duration-150 hover:bg-primary-100/70"
+                className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-3 text-sm font-medium text-primary-800 transition-colors duration-150 hover:bg-primary-100/70"
               >
                 <Building2 className="h-4 w-4" />
                 <span className="max-w-[110px] truncate sm:max-w-[160px]">
@@ -236,7 +236,7 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
 
           <button
             onClick={() => setIsNotificationOpen(true)}
-            className="relative cursor-pointer rounded-lg p-2 text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-800"
+            className="relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-800"
             aria-label="Open notifications"
           >
             <Bell className="h-5 w-5" />
@@ -246,7 +246,7 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="flex cursor-pointer items-center gap-2 rounded-lg p-1 transition-colors duration-150 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg p-1 transition-colors duration-150 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                 aria-label="Account menu"
               >
                 <Avatar className="h-8 w-8">

@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useBranchContext } from '../../context/BranchContext';
 import { Utensils, Search, Plus, LayoutGrid, List, Edit2, Check, X, Trash2, Layers } from 'lucide-react';
-import { Card, Button, Badge, Input, Spinner, showToast, CourseIcon } from '@ury/ui';
+import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb } from '@ury/ui';
 import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
 import { formatCurrency, call, parseFrappeError } from '@ury/core';
 import { dashboardService } from '../../services/dashboard';
@@ -815,6 +815,7 @@ export const MenuPage: React.FC = () => {
       {/* Section: Menu Selector — Partition Style */}
       <div className="flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap md:items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          {menus.length > 1 && (
           <div className="w-full sm:w-48">
             <SearchableSelect
               id="selected-menu"
@@ -827,8 +828,9 @@ export const MenuPage: React.FC = () => {
               onChange={(_, val) => setSelectedMenu(val)}
             />
           </div>
+          )}
 
-          <div className="w-full sm:w-48">
+          <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
             <SearchableSelect
               id="category-filter"
               value={categoryFilter}
@@ -845,14 +847,14 @@ export const MenuPage: React.FC = () => {
             <button
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
-              className={`cursor-pointer p-1.5 rounded-md transition-all flex items-center justify-center ${viewMode === 'grid' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
+              className={`cursor-pointer h-10 w-10 rounded-md transition-all flex items-center justify-center md:h-8 md:w-8 ${viewMode === 'grid' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode('list')}
               aria-label="List view"
-              className={`cursor-pointer p-1.5 rounded-md transition-all flex items-center justify-center ${viewMode === 'list' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
+              className={`cursor-pointer h-10 w-10 rounded-md transition-all flex items-center justify-center md:h-8 md:w-8 ${viewMode === 'list' ? 'bg-white shadow-sm text-primary' : 'text-gray-500 hover:text-gray-700'}`}
             >
               <List className="w-4 h-4" />
             </button>
@@ -874,7 +876,7 @@ export const MenuPage: React.FC = () => {
           <Button
             variant="outline"
             onClick={() => setDrawerMode('courses')}
-            className="border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 whitespace-nowrap"
+            className="flex-1 justify-center md:flex-none border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 whitespace-nowrap"
           >
             <Layers className="w-4 h-4" />
             <span>Courses</span>
@@ -883,7 +885,7 @@ export const MenuPage: React.FC = () => {
           <Button
             variant="outline"
             onClick={openAddMenuDrawer}
-            className="border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 whitespace-nowrap"
+            className="border-gray-300 text-gray-700 font-semibold hidden md:flex items-center gap-1.5 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Add Menu</span>
@@ -892,7 +894,7 @@ export const MenuPage: React.FC = () => {
           <Button
             onClick={openAddItemDrawer}
             disabled={menus.length === 0}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+            className="flex-1 justify-center md:flex-none bg-primary hover:bg-primary/90 text-white font-semibold flex items-center gap-1.5 shadow-xs whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Add Item</span>
@@ -929,25 +931,24 @@ export const MenuPage: React.FC = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {filteredItems.map((item, idx) => (
             <div key={item.name || idx} className="bg-white rounded-lg shadow-sm overflow-hidden transition-shadow relative h-56 flex flex-col group">
-              <div className="h-24 w-full shrink-0">
-                {getItemImage(item) ? (
-                  <img
-                    src={getItemImage(item)}
-                    alt={item.item_name}
-                    className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                    onClick={() => setPreviewImageUrl(getItemImage(item) || null)}
-                    title="Click to preview image"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gray-200 flex items-center justify-center text-2xl text-gray-400 font-medium select-none">
-                    {(item.item_name || 'IT').slice(0, 2).toUpperCase()}
-                  </div>
-                )}
+              <div
+                className="h-24 w-full shrink-0"
+                onClick={getItemImage(item) ? () => setPreviewImageUrl(getItemImage(item) || null) : undefined}
+                title={getItemImage(item) ? 'Click to preview image' : undefined}
+              >
+                <ItemThumb
+                  src={getItemImage(item)}
+                  courseName={item.course}
+                  courseIcon={availableCourses.find((c) => c.name === item.course)?.icon}
+                  alt={item.item_name}
+                  iconClassName="h-9 w-9"
+                  imgClassName="cursor-pointer transition-opacity hover:opacity-90"
+                />
               </div>
               <div className="flex-1 p-3 flex flex-col">
                 <h3 className="font-medium text-gray-900 text-sm leading-5 line-clamp-2" title={item.item_name}>
                   {item.item_name}
-                  {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-[10px] font-medium text-primary-700">{item.variant_count} variants</span> : null}
+                  {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
                 </h3>
                 <div className="h-5 mt-1">
                   <p className="text-xs text-gray-500 truncate" title={item.course || ''}>{item.course || ' '}</p>
@@ -970,7 +971,7 @@ export const MenuPage: React.FC = () => {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
-          <table className="w-full text-left text-sm text-gray-600 min-w-[600px]">
+          <table className="responsive-table w-full text-left text-sm text-gray-600 sm:min-w-[600px]">
             <thead className="bg-gray-50/80 border-b border-gray-100 text-xs uppercase text-gray-500 font-bold tracking-wider">
               <tr>
                 <th className="px-6 py-4">Item Name</th>
@@ -986,40 +987,40 @@ export const MenuPage: React.FC = () => {
                 <tr key={item.name || idx} className="transition-colors">
                   <td className="px-6 py-4 font-semibold text-gray-900">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-md bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden border border-gray-100">
-                        {getItemImage(item) ? (
-                          <img
-                            src={getItemImage(item)}
-                            alt={item.item_name}
-                            className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                            onClick={() => setPreviewImageUrl(getItemImage(item) || null)}
-                            title="Click to preview image"
-                          />
-                        ) : (
-                          <Utensils className="w-4 h-4 text-gray-400" />
-                        )}
+                      <div
+                        className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-gray-100"
+                        onClick={getItemImage(item) ? () => setPreviewImageUrl(getItemImage(item) || null) : undefined}
+                        title={getItemImage(item) ? 'Click to preview image' : undefined}
+                      >
+                        <ItemThumb
+                          src={getItemImage(item)}
+                          courseName={item.course}
+                          courseIcon={availableCourses.find((c) => c.name === item.course)?.icon}
+                          alt={item.item_name}
+                          iconClassName="h-4 w-4"
+                        />
                       </div>
                       {item.item_name}
-                      {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-[10px] font-medium text-primary-700">{item.variant_count} variants</span> : null}
+                      {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
                     </div>
                   </td>
-                  <td className="px-6 py-4">
+                  <td data-label="Course" className="px-6 py-4">
                     <Badge variant="outline" className="border-gray-200 bg-gray-50 text-gray-600 text-xs font-medium">
                       {item.course || 'None'}
                     </Badge>
                   </td>
-                  <td className="px-6 py-4 font-bold text-primary">{formatCurrency(item.rate || 0)}</td>
-                  <td className="px-6 py-4">
+                  <td data-label="Rate" className="px-6 py-4 font-bold text-primary">{formatCurrency(item.rate || 0)}</td>
+                  <td data-label="Special" className={cn('px-6 py-4', !item.special_dish && 'max-md:!hidden')}>
                     <div className="flex justify-center">
                       {item.special_dish ? <Check className="w-4 h-4 text-green-500" /> : <X className="w-4 h-4 text-gray-300" />}
                     </div>
                   </td>
-                  <td className="px-6 py-4">
+                  <td data-label="Disabled" className={cn('px-6 py-4', !item.disabled && 'max-md:!hidden')}>
                     <div className="flex justify-center">
                       {item.disabled ? <Check className="w-4 h-4 text-red-500" /> : <X className="w-4 h-4 text-gray-300" />}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td data-label="Actions" className="px-6 py-4 text-right">
                     <Button variant="ghost" size="sm" onClick={() => openEditItemDrawer(item)} className="text-gray-500 hover:text-primary">
                       <Edit2 className="w-4 h-4" />
                     </Button>
@@ -1075,7 +1076,7 @@ export const MenuPage: React.FC = () => {
                 >
                   {uploadingImage ? <Spinner className="h-5 w-5 text-primary" /> : <Utensils className="h-6 w-6" />}
                   <span className="font-medium">{uploadingImage ? 'Uploading…' : 'Add a photo'}</span>
-                  <span className="hidden text-[11px] text-gray-400 sm:block">Dishes with photos sell better</span>
+                  <span className="hidden text-xs text-gray-400 sm:block">Dishes with photos sell better</span>
                   <input type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
                 </label>
               )}
@@ -1111,7 +1112,7 @@ export const MenuPage: React.FC = () => {
                     onChange={(e) => setNewItem({ ...newItem, rate: e.target.value })}
                     required
                   />
-                  {variantRows.length > 0 && <p className="mt-1 text-[11px] text-gray-400">Set to the cheapest variant on save</p>}
+                  {variantRows.length > 0 && <p className="mt-1 text-xs text-gray-400">Set to the cheapest variant on save</p>}
                 </div>
                 <div>
                   <label className="mb-1.5 block font-medium text-gray-700">Course</label>
@@ -1222,7 +1223,7 @@ export const MenuPage: React.FC = () => {
                           {v.item ? (
                             <div className="min-w-0 flex-1 px-1" title={`Saved as ${v.item}`}>
                               <p className="truncate font-medium text-gray-800">{v.label}</p>
-                              <p className="truncate text-[11px] text-gray-400">{v.item}</p>
+                              <p className="truncate text-xs text-gray-400">{v.item}</p>
                             </div>
                           ) : (
                             <Input
@@ -1269,7 +1270,7 @@ export const MenuPage: React.FC = () => {
                                 role="radio"
                                 aria-checked={v.food_type === t}
                                 onClick={() => update({ food_type: t, open: false })}
-                                className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${
+                                className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium ${
                                   v.food_type === t ? 'border-primary bg-primary-50 text-primary-800' : 'border-gray-200 bg-white text-gray-600'
                                 }`}
                               >
@@ -1282,7 +1283,7 @@ export const MenuPage: React.FC = () => {
                       </div>
                     );
                   })}
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-xs text-gray-400">
                     Each variant is saved as its own item (e.g. "Chicken {newItem.item_name || 'Momo'}") so bills and kitchen tickets name it exactly.
                   </p>
                 </div>
@@ -1614,7 +1615,7 @@ function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: st
     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2">
       <span className="min-w-0">
         <span className="block text-sm font-medium text-gray-700">{label}</span>
-        <span className="block truncate text-[11px] text-gray-500">{hint}</span>
+        <span className="block truncate text-xs text-gray-500">{hint}</span>
       </span>
       <span className="relative shrink-0">
         <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />

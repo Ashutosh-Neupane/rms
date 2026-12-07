@@ -43,8 +43,8 @@ interface Props {
 export function IrdPeriodFilter({ periods, value, onChange, allowMonth = true }: Props) {
   const fy = useMemo(() => periods.fiscal_years.find((y) => y.start_year === value.fiscalYear), [periods, value.fiscalYear]);
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="block w-36">
+    <div className="flex flex-wrap items-end gap-3 max-sm:flex-col max-sm:items-stretch">
+      <label className="block w-36 max-sm:w-full">
         <span className="mb-1 block text-caption text-muted-foreground">Fiscal year (BS)</span>
         <Select
           size="sm"
@@ -58,7 +58,7 @@ export function IrdPeriodFilter({ periods, value, onChange, allowMonth = true }:
           ))}
         </Select>
       </label>
-      <label className="block w-44">
+      <label className="block w-44 max-sm:w-full">
         <span className="mb-1 block text-caption text-muted-foreground">Month</span>
         <Select
           size="sm"

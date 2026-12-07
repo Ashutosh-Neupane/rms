@@ -35,7 +35,7 @@ const columns: DataTableColumn<DayRow>[] = [
 ];
 
 export function RepeatedCustomers() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -72,7 +72,7 @@ export function RepeatedCustomers() {
         <div>
           <h1 className="text-xl font-semibold">Repeated Customers</h1>
           <p className="text-sm text-muted-foreground">
-            New vs. repeat visits {activeBranchId === 'all' ? '· All Branches' : ''}
+            New vs. repeat visits {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -88,7 +88,7 @@ export function RepeatedCustomers() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : data ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <StatCard label="Total Visits" value={data.summary.total_customers} icon={<Users className="w-4 h-4" />} />
             <StatCard label="New Customers" value={data.summary.new_customers} icon={<UserPlus className="w-4 h-4" />} />
             <StatCard label="Repeat Visits" value={data.summary.repeat_customers} icon={<Repeat className="w-4 h-4" />} />

@@ -26,24 +26,24 @@ function ReportCard({ report, pinned, onPin, large }: { report: ReportEntry; pin
         to={`/reports/${report.path}`}
         className={cn(
           'flex cursor-pointer gap-3 rounded-xl border border-border bg-card shadow-xs transition-all duration-150 hover:border-primary-200 hover:shadow-md',
-          large ? 'flex-col p-5' : 'items-center p-3.5',
+          large ? 'items-center p-3.5 sm:flex-col sm:items-stretch sm:p-5' : 'items-center p-3.5',
           focusRing
         )}
       >
         <span
           className={cn(
             'inline-flex shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 transition-colors duration-150 group-hover:bg-primary group-hover:text-white',
-            large ? 'h-11 w-11' : 'h-9 w-9'
+            large ? 'h-10 w-10 sm:h-11 sm:w-11' : 'h-9 w-9'
           )}
         >
           <Icon className={large ? 'h-5 w-5' : 'h-4 w-4'} />
         </span>
-        <div className="min-w-0 flex-1 pe-6">
+        <div className="min-w-0 flex-1 pe-8">
           <p className={cn('text-foreground', large ? 'text-heading' : 'text-body font-medium')}>{report.label}</p>
           {report.hint && <p className={cn('text-muted-foreground', large ? 'mt-0.5 text-body' : 'truncate text-caption')}>{report.hint}</p>}
         </div>
         {large && (
-          <span className="inline-flex items-center gap-1 text-caption font-semibold text-primary-700">
+          <span className="hidden items-center gap-1 text-caption font-semibold text-primary-700 sm:inline-flex">
             Open report <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </span>
         )}
@@ -54,8 +54,8 @@ function ReportCard({ report, pinned, onPin, large }: { report: ReportEntry; pin
         aria-label={pinned ? `Unpin ${report.label}` : `Pin ${report.label}`}
         aria-pressed={pinned}
         className={cn(
-          'absolute end-2 top-2 cursor-pointer rounded-md p-1.5 transition-all duration-150 hover:bg-gray-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
-          pinned ? 'text-primary-700' : 'text-gray-400 opacity-0 group-hover:opacity-100'
+          'absolute end-1 top-1 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 transition-all duration-150 hover:bg-gray-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30',
+          pinned ? 'text-primary-700' : 'text-gray-400 opacity-0 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100'
         )}
       >
         {pinned ? <Pin className="h-4 w-4 fill-current" /> : <PinOff className="h-4 w-4" />}
@@ -75,7 +75,7 @@ export function ReportsHome() {
     return (
       <div className="mx-auto max-w-[1600px] space-y-4">
         <Skeleton className="h-8 w-40" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-40 rounded-xl" />
           ))}
@@ -118,7 +118,7 @@ export function ReportsHome() {
           <h2 className="mb-3 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
             <Pin className="h-3.5 w-3.5" /> Pinned
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {pinned.map((r) => (
               <ReportCard key={r.id} report={r} pinned onPin={() => toggle(r.id)} large />
             ))}

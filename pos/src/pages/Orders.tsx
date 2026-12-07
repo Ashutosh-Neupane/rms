@@ -16,7 +16,8 @@ import BillMergeDialog from '../components/BillMergeDialog';
 import OrderActionsMenu from '../components/OrderActionsMenu';
 import SplitGroupPanel from '../components/SplitGroupPanel';
 import MergedBillPanel from '../components/MergedBillPanel';
-import { printOrder } from '../lib/print';
+import { printOrder, type PrintKind } from '../lib/print';
+import { PrintBillMenu } from '../components/PrintBillMenu';
 import { call } from '@ury/core';
 import { splitBill } from '../lib/order-api';
 import {
@@ -299,7 +300,7 @@ export default function Orders() {
   }
 
 
-  async function handlePrintOrder() {
+  async function handlePrintOrder(kind: PrintKind = 'bill') {
     if (!selectedOrder || !posStore.posProfile) return;
     setIsPrinting(true);
     try {
@@ -307,8 +308,11 @@ export default function Orders() {
         orderId: selectedOrder.name,
         posProfile: posStore.posProfile,
         printFormat: resolvePrintFormat(selectedOrder, posStore.posProfile.print_format),
+        kind,
       });
-      showToast.success(t('success.printed'));
+      showToast.success(kind === 'estimate' ? t('order.estimate_printed') : t('success.printed'));
+      // An estimate is provisional: it leaves the order's billed state alone.
+      if (kind === 'estimate') return;
       // Locally update selectedOrder.invoice_printed to 1
       if (selectedOrder && typeof selectedOrder === 'object') {
         selectOrder({ ...selectedOrder, invoice_printed: 1 });
@@ -512,7 +516,7 @@ export default function Orders() {
               })}
             </div>
           )}
-          {!orderLoading && (
+          {!orderLoading && (pagination.currentPage > 1 || pagination.hasNextPage) && (
             <div className="flex items-center justify-center gap-x-4 py-6">
               <Button onClick={goToPreviousPage} disabled={pagination.currentPage === 1} variant="outline" className="w-20" size="xs">
                 {t('orders.pagination.previous')}
@@ -748,16 +752,17 @@ export default function Orders() {
             <div className="sticky bottom-0 z-10 border-t border-gray-200 bg-gray-50 p-4">
               <div className="flex items-center gap-3 w-full">
                 {/* Print Icon Button */}
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="flex-shrink-0"
-                  onClick={handlePrintOrder}
-                  aria-label="Print"
-                  disabled={isPrinting}
-                >
-                  {isPrinting ? <Spinner className="w-5 h-5" hideMessage  message={t('common.loading')} /> : <Printer className="w-5 h-5" />}
-                </Button>
+                <PrintBillMenu onPrint={handlePrintOrder} disabled={isPrinting}>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="flex-shrink-0"
+                    aria-label={t('order.bill_options')}
+                    disabled={isPrinting}
+                  >
+                    {isPrinting ? <Spinner className="w-5 h-5" hideMessage  message={t('common.loading')} /> : <Printer className="w-5 h-5" />}
+                  </Button>
+                </PrintBillMenu>
                 {/* Payment Button - Only show for Draft, Unbilled, and Recently Paid orders */}
                 {isOrderEditable(selectedOrder.status) && (
                   <Button

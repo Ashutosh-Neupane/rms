@@ -9,6 +9,7 @@ import {
   type ChartConfig,
 } from "@ury/ui";
 import { formatCompactCurrency, formatCurrency } from "@ury/core";
+import { useIsPhone } from "../useIsPhone";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 export interface BarChartCardProps {
@@ -36,12 +37,13 @@ export function BarChartCard({
   money = true,
   height,
 }: BarChartCardProps) {
+  const phone = useIsPhone();
   const config: ChartConfig = Object.fromEntries(
     yKeys.map((key, i) => [key, { label: labels?.[key] ?? key, color: chartColor(i) }])
   );
   const fmtAxis = (v: number) => (money ? formatCompactCurrency(v) : String(v));
   const fmtValue = (v: number | string) => (money ? formatCurrency(Number(v)) : String(v));
-  const h = height ?? (horizontal ? Math.max(220, data.length * 36 + 24) : 280);
+  const h = height ?? (horizontal ? Math.max(220, data.length * (phone ? 32 : 36) + 24) : phone ? 220 : 280);
 
   return (
     <Card padding="none" className="rounded-xl shadow-xs">
@@ -65,18 +67,19 @@ export function BarChartCard({
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              minTickGap={16}
+              minTickGap={phone ? 24 : 16}
+              interval="preserveStartEnd"
             />
             <YAxis
               type={horizontal ? "category" : "number"}
               dataKey={horizontal ? xKey : undefined}
-              tickFormatter={horizontal ? (v: string) => (v.length > 18 ? `${v.slice(0, 17)}…` : v) : fmtAxis}
-              width={horizontal ? 120 : 56}
+              tickFormatter={horizontal ? (v: string) => (v.length > (phone ? 12 : 18) ? `${v.slice(0, phone ? 11 : 17)}…` : v) : fmtAxis}
+              width={horizontal ? (phone ? 84 : 120) : phone ? 48 : 56}
               tickLine={false}
               axisLine={false}
             />
             <ChartTooltip cursor content={<ChartTooltipContent valueFormatter={fmtValue} />} />
-            {yKeys.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+            {yKeys.length > 1 && <ChartLegend verticalAlign="bottom" content={<ChartLegendContent />} />}
             {yKeys.map((key) => (
               <Bar
                 key={key}

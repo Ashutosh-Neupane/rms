@@ -114,7 +114,7 @@ export function MenuBulkUpload({
             <FileText className="w-4 h-4 text-primary" />
             <div>
               <p className="text-xs font-medium text-foreground">{currentFile.name}</p>
-              <p className="text-[10px] text-muted-foreground">{(currentFile.size / 1024).toFixed(1)} KB</p>
+              <p className="text-xs text-muted-foreground">{(currentFile.size / 1024).toFixed(1)} KB</p>
             </div>
           </div>
           <Button
@@ -147,7 +147,7 @@ export function MenuBulkUpload({
           <p className="text-xs font-medium text-gray-700">
             Drag &amp; drop CSV file here, or <span className="text-primary hover:underline font-semibold">browse</span>
           </p>
-          <p className="text-[10px] text-gray-500 mt-0.5">Supports CSV files only</p>
+          <p className="text-xs text-gray-500 mt-0.5">Supports CSV files only</p>
         </div>
       )}
 

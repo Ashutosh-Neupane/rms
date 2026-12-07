@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatCurrency } from '@ury/core'
-import { CourseIcon } from '@ury/ui'
+import { CourseIcon, ItemThumb } from '@ury/ui'
 import { Clock, Search, Star, X } from 'lucide-react'
 
 /**
@@ -55,11 +55,10 @@ function Price({ dish, className }: { dish: Dish; className: string }) {
   )
 }
 
-function Thumb({ dish, className }: { dish: Dish; className: string }) {
-  if (dish.image) return <img src={dish.image} alt="" loading="lazy" className={`${className} object-cover`} />
+function Thumb({ dish, className, courseIcon }: { dish: Dish; className: string; courseIcon?: string | null }) {
   return (
-    <div className={`${className} flex items-center justify-center bg-gradient-to-br from-primary-50 to-primary-100 text-3xl font-bold text-primary-600`}>
-      {dish.name.charAt(0)}
+    <div className={`${className} overflow-hidden`}>
+      <ItemThumb src={dish.image} courseName={dish.course} courseIcon={courseIcon} iconClassName="h-8 w-8" />
     </div>
   )
 }
@@ -144,17 +143,17 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
     <>
       <div className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md">
         <div className="flex items-center gap-2 px-4 pt-3">
-          <label className="flex flex-1 items-center gap-2 rounded-xl border bg-white px-3 py-2.5 shadow-xs transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/15">
+          <label className="flex flex-1 items-center gap-2 min-h-11 rounded-xl border bg-white px-3 py-2 shadow-xs transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/15">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search dishes"
               aria-label="Search dishes"
-              className="w-full bg-transparent text-sm outline-none"
+              className="w-full bg-transparent text-base outline-none"
             />
             {query && (
-              <button onClick={() => setQuery('')} aria-label="Clear search">
+              <button onClick={() => setQuery('')} aria-label="Clear search" className="-me-2 flex h-11 w-11 items-center justify-center">
                 <X className="h-4 w-4 text-muted-foreground" />
               </button>
             )}
@@ -166,7 +165,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                   key={f}
                   onClick={() => setFilter(f)}
                   aria-pressed={filter === f}
-                  className={`cursor-pointer rounded-lg px-2.5 py-2 transition-all duration-150 ${filter === f ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  className={`min-h-11 cursor-pointer rounded-lg px-3 py-2 transition-all duration-150 ${filter === f ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                   {f === 'all' ? 'All' : f === 'veg' ? 'Veg' : 'Non-veg'}
                 </button>
@@ -180,7 +179,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
               key={g.course}
               data-chip={g.course}
               onClick={() => jump(g.course)}
-              className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all duration-150 ${
+              className={`flex shrink-0 cursor-pointer min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-150 ${
                 activeCourse === g.course ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-gray-200 bg-white text-foreground hover:border-primary-200'
               }`}
             >
@@ -201,7 +200,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
             {specials.map((d) => (
               <div key={d.item} className="w-40 shrink-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
                 <button onClick={() => setOpen(d)} className="block w-full text-left">
-                  {showImages && <Thumb dish={d} className="h-28 w-full" />}
+                  {showImages && <Thumb dish={d} courseIcon={courseIcons?.[d.course]} className="h-28 w-full" />}
                   <div className="p-2.5 pb-1">
                     <div className="flex items-start gap-1.5">
                       <FoodMark type={d.food_type} />
@@ -250,7 +249,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                     <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{d.description}</p>
                   )}
                   {d.prep_time && (
-                    <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                       <Clock className="h-3 w-3" /> {d.prep_time} min
                     </p>
                   )}
@@ -258,7 +257,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                 <div className="flex w-24 shrink-0 flex-col items-center">
                   {showImages && d.image && (
                     <button onClick={() => setOpen(d)} className="w-24" aria-label={`About ${d.name}`}>
-                      <Thumb dish={d} className="h-24 w-24 rounded-xl shadow-xs" />
+                      <Thumb dish={d} courseIcon={courseIcons?.[d.course]} className="h-24 w-24 rounded-xl shadow-xs" />
                     </button>
                   )}
                   {renderAction && <div className={showImages && d.image ? '-mt-4 w-20' : 'mt-2 w-20'}>{renderAction(d)}</div>}
@@ -287,7 +286,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                   </div>
                   <h3 className="mt-1 font-display text-xl font-semibold">{open.name}</h3>
                 </div>
-                <button onClick={() => setOpen(null)} aria-label="Close" className="rounded-full bg-muted p-1.5">
+                <button onClick={() => setOpen(null)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full bg-muted">
                   <X className="h-4 w-4" />
                 </button>
               </div>

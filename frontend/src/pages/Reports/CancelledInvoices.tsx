@@ -28,7 +28,7 @@ const PAGE_SIZE = 50;
 const HIGH_VALUE_MULTIPLIER = 2;
 
 export function CancelledInvoices() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -95,7 +95,7 @@ export function CancelledInvoices() {
         <div>
           <h1 className="text-xl font-semibold">Cancelled Invoices</h1>
           <p className="text-sm text-muted-foreground">
-            Cancellation audit {activeBranchId === 'all' ? '· All Branches' : ''}
+            Cancellation audit {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -108,7 +108,7 @@ export function CancelledInvoices() {
       )}
 
       {data && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
           <StatCard label="Total Cancelled" value={data.summary.total_count} icon={<Ban className="w-4 h-4" />} />
           <StatCard
             label="Total Amount"

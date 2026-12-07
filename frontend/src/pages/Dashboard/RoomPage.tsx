@@ -77,7 +77,7 @@ export const RoomPage: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const openEditDrawer = (room: any) => {
+  const openEditDrawer = (room: UryRoomRecord) => {
     setEditingRoom(room);
     // Derive display name from room.name, stripping branch suffix if present
     let displayName = room.name;
@@ -167,8 +167,8 @@ export const RoomPage: React.FC = () => {
       showToast.success('Room saved');
       fetchRooms();
       setIsDrawerOpen(false);
-    } catch (err: any) {
-      showToast.error(err.message || 'Failed to save room');
+    } catch (err: unknown) {
+      showToast.error(err instanceof Error && err.message ? err.message : 'Failed to save room');
       console.error('Failed to save URY Room', err);
     } finally {
       setSaving(false);
@@ -185,7 +185,7 @@ export const RoomPage: React.FC = () => {
           <>
           <Button
             onClick={openAddDrawer}
-            className="gap-1.5"
+            className="min-h-11 gap-1.5 max-sm:w-full"
           >
             <Plus className="w-4 h-4" />
             <span>Add room</span>
@@ -212,7 +212,26 @@ export const RoomPage: React.FC = () => {
         />
       ) : (
         <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
-          <table className="responsive-table w-full text-left text-body text-gray-600">
+          <ul className="divide-y divide-gray-100 sm:hidden">
+            {rooms.map((room) => (
+              <li key={room.name} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-gray-900">{room.name}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                    <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
+                      <Layers className="w-3 h-3 mr-1" />
+                      {room.room_type === 'NON-AC' ? 'Non-AC' : (room.room_type || 'General')}
+                    </Badge>
+                    {isMultiBranch && <span>{room.branch || 'Main'}</span>}
+                  </div>
+                </div>
+                <Button variant="ghost" onClick={() => openEditDrawer(room)} aria-label={`Edit ${room.name}`} className="h-11 w-11 shrink-0 p-0 text-gray-500 hover:text-primary">
+                  <Edit2 className="w-4 h-4" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden w-full text-left text-body text-gray-600 sm:table">
             <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
               <tr>
                 <th className="px-6 py-4">Room Name</th>
@@ -224,16 +243,16 @@ export const RoomPage: React.FC = () => {
             <tbody className="divide-y divide-gray-100">
               {rooms.map((room) => (
                 <tr key={room.name} className="hover:bg-primary/10 transition-colors">
-                  <td className="px-6 py-4 font-semibold text-gray-900" data-label="Room Name">{room.name}</td>
-                  <td className="px-6 py-4" data-label="Room Type">
+                  <td className="px-6 py-4 font-semibold text-gray-900" >{room.name}</td>
+                  <td className="px-6 py-4" >
                     <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
                       <Layers className="w-3 h-3 mr-1" />
                       {room.room_type === 'NON-AC' ? 'Non-AC' : (room.room_type || 'General')}
                     </Badge>
                   </td>
-                  {isMultiBranch && <td className="px-6 py-4" data-label="Branch">{room.branch || 'Main'}</td>}
-                  <td className="px-6 py-4 text-right" data-label="Actions">
-                    <Button variant="ghost" size="sm" onClick={() => openEditDrawer(room)} className="text-gray-500 hover:text-primary">
+                  {isMultiBranch && <td className="px-6 py-4" >{room.branch || 'Main'}</td>}
+                  <td className="px-6 py-4 text-right" >
+                    <Button variant="ghost" size="sm" onClick={() => openEditDrawer(room)} aria-label={`Edit ${room.name}`} className="text-gray-500 hover:text-primary">
                       <Edit2 className="w-4 h-4" />
                     </Button>
                   </td>

@@ -147,7 +147,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Receipt className="h-4 w-4 text-primary" /> Your order
             </h2>
-            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">
+            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700">
               {order!.billed ? 'Billed' : 'Sent to kitchen'}
             </span>
           </div>

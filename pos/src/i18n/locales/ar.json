@@ -63,6 +63,10 @@
         "pax": "عدد الأشخاص"
     },
     "order": {
+        "print_bill": "طباعة الفاتورة",
+        "print_estimate": "طباعة تقدير",
+        "estimate_printed": "تمت طباعة التقدير",
+        "bill_options": "خيارات الفاتورة",
         "select_to_view": "حدد طلبًا لعرض التفاصيل",
         "items_title": "عناصر الطلب",
         "taxes_charges": "الضرائب والرسوم",

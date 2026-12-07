@@ -144,7 +144,7 @@ export function EmployeeItemWiseSales() {
 
       {data && !isLoading && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-4">
             <StatCard label="Total Qty" value={data.summary.total_qty} icon={<Package className="w-4 h-4" />} />
             <StatCard
               label="Total Amount"

@@ -35,19 +35,19 @@ export const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
     return (
       <div
         ref={ref}
-        className={cn("rounded-xl border border-border bg-card p-5 shadow-xs", className)}
+        className={cn("rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5", className)}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-caption text-muted-foreground">{label}</span>
+          <span className="text-body font-medium text-muted-foreground">{label}</span>
           {icon ? (
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-700 [&_svg]:h-4 [&_svg]:w-4">
+            <span className="hidden h-9 w-9 shrink-0 items-center sm:inline-flex justify-center rounded-lg bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-100 [&_svg]:h-4 [&_svg]:w-4">
               {icon}
             </span>
           ) : null}
         </div>
         <div
           className={cn(
-            "mt-2 tabular-nums text-foreground",
+            "mt-1.5 break-words tabular-nums text-foreground",
             size === "hero" ? "text-display" : "text-title"
           )}
         >

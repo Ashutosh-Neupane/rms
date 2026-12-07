@@ -33,6 +33,8 @@ import MoveTableSheet from './MoveTableSheet';
 import { Button } from '@ury/ui';
 import { Spinner } from '@ury/ui';
 import { reprintKot, syncOrder, tableTransfer } from '../lib/order-api';
+import { printOrder, type PrintKind } from '../lib/print';
+import { PrintBillMenu } from './PrintBillMenu';
 import { getVacantTablesForBranch, type Table } from '../lib/table-api';
 import { useRootStore } from '../store/root-store';
 import type { RootState } from '../store/root-store';
@@ -82,6 +84,7 @@ const OrderPanel = () => {
 
   const [editingItem, setEditingItem] = useState<OrderItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPrintingBill, setIsPrintingBill] = useState(false);
   const [showCommentDialog, setShowCommentDialog] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -251,6 +254,19 @@ const OrderPanel = () => {
       showToast.error(parseFrappeError(error, t('errors.failed_process_order')));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handlePrintBill = async (kind: PrintKind) => {
+    if (!orderId || !posProfile) return;
+    setIsPrintingBill(true);
+    try {
+      await printOrder({ orderId, posProfile, kind });
+      showToast.success(kind === 'estimate' ? t('order.estimate_printed') : t('success.printed'));
+    } catch (error) {
+      showToast.error(t('errors.print_failed', { reason: parseFrappeError(error, 'Print failed') }));
+    } finally {
+      setIsPrintingBill(false);
     }
   };
 
@@ -551,16 +567,21 @@ const OrderPanel = () => {
       </div>
       <div className="flex gap-2">
         {isUpdatingOrder && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-12 shrink-0 gap-1.5 px-4"
-            onClick={() => navigate('/orders')}
-            disabled={isSubmitting}
+          <PrintBillMenu
+            onPrint={handlePrintBill}
+            onOpenPayment={() => navigate('/orders')}
+            disabled={isSubmitting || isPrintingBill}
           >
-            <Receipt className="h-4 w-4" />
-            Bill
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 shrink-0 gap-1.5 px-4"
+              disabled={isSubmitting || isPrintingBill}
+            >
+              {isPrintingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
+              Bill
+            </Button>
+          </PrintBillMenu>
         )}
         <Button
           onClick={handleSubmit}
@@ -703,8 +724,8 @@ const OrderPanel = () => {
     <>
       <div className="shrink-0 border-t border-gray-200 bg-white p-3">
         <Button
-          variant="default"
-          className="h-12 w-full justify-between gap-3 rounded-xl px-4 text-base shadow-md"
+          variant={cartQty > 0 ? 'default' : 'outline'}
+          className={cn('h-12 w-full justify-between gap-3 rounded-xl px-4 text-base', cartQty > 0 && 'shadow-md')}
           onClick={() => setSheetOpen(true)}
           aria-haspopup="dialog"
         >
@@ -712,10 +733,12 @@ const OrderPanel = () => {
             <ShoppingBag className="h-5 w-5 shrink-0" />
             <span className="truncate">
               {where ? `${where} · ` : ''}
-              {cartQty} {cartQty === 1 ? 'item' : 'items'} · {formatCurrency(total)}
+              {cartQty > 0
+                ? `${cartQty} ${cartQty === 1 ? 'item' : 'items'} · ${formatCurrency(total)}`
+                : where ? 'No items yet' : 'Choose table or order type'}
             </span>
           </span>
-          <span className="shrink-0 font-semibold">View</span>
+          <span className="shrink-0 font-semibold">{cartQty > 0 ? 'View' : 'Open'}</span>
         </Button>
       </div>
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>

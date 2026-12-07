@@ -47,7 +47,7 @@ const TableActionsMenu = ({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 shrink-0 cursor-pointer text-gray-500 hover:text-gray-900"
+          className="-me-1.5 h-11 w-11 shrink-0 cursor-pointer text-gray-500 hover:text-gray-900 md:me-0 md:h-8 md:w-8"
           aria-label={t('tables.table_actions')}
           onClick={(e) => e.stopPropagation()}
         >

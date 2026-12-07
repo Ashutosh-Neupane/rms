@@ -4,7 +4,7 @@ import { cn } from "../lib/cn"
 import { X } from "lucide-react"
 
 const dialogVariants = cva(
-  "fixed inset-0 z-50 flex items-center justify-center",
+  "fixed inset-0 z-50 flex items-end justify-center md:items-center",
   {
     variants: {
       variant: {
@@ -48,10 +48,10 @@ const contentVariants = cva(
   {
     variants: {
       variant: {
-        default: "w-full max-w-md mx-4",
+        default: "w-full max-w-md mx-4 max-md:mx-0 max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-2xl max-md:max-h-[92dvh] max-md:animate-sheet-up max-md:pb-[env(safe-area-inset-bottom)]",
         fullscreen: "w-full h-full max-w-none mx-0 rounded-none",
-        large: "w-full max-w-2xl mx-4",
-        xlarge: "w-full max-w-4xl mx-4",
+        large: "w-full max-w-2xl mx-4 max-md:mx-0 max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-2xl max-md:max-h-[92dvh] max-md:animate-sheet-up max-md:pb-[env(safe-area-inset-bottom)]",
+        xlarge: "w-full max-w-4xl mx-4 max-md:mx-0 max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-2xl max-md:max-h-[92dvh] max-md:animate-sheet-up max-md:pb-[env(safe-area-inset-bottom)]",
       },
       size: {
         default: "",

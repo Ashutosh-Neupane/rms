@@ -301,8 +301,8 @@ function QRTile({ title, subtitle, url, file }: { title: string; subtitle: strin
       <p className="mt-1 flex items-center justify-center gap-1 truncate text-sm font-semibold text-gray-900">
         {title}
       </p>
-      <p className="truncate text-[11px] text-gray-500">{subtitle || ' '}</p>
-      <button onClick={() => downloadQR(url, file)} className="mt-1 text-xs font-medium text-primary-700 hover:underline">
+      <p className="truncate text-xs text-gray-500">{subtitle || ' '}</p>
+      <button onClick={() => downloadQR(url, file)} className="mt-1 inline-flex min-h-11 items-center px-3 text-sm font-medium text-primary-700 hover:underline">
         Download
       </button>
     </div>

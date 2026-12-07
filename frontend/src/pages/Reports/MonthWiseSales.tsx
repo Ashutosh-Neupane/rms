@@ -46,7 +46,7 @@ const columns: DataTableColumn<MonthRow>[] = [
 const MONTH_OPTIONS = [3, 6, 12, 24];
 
 export function MonthWiseSales() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [monthsBack, setMonthsBack] = useState(6);
   const [data, setData] = useState<MonthWiseSalesData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -79,7 +79,7 @@ export function MonthWiseSales() {
         <div>
           <h1 className="text-xl font-semibold">Month Wise Sales</h1>
           <p className="text-sm text-muted-foreground">
-            Monthly revenue trend {activeBranchId === 'all' ? '· All Branches' : ''}
+            Monthly revenue trend {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <div className="w-44">
@@ -106,7 +106,7 @@ export function MonthWiseSales() {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : data ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <StatCard
               label="Total Revenue"
               value={formatCurrency(data.summary.total_revenue)}

@@ -32,7 +32,7 @@ const columns: DataTableColumn<PurchaseItemRow>[] = [
 ];
 
 export function ItemWisePurchaseHistory() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -68,7 +68,7 @@ export function ItemWisePurchaseHistory() {
         <div>
           <h1 className="text-xl font-semibold">Item-wise Purchase History</h1>
           <p className="text-sm text-muted-foreground">
-            Procurement by item {activeBranchId === 'all' ? '· All Branches' : ''}
+            Procurement by item {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -81,7 +81,7 @@ export function ItemWisePurchaseHistory() {
       )}
 
       {data && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-4">
           <StatCard label="Total Qty Purchased" value={data.summary.total_qty} icon={<Package className="w-4 h-4" />} />
           <StatCard
             label="Total Spend"

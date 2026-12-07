@@ -31,7 +31,7 @@ const columns: DataTableColumn<EmployeeRow>[] = [
 ];
 
 export function EmployeeSales() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -70,7 +70,7 @@ export function EmployeeSales() {
         <div>
           <h1 className="text-xl font-semibold">Employee Sales</h1>
           <p className="text-sm text-muted-foreground">
-            Staff leaderboard {activeBranchId === 'all' ? '· All Branches' : ''}
+            Staff leaderboard {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
@@ -84,7 +84,7 @@ export function EmployeeSales() {
 
       {data && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             <StatCard label="Staff" value={data.summary.total_employees} icon={<Users className="w-4 h-4" />} />
             <StatCard
               label="Total Invoices"

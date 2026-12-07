@@ -4,7 +4,7 @@ import { cn } from "../lib/cn"
 
 const inputVariants = cva(
   [
-    "flex w-full rounded-md border border-input bg-background text-sm shadow-sm",
+    "flex w-full rounded-lg border border-input bg-background text-sm shadow-sm",
     "touch-manipulation",
     "file:border-0 file:bg-transparent file:text-sm file:font-medium",
     "placeholder:text-muted-foreground",

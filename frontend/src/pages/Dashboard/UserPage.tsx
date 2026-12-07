@@ -270,7 +270,7 @@ export const UserPage: React.FC = () => {
                     {user.email}
                   </td>
                   <td className="px-6 py-4" data-label="Role">
-                    <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
+                    <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-xs">
                       <ShieldCheck className="w-3 h-3 mr-1" />
                       {roleLabel(getDisplayRole(user))}
                     </Badge>

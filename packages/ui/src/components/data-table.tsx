@@ -109,7 +109,7 @@ export function DataTable<T>({
                       <th
                         key={column.key}
                         className={cn(
-                          "h-10 whitespace-nowrap px-4 align-middle text-caption uppercase tracking-wide text-muted-foreground",
+                          "h-10 whitespace-nowrap px-4 align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground",
                           column.align === "right" ? "text-right" : "text-left"
                         )}
                       >
@@ -125,7 +125,7 @@ export function DataTable<T>({
                         <td
                           key={column.key}
                           className={cn(
-                            "px-4 py-3 align-middle",
+                            "px-4 py-3.5 align-middle tabular-nums",
                             column.align === "right" ? "text-right tabular-nums" : "text-left"
                           )}
                         >

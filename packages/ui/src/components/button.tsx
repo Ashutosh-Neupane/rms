@@ -4,7 +4,7 @@ import { cn } from "../lib/cn"
 
 const buttonVariants = cva(
   [
-    "inline-flex items-center justify-center whitespace-nowrap rounded-md cursor-pointer",
+    "inline-flex items-center justify-center whitespace-nowrap rounded-lg cursor-pointer",
     "text-sm font-medium leading-none tracking-[-0.006em]",
     // Touch ergonomics: no text selection or double-tap zoom on rapid taps.
     "select-none touch-manipulation",
@@ -50,10 +50,10 @@ const buttonVariants = cva(
       // tablet — rather than the 40px desktop convention.
       size: {
         default: "h-11 px-4",
-        sm: "h-9 px-3 rounded-md",
-        lg: "h-12 px-6 text-base rounded-md",
-        icon: "h-11 w-11 p-0",
-        xs: "h-8 px-2.5 text-xs rounded-sm",
+        sm: "h-11 px-3 rounded-lg md:h-9 [@media(pointer:coarse)]:h-11",
+        lg: "h-12 px-6 text-base rounded-lg",
+        icon: "h-11 w-11 shrink-0 p-0",
+        xs: "h-10 px-3 text-xs rounded-md md:h-8 md:px-2.5 [@media(pointer:coarse)]:h-11",
       },
     },
     defaultVariants: {

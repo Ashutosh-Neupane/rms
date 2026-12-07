@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ReportBarItem, ReportFilters } from '../../../components/reports/ReportBar';
 import { formatCurrency, parseFrappeError } from '@ury/core';
 import { AlertTriangle, Download, PlugZap } from 'lucide-react';
 import { Badge, buttonVariants, DataTable, EmptyState, PageHeader, Skeleton, StatCard, type DataTableColumn } from '@ury/ui';
@@ -194,32 +195,32 @@ export function IrdReportPage({ report }: { report: IrdReportKey }) {
       <PageHeader
         title={def.title}
         description={def.description}
-        actions={
-          range && (
-            <a
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-              href={excelUrl(report, { from_date: range.from, to_date: range.to, branch })}
-            >
-              <Download className="me-1.5 h-4 w-4" /> IRD Excel
-            </a>
-          )
-        }
       />
 
-      <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+      {range && (
+        <ReportBarItem className="ms-auto">
+          <a
+            className={`${buttonVariants({ variant: 'outline', size: 'sm' })} max-sm:h-11`}
+            href={excelUrl(report, { from_date: range.from, to_date: range.to, branch })}
+          >
+            <Download className="me-1.5 h-4 w-4" /> IRD Excel
+          </a>
+        </ReportBarItem>
+      )}
+      <ReportFilters title="Period">
         {periods && period ? (
           <IrdPeriodFilter periods={periods} value={period} onChange={setPeriod} allowMonth={def.allowMonth} />
         ) : (
-          <Skeleton className="h-14 w-full max-w-md" />
+          <Skeleton className="h-10 w-48" />
         )}
-        {data && (
-          <p className="mt-3 text-caption text-muted-foreground">
-            {data.period.from_bs} to {data.period.to_bs} (BS) · FY {data.period.fiscal_year}
-            {data.company.company_name ? ` · ${data.company.company_name}` : ''}
-            {data.company.pan ? ` · PAN ${data.company.pan}` : ''}
-          </p>
-        )}
-      </div>
+      </ReportFilters>
+      {data && (
+        <p className="text-caption text-muted-foreground">
+          {data.period.from_bs} to {data.period.to_bs} (BS) · FY {data.period.fiscal_year}
+          {data.company.company_name ? ` · ${data.company.company_name}` : ''}
+          {data.company.pan ? ` · PAN ${data.company.pan}` : ''}
+        </p>
+      )}
 
       {data?.company.pan_missing && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-body text-amber-900">

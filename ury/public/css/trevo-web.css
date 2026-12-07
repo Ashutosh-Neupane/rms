@@ -379,3 +379,35 @@ body[data-path="login"] .es-alert {
 		font-size: 1.625rem;
 	}
 }
+
+/* Mobile: comfortable tap targets and no iOS zoom on focus (login, landing, 404). */
+@media (max-width: 640px) {
+	.form-signin .form-control,
+	.page-card .form-control {
+		min-height: 44px;
+		font-size: 16px !important;
+	}
+
+	.page-card .btn,
+	.trevo-btn {
+		min-height: 44px;
+	}
+
+	.form-signin a,
+	.forgot-password-message a,
+	.page-card-actions a,
+	.sign-up-message a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+
+	.navbar-toggler,
+	.navbar .navbar-brand {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		min-width: 44px;
+	}
+}

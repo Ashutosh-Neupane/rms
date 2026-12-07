@@ -973,7 +973,7 @@ export const BranchPage: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleBranchView(b)}
-                        className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
+                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11 md:h-8 md:w-8"
                         title="View Branch"
                       >
                         <Eye className="w-4 h-4" />
@@ -982,7 +982,7 @@ export const BranchPage: React.FC = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleBranchEdit(b)}
-                        className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
+                        className="text-gray-500 hover:text-primary p-1.5 h-11 w-11 md:h-8 md:w-8"
                         title="Edit Branch"
                       >
                         <Edit2 className="w-4 h-4" />

@@ -49,7 +49,7 @@ const columns: DataTableColumn<DayRow>[] = [
 ];
 
 export function DaywiseSales() {
-  const { activeBranchId } = useBranchContext();
+  const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
     from: startOfMonth(new Date()),
     to: endOfDay(new Date()),
@@ -90,7 +90,7 @@ export function DaywiseSales() {
       <PageHeader
         className="mb-0"
         title="Daywise Sales"
-        description={`Sales day by day${activeBranchId === 'all' ? ' · All branches' : ''}`}
+        description={`Sales day by day${isMultiBranch && activeBranchId === 'all' ? ' · All branches' : ''}`}
         actions={<DateRangeFilter value={range} onChange={setRange} />}
       />
 

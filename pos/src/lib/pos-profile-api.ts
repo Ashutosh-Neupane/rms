@@ -55,6 +55,8 @@ export interface PosProfileFull {
   customer: string | null;
   country: string;
   disabled: number;
+  custom_estimate_print_format?: string | null;
+  custom_kot_print_format?: string | null;
   warehouse: string;
   campaign: string | null;
   company_address: string | null;

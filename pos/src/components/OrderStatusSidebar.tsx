@@ -28,7 +28,7 @@ const OrderStatusSidebar = ({ disabled, selectedStatus, setSelectedStatus }: Ord
                 aria-selected={active}
                 onClick={() => setSelectedStatus(status.value as OrderStatusType)}
                 className={cn(
-                  'h-9 shrink-0 cursor-pointer rounded-full border px-4 text-sm font-medium transition-colors duration-150',
+                  'h-11 shrink-0 cursor-pointer md:h-9 [@media(pointer:coarse)]:h-11 rounded-full border px-4 text-sm font-medium transition-colors duration-150',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                   active ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50',
                 )}
