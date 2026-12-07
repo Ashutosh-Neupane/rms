@@ -1,5 +1,5 @@
 import { Star, LayoutGrid } from 'lucide-react';
-import { cn } from '@ury/ui';
+import { Button, cn } from '@ury/ui';
 import { CategoryIcon } from '../lib/category-icons';
 import { usePOSStore } from '../store/pos-store';
 import { t } from '../i18n';
@@ -12,14 +12,7 @@ interface CategoryChipsProps {
 const CategoryChips = ({ disabled }: CategoryChipsProps) => {
   const { selectedCategory, setSelectedCategory, categories, quickFilter, setQuickFilter, menuItems } = usePOSStore();
 
-  const chip = (active: boolean) =>
-    cn(
-      'inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-150',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed',
-      active
-        ? 'border-primary bg-primary text-white shadow-sm'
-        : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 hover:bg-gray-50'
-    );
+  const chipClass = 'shrink-0 gap-2 rounded-full px-4';
   const count = (active: boolean, n: number) => (
     <span
       className={cn(
@@ -43,9 +36,9 @@ const CategoryChips = ({ disabled }: CategoryChipsProps) => {
         disabled && 'pointer-events-none opacity-50'
       )}
     >
-      <button
+      <Button size="sm" variant={allActive ? 'default' : 'outline'}
         type="button"
-        className={chip(allActive)}
+        className={chipClass}
         aria-pressed={allActive}
         disabled={disabled}
         onClick={() => {
@@ -56,25 +49,25 @@ const CategoryChips = ({ disabled }: CategoryChipsProps) => {
         <LayoutGrid className="h-4 w-4" />
         {t('pos_sidebar.all_items')}
         {count(allActive, sellable.length)}
-      </button>
-      <button
+      </Button>
+      <Button size="sm" variant={specialActive ? 'default' : 'outline'}
         type="button"
-        className={chip(specialActive)}
+        className={chipClass}
         aria-pressed={specialActive}
         disabled={disabled}
         onClick={() => setQuickFilter(specialActive ? 'all' : 'special')}
       >
         <Star className="h-4 w-4" />
         {t('menu.special_items')}
-      </button>
+      </Button>
       {categories.map((category) => {
         const active = selectedCategory === category.name;
         const n = sellable.filter((m) => m.course === category.name).length;
         return (
-          <button
+          <Button size="sm" variant={active ? 'default' : 'outline'}
             key={category.name}
             type="button"
-            className={chip(active)}
+            className={chipClass}
             aria-pressed={active}
             disabled={disabled}
             onClick={() => setSelectedCategory(active ? '' : category.name)}
@@ -86,7 +79,7 @@ const CategoryChips = ({ disabled }: CategoryChipsProps) => {
             />
             {category.label}
             {count(active, n)}
-          </button>
+          </Button>
         );
       })}
     </nav>

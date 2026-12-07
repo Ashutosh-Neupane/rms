@@ -1,3 +1,4 @@
+import { Button } from '@ury/ui';
 import { useMemo, useState } from 'react'
 import { formatCurrency } from '@ury/core'
 import { ChevronUp, Minus, Plus, Receipt, RotateCcw, ShoppingBag, X } from 'lucide-react'
@@ -88,24 +89,24 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
     if (!item) return null
     if (!qty) {
       return (
-        <button
+        <Button variant="outline" size="sm" type="button"
           onClick={() => addToCart(item)}
-          className="w-full rounded-lg border border-primary bg-background py-1.5 text-sm font-semibold text-primary shadow-sm active:scale-95"
+          className="w-full border-primary font-semibold text-primary"
           aria-label={`Add ${dish.name}`}
         >
           ADD
-        </button>
+        </Button>
       )
     }
     return (
-      <div className="flex w-full items-center justify-between rounded-lg bg-primary py-1 text-primary-foreground shadow-sm">
-        <button onClick={() => decrementCart(dish.item)} className="px-2 py-0.5" aria-label={`Remove one ${dish.name}`}>
+      <div className="flex w-full items-center justify-between rounded-lg bg-primary text-primary-foreground shadow-sm">
+        <Button variant="ghost" size="icon" type="button" onClick={() => decrementCart(dish.item)} className="text-primary-foreground hover:bg-white/15 hover:text-primary-foreground active:bg-white/25" aria-label={`Remove one ${dish.name}`}>
           <Minus className="h-4 w-4" />
-        </button>
+        </Button>
         <span className="text-sm font-semibold tabular-nums">{qty}</span>
-        <button onClick={() => addToCart(item)} className="px-2 py-0.5" aria-label={`Add one more ${dish.name}`}>
+        <Button variant="ghost" size="icon" type="button" onClick={() => addToCart(item)} className="text-primary-foreground hover:bg-white/15 hover:text-primary-foreground active:bg-white/25" aria-label={`Add one more ${dish.name}`}>
           <Plus className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     )
   }
@@ -128,14 +129,14 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
           </span>
         }
         action={
-          <button
+          <Button variant="ghost" size="icon" type="button"
             onClick={() => setConfirmReset(true)}
-            className="rounded-full bg-white/15 p-2"
+            className="rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
             aria-label="Start over"
             title="Start over"
           >
             <RotateCcw className="h-4 w-4" />
-          </button>
+          </Button>
         }
       />
 
@@ -173,22 +174,22 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {!isPickup && caps?.request_bill_enabled && !order!.billed && (
-              <button
-                className="rounded-xl border py-2.5 text-sm font-medium disabled:opacity-60"
+              <Button variant="outline" type="button"
+                className="rounded-xl"
                 disabled={billRequested}
                 onClick={handleRequestBill}
               >
                 {billRequested ? 'Bill requested ✓' : 'Ask for the bill'}
-              </button>
+              </Button>
             )}
             {caps?.customer_payment_enabled && !order!.billed && (
-              <button
-                className="rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+              <Button type="button"
+                className="rounded-xl font-semibold"
                 disabled={payingOnline}
                 onClick={payOnline}
               >
                 {payingOnline ? 'Starting payment…' : 'Pay online'}
-              </button>
+              </Button>
             )}
           </div>
           {paymentRequest && !paymentRequest.payment_url && (
@@ -210,9 +211,9 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
       {/* Cart bar */}
       {cartCount > 0 && !cartOpen && (
         <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl p-3">
-          <button
+          <Button size="auto" type="button"
             onClick={() => setCartOpen(true)}
-            className="flex w-full items-center justify-between rounded-2xl bg-primary px-4 py-3.5 text-primary-foreground shadow-lg"
+            className="w-full justify-between rounded-2xl px-4 py-3.5 shadow-lg"
           >
             <span className="text-left">
               <span className="block text-xs opacity-85">
@@ -223,7 +224,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             <span className="flex items-center gap-1 font-semibold">
               View cart <ChevronUp className="h-4 w-4" />
             </span>
-          </button>
+          </Button>
         </div>
       )}
 
@@ -238,9 +239,9 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
           >
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl font-semibold">Your cart</h2>
-              <button onClick={() => setCartOpen(false)} aria-label="Close cart" className="rounded-full bg-muted p-1.5">
+              <Button variant="secondary" size="icon" type="button" onClick={() => setCartOpen(false)} aria-label="Close cart" className="rounded-full">
                 <X className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
             <ul className="mt-4 divide-y">
               {cartItems.map((entry) => (
@@ -249,7 +250,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
                     <p className="truncate font-medium">{entry.item.item_name}</p>
                     <p className="text-sm tabular-nums text-muted-foreground">{formatCurrency(entry.item.rate * entry.qty)}</p>
                   </div>
-                  <div className="w-24">{quantityControl(toDish(entry.item))}</div>
+                  <div className="w-28">{quantityControl(toDish(entry.item))}</div>
                 </li>
               ))}
             </ul>
@@ -257,13 +258,13 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
               <span>To pay</span>
               <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
             </div>
-            <button
+            <Button size="lg" type="button"
               onClick={placeOrder}
               disabled={submitting || cartCount === 0}
-              className="mt-4 w-full rounded-2xl bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-50"
+              className="mt-4 w-full rounded-2xl font-semibold"
             >
               {submitting ? 'Placing order…' : 'Place order'}
-            </button>
+            </Button>
             <p className="mt-2 text-center text-xs text-muted-foreground">
               {isPickup ? "We'll start cooking once you place the order." : 'Your order goes straight to the kitchen.'}
             </p>
@@ -278,18 +279,18 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             <p className="font-semibold">Start over?</p>
             <p className="mt-1 text-sm text-muted-foreground">Your cart will be cleared. Orders already placed stay with the restaurant.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button className="rounded-xl border py-2.5 text-sm font-medium" onClick={() => setConfirmReset(false)}>
+              <Button variant="outline" type="button" className="rounded-xl" onClick={() => setConfirmReset(false)}>
                 Keep ordering
-              </button>
-              <button
-                className="rounded-xl bg-destructive py-2.5 text-sm font-semibold text-destructive-foreground"
+              </Button>
+              <Button variant="destructive" type="button"
+                className="rounded-xl font-semibold"
                 onClick={() => {
                   setConfirmReset(false)
                   resetSession()
                 }}
               >
                 Start over
-              </button>
+              </Button>
             </div>
           </div>
         </div>

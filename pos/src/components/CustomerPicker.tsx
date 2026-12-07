@@ -239,7 +239,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
         </div>
       ) : (
         <div className="relative">
-          <input
+          <Input
             type="text"
             value={searchTerm}
             disabled={disabled}
@@ -252,7 +252,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
             onBlur={() => setTimeout(() => setIsOpen(false), 100)}
             onKeyDown={handleKeyDown}
             placeholder={t('customer.search_placeholder')}
-            className="h-10 w-full rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 shadow-sm focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+            className="pe-10 font-medium text-gray-700"
             autoComplete="off"
           />
           <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -267,10 +267,10 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
               {searchResults.map((customer, idx) => {
                 const parsed = parseCustomer(customer);
                 return (
-                  <button
+                  <Button variant="plain" size="auto"
                     key={customer.name}
                     type="button"
-                    className={`w-full px-4 py-2 text-left text-sm ${
+                    className={`w-full flex-col items-start justify-center rounded-none px-4 py-2 text-sm ${
                       idx === highlightedIndex ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-50'
                     }`}
                     onMouseDown={() => {
@@ -281,12 +281,12 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
                   >
                     <div className="font-medium">{parsed.name}</div>
                     <div className="text-xs text-gray-500">{parsed.phone}</div>
-                  </button>
+                  </Button>
                 );
               })}
-              <button
+              <Button variant="plain" size="auto"
                 type="button"
-                className="flex w-full items-center gap-2 px-4 py-2 text-sm font-medium text-primary-600 hover:bg-gray-50"
+                className="w-full justify-start gap-2 rounded-none px-4 py-3 text-sm font-medium text-primary-600 hover:bg-gray-50"
                 onMouseDown={() => {
                   if (/^\d+$/.test(searchTerm.trim())) {
                     setPrefillPhone(searchTerm.trim());
@@ -300,7 +300,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
                 }}
               >
                 <UserPlus className="h-4 w-4" /> {t('customer.add_new')}
-              </button>
+              </Button>
             </div>
           )}
         </div>

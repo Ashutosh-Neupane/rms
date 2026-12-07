@@ -1,3 +1,4 @@
+import { Button } from '@ury/ui';
 import { formatCurrency } from '@ury/core'
 import type { MenuItem, OrderingCapabilities } from '../../lib/api'
 
@@ -24,7 +25,7 @@ function MenuGrid({ menu, cart, capabilities, onAdd, gridClassName, cardClassNam
   return (
     <div className={gridClassName}>
       {menu.map((item) => (
-        <button key={item.item} onClick={() => onAdd(item)} className={cardClassName}>
+        <Button variant="plain" size="auto" type="button" key={item.item} onClick={() => onAdd(item)} className={cardClassName}>
           {capabilities?.show_item_images && item.item_image && (
             <img
               src={item.item_image}
@@ -39,7 +40,7 @@ function MenuGrid({ menu, cart, capabilities, onAdd, gridClassName, cardClassNam
               <div className="mt-1 text-sm font-semibold text-primary">In cart: {cart[item.item].qty}</div>
             )}
           </div>
-        </button>
+        </Button>
       ))}
     </div>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
-import { SegmentedControl } from '@ury/ui';
+import { Button, SegmentedControl } from '@ury/ui';
 import PaxPromptSheet from './PaxPromptSheet';
 import TableSelectionDialog from './TableSelectionDialog';
 import { DEFAULT_ORDER_TYPE, DINE_IN, ORDER_TYPES , type OrderType} from '../data/order-types';
@@ -80,20 +80,19 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
         value={selectedOrderType}
         onValueChange={handleOrderTypeSelect}
         options={options}
-        size="sm"
         className="flex w-full flex-wrap"
-        itemClassName="h-8 flex-1 basis-[30%] px-2"
+        itemClassName="flex-1 basis-[30%] px-2"
       />
 
       {selectedOrderType === DINE_IN && selectedTable && (
-        <button
+        <Button variant="outline" size="sm"
           type="button"
           onClick={() => setShowTableDialog(true)}
           disabled={disabled}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-primary-50 px-3 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className="gap-1.5 rounded-full border-primary/30 bg-primary-50 text-primary-700 hover:bg-primary-100"
         >
           <HandPlatter className="h-4 w-4" /> {tableDisplayLabel}
-        </button>
+        </Button>
       )}
 
       <PaxPromptSheet

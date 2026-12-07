@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Input, Spinner, cn } from '@ury/ui';
+import { Button, cn, Input, Spinner, Switch } from '@ury/ui';
 import { t } from '../i18n';
 import {
   getChecklist,
@@ -157,11 +157,10 @@ const ChecklistGateDialog = ({ posProfile, checklistType, onComplete }: Checklis
               {rows.map((row, index) => (
                 <div key={`${row.item_label}-${index}`}>
                   <label className="flex items-start gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
+                    <Switch
                       checked={row.is_checked}
-                      onChange={(e) => handleCheckedChange(index, e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      onCheckedChange={(checked) => handleCheckedChange(index, checked)}
+                      className="mt-0.5"
                     />
                     <span className="text-sm font-medium text-gray-900">
                       {row.item_label}

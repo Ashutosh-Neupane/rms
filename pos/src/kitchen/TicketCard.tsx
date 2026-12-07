@@ -108,9 +108,10 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
               {multiCourse && (idx === 0 || items[idx - 1].course !== it.course) && (
                 <p className="bg-gray-50 px-4 py-1 text-xs font-bold uppercase tracking-wide text-gray-500">{it.course || 'Other'}</p>
               )}
-              <button
+              <Button variant="plain" size="auto"
+                type="button"
                 onClick={() => onStrike(k, it.name)}
-                className={cn('flex min-h-12 w-full items-start gap-3 px-4 py-2.5 text-start', struck && 'bg-primary-50')}
+                className={cn('min-h-12 w-full items-start justify-start gap-3 rounded-none px-4 py-2.5', struck && 'bg-primary-50')}
               >
                 <span
                   className={cn(
@@ -134,7 +135,7 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
                   {it.comments && <Note text={it.comments} className="mt-1 rounded-md bg-amber-100 px-2 py-1 text-lg" />}
                 </span>
                 {struck && <Check className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden />}
-              </button>
+              </Button>
             </li>
           );
         })}

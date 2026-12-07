@@ -1,3 +1,4 @@
+import { Button } from '@ury/ui';
 import { formatCurrency } from '@ury/core'
 import type { CustomerOrder, MenuItem, OrderingContext } from '../../lib/api'
 
@@ -74,21 +75,21 @@ function CartPanel({
                 <li key={entry.item.item} className="flex items-center justify-between gap-2">
                   <span className="flex-1">{entry.item.item_name}</span>
                   <span className="flex items-center gap-2">
-                    <button
+                    <Button variant="outline" size="icon" type="button"
                       onClick={() => onDecrement(entry.item.item)}
-                      className="h-7 w-7 rounded-full border text-sm leading-none"
+                      className="rounded-full text-sm leading-none"
                       aria-label={`Remove one ${entry.item.item_name}`}
                     >
                       −
-                    </button>
+                    </Button>
                     <span className="w-4 text-center">{entry.qty}</span>
-                    <button
+                    <Button variant="outline" size="icon" type="button"
                       onClick={() => onIncrement(entry.item)}
-                      className="h-7 w-7 rounded-full border text-sm leading-none"
+                      className="rounded-full text-sm leading-none"
                       aria-label={`Add one more ${entry.item.item_name}`}
                     >
                       +
-                    </button>
+                    </Button>
                   </span>
                 </li>
               ))}
@@ -104,30 +105,30 @@ function CartPanel({
           </span>
           <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
         </div>
-        <button
+        <Button size="lg" type="button"
           onClick={onSubmit}
           disabled={submitting || cartCount === 0}
-          className="w-full rounded-md bg-primary py-3 font-medium text-primary-foreground disabled:opacity-50"
+          className="w-full"
         >
           {submitting ? 'Placing order…' : 'Place Order'}
-        </button>
+        </Button>
         {context?.capabilities.customer_payment_enabled && order && !order.billed && (
-          <button
-            className="mt-2 w-full rounded-md bg-primary py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          <Button type="button"
+            className="mt-2 w-full"
             disabled={payingOnline}
             onClick={onPayOnline}
           >
             {payingOnline ? 'Starting payment…' : 'Pay Online'}
-          </button>
+          </Button>
         )}
         {context?.capabilities.request_bill_enabled && order && !order.billed && (
-          <button
-            className="mt-2 w-full rounded-md border py-2 text-sm font-medium disabled:opacity-50"
+          <Button variant="outline" type="button"
+            className="mt-2 w-full"
             disabled={billRequested}
             onClick={onRequestBill}
           >
             {billRequested ? 'Bill requested — staff notified' : 'Request Bill'}
-          </button>
+          </Button>
         )}
       </div>
     </aside>

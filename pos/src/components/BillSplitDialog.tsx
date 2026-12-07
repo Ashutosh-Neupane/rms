@@ -1,3 +1,4 @@
+import { Switch } from '@ury/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import {
@@ -250,12 +251,11 @@ const BillSplitDialog = ({
         <div className="mx-6 mb-4 space-y-3 rounded-lg border border-gray-200 p-4">
           <p className="text-sm font-medium text-gray-900">{t('bill_split.customer_for_new_bill')}</p>
           <label className="flex items-center gap-2 text-sm text-gray-700">
-            <input
-              type="checkbox"
+            <Switch
               checked={sameAsOriginal}
-              onChange={(e) => {
-                setSameAsOriginal(e.target.checked);
-                if (e.target.checked) {
+              onCheckedChange={(checked) => {
+                setSameAsOriginal(checked);
+                if (checked) {
                   setSelectedCustomer(sourceCustomer ?? null);
                 }
               }}

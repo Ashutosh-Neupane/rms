@@ -1,3 +1,4 @@
+import { Input } from '@ury/ui';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Dialog,
@@ -138,19 +139,19 @@ const CaptainTransferDialog = ({
           <label className="mb-1 block text-sm font-medium text-gray-700">
             {t('tables.current_captain')}
           </label>
-          <input
+          <Input
             type="text"
             readOnly
             value={currentCaptain}
-            className="mb-4 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
+            className="mb-4 bg-gray-50 text-gray-700"
           />
 
-          <input
+          <Input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('tables.search_captain_placeholder')}
-            className="mb-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+            className="mb-3"
             disabled={isSubmitting}
           />
 
@@ -167,13 +168,13 @@ const CaptainTransferDialog = ({
               {displayCandidates.map((row) => {
                 const isSelected = selected === row.name;
                 return (
-                  <button
+                  <Button variant="plain" size="auto"
                     key={row.name}
                     type="button"
                     disabled={isSubmitting}
                     onClick={() => setSelected(row.name)}
                     className={cn(
-                      'flex w-full flex-col rounded-lg border p-3 text-left transition-colors',
+                      'w-full flex-col items-start justify-center rounded-lg border p-3 transition-colors',
                       isSelected
                         ? 'border-primary bg-primary-50/40'
                         : 'border-gray-200 hover:border-gray-300'
@@ -181,7 +182,7 @@ const CaptainTransferDialog = ({
                   >
                     <p className="font-medium text-gray-900">{row.full_name || row.name}</p>
                     <p className="text-xs text-gray-500">{row.name}</p>
-                  </button>
+                  </Button>
                 );
               })}
             </div>

@@ -1,3 +1,4 @@
+import { Button } from '@ury/ui';
 import { useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ury/ui'
 import { useIdleReset } from '../hooks/useIdleReset'
@@ -92,12 +93,12 @@ function TabletLayout({ initialContext }: LayoutProps) {
         <h1 className="text-xl font-semibold">
           {context?.table ? `Table ${context.table}` : 'Order for Pickup'}
         </h1>
-        <button
+        <Button variant="outline" type="button"
           onClick={handleReset}
-          className="rounded-md border px-3 py-2 text-sm font-medium text-muted-foreground"
+          className="text-muted-foreground"
         >
           New Order
-        </button>
+        </Button>
       </header>
 
       {error && (
@@ -112,7 +113,7 @@ function TabletLayout({ initialContext }: LayoutProps) {
             capabilities={context?.capabilities}
             onAdd={addToCart}
             gridClassName="grid grid-cols-3 gap-4 lg:grid-cols-4"
-            cardClassName="flex min-w-[150px] flex-col overflow-hidden rounded-xl border text-left transition active:scale-[0.98]"
+            cardClassName="min-w-[150px] flex-col items-stretch justify-start overflow-hidden rounded-xl border"
             imageClassName="h-32 w-full object-cover"
           />
         </main>
@@ -141,12 +142,12 @@ function TabletLayout({ initialContext }: LayoutProps) {
             <DialogTitle>Still there?</DialogTitle>
           </DialogHeader>
           <DialogFooter>
-            <button
+            <Button size="lg" type="button"
               onClick={handleStillHere}
-              className="w-full rounded-md bg-primary py-3 text-base font-medium text-primary-foreground"
+              className="w-full"
             >
               I'm still here
-            </button>
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -6,7 +6,7 @@ import ProductDialog from '../components/ProductDialog';
 import MenuList from '../components/MenuList';
 import { usePOSStore, type MenuItem } from '../store/pos-store';
 import { useIsDesktop } from '../lib/useMediaQuery';
-import { Spinner } from '@ury/ui';
+import { Button, Spinner } from '@ury/ui';
 import InitialLoader from '../components/InitialLoader';
 
 export default function POS() {
@@ -90,12 +90,12 @@ export default function POS() {
         <div className="text-center">
           <p className="text-xl font-semibold text-red-600 mb-2">Failed to load POS</p>
           <p className="text-gray-600">{error}</p>
-          <button 
+          <Button type="button" 
             onClick={() => window.location.reload()}
-            className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
+            className="mt-4"
           >
             Retry
-          </button>
+          </Button>
         </div>
       </div>
     );

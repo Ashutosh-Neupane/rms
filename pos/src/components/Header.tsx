@@ -1,3 +1,4 @@
+import { Button } from '@ury/ui';
 import { useState, useEffect, useRef } from 'react';
 import { t } from '../i18n';
 import { Link, useLocation } from 'react-router-dom';
@@ -132,10 +133,10 @@ const Header = () => {
           <NotificationsBell />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button variant="ghost" size="auto"
                 type="button"
                 aria-label="User menu"
-                className="flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:px-2"
+                className="h-11 min-w-11 gap-2 px-1.5 lg:px-2"
               >
                 <Avatar className="h-8 w-8">
                   <AvatarFallback>{initials}</AvatarFallback>
@@ -144,7 +145,7 @@ const Header = () => {
                   {user?.full_name || 'User'}
                 </span>
                 <ChevronDown className="hidden h-4 w-4 text-gray-400 lg:block" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuLabel className="normal-case">

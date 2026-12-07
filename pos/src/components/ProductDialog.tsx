@@ -386,18 +386,18 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
                     const price = priceOf(variant.id);
                     if (!multiVariant) {
                       return (
-                        <button
+                        <Button variant="plain" size="auto"
                           key={variant.id}
                           type="button"
                           onClick={() => handleVariantClick(variant.id)}
                           className={cn(
-                            'flex w-full items-center justify-between rounded-lg border p-3 text-left',
+                            'w-full justify-between rounded-lg border p-3',
                             variant.id === selectedItem?.item ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'
                           )}
                         >
                           <span className="font-medium">{variant.name}</span>
                           <span className="text-sm text-gray-500">{formatCurrency(price)}</span>
-                        </button>
+                        </Button>
                       );
                     }
                     const q = variantQty[variant.id] ?? 0;
@@ -406,16 +406,16 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
                         key={variant.id}
                         className={cn('flex items-center gap-3 rounded-lg border p-2 pl-3 transition', q ? 'border-primary bg-primary-50' : 'border-gray-200')}
                       >
-                        <button type="button" onClick={() => bumpVariant(variant.id, 1)} className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-1 text-left">
+                        <Button variant="plain" size="auto" type="button" onClick={() => bumpVariant(variant.id, 1)} className="min-w-0 flex-1 justify-between gap-2 self-stretch py-1">
                           <span className="truncate font-medium">{variant.name}</span>
                           <span className="shrink-0 text-sm text-gray-500">{formatCurrency(price)}</span>
-                        </button>
+                        </Button>
                         <div className="flex shrink-0 items-center gap-1">
-                          <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" disabled={!q} aria-label={`One less ${variant.name}`} onClick={() => bumpVariant(variant.id, -1)}>
+                          <Button type="button" variant="outline" size="icon" className="rounded-full" disabled={!q} aria-label={`One less ${variant.name}`} onClick={() => bumpVariant(variant.id, -1)}>
                             <Minus className="h-4 w-4" />
                           </Button>
                           <span className="w-7 text-center font-semibold tabular-nums" aria-live="polite">{q}</span>
-                          <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" aria-label={`One more ${variant.name}`} onClick={() => bumpVariant(variant.id, 1)}>
+                          <Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={`One more ${variant.name}`} onClick={() => bumpVariant(variant.id, 1)}>
                             <Plus className="h-4 w-4" />
                           </Button>
                         </div>
@@ -430,7 +430,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
               <section>
                 <h3 className="mb-2 font-semibold">{t('product_dialog.quantity')}</h3>
                 <div className="flex items-center gap-2">
-                  <Button onClick={handleDecrement} variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label="Decrease quantity">
+                  <Button onClick={handleDecrement} variant="outline" size="icon" className="rounded-full" aria-label="Decrease quantity">
                     <Minus className="h-4 w-4" />
                   </Button>
                   <Input
@@ -443,7 +443,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
                     onBlur={() => { if (quantity === '') setQuantity('0'); }}
                     className="w-16 text-center"
                   />
-                  <Button onClick={handleIncrement} variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label="Increase quantity">
+                  <Button onClick={handleIncrement} variant="outline" size="icon" className="rounded-full" aria-label="Increase quantity">
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
@@ -471,18 +471,18 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
                 ) : (
                   <div className="space-y-2">
                     {addonDetails.map((addon: any) => (
-                      <button
+                      <Button variant="plain" size="auto"
                         key={addon.id}
                         type="button"
                         onClick={() => handleAddonToggle({ id: addon.id, name: addon.name, price: Number(addon.price) })}
                         className={cn(
-                          'flex w-full items-center justify-between rounded-lg border p-3 text-left',
+                          'w-full justify-between rounded-lg border p-3',
                           selectedAddons.some(item => item.id === addon.id) ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'
                         )}
                       >
                         <span>{addon.name}</span>
                         <span className="text-sm text-gray-500">+{formatCurrency(Number(addon.price))}</span>
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}

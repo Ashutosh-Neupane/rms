@@ -416,7 +416,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
   }, [served]);
 
   const tv = density === 'tv';
-  const pill = 'flex h-12 shrink-0 items-center gap-2 rounded-full border px-5 text-base font-semibold transition-colors';
+  const pill = 'shrink-0 gap-2 rounded-full px-5 font-semibold';
 
   return (
     <div className="min-h-screen bg-zinc-50" onClick={unlockAudio}>
@@ -497,25 +497,26 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
         </div>
         <nav className="flex gap-2 overflow-x-auto px-4 pb-3" aria-label="Filters">
           {FILTERS.map((f) => (
-            <button
+            <Button size="lg" variant={filter === f.id ? 'default' : 'outline'}
               key={f.id}
+              type="button"
               onClick={() => setFilter(f.id)}
-              className={cn(pill, filter === f.id ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50')}
+              className={pill}
             >
               {f.label}
               <span className={cn('rounded-full px-2 text-sm', filter === f.id ? 'bg-white/20' : 'bg-gray-100')}>{counts[f.id]}</span>
-            </button>
+            </Button>
           ))}
           {courses.length > 0 && <span className="mx-1 w-px shrink-0 self-stretch bg-gray-200" aria-hidden />}
           {courses.map((c) => (
-            <button
+            <Button size="lg" type="button" variant={activeCourse === c ? 'default' : 'outline'}
               key={c}
               onClick={() => setCourse(activeCourse === c ? null : c)}
               aria-pressed={activeCourse === c}
-              className={cn(pill, activeCourse === c ? 'border-amber-500 bg-amber-500 text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50')}
+              className={cn(pill, activeCourse === c && 'border-amber-500 bg-amber-500 hover:bg-amber-500/90 active:bg-amber-600')}
             >
               {c}
-            </button>
+            </Button>
           ))}
         </nav>
       </header>
@@ -523,9 +524,9 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
       {delayBanner && (
         <div className="flex items-center justify-between bg-red-600 px-4 py-2 text-sm font-semibold text-white">
           {delayBanner}
-          <button onClick={() => setDelayBanner(null)} aria-label="Dismiss" className="flex h-12 w-12 items-center justify-center">
+          <Button variant="ghost" size="icon" type="button" onClick={() => setDelayBanner(null)} aria-label="Dismiss" className="h-12 w-12 text-white hover:bg-white/15 hover:text-white">
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       )}
 
@@ -591,9 +592,9 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
                 <h2 className="font-display text-lg font-bold">Recently done</h2>
                 <p className="text-xs text-gray-500">Last 3 hours. Recall puts an order back on the board.</p>
               </div>
-              <button onClick={() => setShowServed(false)} className="flex h-12 w-12 items-center justify-center rounded-lg hover:bg-gray-100" aria-label="Close">
+              <Button variant="ghost" size="icon" type="button" onClick={() => setShowServed(false)} className="h-12 w-12" aria-label="Close">
                 <X className="h-5 w-5" />
-              </button>
+              </Button>
             </div>
             <ul className="flex-1 divide-y divide-gray-100 overflow-y-auto">
               {served.length === 0 && <li className="p-8 text-center text-gray-500">Nothing done yet.</li>}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MessageSquare, X } from 'lucide-react';
-import { Button } from '@ury/ui';
+import { Button, Textarea } from '@ury/ui';
 import { t } from '../i18n';
 
 interface CommentDialogProps {
@@ -49,12 +49,12 @@ const CommentDialog = ({ isOpen, onClose, onSave, initialComment = '' }: Comment
           <label htmlFor="comment" className="block text-sm font-medium text-gray-700 mb-2">
             {t('comment.label')}
           </label>
-          <textarea
+          <Textarea
             id="comment"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder={t('comment.placeholder')}
-            className="w-full h-32 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/10 resize-none"
+            className="h-32 resize-none"
             autoFocus
           />
         </div>

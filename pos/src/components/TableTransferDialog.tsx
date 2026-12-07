@@ -1,3 +1,4 @@
+import { Input } from '@ury/ui';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Dialog,
@@ -114,19 +115,19 @@ const TableTransferDialog = ({
           <label className="mb-1 block text-sm font-medium text-gray-700">
             {t('tables.current_table')}
           </label>
-          <input
+          <Input
             type="text"
             readOnly
             value={sourceTable?.name ?? ''}
-            className="mb-4 w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
+            className="mb-4 bg-gray-50 text-gray-700"
           />
 
-          <input
+          <Input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('tables.search_transfer_placeholder')}
-            className="mb-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+            className="mb-3"
             disabled={isSubmitting || loading}
           />
 
@@ -147,13 +148,13 @@ const TableTransferDialog = ({
                     {group.tables.map((table) => {
                       const isSelected = selected === table.name;
                       return (
-                        <button
+                        <Button variant="plain" size="auto"
                           key={table.name}
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => setSelected(table.name)}
                           className={cn(
-                            'flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors',
+                            'w-full justify-start gap-3 rounded-lg border p-3 transition-colors',
                             isSelected
                               ? 'border-primary bg-primary-50/40'
                               : 'border-gray-200 hover:border-gray-300'
@@ -168,7 +169,7 @@ const TableTransferDialog = ({
                                 : ''}
                             </p>
                           </div>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>

@@ -21,6 +21,8 @@ import {
   CardContent,
   SearchableSelect,
   RadixSelect,
+  SegmentedControl,
+  Button,
   showToast,
 } from '@ury/ui';
 import { useNavigate } from 'react-router-dom';
@@ -467,15 +469,15 @@ export default function Reservations() {
 
           {/* Calendar Date / Day Selection Control */}
           <div className="flex items-center gap-0.5 bg-white border border-gray-200 rounded-lg p-0.5 shadow-2xs">
-            <button
+            <Button variant="ghost" size="icon"
               type="button"
               onClick={handlePrevDay}
-              className="p-1.5 rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+              className="text-gray-600"
               title="Previous Day"
               aria-label="Previous Day"
             >
               <ChevronLeft className="w-4 h-4" />
-            </button>
+            </Button>
 
             <DatePicker
               id="reservation-date-selector"
@@ -495,15 +497,15 @@ export default function Reservations() {
               align="right"
             />
 
-            <button
+            <Button variant="ghost" size="icon"
               type="button"
               onClick={handleNextDay}
-              className="p-1.5 rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+              className="text-gray-600"
               title="Next Day"
               aria-label="Next Day"
             >
               <ChevronRight className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
 
           {/* Status Filter Control */}
@@ -550,34 +552,15 @@ export default function Reservations() {
           </RadixSelect.Root>
 
           {/* View Mode Toggle: List / Timeline (Icons Only) */}
-          <div className="flex items-center bg-gray-100 p-1 rounded-lg border border-gray-200">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              title="List View"
-              aria-label="List View"
-              className={`p-1.5 rounded-md transition-all ${
-                viewMode === 'list'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              <List className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('timeline')}
-              title="Timeline View"
-              aria-label="Timeline View"
-              className={`p-1.5 rounded-md transition-all ${
-                viewMode === 'timeline'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              <CalendarClock className="w-4 h-4" />
-            </button>
-          </div>
+          <SegmentedControl
+            aria-label="View mode"
+            value={viewMode}
+            onValueChange={setViewMode}
+            options={[
+              { value: 'list', label: <span className="sr-only">List View</span>, icon: <List className="h-4 w-4" /> },
+              { value: 'timeline', label: <span className="sr-only">Timeline View</span>, icon: <CalendarClock className="h-4 w-4" /> },
+            ]}
+          />
         </div>
       </div>
 
@@ -635,51 +618,52 @@ export default function Reservations() {
                         {/* Three-Dot Action Menu (Only for actionable statuses) */}
                         {['Confirmed', 'Active', 'Requested'].includes(res.status) && (
                           <div className="relative">
-                            <button
+                            <Button variant="ghost" size="icon"
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setMenuOpenId(isMenuOpen ? null : res.name);
                               }}
-                              className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none"
+                              aria-label="More actions"
+                              className="text-gray-500"
                             >
                               <MoreVertical className="w-4 h-4" />
-                            </button>
+                            </Button>
 
                             {isMenuOpen && (
                               <div
                                 className="absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                <button
+                                <Button variant="plain" size="auto"
                                   type="button"
                                   onClick={() => handleOpenEdit(res)}
-                                  className="w-full text-left px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                                  className="w-full justify-start gap-2 rounded-none px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
                                 >
                                   <Pencil className="w-3.5 h-3.5 text-blue-600" />
                                   <span>Edit Reservation</span>
-                                </button>
+                                </Button>
 
                                 {isManagerOrCashier && ['Confirmed', 'Active'].includes(res.status) && (
-                                  <button
+                                  <Button variant="plain" size="auto"
                                     type="button"
                                     onClick={() => handleOpenComplete(res)}
-                                    className="w-full text-left px-4 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 flex items-center gap-2"
+                                    className="w-full justify-start gap-2 rounded-none px-4 py-3 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
                                   >
                                     <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
                                     <span>Complete Reservation</span>
-                                  </button>
+                                  </Button>
                                 )}
 
                                 {isManagerOrCashier && (
-                                  <button
+                                  <Button variant="plain" size="auto"
                                     type="button"
                                     onClick={() => handleOpenCancel(res)}
-                                    className="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2"
+                                    className="w-full justify-start gap-2 rounded-none px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50"
                                   >
                                     <XCircle className="w-3.5 h-3.5 text-red-600" />
                                     <span>Cancel Reservation</span>
-                                  </button>
+                                  </Button>
                                 )}
                               </div>
                             )}

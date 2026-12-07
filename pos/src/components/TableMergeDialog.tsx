@@ -1,3 +1,4 @@
+import { Input } from '@ury/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Link2 } from 'lucide-react';
 import {
@@ -126,12 +127,12 @@ const TableMergeDialog = ({
             </DialogHeader>
 
             <div className="px-6 pt-2">
-              <input
+              <Input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('tables.search_table_placeholder')}
-                className="mb-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/10"
+                className="mb-3"
                 disabled={phase === 'merging'}
               />
             </div>
@@ -142,16 +143,16 @@ const TableMergeDialog = ({
                   {t('tables.no_tables_to_merge')}
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {mergeCandidates.map((table) => {
                     const isSelected = selectedTargets.has(table.name);
                     return (
-                      <button
+                      <Button variant="plain" size="auto"
                         key={table.name}
                         type="button"
                         onClick={() => toggleTarget(table.name)}
                         className={cn(
-                          'flex items-center gap-2 rounded-lg border-2 p-3 text-left transition-all',
+                          'justify-start gap-2 rounded-lg border-2 p-3 text-start transition-all',
                           isSelected
                             ? 'border-primary bg-primary-50'
                             : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
@@ -182,7 +183,7 @@ const TableMergeDialog = ({
                         >
                           {table.occupied === 1 ? t('tables.occupied') : t('tables.available')}
                         </Badge>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>

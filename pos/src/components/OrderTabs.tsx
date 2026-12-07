@@ -156,27 +156,28 @@ const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
                 <FilePlusCorner className="w-4 h-4 text-green-500" />
               )}
               
-              <button
+              <Button variant="plain" size="auto"
+                type="button"
                 onClick={() => !disabled && switchTab(tab.id)}
                 disabled={disabled}
-                className="focus:outline-none"
+                className="font-medium"
               >
                 {tab.name}
-              </button>
+              </Button>
               
-              <button
+              <Button variant="ghost" size="icon"
+                type="button"
                 onClick={(e) => handleCloseClick(e, tab.id)}
                 disabled={disabled}
-                className={cn(
-                  'ml-0.5 rounded-full p-0.5 transition-colors focus:outline-none z-20 relative',
-                  isActive
-                    ? 'text-primary-500 hover:text-primary-700 hover:bg-primary-100'
-                    : 'text-gray-400 hover:text-gray-700 hover:bg-gray-200'
-                )}
+                aria-label="Close order"
                 title="Close order"
+                className={cn(
+                  'relative z-20 -my-2 -me-2 rounded-full',
+                  isActive ? 'text-primary-500 hover:text-primary-700' : 'text-gray-400 hover:text-gray-700'
+                )}
               >
                 <X className="w-3 h-3" />
-              </button>
+              </Button>
             </div>
           );
         })}

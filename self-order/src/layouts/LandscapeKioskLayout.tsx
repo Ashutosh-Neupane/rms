@@ -1,3 +1,4 @@
+import { Button } from '@ury/ui';
 import { useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ury/ui'
 import { useIdleReset } from '../hooks/useIdleReset'
@@ -94,12 +95,12 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
         <h1 className="text-3xl font-semibold">
           {context?.table ? `Table ${context.table}` : 'Order for Pickup'}
         </h1>
-        <button
+        <Button variant="outline" size="lg" type="button"
           onClick={handleReset}
-          className="rounded-md border px-4 py-2 text-base font-medium text-muted-foreground"
+          className="text-muted-foreground"
         >
           New Order
-        </button>
+        </Button>
       </header>
 
       {error && (
@@ -114,7 +115,7 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
             capabilities={context?.capabilities}
             onAdd={addToCart}
             gridClassName="grid grid-cols-4 gap-6 xl:grid-cols-5"
-            cardClassName="flex min-w-[180px] flex-col overflow-hidden rounded-2xl border text-left text-lg transition active:scale-[0.97]"
+            cardClassName="min-w-[180px] flex-col items-stretch justify-start overflow-hidden rounded-2xl border text-lg"
             imageClassName="h-40 w-full object-cover"
           />
         </main>
@@ -143,12 +144,12 @@ function LandscapeKioskLayout({ initialContext }: LayoutProps) {
             <DialogTitle>Still there?</DialogTitle>
           </DialogHeader>
           <DialogFooter>
-            <button
+            <Button size="lg" type="button"
               onClick={handleStillHere}
-              className="w-full rounded-md bg-primary py-3 text-base font-medium text-primary-foreground"
+              className="w-full"
             >
               I'm still here
-            </button>
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

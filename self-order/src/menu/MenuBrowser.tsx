@@ -1,3 +1,4 @@
+import { Button, Input, SegmentedControl } from '@ury/ui';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatCurrency } from '@ury/core'
 import { CourseIcon, ItemThumb } from '@ury/ui'
@@ -145,48 +146,45 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
         <div className="flex items-center gap-2 px-4 pt-3">
           <label className="flex flex-1 items-center gap-2 min-h-11 rounded-xl border bg-white px-3 py-2 shadow-xs transition focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/15">
             <Search className="h-4 w-4 text-muted-foreground" />
-            <input
+            <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search dishes"
               aria-label="Search dishes"
-              className="w-full bg-transparent text-base outline-none"
+              className="-my-2 h-11 border-0 bg-transparent p-0 text-base shadow-none hover:border-0 focus-visible:border-0 focus-visible:ring-0"
             />
             {query && (
-              <button onClick={() => setQuery('')} aria-label="Clear search" className="-me-2 flex h-11 w-11 items-center justify-center">
+              <Button variant="ghost" size="icon" type="button" onClick={() => setQuery('')} aria-label="Clear search" className="-me-2">
                 <X className="h-4 w-4 text-muted-foreground" />
-              </button>
+              </Button>
             )}
           </label>
           {hasFoodTypes && (
-            <div className="flex rounded-xl bg-gray-100 p-0.5 text-xs font-medium" role="group" aria-label="Food type">
-              {(['all', 'veg', 'nonveg'] as Filter[]).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  aria-pressed={filter === f}
-                  className={`min-h-11 cursor-pointer rounded-lg px-3 py-2 transition-all duration-150 ${filter === f ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                >
-                  {f === 'all' ? 'All' : f === 'veg' ? 'Veg' : 'Non-veg'}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl<Filter>
+              aria-label="Food type"
+              value={filter}
+              onValueChange={setFilter}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'veg', label: 'Veg' },
+                { value: 'nonveg', label: 'Non-veg' },
+              ]}
+              itemClassName="min-w-11 rounded-lg px-3 text-xs"
+            />
           )}
         </div>
         <div ref={chips} className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-3">
           {grouped.map((g) => (
-            <button
+            <Button size="sm" type="button" variant={activeCourse === g.course ? 'default' : 'outline'}
               key={g.course}
               data-chip={g.course}
               onClick={() => jump(g.course)}
-              className={`flex shrink-0 cursor-pointer min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-150 ${
-                activeCourse === g.course ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-gray-200 bg-white text-foreground hover:border-primary-200'
-              }`}
+              className="shrink-0 gap-1.5 rounded-full px-4"
             >
               <CourseIcon name={courseIcons?.[g.course]} courseName={g.course} className="h-4 w-4" />
               {g.course}
               <span className="ml-1 opacity-70">{g.items.length}</span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -199,7 +197,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
             {specials.map((d) => (
               <div key={d.item} className="w-40 shrink-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
-                <button onClick={() => setOpen(d)} className="block w-full text-left">
+                <Button variant="plain" size="auto" type="button" onClick={() => setOpen(d)} className="w-full flex-col items-stretch justify-start">
                   {showImages && <Thumb dish={d} courseIcon={courseIcons?.[d.course]} className="h-28 w-full" />}
                   <div className="p-2.5 pb-1">
                     <div className="flex items-start gap-1.5">
@@ -208,7 +206,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                     </div>
                     <Price dish={d} className="mt-1 text-sm font-semibold text-primary" />
                   </div>
-                </button>
+                </Button>
                 {renderAction && <div className="px-2.5 pb-2.5">{renderAction(d)}</div>}
               </div>
             ))}
@@ -235,7 +233,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
           <ul className="space-y-3">
             {g.items.map((d) => (
               <li key={d.item} className="flex gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-xs transition-shadow duration-150 hover:shadow-md">
-                <button onClick={() => setOpen(d)} className="min-w-0 flex-1 cursor-pointer text-left">
+                <Button variant="plain" size="auto" type="button" onClick={() => setOpen(d)} className="min-w-0 flex-1 flex-col items-start justify-start">
                   <div className="flex items-center gap-1.5">
                     <FoodMark type={d.food_type} />
                     {d.special ? <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-label="Chef's special" /> : null}
@@ -253,14 +251,14 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                       <Clock className="h-3 w-3" /> {d.prep_time} min
                     </p>
                   )}
-                </button>
+                </Button>
                 <div className="flex w-24 shrink-0 flex-col items-center">
                   {showImages && d.image && (
-                    <button onClick={() => setOpen(d)} className="w-24" aria-label={`About ${d.name}`}>
+                    <Button variant="plain" size="auto" type="button" onClick={() => setOpen(d)} className="w-24" aria-label={`About ${d.name}`}>
                       <Thumb dish={d} courseIcon={courseIcons?.[d.course]} className="h-24 w-24 rounded-xl shadow-xs" />
-                    </button>
+                    </Button>
                   )}
-                  {renderAction && <div className={showImages && d.image ? '-mt-4 w-20' : 'mt-2 w-20'}>{renderAction(d)}</div>}
+                  {renderAction && <div className={showImages && d.image ? '-mt-4 w-28' : 'mt-2 w-28'}>{renderAction(d)}</div>}
                 </div>
               </li>
             ))}
@@ -286,9 +284,9 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                   </div>
                   <h3 className="mt-1 font-display text-xl font-semibold">{open.name}</h3>
                 </div>
-                <button onClick={() => setOpen(null)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full bg-muted">
+                <Button variant="secondary" size="icon" type="button" onClick={() => setOpen(null)} aria-label="Close" className="rounded-full">
                   <X className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
               {open.variants && open.variants.length > 0 ? (
                 <ul className="mt-3 divide-y rounded-xl border">

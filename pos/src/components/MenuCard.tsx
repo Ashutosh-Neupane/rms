@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { cn, ItemThumb } from '@ury/ui';
+import { Button, cn, ItemThumb } from '@ury/ui';
 import { Plus } from 'lucide-react';
 import { formatCurrency } from '@ury/core';
 
@@ -110,17 +110,17 @@ const MenuCard: FC<MenuCardProps> = ({
         <div className="mt-1 flex items-center justify-between">
           <span className="text-sm font-semibold tabular-nums text-gray-900">{formatCurrency(price)}</span>
           {onQuickAdd && !blocked && (
-            <button
+            <Button size="icon"
               type="button"
               aria-label={`Add ${name}`}
               onClick={(e) => {
                 e.stopPropagation();
                 onQuickAdd();
               }}
-              className="-mb-2 -me-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-sm transition-colors hover:bg-primary-700 active:bg-primary-800"
+              className="-mb-2 -me-2 rounded-full"
             >
               <Plus className="h-5 w-5" />
-            </button>
+            </Button>
           )}
         </div>
       </div>

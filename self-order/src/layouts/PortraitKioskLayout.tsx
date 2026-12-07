@@ -1,3 +1,4 @@
+import { Button } from '@ury/ui';
 import { useMemo, useRef, useState } from 'react'
 import { formatCurrency } from '@ury/core'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ury/ui'
@@ -122,12 +123,12 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
         <h1 className="text-2xl font-semibold">
           {context?.table ? `Table ${context.table}` : 'Order for Pickup'}
         </h1>
-        <button
+        <Button variant="outline" type="button"
           onClick={handleReset}
-          className="rounded-md border px-3 py-2 text-sm font-medium text-muted-foreground"
+          className="text-muted-foreground"
         >
           New Order
-        </button>
+        </Button>
       </header>
 
       {error && (
@@ -150,22 +151,22 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
             <span>{order.grand_total}</span>
           </div>
           {context?.capabilities.customer_payment_enabled && !order.billed && (
-            <button
-              className="mt-3 w-full rounded-md bg-primary py-3 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            <Button size="lg" type="button"
+              className="mt-3 w-full"
               disabled={payingOnline}
               onClick={payOnline}
             >
               {payingOnline ? 'Starting payment…' : 'Pay Online'}
-            </button>
+            </Button>
           )}
           {context?.capabilities.request_bill_enabled && !order.billed && (
-            <button
-              className="mt-3 w-full rounded-md border py-3 text-sm font-medium disabled:opacity-50"
+            <Button variant="outline" size="lg" type="button"
+              className="mt-3 w-full"
               disabled={billRequested}
               onClick={handleRequestBill}
             >
               {billRequested ? 'Bill requested — staff notified' : 'Request Bill'}
-            </button>
+            </Button>
           )}
         </section>
       )}
@@ -175,28 +176,20 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
           aria-label="Menu categories"
           className="flex w-40 shrink-0 flex-col gap-2 self-start rounded-lg border p-2"
         >
-          <button
+          <Button variant={selectedCategory === ALL_CATEGORY ? 'default' : 'ghost'} size="lg" type="button"
             onClick={() => setSelectedCategory(ALL_CATEGORY)}
-            className={`rounded-md px-3 py-3 text-left text-sm font-medium transition ${
-              selectedCategory === ALL_CATEGORY
-                ? 'bg-primary text-primary-foreground'
-                : 'text-foreground hover:bg-muted'
-            }`}
+            className="justify-start text-start"
           >
             All Items
-          </button>
+          </Button>
           {categories.map((category) => (
-            <button
+            <Button variant={selectedCategory === category.course ? 'default' : 'ghost'} size="lg" type="button"
               key={category.course}
               onClick={() => setSelectedCategory(category.course)}
-              className={`rounded-md px-3 py-3 text-left text-sm font-medium transition ${
-                selectedCategory === category.course
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-foreground hover:bg-muted'
-              }`}
+              className="justify-start text-start"
             >
               {category.label}
-            </button>
+            </Button>
           ))}
         </nav>
 
@@ -222,21 +215,21 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
                   <li key={entry.item.item} className="flex items-center justify-between">
                     <span>{entry.item.item_name}</span>
                     <span className="flex items-center gap-3">
-                      <button
+                      <Button variant="outline" size="icon" type="button"
                         onClick={() => decrementCart(entry.item.item)}
-                        className="h-8 w-8 rounded-full border text-base leading-none"
+                        className="rounded-full text-base leading-none"
                         aria-label={`Remove one ${entry.item.item_name}`}
                       >
                         −
-                      </button>
+                      </Button>
                       {entry.qty}
-                      <button
+                      <Button variant="outline" size="icon" type="button"
                         onClick={() => addToCart(entry.item)}
-                        className="h-8 w-8 rounded-full border text-base leading-none"
+                        className="rounded-full text-base leading-none"
                         aria-label={`Add one more ${entry.item.item_name}`}
                       >
                         +
-                      </button>
+                      </Button>
                     </span>
                   </li>
                 ))}
@@ -245,23 +238,23 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
           )}
 
           <div className="flex items-center gap-3 p-4">
-            <button
+            <Button variant="outline" size="auto" type="button"
               onClick={() => setCartExpanded((prev) => !prev)}
-              className="flex flex-1 items-center justify-between rounded-md border px-4 py-3 text-left"
+              className="flex-1 justify-between px-4 py-3 text-start"
               aria-expanded={cartExpanded}
             >
               <span className="text-base font-semibold">
                 {cartCount} item{cartCount > 1 ? 's' : ''}
               </span>
               <span className="text-base font-semibold tabular-nums">{formatCurrency(cartTotal)}</span>
-            </button>
-            <button
+            </Button>
+            <Button size="lg" type="button"
               onClick={submitCart}
               disabled={submitting}
-              className="rounded-md bg-primary px-6 py-3 text-base font-medium text-primary-foreground disabled:opacity-50"
+              className="px-6"
             >
               {submitting ? 'Placing…' : 'Place Order'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -272,12 +265,12 @@ function PortraitKioskLayout({ initialContext }: LayoutProps) {
             <DialogTitle>Still there?</DialogTitle>
           </DialogHeader>
           <DialogFooter>
-            <button
+            <Button size="lg" type="button"
               onClick={handleStillHere}
-              className="w-full rounded-md bg-primary py-3 text-base font-medium text-primary-foreground"
+              className="w-full"
             >
               I'm still here
-            </button>
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -297,9 +290,9 @@ function MenuCard({
   onAdd: () => void
 }) {
   return (
-    <button
+    <Button variant="plain" size="auto" type="button"
       onClick={onAdd}
-      className="flex flex-col overflow-hidden rounded-xl border text-left transition active:scale-[0.98]"
+      className="flex-col items-stretch justify-start overflow-hidden rounded-xl border"
     >
       {showImage && item.item_image && (
         <img src={item.item_image} alt={item.item_name} className="h-48 w-full object-cover" />
@@ -311,7 +304,7 @@ function MenuCard({
           <div className="mt-2 text-sm font-semibold text-primary">In cart: {qtyInCart}</div>
         )}
       </div>
-    </button>
+    </Button>
   )
 }
 

@@ -15,7 +15,7 @@ import {
   CheckCircle2,
   Lock,
 } from 'lucide-react';
-import { cn, Skeleton } from '@ury/ui';
+import { Button, cn, Skeleton } from '@ury/ui';
 import { formatCurrency, call } from '@ury/core';
 import POSClosingDialog from '../components/POSClosingDialog';
 import { usePOSStore } from '../store/pos-store';
@@ -279,13 +279,12 @@ export default function Dashboard() {
                   const Icon = item.action?.kind === 'close_session' ? Lock : item.action?.kind === 'kitchen' || item.type === 'kot_errors' ? ChefHat : item.action?.kind === 'tables' ? LayoutGrid : item.action?.kind === 'orders' ? ClipboardList : AlertTriangle;
                   return (
                     <li key={`${item.type}-${idx}`}>
-                      <button
+                      <Button variant="plain" size="auto"
                         type="button"
                         disabled={!item.action}
                         onClick={() => item.action && runAction(item.action)}
                         className={cn(
-                          'group flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-3 text-start transition-colors duration-150',
-                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-default',
+                          'group flex w-full flex-wrap items-center justify-start gap-x-3 gap-y-2 rounded-lg border px-3 py-3 transition-colors duration-150 disabled:cursor-default',
                           high ? 'border-red-200 bg-red-50/60 hover:bg-red-50' : 'border-amber-200 bg-amber-50/60 hover:bg-amber-50',
                         )}
                       >
@@ -299,7 +298,7 @@ export default function Dashboard() {
                             {item.action.kind === 'desk' ? <ExternalLink className="h-3.5 w-3.5" /> : <ChevronRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />}
                           </span>
                         )}
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}

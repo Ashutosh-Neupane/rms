@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Button, cn, popupContainer } from '@ury/ui';
 
 interface DatePickerProps {
   id?: string;
@@ -249,27 +250,29 @@ export function DatePicker({
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-3 px-1">
-        <button
+        <Button variant="ghost" size="icon"
           type="button"
           onClick={handlePrevMonth}
-          className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+          aria-label="Previous month"
+          className="rounded-full text-gray-500"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
           </svg>
-        </button>
+        </Button>
         <span className="text-sm font-semibold text-gray-800">
           {MONTH_NAMES[viewDate.getMonth()]} {viewDate.getFullYear()}
         </span>
-        <button
+        <Button variant="ghost" size="icon"
           type="button"
           onClick={handleNextMonth}
-          className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+          aria-label="Next month"
+          className="rounded-full text-gray-500"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
           </svg>
-        </button>
+        </Button>
       </div>
 
       {/* Weekday headers */}
@@ -297,52 +300,46 @@ export function DatePicker({
           const isDisabled = (minDate && item.dateStr < minDate) || (maxDate && item.dateStr > maxDate);
 
           return (
-            <button
+            <Button size="sm"
               key={index}
               type="button"
-              disabled={isDisabled}
+              disabled={!!isDisabled}
               onClick={() => handleSelectDay(item.dateStr)}
-              className={`text-xs py-1.5 rounded-lg font-medium transition-colors select-none ${
-                isSelected
-                  ? 'bg-blue-600 text-white font-bold'
-                  : isToday
-                  ? 'bg-blue-50 text-blue-600 font-semibold'
-                  : isDisabled
-                  ? 'text-gray-300 cursor-not-allowed'
-                  : 'text-gray-700 hover:bg-gray-100'
-              }`}
+              variant={isSelected ? 'default' : 'ghost'}
+              className={cn(
+                'w-full px-0 text-xs',
+                isSelected && 'font-bold',
+                !isSelected && isToday && 'bg-primary-50 font-semibold text-primary-700',
+                !isSelected && !isToday && (isDisabled ? 'text-gray-300' : 'text-gray-700')
+              )}
             >
               {item.day}
-            </button>
+            </Button>
           );
         })}
       </div>
 
       {/* Footer - Today */}
       <div className="mt-3 pt-2 border-t border-gray-100 flex justify-end">
-        <button
+        <Button variant="ghost" size="sm"
           type="button"
           onClick={handleTodayClick}
-          className="text-xs font-semibold text-blue-600 hover:text-blue-700 px-2 py-1 rounded hover:bg-blue-50 transition-colors"
+          className="text-sm font-semibold text-primary-600"
         >
           Today
-        </button>
+        </Button>
       </div>
     </div>
   ) : null;
 
   return (
     <div ref={containerRef} className={`relative ${className ?? 'w-full'}`}>
-      <button
+      <Button variant="outline"
         id={id}
         type="button"
         disabled={disabled}
         onClick={handleToggle}
-        className={`w-full inline-flex items-center justify-between gap-2 rounded-md ${
-          buttonClassName ?? 'border border-gray-200 hover:border-gray-300 bg-white px-3 py-2 text-sm font-medium shadow-sm'
-        } text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/10 cursor-pointer transition-colors ${
-          error ? 'border-red-300' : ''
-        } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+        className={cn('w-full justify-between gap-2 text-gray-700', buttonClassName, error && 'border-red-300')}
       >
         <span>{displayText || placeholder}</span>
         <svg
@@ -362,9 +359,9 @@ export function DatePicker({
           <line x1="8" x2="8" y1="2" y2="6" />
           <line x1="3" x2="21" y1="10" y2="10" />
         </svg>
-      </button>
+      </Button>
 
-      {typeof document !== 'undefined' && dropdownContent && createPortal(dropdownContent, document.body)}
+      {typeof document !== 'undefined' && dropdownContent && createPortal(dropdownContent, popupContainer(containerRef.current))}
     </div>
   );
 }

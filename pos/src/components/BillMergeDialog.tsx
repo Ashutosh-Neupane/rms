@@ -1,3 +1,4 @@
+import { Input } from '@ury/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Dialog,
@@ -206,13 +207,13 @@ const BillMergeDialog = ({
           );
 
           return (
-            <button
+            <Button variant="plain" size="auto"
               key={row.name}
               type="button"
               disabled={isSubmitting}
               onClick={() => setSelected(row.name)}
               className={cn(
-                'flex w-full items-center justify-between rounded-lg border p-3 text-left transition-colors',
+                'w-full justify-between rounded-lg border p-3 transition-colors',
                 isSelected
                   ? 'border-primary bg-primary-50/40'
                   : 'border-gray-200 hover:border-gray-300'
@@ -228,7 +229,7 @@ const BillMergeDialog = ({
               <span className="ms-3 shrink-0 text-sm font-semibold text-gray-900 tabular-nums">
                 {formatCurrency(row.rounded_total ?? row.grand_total)}
               </span>
-            </button>
+            </Button>
           );
         })}
 
@@ -264,12 +265,11 @@ const BillMergeDialog = ({
         </DialogHeader>
 
         <div className="shrink-0 px-6">
-          <input
+          <Input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('header.search_placeholder_orders')}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/10"
             disabled={isSubmitting}
           />
         </div>
