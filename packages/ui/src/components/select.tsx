@@ -30,6 +30,7 @@ const selectVariants = cva(
 )
 
 export interface SelectProps extends Omit<React.ComponentPropsWithoutRef<typeof RadixSelect.Root>, 'size'>, VariantProps<typeof selectVariants> {
+  id?: string
   error?: boolean
   children: React.ReactNode
   placeholder?: string
@@ -37,12 +38,13 @@ export interface SelectProps extends Omit<React.ComponentPropsWithoutRef<typeof 
 }
 
 const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
-  ({ className, variant, size, error, children, placeholder = "Select an option", ...props }, ref) => {
+  ({ id, className, variant, size, error, children, placeholder = "Select an option", ...props }, ref) => {
     const selectVariant = error ? "error" : variant
     return (
       <RadixSelect.Root {...props}>
         <RadixSelect.Trigger
           ref={ref}
+          id={id}
           className={cn(selectVariants({ variant: selectVariant, size, className }))}
         >
           <RadixSelect.Value placeholder={placeholder} className="placeholder:text-muted-foreground" />

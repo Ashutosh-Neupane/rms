@@ -29,8 +29,7 @@ export const getUserRoles = async (email: string): Promise<{ roles: string[]; fu
     // child table, e.g. Administrator). A fresh db.getDoc('User', email) call
     // reads that child table directly, which is not guaranteed to be populated
     // the same way the session boot's role list is.
-    // @ts-ignore - frappe boot shape isn't typed here
-    const boot = (window as any)?.frappe?.boot;
+    const boot = typeof window === 'undefined' ? undefined : window.frappe?.boot;
     const bootRoles: string[] = boot?.user?.roles || boot?.user_roles || [];
     const bootFullName: string = boot?.user?.full_name || boot?.user_info?.[email]?.fullname || '';
 

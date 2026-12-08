@@ -9,8 +9,8 @@ const KNOWN_SYMBOLS: Record<string, string> = { NPR: 'Rs', INR: '₹', USD: '$',
 export function getCurrencySymbol(): string {
   const saved = storage.getItem('currencySymbol');
   if (saved) return saved;
-  const boot = (globalThis as any)?.frappe?.boot;
-  const code: string | undefined = boot?.sysdefaults?.currency;
+  const boot = typeof window === 'undefined' ? undefined : window.frappe?.boot;
+  const code = boot?.sysdefaults?.currency;
   const fromBoot = code && (boot?.currency_symbols?.[code] || KNOWN_SYMBOLS[code]);
   return fromBoot || 'Rs';
 }

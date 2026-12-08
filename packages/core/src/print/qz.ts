@@ -51,9 +51,14 @@ export async function printWithQz(host: string, htmlToPrint: string): Promise<vo
 
   const printing = async () => {
     const printer = await qz.printers.getDefault();
-    const data = [{ type: 'html', format: 'plain', data: htmlToPrint }];
+    const data = [{
+      type: 'pixel' as const,
+      format: 'html' as const,
+      flavor: 'plain' as const,
+      data: htmlToPrint,
+    }];
     const config = qz.configs.create(printer);
-    await qz.print(config, data as any);
+    await qz.print(config, data);
   };
 
   if (qz.websocket.isActive()) {

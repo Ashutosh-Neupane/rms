@@ -1,4 +1,6 @@
 export { createFrappeClient, call, db, auth, redirectToLogin } from './frappe/client';
+export type { FrappeResponse } from './frappe/client';
+export type { FrappeBoot, FrappeGlobal } from './frappe/globals';
 export { getLoggedUser, getUserRoles, logout } from './frappe/auth';
 export { isUserRestrictedFromTableOrders, canCaptainTransfer, derivePOSCapabilities, roleLabel } from './frappe/roles';
 export type { POSCapabilities } from './frappe/roles';

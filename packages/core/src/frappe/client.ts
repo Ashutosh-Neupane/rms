@@ -2,8 +2,8 @@ import { FrappeApp } from "frappe-js-sdk";
 import type { AxiosError } from "axios";
 import { looksLikeSessionExpired } from "./errors";
 
-export function createFrappeClient(baseUrl: string | undefined = import.meta.env?.VITE_FRAPPE_BASE_URL) {
-  return new FrappeApp(baseUrl as any);
+export function createFrappeClient(baseUrl: string = import.meta.env?.VITE_FRAPPE_BASE_URL ?? '') {
+  return new FrappeApp(baseUrl);
 }
 
 const frappe = createFrappeClient();
@@ -58,18 +58,26 @@ frappe.axios.interceptors.response.use(undefined, async (error: AxiosError) => {
 const frappeCall = frappe.call();
 
 export interface CallFunction {
-  <T = unknown>(path: string, params?: any): Promise<T>;
-  get: typeof frappeCall.get;
-  post: typeof frappeCall.post;
-  put: typeof frappeCall.put;
-  delete: typeof frappeCall.delete;
+  <T = unknown>(path: string, params?: object): Promise<T>;
+  get<T = unknown>(path: string, params?: object): Promise<T>;
+  post<T = unknown>(path: string, params?: object): Promise<T>;
+  put<T = unknown>(path: string, params?: object): Promise<T>;
+  delete<T = unknown>(path: string, params?: object): Promise<T>;
 }
 
-const callImpl: any = (path: string, params?: any) => frappeCall.post(path, params);
-callImpl.get = frappeCall.get.bind(frappeCall);
-callImpl.post = frappeCall.post.bind(frappeCall);
-callImpl.put = frappeCall.put.bind(frappeCall);
-callImpl.delete = frappeCall.delete.bind(frappeCall);
+export interface FrappeResponse<T> {
+  message: T;
+}
+
+const callImpl = Object.assign(
+  <T = unknown>(path: string, params?: object) => frappeCall.post<T>(path, params),
+  {
+    get: <T = unknown>(path: string, params?: object) => frappeCall.get<T>(path, params),
+    post: <T = unknown>(path: string, params?: object) => frappeCall.post<T>(path, params),
+    put: <T = unknown>(path: string, params?: object) => frappeCall.put<T>(path, params),
+    delete: <T = unknown>(path: string, params?: object) => frappeCall.delete<T>(path, params),
+  }
+);
 
 export const call: CallFunction = callImpl;
 export const db = frappe.db();
