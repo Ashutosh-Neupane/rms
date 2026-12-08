@@ -1,4 +1,5 @@
 import frappe
+from ury.ury.api.trevo_business_day import business_day_start
 
 from frappe.utils import get_datetime, datetime, add_to_date, today
 
@@ -184,8 +185,8 @@ def get_needs_attention(branch=None):
 	# Sessions left open from an earlier day: the session owner, or someone allowed to close it.
 	stale = frappe.get_all(
 		"POS Opening Entry",
-		filters={"status": "Open", "docstatus": 1, "posting_date": ["<", today()]},
-		fields=["name", "user", "pos_profile"],
+		filters={"status": "Open", "docstatus": 1},
+		fields=["name", "user", "pos_profile", "period_start_date"],
 	)
 	if stale:
 		profile_branch = {
@@ -195,6 +196,8 @@ def get_needs_attention(branch=None):
 		can_close_any = bool(SUPERVISOR_ROLES & roles) and frappe.has_permission("POS Closing Entry", "create")
 		for s in stale:
 			if branches is not None and profile_branch.get(s.pos_profile) not in branches:
+				continue
+			if get_datetime(s.period_start_date) >= business_day_start(profile_branch.get(s.pos_profile)):
 				continue
 			mine = s.user == user
 			if not (mine or can_close_any):

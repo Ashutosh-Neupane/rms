@@ -1,4 +1,5 @@
 import frappe
+from ury.ury.api.trevo_business_day import business_day_start
 from frappe.utils import today
 from frappe.utils import  get_datetime,today,now
 
@@ -37,7 +38,6 @@ def set_current_time(doc,method):
 
 def main_pos_open_check(doc,method):
     owner = None
-    current_date = today()
     multiple_cashier = frappe.db.get_value("POS Profile",doc.pos_profile,"custom_enable_multiple_cashier")
     if multiple_cashier:
         get_cashier = frappe.get_doc("POS Profile", doc.pos_profile)
@@ -49,7 +49,7 @@ def main_pos_open_check(doc,method):
             pos_opening_list = frappe.get_all(
                 "POS Opening Entry",
                 fields=["name", "docstatus", "status", "posting_date"],
-                filters={"branch": doc.branch,"user":owner,"posting_date":current_date},
+                filters={"branch": doc.branch, "user": owner, "period_start_date": [">=", business_day_start(doc.branch)]},
             )
             flag = 1
             for pos_opening in pos_opening_list:

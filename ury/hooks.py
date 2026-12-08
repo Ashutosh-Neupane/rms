@@ -173,6 +173,7 @@ before_uninstall = "ury.uninstall.uninstall"
 
 extend_doctype_class = {
     "POS Closing Entry": "ury.ury.api.trevo_closing.TrevoPOSClosingEntry",
+    "POS Invoice": "ury.ury.api.trevo_business_day.TrevoPOSInvoice",
 }
 
 # Document Events

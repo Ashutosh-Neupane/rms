@@ -180,3 +180,11 @@ export async function getTillSession(): Promise<TillSession | null> {
   );
   return response.message ?? null;
 }
+
+/** A session opened before this moment ("YYYY-MM-DD HH:mm:ss", site time) is from an earlier business day. */
+export const getDayStart = async (posProfile: string): Promise<string> => {
+  const response = await call.get<{ message: string }>('ury.ury.api.trevo_business_day.get_day_start', {
+    pos_profile: posProfile,
+  });
+  return response.message;
+};

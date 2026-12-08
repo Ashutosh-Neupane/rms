@@ -9,6 +9,7 @@ import {
   Map,
   ChefHat,
   ChevronDown,
+  Moon,
   ChevronRight,
   CreditCard,
   ExternalLink,
@@ -40,6 +41,7 @@ const EVERYDAY: SettingLink[] = [
   { title: 'Payments', hint: 'Fonepay QR and other ways to pay', to: '/settings/payments', icon: CreditCard },
   { title: 'Staff', hint: 'Your team, their roles and who sees what', to: '/user', icon: Users },
   { title: 'Kitchens & printers', hint: 'Which dishes go to which kitchen', to: '/production-unit', icon: ChefHat },
+  { title: 'Day end', hint: 'For late nights: when your business day finishes', to: '/settings/day-end', icon: Moon },
   { title: 'QR menu', hint: 'Menu QR and table cards', to: '/qr-codes', icon: QrCode },
 ];
 

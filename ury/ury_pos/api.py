@@ -1,4 +1,5 @@
 import frappe
+from ury.ury.api.trevo_business_day import business_day_start
 import json
 from frappe import _
 from datetime import date, datetime, timedelta
@@ -1029,30 +1030,20 @@ def validate_pos_close(pos_profile):
     enable_unclosed_pos_check = frappe.db.get_value("POS Profile",pos_profile,"custom_daily_pos_close")
     
     if enable_unclosed_pos_check:
-        current_datetime = frappe.utils.now_datetime()
-        start_of_day = current_datetime.replace(hour=5, minute=0, second=0, microsecond=0)
-        
-        if current_datetime > start_of_day:
-            previous_day = start_of_day - timedelta(days=1)
-            
-        else:
-            previous_day = start_of_day
-    
+        branch = frappe.db.get_value("POS Profile", pos_profile, "branch")
         unclosed_pos_opening = frappe.db.exists(
             "POS Opening Entry",
             {
-                "posting_date": ["<=", previous_day.date()],
+                "period_start_date": ["<", business_day_start(branch)],
                 "status": "Open",
                 "pos_profile": pos_profile,
                 "docstatus": 1
             }
         )
-    
+
         if unclosed_pos_opening:
             return "Failed"
-        
-        return "Success"
-    
+
     return "Success"
 
 
@@ -1124,14 +1115,14 @@ def _get_main_cashier_status(pos_profile_name: str) -> dict:
         main_cashier_configured = bool(main_cashier)
         main_cashier_open = False
         if main_cashier:
-            today = frappe.utils.today()
+            day_start = business_day_start(pos_profile_doc.branch)
             main_cashier_open = bool(
                 frappe.db.exists(
                     "POS Opening Entry",
                     {
                         "user": main_cashier,
                         "pos_profile": pos_profile_name,
-                        "posting_date": today,
+                        "period_start_date": [">=", day_start],
                         "status": "Open",
                         "docstatus": 1,
                     },

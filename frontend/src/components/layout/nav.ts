@@ -14,6 +14,7 @@ import {
   Grid,
   QrCode,
   CreditCard,
+  Moon,
   ShieldCheck,
   Package,
 } from 'lucide-react';
@@ -58,6 +59,7 @@ export const SETTINGS_PAGES: NavEntry[] = [
   { label: 'Rooms', path: '/room', icon: Map },
   { label: 'Payments', path: '/settings/payments', icon: CreditCard },
   { label: 'Report access', path: '/settings/report-access', icon: ShieldCheck },
+  { label: 'Day end', path: '/settings/day-end', icon: Moon },
 ];
 
 /** Breadcrumb labels by first path segment. */

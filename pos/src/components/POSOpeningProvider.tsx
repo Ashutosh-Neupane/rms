@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { parseFrappeError } from '@ury/core';
 import {
   checkPOSOpening,
+  getDayStart,
   getTillSession,
   validatePOSClose,
   POSOpeningEntryRef,
@@ -46,11 +47,8 @@ function normalizeOpenEntries(
   );
 }
 
-function isFromEarlierDay(start?: string): boolean {
-  if (!start) return false;
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  return start.slice(0, 10) < today;
+function isFromEarlierDay(start: string | undefined, dayStart: string): boolean {
+  return !!start && start.slice(0, 19) < dayStart.slice(0, 19);
 }
 
 function getHttpStatus(error: unknown): number | undefined {
@@ -105,7 +103,10 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
     setNeedsOpeningChecklist(false);
 
     try {
-      const response = await checkPOSOpening(user?.name);
+      const [response, dayStart] = await Promise.all([
+        checkPOSOpening(user?.name),
+        getDayStart(posProfile.name),
+      ]);
 
       const entries = normalizeOpenEntries(response.message);
       if (!entries || entries.length === 0) {
@@ -113,7 +114,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
         const till = await getTillSession();
         if (till) {
           setExistingEntry(till);
-          if (isFromEarlierDay(till.period_start_date)) {
+          if (isFromEarlierDay(till.period_start_date, dayStart)) {
             if (till.can_close) {
               setBlockingState('dailyClosePending');
             } else {
@@ -167,7 +168,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
 
       // ERPNext refuses every order and payment while the session is from an earlier
       // day, whatever the "daily close" setting says, so closing it comes first.
-      if (isFromEarlierDay(matchingEntry.period_start_date)) {
+      if (isFromEarlierDay(matchingEntry.period_start_date, dayStart)) {
         setBlockingState('dailyClosePending');
         setIsLoading(false);
         return;
