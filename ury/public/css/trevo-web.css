@@ -41,7 +41,7 @@ body[data-path="login"] {
 
 .navbar .navbar-brand img,
 .navbar .navbar-brand-image {
-	height: 32px;
+	height: 2rem;
 	width: auto;
 }
 
@@ -84,7 +84,7 @@ body[data-path="login"] .page-content-wrapper {
 }
 
 body[data-path="login"] .page-content-wrapper > main.container {
-	max-width: 440px;
+	max-width: 27.5rem;
 	min-height: 100vh;
 	min-height: 100svh;
 	display: flex;
@@ -98,7 +98,7 @@ body[data-path="login"] .page-content-wrapper > main.container > .page_content {
 	flex-direction: column;
 	justify-content: center;
 	width: 100%;
-	max-width: 400px;
+	max-width: 25rem;
 }
 
 body[data-path="login"] .login-content.page-card,
@@ -110,14 +110,14 @@ body[data-path="login"] .page-card {
 	box-shadow: none;
 	padding: 2rem 1.5rem;
 	width: 100%;
-	max-width: 400px;
+	max-width: 25rem;
 	margin: 0;
 }
 
 body[data-path="login"] .page-card-head .app-logo {
-	width: 80px;
-	height: 80px;
-	max-height: 80px;
+	width: 5rem;
+	height: 5rem;
+	max-height: 5rem;
 	object-fit: contain;
 	border-radius: 0;
 }
@@ -130,7 +130,7 @@ body[data-path="login"] .page-card-head {
 }
 
 body[data-path="login"] .page-card-head h4 {
-	font-size: 1.75rem;
+	font-size: clamp(1.5rem, 1.25rem + 0.8vw, 1.75rem);
 	text-align: center;
 }
 
@@ -146,13 +146,13 @@ body[data-path="login"] label {
 
 body[data-path="login"] .form-control {
 	font-family: var(--trevo-font);
-	height: 44px;
+	height: 2.75rem;
 	border: 1px solid #d1d5db;
 	border-radius: 0.625rem;
 	padding: 0.5rem 0.8rem;
 	background: #ffffff;
 	color: var(--trevo-ink);
-	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+	box-shadow: 0 0.0625rem 0.125rem rgba(16, 24, 40, 0.04);
 	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -164,17 +164,17 @@ body[data-path="login"] .form-control:focus,
 body[data-path="login"] .form-control:focus-visible {
 	outline: none;
 	border-color: var(--trevo-emerald);
-	box-shadow: 0 0 0 4px var(--trevo-ring);
+	box-shadow: 0 0 0 0.25rem var(--trevo-ring);
 }
 
 body[data-path="login"] .page-card .page-card-body input[type="text"],
 body[data-path="login"] .page-card .page-card-body input[type="email"],
 body[data-path="login"] .page-card .page-card-body input[type="password"] {
 	width: 100%;
-	height: 46px;
-	padding: 0 14px;
+	height: 2.875rem;
+	padding: 0 0.875rem;
 	border: 1px solid #dfe7e2;
-	border-radius: 10px;
+	border-radius: 0.625rem;
 	background: #ffffff;
 	color: var(--trevo-ink);
 	font-family: var(--trevo-font);
@@ -183,13 +183,13 @@ body[data-path="login"] .page-card .page-card-body input[type="password"] {
 }
 
 body[data-path="login"] .page-card .page-card-body .password-field input {
-	padding-right: 46px;
+	padding-right: 2.875rem;
 }
 
 body[data-path="login"] .page-card .page-card-body input:focus-visible {
 	outline: none;
 	border-color: var(--trevo-emerald);
-	box-shadow: 0 0 0 3px var(--trevo-ring);
+	box-shadow: 0 0 0 0.1875rem var(--trevo-ring);
 }
 
 body[data-path="login"] .field-error {
@@ -209,7 +209,7 @@ body[data-path="login"] a:hover {
 body[data-path="login"] a:focus-visible,
 body[data-path="login"] button:focus-visible {
 	outline: none;
-	box-shadow: 0 0 0 4px var(--trevo-ring);
+	box-shadow: 0 0 0 0.25rem var(--trevo-ring);
 	border-radius: 0.5rem;
 }
 
@@ -218,12 +218,12 @@ body[data-path="login"] .es-button[data-variant="solid"],
 body[data-path="login"] button.es-button {
 	font-family: var(--trevo-font);
 	font-weight: 600;
-	min-height: 48px;
+	min-height: 3rem;
 	border-radius: 0.625rem;
 	border: 1px solid var(--trevo-emerald);
 	background: var(--trevo-emerald);
 	color: #ffffff;
-	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+	box-shadow: 0 0.0625rem 0.125rem rgba(16, 24, 40, 0.1);
 	transition: background-color 0.15s ease, transform 0.05s ease;
 	cursor: pointer;
 }
@@ -236,14 +236,14 @@ body[data-path="login"] button.es-button:hover {
 }
 
 body[data-path="login"] .es-button[data-variant="solid"]:active {
-	transform: translateY(1px);
+	transform: translateY(0.0625rem);
 }
 
 /* Secondary (login with email link / provider) buttons */
 body[data-path="login"] a.es-button.btn-login-option {
 	font-family: var(--trevo-font);
 	font-weight: 500;
-	min-height: 48px;
+	min-height: 3rem;
 	border-radius: 0.625rem;
 	border: 1px solid #d1d5db;
 	background: #ffffff;
@@ -271,7 +271,7 @@ body[data-path="login"] .es-alert {
 	font-family: var(--trevo-font);
 }
 
-@media (min-width: 901px) {
+@media (min-width: 56.3125rem) {
 	body[data-path="login"] .page-content-wrapper {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -283,11 +283,11 @@ body[data-path="login"] .es-alert {
 		grid-column: 1;
 		grid-row: 1;
 		align-items: center;
-		padding: 56px clamp(32px, 6vw, 88px);
+		padding: 3.5rem clamp(2rem, 6vw, 5.5rem);
 		background: linear-gradient(160deg, #0b5a43 0%, #052e22 100%);
 		color: #ecfdf5;
 		font-family: var(--trevo-font);
-		font-size: clamp(2rem, 3.3vw, 3rem);
+		font-size: clamp(2rem, 1.5rem + 1.5vw, 3rem);
 		font-weight: 600;
 		line-height: 1.12;
 		letter-spacing: -0.02em;
@@ -301,7 +301,7 @@ body[data-path="login"] .es-alert {
 		max-width: none;
 		min-width: 0;
 		margin: 0;
-		padding: 48px clamp(24px, 5vw, 72px);
+		padding: 3rem clamp(1.5rem, 5vw, 4.5rem);
 	}
 
 	body[data-path="login"] .page-content-wrapper > main.container > .page_content {
@@ -325,36 +325,36 @@ body[data-path="login"] .es-alert {
 	width: 100vw;
 	margin-left: calc(50% - 50vw);
 	margin-right: calc(50% - 50vw);
-	min-height: calc(100vh - 160px);
+	min-height: calc(100vh - 10rem);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	padding: 3rem 1.25rem;
 	background:
-		radial-gradient(1000px 500px at 15% -10%, #a7f3d0 0%, rgba(167, 243, 208, 0) 60%),
+		radial-gradient(62.5rem 31.25rem at 15% -10%, #a7f3d0 0%, rgba(167, 243, 208, 0) 60%),
 		linear-gradient(180deg, #ecfdf5 0%, #f7fffb 100%);
 }
 
 .trevo-card {
 	width: 100%;
-	max-width: 520px;
+	max-width: 32.5rem;
 	background: #ffffff;
 	border: 1px solid rgba(5, 150, 105, 0.12);
 	border-radius: 1rem;
 	box-shadow:
-		0 1px 2px rgba(16, 24, 40, 0.06),
-		0 16px 40px -12px rgba(5, 150, 105, 0.22);
+		0 0.0625rem 0.125rem rgba(16, 24, 40, 0.06),
+		0 1rem 2.5rem -0.75rem rgba(5, 150, 105, 0.22);
 	padding: 2.5rem 2rem;
 	text-align: center;
 }
 
 .trevo-logo {
 	display: block;
-	width: 72px;
-	height: 72px;
+	width: 4.5rem;
+	height: 4.5rem;
 	object-fit: contain;
-	border-radius: 18px;
-	box-shadow: 0 6px 16px -6px rgba(5, 150, 105, 0.5);
+	border-radius: 1.125rem;
+	box-shadow: 0 0.375rem 1rem -0.375rem rgba(5, 150, 105, 0.5);
 	margin: 0 auto 1.25rem;
 }
 
@@ -367,13 +367,13 @@ body[data-path="login"] .es-alert {
 	color: var(--trevo-emerald-hover);
 	background: var(--trevo-emerald-tint);
 	border: 1px solid var(--trevo-emerald-soft);
-	border-radius: 999px;
+	border-radius: 50rem;
 	padding: 0.25rem 0.75rem;
 	margin-bottom: 0.875rem;
 }
 
 .trevo-title {
-	font-size: 2rem;
+	font-size: clamp(1.625rem, 1.35rem + 1vw, 2rem);
 	font-weight: 700;
 	line-height: 1.2;
 	letter-spacing: -0.02em;
@@ -382,11 +382,11 @@ body[data-path="login"] .es-alert {
 }
 
 .trevo-tagline {
-	font-size: 1.0625rem;
+	font-size: clamp(1rem, 0.95rem + 0.2vw, 1.0625rem);
 	line-height: 1.6;
 	color: var(--trevo-muted);
 	margin: 0 auto 1.75rem;
-	max-width: 380px;
+	max-width: 23.75rem;
 }
 
 .trevo-actions {
@@ -395,7 +395,7 @@ body[data-path="login"] .es-alert {
 	gap: 0.75rem;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 30rem) {
 	.trevo-actions {
 		flex-direction: row;
 		justify-content: center;
@@ -406,11 +406,11 @@ body[data-path="login"] .es-alert {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 46px;
+	min-height: 2.875rem;
 	padding: 0 1.25rem;
 	border-radius: 0.75rem;
 	font-family: var(--trevo-font);
-	font-size: 0.975rem;
+	font-size: clamp(0.9375rem, 0.9rem + 0.1vw, 1rem);
 	font-weight: 600;
 	text-decoration: none;
 	border: 1px solid transparent;
@@ -419,13 +419,13 @@ body[data-path="login"] .es-alert {
 
 .trevo-btn:focus-visible {
 	outline: none;
-	box-shadow: 0 0 0 4px var(--trevo-ring);
+	box-shadow: 0 0 0 0.25rem var(--trevo-ring);
 }
 
 .trevo-btn-primary {
 	background: var(--trevo-emerald);
 	color: #ffffff;
-	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+	box-shadow: 0 0.0625rem 0.125rem rgba(16, 24, 40, 0.1);
 }
 
 .trevo-btn-primary:hover,
@@ -463,34 +463,30 @@ body[data-path="login"] .es-alert {
 	margin-bottom: 0.25rem;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 30rem) {
 	.trevo-card {
 		padding: 2rem 1.25rem;
-	}
-
-	.trevo-title {
-		font-size: 1.625rem;
 	}
 }
 
 /* Mobile: comfortable tap targets and no iOS zoom on focus (login, landing, 404). */
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
 	.form-signin .form-control,
 	.page-card .form-control {
-		min-height: 44px;
-		font-size: 16px !important;
+		min-height: 2.75rem;
+		font-size: 1rem !important;
 	}
 
 	body[data-path="login"] .page-card .page-card-body input[type="text"],
 	body[data-path="login"] .page-card .page-card-body input[type="email"],
 	body[data-path="login"] .page-card .page-card-body input[type="password"] {
-		height: 46px;
-		font-size: 16px;
+		height: 2.875rem;
+		font-size: 1rem;
 	}
 
 	.page-card .btn,
 	.trevo-btn {
-		min-height: 48px;
+		min-height: 3rem;
 	}
 
 	.form-signin a,
@@ -499,7 +495,7 @@ body[data-path="login"] .es-alert {
 	.sign-up-message a {
 		display: inline-flex;
 		align-items: center;
-		min-height: 44px;
+		min-height: 2.75rem;
 	}
 
 	.navbar-toggler,
@@ -507,7 +503,7 @@ body[data-path="login"] .es-alert {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		min-height: 44px;
-		min-width: 44px;
+		min-height: 2.75rem;
+		min-width: 2.75rem;
 	}
 }
