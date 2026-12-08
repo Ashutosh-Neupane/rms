@@ -20,8 +20,8 @@ Each fix below was checked on a throwaway copy.
 | 2 VAT on bill after discount | Fixed on receipt, tax invoice and estimate templates (estimate prints no VAT line; merged format changed, not tested) |
 | 3 Waiters cannot use POS | Fixed. Not tested: counters with several cashiers, and yesterday's session still open |
 | 4 New staff cannot work | Fixed: role, password, branch and counter are set. Editing an existing person was not tested |
-| 5 No return or refund | **Open**, needs the owner's rules |
-| 6 Times 15 minutes off | **Open**: setting the site to Asia/Kathmandu fixes it (proved on the copy). Awaiting approval for the real site |
+| 5 No return or refund | **Open**: planned with a manager PIN, see `docs/TREVO_REFUND_PLAN.md` |
+| 6 Times 15 minutes off | Fixed: real site set to Asia/Kathmandu with the owner's approval. Earlier records keep their old times |
 | 7 Table transfer | Fixed: hidden from people not allowed; managers can now get in |
 | 8 Customer required | Fixed: table and take-away orders use "Walk-in Customer" |
 | 9 Payment button | Fixed |
@@ -30,12 +30,16 @@ Each fix below was checked on a throwaway copy.
 | 12 Kitchen "Ready" lost | Fixed |
 | 13 "Food ready" mark | Works: it showed "Ready" in the later run. The first report was wrong or caused by the time zone |
 | 17, 18 Errors on every load | Fixed |
-| 14, 15, 16, 19, 20, 21, S3 list | Open. Correction: a split-bill dialog does exist in the code; it was not tested |
+| 19 Branch page error | Fixed, and it hid a worse one: address and PAN typed there were never saved |
+| New: table freed too early | Fixed: paying or cancelling one half of a split bill left the other unpaid on a "Free" table |
+| New: "Switch to Desk" on the opening screen | Fixed: administrators only |
+| Split bill, merged bill | Tested and working |
+| 14, 15, 16, 20, 21, S3 list | Open. 21: the PAN can now be entered; VAT is still 5% |
 
-### Orders after midnight: proposal (not built)
-ERPNext refuses orders while a session from an earlier day is open. For late-night restaurants, let each
-billing counter set a "business day ends at" hour (for example 3 am) and treat orders before that hour as
-part of the previous day. The alternative, closing and reopening at midnight, interrupts open tables.
+### Orders after midnight: built
+Settings > Day end sets the hour (midnight to 6 am) per branch. Until then the same session takes and
+pays orders; after it the app asks to close. Midnight (the default) keeps ERPNext's normal rule. Tested
+with a session dated the day before, including closing it. Not tested: several cashiers on one counter.
 
 ### Still not started
 Closing with several cashiers, IRD adapter (step 3), the visual upgrade (step 4), Playwright smoke suite
@@ -128,7 +132,7 @@ and QA process (step 5).
 - Tapping an occupied table card does nothing; only the small "Open" button works.
 - The send button says "Add New Order", not "Send to kitchen".
 - Opening with zero cash shows the Indian rupee sign (₹0).
-- No split-bill option found. "Merge tables" only adds a free table; it does not combine two orders.
+- "Merge tables" only adds a free table; combining two orders is "Merge bill" on the Orders page.
 - Phone: Daily P&L settings is squeezed by nested padding.
 - Test data on show: dish "momo12", rooms/tables "abc", "abc1", a university banner as the Pizza photo.
   Dashboard counts 6 tables while the main POS view counts 4.
