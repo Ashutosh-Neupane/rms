@@ -10,6 +10,13 @@ import { dashboardService } from '../../services/dashboard';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { useStableRowKey } from '../../hooks/useStableRowKey';
 
+const DETAILS_API = 'ury.ury.api.trevo_restaurant_details';
+
+interface BillDetails {
+  address: string;
+  pan: string;
+}
+
 interface BranchData {
   name: string;
   branch?: string;
@@ -164,7 +171,7 @@ export const BranchPage: React.FC = () => {
       try {
         const res = await call<FrappeResponse<BranchData[]>>('frappe.client.get_list', {
         doctype: 'Branch',
-        fields: ['name', 'branch', 'address', 'custom_no_taxes'],
+        fields: ['name', 'branch', 'custom_no_taxes'],
         limit_page_length: 100
         });
         if (!isCurrent()) return;
@@ -254,6 +261,11 @@ export const BranchPage: React.FC = () => {
         name: branchName,
       });
       const branch = branchRes.message;
+      // Address and PAN live on ERPNext records; a branch without a restaurant has neither yet.
+      const details = await call<FrappeResponse<BillDetails>>(`${DETAILS_API}.get_details`, { branch: branchName })
+        .then((r) => r.message)
+        .catch(() => ({ address: '', pan: '' }));
+      branch.address = details.address;
       branchData.current = branch;
       setBranchForm({
         branch_name: branch.branch_name || branch.name || '',
@@ -284,6 +296,7 @@ export const BranchPage: React.FC = () => {
             name: list[0].name,
           });
           const restaurant = restaurantRes.message;
+          restaurant.tax_id = details.pan;
           setRestaurantData(restaurant);
           setRestaurantForm({
             invoice_series_prefix: restaurant.invoice_series_prefix || '',
@@ -386,11 +399,16 @@ export const BranchPage: React.FC = () => {
           branch: addForm.branchName,
           invoice_series_prefix: addForm.invoicePrefix,
           aggregator_series_prefix: addForm.aggregatorPrefix,
-          tax_id: addForm.taxId,
-          address: addForm.address,
           default_room: roomName
         }
       });
+      if (addForm.address.trim() || addForm.taxId.trim()) {
+        await call.post(`${DETAILS_API}.save_details`, {
+          branch: addForm.branchName,
+          address: addForm.address,
+          pan: addForm.taxId,
+        });
+      }
       showToast.success('Branch created successfully');
       setIsAddDrawerOpen(false);
       fetchBranchList();
@@ -495,7 +513,6 @@ export const BranchPage: React.FC = () => {
         name: currentBranchName,
         fieldname: {
           branch: branchForm.branch_name,
-          address: branchForm.address,
           custom_no_taxes: branchForm.custom_no_taxes ? 1 : 0,
           custom_enable_reservation: branchForm.custom_enable_reservation ? 1 : 0,
           custom_buffer_time: branchForm.custom_buffer_time != null && branchForm.custom_buffer_time !== '' ? Number(branchForm.custom_buffer_time) : 0,
@@ -511,7 +528,6 @@ export const BranchPage: React.FC = () => {
           branch: branchForm.branch_name.trim(),
           invoice_series_prefix: restaurantForm.invoice_series_prefix,
           aggregator_series_prefix: restaurantForm.aggregator_series_prefix,
-          tax_id: restaurantForm.tax_id,
           active_menu: restaurantForm.active_menu,
           default_room: restaurantForm.default_room,
           room_wise_menu: restaurantForm.room_wise_menu,
@@ -520,8 +536,15 @@ export const BranchPage: React.FC = () => {
           order_type_menu: restaurantForm.order_type_menu || restaurantData.order_type_menu || [],
           default_tax_template: restaurantForm.default_tax_template,
         };
+        delete updatedDoc.tax_id;
         await call('frappe.client.save', {
           doc: updatedDoc
+        });
+        // After the restaurant save: this also updates the restaurant record.
+        await call.post(`${DETAILS_API}.save_details`, {
+          branch: currentBranchName,
+          address: branchForm.address,
+          pan: restaurantForm.tax_id,
         });
       }
       showToast.success('Branch saved successfully');
