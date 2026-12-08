@@ -308,6 +308,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
   const handleDropdownShapeChange = (shape: string) => {
     if (!selectedTable) return;
+    if (shape !== 'Circle' && shape !== 'Square' && shape !== 'Rectangle') return;
     const currentTable = tablesWithPosition.find(t => t.name === selectedTable);
     if (!currentTable) return;
 
@@ -315,11 +316,11 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
       ...prev,
       [selectedTable]: {
         ...(prev[selectedTable] || {}),
-        table_shape: shape as any
+        table_shape: shape
       }
     }));
 
-    updateTableLayout(selectedTable, { table_shape: shape as any })
+    updateTableLayout(selectedTable, { table_shape: shape })
       .catch(console.error);
   }
 

@@ -1,4 +1,5 @@
 import { call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 
 export interface POSInvoiceItem {
   name: string;
@@ -116,12 +117,12 @@ export async function splitBill(
   itemsToMove: SplitBillItemMove[],
   customer?: string | null
 ): Promise<SplitBillResponse> {
-  const res = await call.post('ury.ury.doctype.ury_order.ury_order.split_bill', {
+  const res = await call.post<FrappeResponse<SplitBillResponse>>('ury.ury.doctype.ury_order.ury_order.split_bill', {
     source_invoice: sourceInvoice,
     items_to_move: itemsToMove,
     customer: customer || undefined,
   });
-  return res.message as SplitBillResponse;
+  return res.message;
 }
 
 export async function tableTransfer(

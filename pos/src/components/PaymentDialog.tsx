@@ -12,7 +12,6 @@ import FonepayQRDialog, { getFonepayConfig } from './FonepayQRDialog';
 interface PaymentDialogProps {
   onClose: () => void;
   grandTotal: number;
-  roundedTotal: number;
   invoice: string;
   customer: string;
   posProfile: string;
@@ -31,7 +30,6 @@ interface PaymentDialogProps {
 const PaymentDialog: React.FC<PaymentDialogProps> = ({
   onClose,
   grandTotal,
-  roundedTotal,
   invoice,
   customer,
   posProfile,
@@ -94,7 +92,6 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
 
   // Order summary logic
   const subtotal = baseTotal;
-  const adjustment = roundedTotal - grandTotal;
   const totalDiscount = appliedDiscount;
   const discountedTotal = Math.max(0, subtotal - totalDiscount);
   // If discount is applied, round up; else, round normally
@@ -102,13 +99,12 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
 
   // Calculate split payment total
   const payments = paymentModes
-    .map((mode: any) => {
-      const id = typeof mode === 'string' ? mode : mode.id;
-      const amount = parseFloat(paymentInputs[id] || '');
-      return amount > 0 ? { mode_of_payment: id, amount } : null;
+    .map((mode) => {
+      const amount = parseFloat(paymentInputs[mode] || '');
+      return amount > 0 ? { mode_of_payment: mode, amount } : null;
     })
-    .filter(Boolean);
-  const paymentsTotal = payments.reduce((sum, p: any) => sum + p.amount, 0);
+    .filter((payment): payment is { mode_of_payment: string; amount: number } => payment !== null);
+  const paymentsTotal = payments.reduce((sum, payment) => sum + payment.amount, 0);
   const shortfall = finalTotal - paymentsTotal;
   const isShort = shortfall > 0.005;
 
@@ -283,11 +279,11 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           <div className="space-y-4 mb-6">
             <h3 className="text-lg font-semibold">{t('payment.payment_methods')}</h3>
             <div className="grid grid-cols-1 gap-3">
-              {paymentModes.map((mode: any) => {
-                const id = typeof mode === 'string' ? mode : mode.id;
+              {paymentModes.map((mode) => {
+                const id = mode;
                 return (
                   <div key={id} className="flex items-center gap-3">
-                    <span className="w-24 font-medium">{typeof mode === 'string' ? mode : mode.name}</span>
+                    <span className="w-24 font-medium">{mode}</span>
                     <Input
                       type="number"
                       min="0"

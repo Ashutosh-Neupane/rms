@@ -141,7 +141,7 @@ const TableReservationDialog = ({
       });
 
       onOpenChange(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setValidationError(parseFrappeError(err, 'Failed to reserve table.'));
     } finally {
       setLoading(false);

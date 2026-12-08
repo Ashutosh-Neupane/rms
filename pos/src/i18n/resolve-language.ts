@@ -8,8 +8,7 @@ import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from './config';
  */
 export function resolveLanguage(): string {
   // 1. Frappe boot object
-  const frappeLang: string | undefined =
-    (window as any)?.frappe?.boot?.lang;
+  const frappeLang = window.frappe?.boot?.lang;
   if (frappeLang && SUPPORTED_LANGUAGES[frappeLang]) {
     return frappeLang;
   }

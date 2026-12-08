@@ -1,5 +1,6 @@
 import { DOCTYPES } from '../data/doctypes';
 import { call, db } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { OrderStatusType, OrderType } from '../data/order-types';
 import type { Filter } from 'frappe-js-sdk/lib/db/types';
 
@@ -140,9 +141,12 @@ export async function updateInvoiceStatus(
   }
 }
 
-export async function searchPosInvoice(query: string, status: string) {
+export async function searchPosInvoice(
+  query: string,
+  status: string,
+): Promise<{ data: POSInvoice[]; next: boolean }> {
   try {
-    const response = await call.get('ury.ury_pos.api.searchPosInvoice', {
+    const response = await call.get<FrappeResponse<{ data: POSInvoice[]; next: boolean }>>('ury.ury_pos.api.searchPosInvoice', {
       query,
       status,
     });
@@ -335,7 +339,7 @@ function getBranchFromSession(): string {
 }
 
 export async function getLinkedMergeSecondaries(): Promise<string[]> {
-  const rows = await db.getDocList(DOCTYPES.POS_INVOICE, {
+  const rows = await db.getDocList<{ custom_merged_pos_invoice?: string }>(DOCTYPES.POS_INVOICE, {
     fields: ['custom_merged_pos_invoice'],
     filters: [
       ['docstatus', '=', 0],
@@ -345,7 +349,7 @@ export async function getLinkedMergeSecondaries(): Promise<string[]> {
   } as unknown as Parameters<typeof db.getDocList>[1]);
 
   return rows
-    .map((row: any) => row.custom_merged_pos_invoice as string | undefined)
+    .map((row) => row.custom_merged_pos_invoice)
     .filter((name): name is string => Boolean(name));
 }
 

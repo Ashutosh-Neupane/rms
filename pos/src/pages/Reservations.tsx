@@ -344,7 +344,7 @@ export default function Reservations() {
   // Filter reservations based on Room filter, Table filter, and global Search query
   const filteredReservations = useMemo(() => {
     return reservations.filter((res) => {
-      const resTable = res.reserved_table || (res as any).table || '';
+      const resTable = res.reserved_table || res.table || '';
 
       // 1. Room filter
       if (selectedRoom !== 'all') {

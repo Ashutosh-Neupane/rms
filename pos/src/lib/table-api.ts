@@ -1,5 +1,7 @@
 import { DOCTYPES } from '../data/doctypes';
 import { db, call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
+import type { MenuItem as POSMenuItem } from './menu-api';
 
 export interface Room {
   name: string;
@@ -33,6 +35,7 @@ export interface TableReservation {
   name: string;
   branch: string;
   reserved_table: string;
+  table?: string;
   customer: string;
   customer_name?: string;
   customer_phone?: string;
@@ -53,7 +56,7 @@ export async function getRestaurantMenu(posProfile: string, room?: string | null
   if (room) {
     params.room = room;
   }
-  const res = await call.get('ury.ury_pos.api.getRestaurantMenu', params);
+  const res = await call.get<FrappeResponse<{ items: POSMenuItem[] }>>('ury.ury_pos.api.getRestaurantMenu', params);
   return res.message;
 }
 
@@ -68,13 +71,11 @@ export async function getRooms(branch: string): Promise<Room[]> {
 }
 
 export async function getTableCount(room: string, branch?: string): Promise<number> {
-  const filters = [
-    ['restaurant_room', '=', room],
-    ...(branch ? [['branch', '=', branch]] : []),
-  ];
+  const filters: Array<[string, '=', string]> = [['restaurant_room', '=', room]];
+  if (branch) filters.push(['branch', '=', branch]);
   const rows = await db.getDocList(DOCTYPES.URY_TABLE, {
     fields: ['count(name) as count'],
-    filters: filters as any,
+    filters,
     limit: 1,
     asDict: true,
   }) as Array<{ count?: number | string }>;
@@ -165,7 +166,7 @@ export async function unmergeTables(table: string) {
 export async function getBranchReservationSettings(branch: string): Promise<BranchReservationSettings> {
   const { call } = await import('@ury/core');
 
-  const response = await call.get(
+  const response = await call.get<FrappeResponse<BranchReservationSettings>>(
     'ury.ury.api.table_reservation.get_branch_reservation_settings',
     { branch }
   );
@@ -183,7 +184,7 @@ export async function getBranchReservationSettings(branch: string): Promise<Bran
 export async function checkTableReservation(table: string): Promise<TableReservation | null> {
   const { call } = await import('@ury/core');
 
-  const response = await call.get(
+  const response = await call.get<FrappeResponse<TableReservation | null>>(
     'ury.ury.api.table_reservation.check_table_reservation',
     { table }
   );
@@ -203,7 +204,7 @@ export async function createTableReservation(data: {
 }) {
   const { call } = await import('@ury/core');
 
-  const response = await call.post(
+  const response = await call.post<FrappeResponse<{ status: string; name: string }>>(
     'ury.ury.api.table_reservation.create_table_reservation',
     {
       table: data.table,
@@ -233,7 +234,7 @@ export async function updateTableReservation(data: {
 }) {
   const { call } = await import('@ury/core');
 
-  const response = await call.post(
+  const response = await call.post<FrappeResponse<{ status: string }>>(
     'ury.ury.api.table_reservation.update_table_reservation',
     data
   );
@@ -244,7 +245,7 @@ export async function updateTableReservation(data: {
 export async function updateTableReservationStatus(reservationName: string, status: string, posInvoice?: string) {
   const { call } = await import('@ury/core');
   
-  const response = await call.post(
+  const response = await call.post<FrappeResponse<{ status: string }>>(
     'ury.ury.api.table_reservation.update_reservation_status',
     {
       reservation_name: reservationName,
@@ -259,7 +260,7 @@ export async function updateTableReservationStatus(reservationName: string, stat
 export async function getActiveReservations(branch?: string, date?: string): Promise<TableReservation[]> {
   const { call } = await import('@ury/core');
   
-  const response = await call.get('ury.ury.api.table_reservation.get_active_reservations', {
+  const response = await call.get<FrappeResponse<TableReservation[]>>('ury.ury.api.table_reservation.get_active_reservations', {
     branch: branch || undefined,
     date: date || undefined,
   });
@@ -273,7 +274,7 @@ export async function getAvailableTablesForReservation(
 ): Promise<Table[]> {
   const { call } = await import('@ury/core');
 
-  const response = await call.get(
+  const response = await call.get<FrappeResponse<Table[]>>(
     'ury.ury.api.table_reservation.get_available_tables_for_reservation',
     {
       branch,

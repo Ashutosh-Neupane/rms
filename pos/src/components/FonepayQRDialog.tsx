@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react';
 import { call, formatCurrency, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { Button, Dialog, DialogContent } from '@ury/ui';
 
 const API = 'ury.ury.api.trevo_fonepay';
@@ -17,8 +18,8 @@ let configPromise: Promise<FonepayConfig> | null = null;
 /** Fonepay on/off and its payment mode, fetched once per page load. */
 export function getFonepayConfig(): Promise<FonepayConfig> {
   configPromise ??= call
-    .get(`${API}.get_config`)
-    .then((r: { message: FonepayConfig }) => r.message)
+    .get<FrappeResponse<FonepayConfig>>(`${API}.get_config`)
+    .then((r) => r.message)
     .catch(() => {
       configPromise = null;
       return { enabled: 0, mode_of_payment: null };
@@ -62,7 +63,7 @@ const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) 
     setError(null);
     setQr(null);
     try {
-      const res = await call.post(`${API}.create_qr`, { invoice, amount });
+      const res = await call.post<FrappeResponse<QRInfo>>(`${API}.create_qr`, { invoice, amount });
       const info: QRInfo = res.message;
       setQr(info);
       setImage(await QRCode.toDataURL(info.qr_message, { width: 520, margin: 1 }));
@@ -81,8 +82,8 @@ const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) 
     if (!qr || checking.current || finished.current) return;
     checking.current = true;
     try {
-      const res = await call.post(`${API}.check_status`, { prn: qr.prn });
-      const s: string = res.message?.status;
+      const res = await call.post<FrappeResponse<{ status?: string }>>(`${API}.check_status`, { prn: qr.prn });
+      const s = res.message?.status ?? '';
       if (s === 'Paid') {
         finished.current = true;
         setStatus('paid');

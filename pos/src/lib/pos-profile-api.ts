@@ -103,7 +103,7 @@ export interface PosProfileFullResponse {
 }
 
 export async function getPosProfileLimitedFields(): Promise<PosProfileLimited> {
-  const res = await call.get('ury.ury_pos.api.getPosProfile');
+  const res = await call.get<PosProfileLimitedResponse>('ury.ury_pos.api.getPosProfile');
   return res.message;
 }
 

@@ -65,7 +65,7 @@ export const submitChecklist = async (
   name: string;
 }> => {
   try {
-    const payload: Record<string, any> = {
+    const payload: Record<string, unknown> = {
       pos_profile: posProfile,
       checklist_type: checklistType,
       items: JSON.stringify(items),

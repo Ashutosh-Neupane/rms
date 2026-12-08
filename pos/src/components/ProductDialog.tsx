@@ -20,6 +20,18 @@ interface Addon {
   category: 'sides' | 'drinks' | 'desserts';
 }
 
+interface ItemLinkRow {
+  item: string;
+}
+
+interface ProductItemDocument {
+  name: string;
+  image?: string | null;
+  item_name?: string;
+  custom_pos_add_on_items?: ItemLinkRow[];
+  custom_pos_item_variants?: ItemLinkRow[];
+}
+
 interface ProductDialogProps {
   onClose: () => void;
   editMode?: boolean;
@@ -49,7 +61,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
   
 
   // State for the full item doc (used for all dialog content)
-  const [itemDoc, setItemDoc] = useState<any | null>(null);
+  const [itemDoc, setItemDoc] = useState<ProductItemDocument | null>(null);
   const [, setIsItemLoading] = useState(false);
   const [, setItemError] = useState<string | null>(null);
 
@@ -63,8 +75,8 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     }
     setIsItemLoading(true);
     setItemError(null);
-    db.getDoc('Item', selectedItem.item)
-      .then((doc: any) => {
+    db.getDoc<ProductItemDocument>('Item', selectedItem.item)
+      .then((doc) => {
         setItemDoc(doc);
       })
       .catch(() => {
@@ -77,53 +89,45 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
   }, [selectedItem]);
 
   
-  const addonDetails = Array.isArray(itemDoc?.custom_pos_add_on_items)
-    ? itemDoc.custom_pos_add_on_items
-        .map((entry: any) => {
-          const menuAddon = menuItems.find((menuItem: any) => menuItem.item === entry.item);
-          return menuAddon
-            ? {
-                id: menuAddon.item,
-                name: menuAddon.item_name,
-                price: Number(menuAddon.price)
-              }
-            : {
-                id: entry.item,
-                name: entry.item,
-                price: 0
-              };
-        })
-        .filter(Boolean)
-    : [];
+  const addonDetails: Array<Omit<Addon, 'category'>> = itemDoc?.custom_pos_add_on_items?.map((entry) => {
+    const menuAddon = menuItems.find((menuItem) => menuItem.item === entry.item);
+    return menuAddon
+      ? {
+          id: menuAddon.item,
+          name: menuAddon.item_name,
+          price: Number(menuAddon.price),
+        }
+      : {
+          id: entry.item,
+          name: entry.item,
+          price: 0,
+        };
+  }) || [];
 
   // The dish that owns the variants (e.g. Momo). Picking a variant switches the
   // selected item to that variant (e.g. Chicken Momo), whose own Item has no
   // variant list, so the list is kept from the dish that was opened first.
-  const [variantSourceDoc, setVariantSourceDoc] = useState<any | null>(null);
+  const [variantSourceDoc, setVariantSourceDoc] = useState<ProductItemDocument | null>(null);
   useEffect(() => {
     if (!variantSourceDoc && Array.isArray(itemDoc?.custom_pos_item_variants) && itemDoc.custom_pos_item_variants.length) {
       setVariantSourceDoc(itemDoc);
     }
   }, [itemDoc, variantSourceDoc]);
 
-  const variantDetails = Array.isArray(variantSourceDoc?.custom_pos_item_variants)
-    ? variantSourceDoc.custom_pos_item_variants
-        .map((entry: any) => {
-          const menuVariant = menuItems.find((menuItem: any) => menuItem.item === entry.item);
-          return menuVariant
-            ? {
-                id: menuVariant.item,
-                name: menuVariant.item_name,
-                price: Number(menuVariant.price)
-              }
-            : {
-                id: entry.item,
-                name: entry.item,
-                price: 0
-              };
-        })
-        .filter(Boolean)
-    : [];
+  const variantDetails: Variant[] = variantSourceDoc?.custom_pos_item_variants?.map((entry) => {
+    const menuVariant = menuItems.find((menuItem) => menuItem.item === entry.item);
+    return menuVariant
+      ? {
+          id: menuVariant.item,
+          name: menuVariant.item_name,
+          price: Number(menuVariant.price),
+        }
+      : {
+          id: entry.item,
+          name: entry.item,
+          price: 0,
+        };
+  }) || [];
 
   const [selectedAddons, setSelectedAddons] = useState<Array<{ id: string; name: string; price: number }>>(initialAddons);
   const [quantity, setQuantity] = useState<string>(editMode ? initialQuantity?.toString() || '0' : '0');
@@ -164,18 +168,18 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     }
     setIsAddonLoading(true);
     setAddonError(null);
-    db.getDoc('Item', selectedItem.item)
-      .then((doc: any) => {
+    db.getDoc<ProductItemDocument>('Item', selectedItem.item)
+      .then((doc) => {
         if (Array.isArray(doc.custom_pos_add_on_items)) {
           const codes = doc.custom_pos_add_on_items
-            .map((entry: any) => entry.item)
+            .map((entry) => entry.item)
             .filter(Boolean);
           setAddonItemCodes(codes);
         } else {
           setAddonItemCodes([]);
         }
       })
-      .catch((_err: any) => {
+      .catch(() => {
         setAddonError('Failed to fetch add-ons');
         setAddonItemCodes([]);
       })
@@ -332,7 +336,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
 
   // Handler to switch to a variant item
   const handleVariantClick = (variantId: string) => {
-    const menuVariant = menuItems.find((m: any) => m.item === variantId);
+    const menuVariant = menuItems.find((menuItem) => menuItem.item === variantId);
     if (menuVariant) {
       setSelectedItem(menuVariant);
     }
@@ -382,7 +386,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
                   {multiVariant && <span className="ml-2 text-xs font-normal text-gray-500">Tap to add · pick as many as you need</span>}
                 </h3>
                 <div className="grid gap-2 xl:grid-cols-2">
-                  {variantDetails.map((variant: any) => {
+                  {variantDetails.map((variant) => {
                     const price = priceOf(variant.id);
                     if (!multiVariant) {
                       return (
@@ -470,7 +474,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
                   <p className="text-sm text-red-600">{addonError}</p>
                 ) : (
                   <div className="space-y-2">
-                    {addonDetails.map((addon: any) => (
+                    {addonDetails.map((addon) => (
                       <Button variant="plain" size="auto"
                         key={addon.id}
                         type="button"

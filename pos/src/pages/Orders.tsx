@@ -6,6 +6,7 @@ import { showToast } from '@ury/ui';
 import OrderStatusSidebar from '../components/OrderStatusSidebar';
 import { useRootStore } from '../store/root-store';
 import { formatCurrency, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { Spinner } from '@ury/ui';
 import { Textarea } from '@ury/ui';
 import { usePOSStore } from '../store/pos-store';
@@ -120,14 +121,14 @@ export default function Orders() {
     if (!selectedOrder?.name) return;
     let live = true;
     call
-      .get('frappe.client.get_list', {
+      .get<FrappeResponse<KotStatus[]>>('frappe.client.get_list', {
         doctype: 'URY KOT',
         filters: { invoice: selectedOrder.name },
         fields: ['name', 'type', 'production', 'start_time_prep', 'start_time_serv', 'order_status'],
         order_by: 'creation asc',
         limit_page_length: 20,
       })
-      .then((res: { message?: KotStatus[] }) => live && setKots(res?.message ?? []))
+      .then((res) => live && setKots(res.message ?? []))
       .catch(() => undefined);
     return () => {
       live = false;
@@ -136,9 +137,9 @@ export default function Orders() {
 
   React.useEffect(() => {
     if (selectedOrder?.name) {
-      call.get('frappe.client.has_permission', { doctype: 'POS Invoice', docname: selectedOrder.name, perm_type: 'cancel' })
-        .then((res: { message?: { has_permission?: boolean } }) => {
-          setCanCancelInvoice(res?.message?.has_permission === true);
+      call.get<FrappeResponse<{ has_permission?: boolean }>>('frappe.client.has_permission', { doctype: 'POS Invoice', docname: selectedOrder.name, perm_type: 'cancel' })
+        .then((res) => {
+          setCanCancelInvoice(res.message?.has_permission === true);
         })
         .catch(() => {
           setCanCancelInvoice(false);
@@ -780,7 +781,6 @@ export default function Orders() {
         <PaymentDialog
           onClose={() => setShowPaymentDialog(false)}
           grandTotal={selectedOrderTotals.grandTotal}
-          roundedTotal={selectedOrderTotals.roundedTotal}
           invoice={selectedOrder.name}
           customer={selectedOrder.customer}
           posProfile={posStore.posProfile?.name || ''}

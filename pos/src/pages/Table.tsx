@@ -29,6 +29,7 @@ import { DINE_IN } from '../data/order-types';
 import { captainTransfer, getTableOrder, tableTransfer } from '../lib/order-api';
 import { printOrder } from '../lib/print';
 import { call, canCaptainTransfer, isUserRestrictedFromTableOrders } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { showToast } from '@ury/ui';
 import { t } from '../i18n';
 import LayoutView from '../components/LayoutView';
@@ -242,8 +243,8 @@ const TableView = () => {
   const refreshSummaries = useCallback(() => {
     if (!branch) return;
     call
-      .get('ury.ury.api.ury_dashboard.get_table_orders', { branch })
-      .then((res: { message?: Record<string, TableOrderSummary> }) => setOrderSummaries(res?.message ?? {}))
+      .get<FrappeResponse<Record<string, TableOrderSummary>>>('ury.ury.api.ury_dashboard.get_table_orders', { branch })
+      .then((res) => setOrderSummaries(res.message ?? {}))
       .catch(() => undefined);
   }, [branch]);
   useEffect(() => {
@@ -686,9 +687,9 @@ const TableView = () => {
     if (!first) return;
     let live = true;
     call
-      .get('frappe.client.get_value', { doctype: 'URY Table', filters: { name: first }, fieldname: 'restaurant_room' })
-      .then((res: { message?: { restaurant_room?: string } }) => {
-        const room = res?.message?.restaurant_room;
+      .get<FrappeResponse<{ restaurant_room?: string }>>('frappe.client.get_value', { doctype: 'URY Table', filters: { name: first }, fieldname: 'restaurant_room' })
+      .then((res) => {
+        const room = res.message?.restaurant_room;
         if (live && room) setSelectedRoom(room);
       })
       .catch(() => undefined);

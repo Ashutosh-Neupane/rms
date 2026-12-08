@@ -300,7 +300,7 @@ export default function TableReservationTimeline({
             {positionedReservations.items.map((item) => {
               const res = item.reservation;
               const isHovered = hoveredId === res.name;
-              const resTable = res.reserved_table || (res as any).table || 'Table';
+              const resTable = res.reserved_table || res.table || 'Table';
               const isCancelled = res.status === 'Cancelled' || (res.status as string) === 'Canceled';
 
               return (

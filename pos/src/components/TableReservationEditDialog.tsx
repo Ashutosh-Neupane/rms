@@ -1,5 +1,5 @@
 import { parseFrappeError } from '@ury/core';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock, Phone, Users } from 'lucide-react';
 
 import {
@@ -218,7 +218,7 @@ const TableReservationEditDialog = ({
       });
 
       onOpenChange(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setValidationError(parseFrappeError(err, 'Failed to update reservation.'));
     } finally {
       setLoading(false);

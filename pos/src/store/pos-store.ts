@@ -252,35 +252,105 @@ export const generateCartHash = (state: Partial<POSState>) => {
   });
 };
 
-const getInitialTabsState = () => {
-  try {
-    const saved = localStorage.getItem('posOrderTabsData');
-    if (saved) {
-      const data = JSON.parse(saved);
-      if (data && data.tabOrder && data.tabOrder.length > 0) {
-        const correctedTabOrder = data.tabOrder.map((tab: any) => ({
-          ...tab,
-          name: typeof tab.name === 'string' ? tab.name.replace(/^Order /, 'Tab ') : tab.name
-        }));
-        return {
-          tabOrder: correctedTabOrder,
-          activeTabId: data.activeTabId,
-          nextTabNumber: data.nextTabNumber,
-          heldTabs: data.heldTabs || {},
-          ...data.activeTabState
-        };
-      }
-    }
-  } catch(e) {
-    console.error('Failed to parse order tabs from localStorage', e);
-  }
-  
-  const initialId = uuidv4();
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isTab(value: unknown): value is { id: string; name: string } {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
+}
+
+function isVariant(value: unknown): value is { id: string; name: string; price: number } {
+  return isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.price === 'number';
+}
+
+function isOrderItem(value: unknown): value is OrderItem {
+  if (!isRecord(value)) return false;
+  const isOptionalString = (key: string) => value[key] === undefined || typeof value[key] === 'string';
+  const isOptionalNumber = (key: string) => value[key] === undefined || typeof value[key] === 'number';
+  const isOptionalBoolean = (key: string) => value[key] === undefined || typeof value[key] === 'boolean';
+  const isOptionalVariantList = (key: string) =>
+    value[key] === undefined || (Array.isArray(value[key]) && value[key].every(isVariant));
+  const isOptionalAddonList = (key: string) =>
+    value[key] === undefined ||
+    (Array.isArray(value[key]) &&
+      value[key].every((addon: unknown) =>
+        isRecord(addon) &&
+        typeof addon.id === 'string' &&
+        typeof addon.name === 'string' &&
+        typeof addon.price === 'number' &&
+        (addon.category === 'sides' || addon.category === 'drinks' || addon.category === 'desserts')));
+  const isOptionalSelectedAddons = value.selectedAddons === undefined ||
+    (Array.isArray(value.selectedAddons) && value.selectedAddons.every(isVariant));
+  const variant = value.selectedVariant;
+  const veg = value.is_veg;
+  const dish = value.special_dish;
+
+  return typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    (typeof value.image === 'string' || value.image === null) &&
+    typeof value.price === 'number' &&
+    typeof value.item === 'string' &&
+    typeof value.item_name === 'string' &&
+    typeof value.course === 'string' &&
+    typeof value.quantity === 'number' &&
+    (variant === undefined || isVariant(variant)) &&
+    isOptionalSelectedAddons &&
+    isOptionalString('description') &&
+    isOptionalString('category') &&
+    isOptionalString('uniqueId') &&
+    isOptionalNumber('tax_rate') &&
+    (value.variant_of === undefined || value.variant_of === null || typeof value.variant_of === 'string') &&
+    (veg === undefined || veg === null || veg === 0 || veg === 1) &&
+    (dish === undefined || dish === 0 || dish === 1) &&
+    isOptionalBoolean('sold_out') &&
+    isOptionalString('course_label') &&
+    isOptionalBoolean('trending') &&
+    isOptionalBoolean('popular') &&
+    isOptionalBoolean('recommended') &&
+    isOptionalVariantList('variants') &&
+    isOptionalAddonList('addons') &&
+    (value.comment === undefined || typeof value.comment === 'string');
+}
+
+function isOrderType(value: unknown): value is OrderType {
+  return value === 'Dine In' ||
+    value === 'Take Away' ||
+    value === 'Delivery' ||
+    value === 'Phone In' ||
+    value === 'Aggregators';
+}
+
+function isCustomer(value: unknown): value is Customer {
+  return isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.phone === 'string';
+}
+
+function isOrderTabState(value: unknown): value is OrderTabState {
+  if (!isRecord(value)) return false;
+  const selectedCustomer = value.selectedCustomer;
+  const selectedAggregator = value.selectedAggregator;
+  return Array.isArray(value.activeOrders) &&
+    value.activeOrders.every(isOrderItem) &&
+    (selectedCustomer === null || isCustomer(selectedCustomer)) &&
+    isOrderType(value.selectedOrderType) &&
+    (value.selectedTable === null || typeof value.selectedTable === 'string') &&
+    (value.selectedRoom === null || typeof value.selectedRoom === 'string') &&
+    (selectedAggregator === null ||
+      (isRecord(selectedAggregator) && typeof selectedAggregator.customer === 'string')) &&
+    (value.orderId === null || typeof value.orderId === 'string') &&
+    typeof value.isUpdatingOrder === 'boolean' &&
+    typeof value.orderComment === 'string' &&
+    typeof value.originalCartHash === 'string';
+}
+
+function getDefaultOrderTabState(): OrderTabState {
   return {
-    tabOrder: [{ id: initialId, name: 'Tab 1' }],
-    activeTabId: initialId,
-    nextTabNumber: 2,
-    heldTabs: {},
     activeOrders: [],
     selectedCustomer: null,
     selectedOrderType: DEFAULT_ORDER_TYPE as OrderType,
@@ -291,6 +361,58 @@ const getInitialTabsState = () => {
     isUpdatingOrder: false,
     orderComment: '',
     originalCartHash: '',
+  };
+}
+
+const getInitialTabsState = () => {
+  try {
+    const saved = localStorage.getItem('posOrderTabsData');
+    if (saved) {
+      const parsed: unknown = JSON.parse(saved);
+      if (isRecord(parsed) && Array.isArray(parsed.tabOrder)) {
+        const tabOrder = parsed.tabOrder.filter(isTab);
+        if (tabOrder.length === 0) return getInitialTabsStateFallback();
+        const correctedTabOrder = tabOrder.map((tab) => ({
+          ...tab,
+          name: typeof tab.name === 'string' ? tab.name.replace(/^Order /, 'Tab ') : tab.name
+        }));
+        const heldTabs: Record<string, OrderTabState> = {};
+        if (isRecord(parsed.heldTabs)) {
+          for (const [tabId, tabState] of Object.entries(parsed.heldTabs)) {
+            if (isOrderTabState(tabState)) heldTabs[tabId] = tabState;
+          }
+        }
+        const activeTabState = isOrderTabState(parsed.activeTabState)
+          ? parsed.activeTabState
+          : getDefaultOrderTabState();
+        const activeTabId = typeof parsed.activeTabId === 'string' &&
+          correctedTabOrder.some((tab) => tab.id === parsed.activeTabId)
+          ? parsed.activeTabId
+          : correctedTabOrder[0].id;
+        return {
+          tabOrder: correctedTabOrder,
+          activeTabId,
+          nextTabNumber: typeof parsed.nextTabNumber === 'number' ? parsed.nextTabNumber : correctedTabOrder.length + 1,
+          heldTabs,
+          ...activeTabState
+        };
+      }
+    }
+  } catch(e) {
+    console.error('Failed to parse order tabs from localStorage', e);
+  }
+
+  return getInitialTabsStateFallback();
+};
+
+const getInitialTabsStateFallback = () => {
+  const initialId = uuidv4();
+  return {
+    tabOrder: [{ id: initialId, name: 'Tab 1' }],
+    activeTabId: initialId,
+    nextTabNumber: 2,
+    heldTabs: {},
+    ...getDefaultOrderTabState(),
   };
 };
 
@@ -419,7 +541,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       set({ menuLoading: true, error: null });
       const items = await getRestaurantMenu(posProfile.name, selectedRoom, selectedOrderType);
       
-      const menuItems: MenuItem[] = items.map((item: any) => ({
+      const menuItems: MenuItem[] = items.map((item) => ({
         id: item.item,
         name: item.item_name,
         image: item.item_image || null,
@@ -451,7 +573,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       set({ menuLoading: true, error: null });
       const items = await getAggregatorMenu(aggregator);
       
-      const menuItems: MenuItem[] = items.map((item: any) => ({
+      const menuItems: MenuItem[] = items.map((item) => ({
         ...item,
         id: item.item,
         name: item.item_name,
@@ -676,7 +798,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       return;
     }
     const groups = await getCustomerGroups();
-    const names = groups.map((g: any) => g.name);
+    const names = groups.map((group) => group.name);
     set({ customerGroups: names });
     sessionStorage.setItem('customerGroups', JSON.stringify(names));
   },
@@ -688,7 +810,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       return;
     }
     const terrs = await getCustomerTerritories();
-    const names = terrs.map((t: any) => t.name);
+    const names = terrs.map((territory) => territory.name);
     set({ territories: names });
     sessionStorage.setItem('territories', JSON.stringify(names));
   },
@@ -773,7 +895,15 @@ export const usePOSStore = create<POSStore>((set, get) => ({
           } : null,
           isUpdatingOrder: true,
           orderId: order.name,
-          originalCartHash: generateCartHash({ activeOrders: orderItems, selectedCustomer: order.customer ? { id: order.customer } as any : null, orderComment: '' }),
+          originalCartHash: generateCartHash({
+            activeOrders: orderItems,
+            selectedCustomer: order.customer ? {
+              id: order.customer,
+              name: order.customer_name || order.customer,
+              phone: order.mobile_number || '',
+            } : null,
+            orderComment: '',
+          }),
           noOfPax: order.no_of_pax || 1,
           lastModifiedTime: order.modified || null,
           orderComment: order.custom_comments || '',

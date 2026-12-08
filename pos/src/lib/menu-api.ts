@@ -12,6 +12,9 @@ export interface MenuItem {
   recommended?: boolean;
   description?: string;
   special_dish?: 1 | 0;
+  variant_of?: string | null;
+  is_veg?: 0 | 1 | null;
+  sold_out?: boolean;
 }
 
 export interface GetMenuResponse {
