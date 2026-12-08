@@ -30,12 +30,6 @@ export type OpeningBlockingState =
 
 const DESK_ROLES = ['System Manager', 'Desk User'];
 
-function hasDeskAccess(user: User | null): boolean {
-  if (!user) return false;
-  if (user.name === 'Administrator') return true;
-  return user.roles.some((role) => DESK_ROLES.includes(role));
-}
-
 function normalizeOpenEntries(
   message: number | POSOpeningEntryRef[]
 ): POSOpeningEntryRef[] | null {
@@ -78,7 +72,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
   const { posProfile, showVoluntaryClosing, setShowVoluntaryClosing } = usePOSStore();
   const { user } = useRootStore();
 
-  const canAccessDesk = useMemo(() => hasDeskAccess(user), [user]);
+  const canAccessDesk = useMemo(() => !!user?.roles?.includes('System Manager'), [user]);
 
   const clearBlockingState = useCallback(() => {
     setBlockingState(null);
