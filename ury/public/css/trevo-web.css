@@ -27,7 +27,7 @@ body[data-path] {
 
 body[data-path="login"] {
 	min-height: 100vh;
-	background: #f6f8f7;
+	background: #ffffff;
 }
 
 /* ---------- Navbar and footer ---------- */
@@ -79,6 +79,8 @@ body[data-path="login"] .page-breadcrumbs {
 
 body[data-path="login"] .page-content-wrapper {
 	padding-top: 0;
+	min-height: 100vh;
+	min-height: 100svh;
 }
 
 body[data-path="login"] .page-content-wrapper > main.container {
@@ -102,33 +104,39 @@ body[data-path="login"] .page-content-wrapper > main.container > .page_content {
 body[data-path="login"] .login-content.page-card,
 body[data-path="login"] .page-card {
 	min-height: 0;
-	background: #ffffff;
-	border: 1px solid var(--trevo-border);
-	border-top: 3px solid var(--trevo-emerald);
-	border-radius: 0.75rem;
-	box-shadow: 0 8px 24px rgba(17, 24, 39, 0.06);
-	padding: 2rem 1.75rem;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	padding: 2rem 1.5rem;
 	width: 100%;
 	max-width: 400px;
-	margin: 0 auto;
+	margin: 0;
 }
 
 body[data-path="login"] .page-card-head .app-logo {
-	width: 56px;
-	height: 56px;
+	width: 80px;
+	height: 80px;
+	max-height: 80px;
 	object-fit: contain;
-	border-radius: 12px;
+	border-radius: 0;
+}
+
+body[data-path="login"] .page-card-head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
 }
 
 body[data-path="login"] .page-card-head h4 {
-	font-family: var(--trevo-font);
-	font-weight: 700;
-	letter-spacing: -0.01em;
-	color: var(--trevo-ink);
+	font-size: 1.75rem;
+	text-align: center;
 }
 
 body[data-path="login"] .page-card-subtitle {
-	color: var(--trevo-muted);
+	max-width: 34ch;
+	margin-inline: auto;
 }
 
 body[data-path="login"] label {
@@ -157,6 +165,31 @@ body[data-path="login"] .form-control:focus-visible {
 	outline: none;
 	border-color: var(--trevo-emerald);
 	box-shadow: 0 0 0 4px var(--trevo-ring);
+}
+
+body[data-path="login"] .page-card .page-card-body input[type="text"],
+body[data-path="login"] .page-card .page-card-body input[type="email"],
+body[data-path="login"] .page-card .page-card-body input[type="password"] {
+	width: 100%;
+	height: 46px;
+	padding: 0 14px;
+	border: 1px solid #dfe7e2;
+	border-radius: 10px;
+	background: #ffffff;
+	color: var(--trevo-ink);
+	font-family: var(--trevo-font);
+	box-shadow: none;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body[data-path="login"] .page-card .page-card-body .password-field input {
+	padding-right: 46px;
+}
+
+body[data-path="login"] .page-card .page-card-body input:focus-visible {
+	outline: none;
+	border-color: var(--trevo-emerald);
+	box-shadow: 0 0 0 3px var(--trevo-ring);
 }
 
 body[data-path="login"] .field-error {
@@ -236,6 +269,52 @@ body[data-path="login"] .page-card-actions .es-button + .es-button {
 body[data-path="login"] .es-alert {
 	border-radius: 0.75rem;
 	font-family: var(--trevo-font);
+}
+
+@media (min-width: 901px) {
+	body[data-path="login"] .page-content-wrapper {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	body[data-path="login"] .page-content-wrapper::before {
+		content: "Trevo Restaurant";
+		display: flex;
+		grid-column: 1;
+		grid-row: 1;
+		align-items: center;
+		padding: 56px clamp(32px, 6vw, 88px);
+		background: linear-gradient(160deg, #0b5a43 0%, #052e22 100%);
+		color: #ecfdf5;
+		font-family: var(--trevo-font);
+		font-size: clamp(2rem, 3.3vw, 3rem);
+		font-weight: 600;
+		line-height: 1.12;
+		letter-spacing: -0.02em;
+		white-space: pre-line;
+	}
+
+	body[data-path="login"] .page-content-wrapper > main.container {
+		grid-column: 2;
+		grid-row: 1;
+		width: 100%;
+		max-width: none;
+		min-width: 0;
+		margin: 0;
+		padding: 48px clamp(24px, 5vw, 72px);
+	}
+
+	body[data-path="login"] .page-content-wrapper > main.container > .page_content {
+		margin: 0 auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body[data-path="login"] .form-control,
+	body[data-path="login"] .page-card .page-card-body input,
+	body[data-path="login"] .es-button {
+		transition: none;
+	}
 }
 
 /* ---------- Trevo pages: landing ("/") and 404 ---------- */
@@ -400,6 +479,13 @@ body[data-path="login"] .es-alert {
 	.page-card .form-control {
 		min-height: 44px;
 		font-size: 16px !important;
+	}
+
+	body[data-path="login"] .page-card .page-card-body input[type="text"],
+	body[data-path="login"] .page-card .page-card-body input[type="email"],
+	body[data-path="login"] .page-card .page-card-body input[type="password"] {
+		height: 46px;
+		font-size: 16px;
 	}
 
 	.page-card .btn,
