@@ -1454,10 +1454,14 @@ def sync_order(
             )
             return {"status": "Failure"}
 
+    # Walk-in guests need no details; delivery and phone orders do.
     if not customer:
-        frappe.throw("Please enter valid customer details")
-    else:
-        invoice.customer = customer
+        if (order_type or invoice.order_type) in ("Delivery", "Phone In", "Aggregators"):
+            frappe.throw(_("Please enter valid customer details"))
+        from ury.ury.api.trevo_walkin import get_walk_in_customer
+
+        customer = get_walk_in_customer(pos_profile)
+    invoice.customer = customer
 
     if order_type:
         invoice.order_type = order_type

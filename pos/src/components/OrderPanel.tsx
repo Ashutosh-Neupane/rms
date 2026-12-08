@@ -45,6 +45,9 @@ import { useConnectionState } from '../lib/useConnectionState';
 import { useSentBaseline, useTableOrderPermissions, type SentOrderLine } from '../lib/useSentOrderLines';
 import { t } from '../i18n';
 
+// Someone has to receive these; table and take-away guests can stay anonymous.
+const CUSTOMER_REQUIRED: string[] = ['Delivery', 'Phone In'];
+
 const MIN_PAX = 1;
 const MAX_PAX = 50;
 
@@ -188,7 +191,7 @@ const OrderPanel = () => {
           showToast.error(t('errors.select_aggregator'));
           return;
         }
-      } else if (!selectedCustomer?.name) {
+      } else if (!selectedCustomer?.name && CUSTOMER_REQUIRED.includes(selectedOrderType)) {
         showToast.error(t('errors.select_customer'));
         return;
       }
@@ -220,7 +223,8 @@ const OrderPanel = () => {
         order_type: selectedOrderType,
         table: selectedTable || undefined,
         room: selectedRoom || undefined,
-        customer: selectedOrderType === 'Aggregators' ? selectedAggregator?.customer : selectedCustomer?.name,
+        // Empty for a walk-in guest: the server fills in the walk-in customer.
+        customer: selectedOrderType === 'Aggregators' ? selectedAggregator?.customer : (selectedCustomer?.name ?? ''),
         aggregator_id: selectedOrderType === 'Aggregators' ? selectedAggregator?.customer : undefined,
         cashier: posProfile.cashier,
         owner: posProfile.owner,
