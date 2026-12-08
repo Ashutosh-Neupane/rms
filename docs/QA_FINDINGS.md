@@ -10,6 +10,37 @@ Captain role, because there is no kitchen role.
 
 Severity: **S1** money, tax or work stops. **S2** a daily job fails or misleads. **S3** friction or polish.
 
+## Status after the first round of fixes (8 Dec 2026)
+
+Each fix below was checked on a throwaway copy.
+
+| Finding | Status |
+|---|---|
+| 1 Split payment | Fixed: filled amount is selected, cash follows the other methods, server refuses QR/card above the bill |
+| 2 VAT on bill after discount | Fixed on receipt, tax invoice and estimate templates (estimate prints no VAT line; merged format changed, not tested) |
+| 3 Waiters cannot use POS | Fixed. Not tested: counters with several cashiers, and yesterday's session still open |
+| 4 New staff cannot work | Fixed: role, password, branch and counter are set. Editing an existing person was not tested |
+| 5 No return or refund | **Open**, needs the owner's rules |
+| 6 Times 15 minutes off | **Open**: setting the site to Asia/Kathmandu fixes it (proved on the copy). Awaiting approval for the real site |
+| 7 Table transfer | Fixed: hidden from people not allowed; managers can now get in |
+| 8 Customer required | Fixed: table and take-away orders use "Walk-in Customer" |
+| 9 Payment button | Fixed |
+| 10 Desk | Links now only for system administrators. **Daily P&L is open**: it needs attendance and salaries, which the app has no screens for |
+| 11 Discounts in reports | Fixed in the sales reports. Item-wise sales still shows amounts before the bill discount |
+| 12 Kitchen "Ready" lost | Fixed |
+| 13 "Food ready" mark | Works: it showed "Ready" in the later run. The first report was wrong or caused by the time zone |
+| 17, 18 Errors on every load | Fixed |
+| 14, 15, 16, 19, 20, 21, S3 list | Open. Correction: a split-bill dialog does exist in the code; it was not tested |
+
+### Orders after midnight: proposal (not built)
+ERPNext refuses orders while a session from an earlier day is open. For late-night restaurants, let each
+billing counter set a "business day ends at" hour (for example 3 am) and treat orders before that hour as
+part of the previous day. The alternative, closing and reopening at midnight, interrupts open tables.
+
+### Still not started
+Closing with several cashiers, IRD adapter (step 3), the visual upgrade (step 4), Playwright smoke suite
+and QA process (step 5).
+
 ## S1
 
 ### 1. Split payment multiplies the amount
