@@ -29,6 +29,7 @@ import {
   orderNumber,
   recallKot,
   serveKot,
+  finishKotOnExit,
   startKot,
   tableLabel,
   type Kot,
@@ -292,15 +293,20 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
     return () => clearInterval(t);
   }, [repeatLate, soundOn, lateCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Serve any ticket still inside its undo window if the screen is closed.
+  // Serve any ticket still inside its undo window if the screen is left, reloaded or closed.
   useEffect(() => {
     const map = pendingRef.current;
-    return () => {
+    const flush = () => {
       map.forEach((p) => {
         clearTimeout(p.timer);
-        (isCancelType(p.kot.type) ? confirmCancelledKot : serveKot)(p.kot.name).catch(() => undefined);
+        finishKotOnExit(p.kot.name, isCancelType(p.kot.type));
       });
       map.clear();
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
     };
   }, []);
 

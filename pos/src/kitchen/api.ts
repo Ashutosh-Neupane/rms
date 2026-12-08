@@ -83,6 +83,18 @@ export const recallKot = (name: string) =>
 export const confirmCancelledKot = (name: string) =>
   call.post('ury.ury.api.ury_kot_display.confirm_cancel_kot', { name });
 
+/** Same as serve / confirm, but the browser finishes the request even if the page is going away. */
+export const finishKotOnExit = (name: string, cancelled: boolean) => {
+  const method = cancelled ? 'confirm_cancel_kot' : 'serve_kot';
+  void fetch(`/api/method/ury.ury.api.ury_kot_display.${method}`, {
+    method: 'POST',
+    keepalive: true,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Frappe-CSRF-Token': window.csrf_token ?? '' },
+    body: JSON.stringify({ name }),
+  });
+};
+
 export const notifyDelay = (id: string) =>
   call.post('ury.ury.api.ury_kot_notification.order_delay_notification', { id });
 
