@@ -19,6 +19,16 @@ interface UserRecord {
   roles?: Array<{ role: string }>;
 }
 
+// The only roles a manager hands out; the server enforces the same list.
+const STAFF_ROLES = [
+  { value: 'URY Cashier', label: 'Cashier' },
+  { value: 'URY Captain', label: 'Waiter' },
+  { value: 'URY Manager', label: 'Manager' },
+];
+
+const staffRole = (roles?: Array<{ role: string }>) =>
+  roles?.find((r) => STAFF_ROLES.some((option) => option.value === r.role))?.role;
+
 interface FrappeUserRecord extends UserRecord {
   roles: Array<{ role: string }>;
 }
@@ -28,6 +38,7 @@ interface UserForm {
   last_name: string;
   email: string;
   role: string;
+  password: string;
   enabled: boolean;
 }
 
@@ -44,21 +55,10 @@ export const UserPage: React.FC = () => {
     last_name: '',
     email: '',
     role: 'URY Cashier',
+    password: '',
     enabled: true,
   });
   const originalUser = useRef<UserForm | null>(null);
-  const [allRoles, setAllRoles] = useState<{name: string}[]>([]);
-
-  const fetchRoles = useCallback(async () => {
-    try {
-      const res = await call<FrappeResponse<Array<{ name: string }>>>('frappe.client.get_list', { doctype: 'Role', fields: ['name'], limit: 1000 });
-      setAllRoles(res.message);
-    } catch (err) {
-      console.error('Failed to fetch roles', err);
-      setAllRoles([]);
-    }
-  }, []);
-
   const fetchUsers = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
@@ -78,22 +78,17 @@ export const UserPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     void fetchUsers(() => active);
-    fetchRoles();
     return () => {
       active = false;
     };
-  }, [fetchRoles, fetchUsers]);
+  }, [fetchUsers]);
 
-  const getDisplayRole = (user: UserRecord): string => {
-    if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
-      return user.roles[0].role;
-    }
-    return 'User';
-  };
+  const getDisplayRole = (user: UserRecord): string =>
+    staffRole(user.roles) ?? user.roles?.[0]?.role ?? 'User';
 
   const openAddDrawer = () => {
     setEditingUser(null);
-    setNewUser({ first_name: '', last_name: '', email: '', role: 'URY Cashier', enabled: true });
+    setNewUser({ first_name: '', last_name: '', email: '', role: 'URY Cashier', password: '', enabled: true });
     setIsDrawerOpen(true);
   };
 
@@ -108,15 +103,10 @@ export const UserPage: React.FC = () => {
       });
       const fullUser = fullUserRes.message;
 
-      if (fullUser.roles && Array.isArray(fullUser.roles) && fullUser.roles.length > 0) {
-        userRole = fullUser.roles[0].role;
-      }
+      userRole = staffRole(fullUser.roles) ?? userRole;
     } catch (err) {
       console.error('Failed to fetch user roles', err);
-    }
-    
-    if (userRole === 'URY Cashier' && user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
-      userRole = user.roles[0].role;
+      userRole = staffRole(user.roles) ?? userRole;
     }
 
     const initialForm = {
@@ -124,6 +114,7 @@ export const UserPage: React.FC = () => {
       last_name: user.last_name || '',
       email: user.email || '',
       role: userRole,
+      password: '',
       enabled: user.enabled === 1,
     };
     setNewUser(initialForm);
@@ -148,7 +139,7 @@ export const UserPage: React.FC = () => {
         role: newUser.role,
         enabled: newUser.enabled ? 1 : 0,
       };
-      if (JSON.stringify(original) === JSON.stringify(current)) {
+      if (!newUser.password && JSON.stringify(original) === JSON.stringify(current)) {
         showToast.warning('No changes in document');
         return;
       }
@@ -156,53 +147,22 @@ export const UserPage: React.FC = () => {
 
     setSaving(true);
     try {
-      if (editingUser) {
-        await call('frappe.client.set_value', {
-          doctype: 'User',
-          name: editingUser.name,
-          fieldname: {
-            first_name: newUser.first_name,
-            last_name: newUser.last_name,
-            enabled: newUser.enabled ? 1 : 0,
-          },
-        });
-
-        if (newUser.role) {
-          const fullUserRes = await call<FrappeResponse<FrappeUserRecord>>('frappe.client.get', {
-            doctype: 'User',
-            name: editingUser.name,
-          });
-          const fullUser = fullUserRes.message;
-
-          let updatedRoles = fullUser.roles && Array.isArray(fullUser.roles) ? [...fullUser.roles] : [];
-          updatedRoles = [{ role: newUser.role }];
-
-          await call('frappe.client.set_value', {
-            doctype: 'User',
-            name: editingUser.name,
-            fieldname: 'roles',
-            value: updatedRoles,
-          });
-        }
-      } else {
-        await call('frappe.client.insert', {
-          doc: {
-            doctype: 'User',
-            email: newUser.email,
-            first_name: newUser.first_name,
-            last_name: newUser.last_name,
-            send_welcome_email: 1,
-            enabled: newUser.enabled ? 1 : 0,
-            roles: [{ role: newUser.role }],
-          },
-        });
-      }
+      await call.post('ury.ury.api.trevo_staff.save_staff', {
+        email: editingUser ? editingUser.name : newUser.email,
+        first_name: newUser.first_name,
+        last_name: newUser.last_name,
+        role: newUser.role,
+        password: newUser.password || undefined,
+        enabled: newUser.enabled ? 1 : 0,
+        branch: activeBranchId,
+        is_new: editingUser ? 0 : 1,
+      });
       fetchUsers();
       setIsDrawerOpen(false);
-      showToast.success(`User ${editingUser ? 'updated' : 'added'} successfully`);
+      showToast.success(editingUser ? 'Staff member updated' : 'Staff member added. They can sign in now.');
     } catch (err) {
       console.error('Failed to save User', err);
-      showToast.error(parseFrappeError(err, 'Failed to save User'));
+      showToast.error(parseFrappeError(err, 'Could not save this staff member'));
     } finally {
       setSaving(false);
     }
@@ -263,7 +223,7 @@ export const UserPage: React.FC = () => {
                         {(user.first_name || user.email || user.name || '?').charAt(0)}
                       </div>
                       <div className="font-semibold text-gray-900">
-                        {user.first_name || user.full_name || user.name}
+                        {user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.name}
                       </div>
                     </div>
                   </td>
@@ -273,7 +233,7 @@ export const UserPage: React.FC = () => {
                   <td className="px-6 py-4" data-label="Role">
                     <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-xs">
                       <ShieldCheck className="w-3 h-3 mr-1" />
-                      {roleLabel(getDisplayRole(user))}
+                      {STAFF_ROLES.find((r) => r.value === getDisplayRole(user))?.label ?? roleLabel(getDisplayRole(user))}
                     </Badge>
                   </td>
                   <td className="px-6 py-4 text-right" data-label="Actions">
@@ -333,16 +293,26 @@ export const UserPage: React.FC = () => {
               id="role"
               value={newUser.role}
               onChange={(_, value) => setNewUser({ ...newUser, role: value })}
-              options={
-                allRoles.length > 0 
-                  ? allRoles.map(r => ({ value: r.name, label: roleLabel(r.name) }))
-                  : [
-                      { value: 'URY Cashier', label: 'Cashier' },
-                      { value: 'URY Waiter', label: 'Waiter' },
-                      { value: 'URY Manager', label: 'Manager' },
-                    ]
-              }
+              options={STAFF_ROLES}
             />
+          </div>
+
+          <div>
+            <label htmlFor="staff-password" className="block font-semibold text-gray-700 mb-1.5">
+              {editingUser ? 'New password' : 'Password'}
+            </label>
+            <Input
+              id="staff-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              value={newUser.password}
+              onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+              required={!editingUser}
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              {editingUser ? 'Leave empty to keep the current one.' : 'At least 8 characters. They sign in with the email and this password.'}
+            </p>
           </div>
 
           <div className="pt-6 flex justify-end gap-3 border-t mt-4 border-gray-100">
