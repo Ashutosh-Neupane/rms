@@ -73,14 +73,7 @@ export async function getRooms(branch: string): Promise<Room[]> {
 export async function getTableCount(room: string, branch?: string): Promise<number> {
   const filters: Array<[string, '=', string]> = [['restaurant_room', '=', room]];
   if (branch) filters.push(['branch', '=', branch]);
-  const rows = await db.getDocList(DOCTYPES.URY_TABLE, {
-    fields: ['count(name) as count'],
-    filters,
-    limit: 1,
-    asDict: true,
-  }) as Array<{ count?: number | string }>;
-  const countValue = rows[0]?.count ?? 0;
-  return typeof countValue === 'number' ? countValue : Number(countValue) || 0;
+  return db.getCount(DOCTYPES.URY_TABLE, filters);
 }
 export async function getTables(room: string): Promise<Table[]> {
   const tables = await db.getDocList(DOCTYPES.URY_TABLE, {

@@ -144,6 +144,16 @@ def getBranch():
     return branch_name
 
 @frappe.whitelist()
+def get_production_units_for_branch():
+    """Kitchens of the user's branch; the POS listens for their ticket errors."""
+    return {
+        "production_units": frappe.get_all(
+            "URY Production Unit", filters={"branch": getBranch()}, pluck="name"
+        )
+    }
+
+
+@frappe.whitelist()
 def getBranchRoom():
     user = frappe.session.user
     sql_query = """
