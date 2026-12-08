@@ -109,6 +109,7 @@
       "retry": "Réessayer",
       "continue_to_pos": "Continuer vers le PDV",
       "contact_manager": "Contactez votre responsable",
+      "ask_to_close": "La session d'hier est encore ouverte. Demandez au caissier de la fermer, puis réessayez.",
       "daily_close_pending_actionable": "La session d'hier est toujours ouverte et doit être clôturée avant d'en démarrer une nouvelle.",
       "close_now": "Clôturer la session précédente",
       "session_exists_title": "Session déjà ouverte",

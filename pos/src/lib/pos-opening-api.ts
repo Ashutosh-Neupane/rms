@@ -170,3 +170,13 @@ export const createPOSOpening = async (data: POSOpeningPayload): Promise<POSOpen
     throw error;
   }
 };
+
+export type TillSession = POSOpeningEntryRef & { can_close: boolean };
+
+/** The open session of this billing counter, whoever opened it. */
+export async function getTillSession(): Promise<TillSession | null> {
+  const response = await call.get<{ message?: TillSession | null }>(
+    'ury.ury.api.trevo_closing.get_till_session'
+  );
+  return response.message ?? null;
+}

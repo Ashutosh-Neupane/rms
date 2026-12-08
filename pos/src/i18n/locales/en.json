@@ -109,6 +109,7 @@
       "retry": "Retry",
       "continue_to_pos": "Continue to POS",
       "contact_manager": "Contact your manager",
+      "ask_to_close": "Yesterday's session is still open. Ask the cashier to close it, then try again.",
       "daily_close_pending_actionable": "Orders and payments are blocked until it is closed. Count the money, close it, then start today's session.",
       "close_now": "Close old session",
       "session_exists_title": "Session Already Open",

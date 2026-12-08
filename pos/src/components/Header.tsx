@@ -18,7 +18,7 @@ import {
 import { useRootStore } from '../store/root-store';
 import { usePOSStore } from '../store/pos-store';
 import type { RootState } from '../store/root-store';
-import { logout } from '@ury/core';
+import { derivePOSCapabilities, logout } from '@ury/core';
 import { TrevoLogo } from '@ury/ui';
 import { showToast } from '@ury/ui';
 import NotificationsBell from './NotificationsBell';
@@ -27,7 +27,8 @@ const Header = () => {
   const user = useRootStore((state: RootState) => state.user);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
-  const { searchQuery, setSearchQuery, setShowVoluntaryClosing } = usePOSStore();
+  const { searchQuery, setSearchQuery, setShowVoluntaryClosing, posProfile } = usePOSStore();
+  const canBill = derivePOSCapabilities(user, posProfile).canSettlePayment;
   const { orderSearchQuery, setOrderSearchQuery } = useRootStore();
   const [orderSearchInput, setOrderSearchInput] = useState(orderSearchQuery);
 
@@ -152,18 +153,23 @@ const Header = () => {
                 <p className="text-xs font-normal text-gray-500">{user?.name || ''}</p>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setShowVoluntaryClosing(true)}>
-                <Lock />
-                {t('header.close_shift')}
-              </DropdownMenuItem>
+              {canBill && (
+                <DropdownMenuItem onSelect={() => setShowVoluntaryClosing(true)}>
+                  <Lock />
+                  {t('header.close_shift')}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={() => (window.location.href = '/ury/dashboard')}>
                 <Monitor />
                 Switch to Dashboard
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => window.open('/app', '_blank', 'noopener,noreferrer')}>
-                <Monitor />
-                Frappe Desk
-              </DropdownMenuItem>
+              {/* Everyday work never needs Desk; only system administrators see the link. */}
+              {user?.roles?.includes('System Manager') && (
+                <DropdownMenuItem onSelect={() => window.open('/app', '_blank', 'noopener,noreferrer')}>
+                  <Monitor />
+                  Frappe Desk
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={handleClearCache}>
                 <RefreshCw />
                 {t('header.clear_cache')}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { parseFrappeError } from '@ury/core';
 import {
   checkPOSOpening,
+  getTillSession,
   validatePOSClose,
   POSOpeningEntryRef,
 } from '../lib/pos-opening-api';
@@ -106,22 +107,31 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
     try {
       const response = await checkPOSOpening(user?.name);
 
-      // No open entry for this user -> show the native opening screen.
-      if (response.message === 1) {
-        if (posProfile.custom_daily_pos_close === 1) {
+      const entries = normalizeOpenEntries(response.message);
+      if (!entries || entries.length === 0) {
+        // No session of their own: join the one already open on this counter.
+        const till = await getTillSession();
+        if (till) {
+          setExistingEntry(till);
+          if (isFromEarlierDay(till.period_start_date)) {
+            if (till.can_close) {
+              setBlockingState('dailyClosePending');
+            } else {
+              setBlockingState('genericError');
+              setBlockingMessage(t('pos.opening.ask_to_close'));
+            }
+          }
+          setIsLoading(false);
+          return;
+        }
+
+        // Nobody has opened the counter -> the native opening screen.
+        if (response.message === 1 && posProfile.custom_daily_pos_close === 1) {
           const closeResponse = await validatePOSClose(posProfile.name);
           if (closeResponse.message === 'Failed') {
             setBlockingState('dailyClosePending');
-            setIsLoading(false);
-            return;
           }
         }
-        setIsLoading(false);
-        return;
-      }
-
-      const entries = normalizeOpenEntries(response.message);
-      if (!entries || entries.length === 0) {
         setIsLoading(false);
         return;
       }

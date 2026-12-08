@@ -41,6 +41,41 @@ def can_close(opening_user):
 	return user in (opening_user, "Administrator") or bool(SUPERVISOR_ROLES & set(frappe.get_roles(user)))
 
 
+@frappe.whitelist()
+def get_till_session():
+	"""The open session of this user's billing counter, whoever opened it.
+
+	A restaurant has one till and many people: waiters take orders and a manager helps
+	while the cashier's session is open. With several cashiers on one till, those who
+	take money still open their own session.
+	"""
+	from ury.ury_pos.api import getBranch
+
+	profile = frappe.db.get_value("POS Profile", {"branch": getBranch(), "disabled": 0})
+	if not profile:
+		return None
+	counter = frappe.get_cached_doc("POS Profile", profile)
+	roles = set(frappe.get_roles())
+	can_bill = bool(
+		roles & ({row.role for row in counter.get("role_allowed_for_billing") or []} | SUPERVISOR_ROLES)
+	)
+	if can_bill and counter.get("custom_enable_multiple_cashier"):
+		return None
+
+	session = frappe.db.get_value(
+		"POS Opening Entry",
+		{"pos_profile": profile, "docstatus": 1, "status": "Open"},
+		["name", "company", "pos_profile", "period_start_date", "user"],
+		as_dict=True,
+		order_by="period_start_date asc",
+	)
+	if not session:
+		return None
+	session.can_close = can_close(session.user)
+	session.pop("user")
+	return session
+
+
 def _get_opening(name, for_update=False):
 	opening = frappe.get_doc("POS Opening Entry", name, for_update=for_update)
 	if not can_close(opening.user):
