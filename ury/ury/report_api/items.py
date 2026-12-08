@@ -129,9 +129,11 @@ def get_item_wise_purchase_history(start_date, end_date, branch=None, page=1, pa
 	code touching purchasing at all, but confirmed real submitted Purchase
 	Invoice + Purchase Invoice Item data exists (created via standard
 	ERPNext Desk, not any URY-specific workflow). Built directly against
-	those standard doctypes rather than POS Invoice. No extended-hours
-	boundary logic applies here — that's specific to URY's POS Invoice
-	business-day handling, not standard ERPNext purchasing.
+	those standard doctypes rather than POS Invoice. If Purchase Invoice has
+	no branch field, a single-branch site can safely show all purchases; a
+	multi-branch site gets an explicit error instead of misleading totals.
+	No extended-hours logic applies here — that's specific to URY's POS
+	Invoice business-day handling, not standard ERPNext purchasing.
 	"""
 	require_manager()
 	validate_date_range(start_date, end_date)
@@ -142,9 +144,11 @@ def get_item_wise_purchase_history(start_date, end_date, branch=None, page=1, pa
 
 	params = {"start_date": start_date, "end_date": end_date, "limit": page_size, "offset": offset}
 	branch_filter = ""
-	if branch:
+	if branch and frappe.get_meta("Purchase Invoice").has_field("branch"):
 		params["branch"] = branch
 		branch_filter = "AND a.`branch` = %(branch)s"
+	elif branch and frappe.db.count("Branch") > 1:
+		frappe.throw("Purchase Invoices are not linked to branches, so this report cannot filter by branch.")
 
 	base_sql = f"""
 		FROM `tabPurchase Invoice` a
