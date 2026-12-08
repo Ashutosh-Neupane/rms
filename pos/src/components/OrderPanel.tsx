@@ -573,7 +573,7 @@ const OrderPanel = () => {
         {isUpdatingOrder && (
           <PrintBillMenu
             onPrint={handlePrintBill}
-            onOpenPayment={() => navigate('/orders')}
+            onOpenPayment={() => navigate(orderId ? `/orders?pay=${encodeURIComponent(orderId)}` : '/orders')}
             disabled={isSubmitting || isPrintingBill}
           >
             <Button

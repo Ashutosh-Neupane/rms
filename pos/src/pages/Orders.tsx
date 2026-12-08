@@ -103,6 +103,8 @@ export default function Orders() {
     [orders, onlyNames],
   );
   const mounted = useRef(false);
+  // /orders?pay=INV (the order panel's Payment button): open that bill's payment.
+  const payName = searchParams.get('pay');
   const [cancelDialogOpen, setCancelDialogOpen] = React.useState(false);
   const [cancelReason, setCancelReason] = React.useState('');
   const [cancelLoading, setCancelLoading] = React.useState(false);
@@ -186,6 +188,19 @@ export default function Orders() {
   useEffect(() => {
     setOrderActionsMenuOpen(false);
   }, [selectedOrder?.name]);
+
+  useEffect(() => {
+    if (!payName) return;
+    if (selectedStatus !== 'Draft') {
+      void setSelectedStatus('Draft');
+    } else if (selectedOrder?.name !== payName) {
+      const order = orders.find((o) => o.name === payName);
+      if (order) void selectOrder(order);
+    } else if (!selectedOrderLoading) {
+      setShowPaymentDialog(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [payName, selectedStatus, selectedOrder?.name, selectedOrderLoading, orders, selectOrder, setSelectedStatus, setSearchParams]);
 
   useEffect(() => {
     fetchOrders();
