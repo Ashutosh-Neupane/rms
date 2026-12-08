@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { call, parseFrappeError } from '@ury/core'
+import type { FrappeResponse } from '@ury/core'
 import { BookOpen } from 'lucide-react'
 import MenuBrowser, { type Dish } from './MenuBrowser'
 import RestaurantHeader from './RestaurantHeader'
@@ -25,8 +26,8 @@ export default function PublicMenu() {
   useEffect(() => {
     const restaurant = new URLSearchParams(window.location.search).get('r') || undefined
     call
-      .get('ury.ury.api.trevo_menu.get_public_menu', restaurant ? { restaurant } : {})
-      .then((res: { message: PublicMenuData }) => {
+      .get<FrappeResponse<PublicMenuData>>('ury.ury.api.trevo_menu.get_public_menu', restaurant ? { restaurant } : {})
+      .then((res) => {
         setData(res.message)
         document.title = `${res.message.restaurant} · Menu`
       })

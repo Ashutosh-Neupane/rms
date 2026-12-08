@@ -145,4 +145,5 @@ headers, chips, quick-add, table cards; `responsive-table` for the dashboard men
 
 Remaining: real food photos in seed data (and replace the bad Pizza photo), a `Pointer: coarse` size variant so tablets
 get 44 px controls too (they keep the 36 px desktop sizes at 820 px), converting the remaining hand-rolled button rows,
-and a visual pass on the Reports and Table pages owned by the other agent.
+and visual passes on Reports plus the Table list/grid views. The floor-layout canvas now has a responsive inspector,
+accessible table controls, clearer table status, and save-error feedback; browser verification is still pending.
