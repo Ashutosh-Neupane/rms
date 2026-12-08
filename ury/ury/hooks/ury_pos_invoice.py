@@ -1,7 +1,7 @@
 import frappe
 from datetime import datetime
 from frappe.utils import now_datetime, get_time, now, get_datetime
-from ury.ury.doctype.ury_order.ury_order import release_merge_cluster_tables
+from ury.ury.doctype.ury_order.ury_order import release_tables_if_settled
 
 
 def before_insert(doc, method):
@@ -113,8 +113,7 @@ def calculate_and_set_times(doc, method):
 
 
 def table_status_delete(doc, method):
-    if doc.restaurant_table:
-        release_merge_cluster_tables(doc.restaurant_table)
+    release_tables_if_settled(doc.restaurant_table, ignore={doc.name})
 
 
 def pos_invoice_naming(doc, method):
@@ -357,21 +356,10 @@ def release_merged_tables(doc):
         except Exception:
             pass
 
+    settled = {invoice.name for invoice in invoices}
     for invoice in invoices:
-
         # only release dine in tables
-        if invoice.order_type != "Dine In":
-            continue
-
-        if not invoice.restaurant_table:
-            continue
-
-        frappe.db.set_value(
-            "URY Table",
-            invoice.restaurant_table,
-            {
-                "occupied": 0,
-                "latest_invoice_time": None,
-            },
-            update_modified=False,
-        )
+        if invoice.order_type == "Dine In":
+            release_tables_if_settled(
+                invoice.restaurant_table, invoice.custom_merged_tables, ignore=settled
+            )

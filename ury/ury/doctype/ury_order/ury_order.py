@@ -382,6 +382,21 @@ def release_merge_cluster_tables(table_or_tables):
 
     frappe.db.commit()
 
+def release_tables_if_settled(restaurant_table, custom_merged_tables=None, ignore=()):
+    """Free a table (and its merged partners) only when no other unpaid bill is left on it,
+    such as the second half of a split bill. No commit: the caller's transaction decides."""
+    if not restaurant_table:
+        return
+    tables = _get_table_group(restaurant_table, custom_merged_tables)
+    open_bills = set()
+    for table in tables:
+        open_bills |= _open_invoice_names_for_table(table)
+    if open_bills - set(ignore):
+        return
+    for table in tables:
+        frappe.db.set_value("URY Table", table, TABLE_RELEASE_FIELDS, update_modified=False)
+
+
 @frappe.whitelist()
 def release_tables_after_print(invoice):
 
@@ -1947,9 +1962,8 @@ def cancel_order(invoice_id, reason):
                 frappe.PermissionError,
             )
 
-    # Release the full merge cluster, not only the primary table and CSV partners.
-    if pos_invoice.restaurant_table:
-        release_merge_cluster_tables(pos_invoice.restaurant_table)
+    # Free the whole merge cluster, unless another unpaid bill is still on it.
+    release_tables_if_settled(pos_invoice.restaurant_table, ignore={invoice_id})
 
     try:
         cancel_kot(invoice_id)
