@@ -2,6 +2,7 @@ import { useBranchContext } from '../../context/BranchContext';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, PageHeader } from '@ury/ui';
+import { useAuth } from '../../store/useAuth';
 import {
   ArrowLeft,
   Building2,
@@ -92,6 +93,8 @@ export const SettingsHome: React.FC = () => {
   const [advanced, setAdvanced] = useState(false);
   const { isMultiBranch } = useBranchContext();
   // One branch: say "Restaurant", not "Restaurant & branches".
+  // Desk pages are for the system administrator, not for restaurant staff.
+  const { roles } = useAuth();
   const everyday = EVERYDAY.map((s) =>
     s.to === '/branch' && !isMultiBranch ? { ...s, title: 'Restaurant', hint: 'Name, address, logo' } : s,
   );
@@ -119,7 +122,7 @@ export const SettingsHome: React.FC = () => {
         </Button>
         {advanced && (
           <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {ADVANCED.map((s) => (
+            {ADVANCED.filter((s) => !s.desk || roles.includes('System Manager')).map((s) => (
               <Tile key={s.to} s={s} />
             ))}
           </div>

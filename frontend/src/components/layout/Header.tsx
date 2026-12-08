@@ -69,7 +69,7 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [userInfo, setUserInfo] = useState({ fullName: 'Admin User', email: '' });
+  const [userInfo, setUserInfo] = useState({ fullName: 'Admin User', email: '', isSystemAdmin: false });
 
   const branchMenuRef = useRef<HTMLDivElement>(null);
 
@@ -94,7 +94,8 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
           const roles = await getUserRoles(userId);
           setUserInfo({
             fullName: roles.full_name || 'Admin User',
-            email: userId
+            email: userId,
+            isSystemAdmin: roles.roles.includes('System Manager')
           });
         }
       } catch (e) {
@@ -296,9 +297,11 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
               <DropdownMenuItem onSelect={() => navigate('/settings')}>
                 <Settings className="h-4 w-4" /> Settings
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => window.open('/app', '_blank', 'noopener,noreferrer')}>
-                <Monitor className="h-4 w-4" /> Frappe Desk
-              </DropdownMenuItem>
+              {userInfo.isSystemAdmin && (
+                <DropdownMenuItem onSelect={() => window.open('/app', '_blank', 'noopener,noreferrer')}>
+                  <Monitor className="h-4 w-4" /> Frappe Desk
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={handleClearCache}>
                 <RefreshCw className="h-4 w-4" /> Clear cache
               </DropdownMenuItem>
