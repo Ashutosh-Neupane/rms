@@ -1,23 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Factory, Plus, Trash2, Edit2 } from 'lucide-react';
 import { Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { dashboardService } from '../../services/dashboard';
 import { call, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
+
+interface ItemGroupRecord {
+  item_group: string;
+}
 
 interface ProductionUnitRecord {
   name: string;
   production?: string;
   production_unit_name?: string;
   branch?: string;
-  item_groups?: any;
+  item_groups?: ItemGroupRecord[] | string;
 }
 
 interface ItemGroupRow {
   id: string;
   item_group: string;
+}
+
+interface ProductionUnitForm {
+  production_unit_name: string;
+  branch: string;
+  item_groups: string[];
 }
 
 const createEmptyItemGroupRow = (): ItemGroupRow => ({
@@ -40,53 +51,62 @@ export const ProductionUnitPage: React.FC = () => {
     production_unit_name: '',
     branch: '',
   });
-  const [originalUnit, setOriginalUnit] = useState<any>(null);
+  const originalUnit = useRef<ProductionUnitForm | null>(null);
 
   const [itemGroupRows, setItemGroupRows] = useState<ItemGroupRow[]>([createEmptyItemGroupRow()]);
 
-  const fetchBranches = async () => {
+  const fetchBranches = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const res = await dashboardService.getModuleRecords<{ name: string }>('Branch', 'all');
-      setBranches(res || []);
+      if (isCurrent()) setBranches(res || []);
     } catch {
-      setBranches([]);
+      if (isCurrent()) setBranches([]);
     }
-  };
+  }, []);
 
-  const fetchItemGroupOptions = async () => {
+  const fetchItemGroupOptions = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       let groups = await dashboardService.getModuleRecords<{ name: string; item_group_name?: string }>('Item Group', 'all');
       if (!groups || groups.length === 0) {
-        const res = await call<any>('frappe.client.get_list', {
+        if (!isCurrent()) return;
+        const res = await call<FrappeResponse<Array<{ name: string; item_group_name?: string }>>>('frappe.client.get_list', {
           doctype: 'Item Group',
           fields: ['name', 'item_group_name'],
           limit_page_length: 1000,
         });
-        groups = (res as any)?.message || res || [];
+        groups = res.message;
       }
-      setItemGroupOptions(groups || []);
+      if (isCurrent()) setItemGroupOptions(groups || []);
     } catch {
-      setItemGroupOptions([]);
+      if (isCurrent()) setItemGroupOptions([]);
     }
-  };
+  }, []);
 
-  const fetchUnits = async () => {
+  const fetchUnits = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
       const records = await dashboardService.getModuleRecords<ProductionUnitRecord>('URY Production Unit', activeBranchId);
-      setUnits(records || []);
+      if (isCurrent()) {
+        setUnits(records || []);
+      }
     } catch {
-      setUnits([]);
+      if (isCurrent()) {
+        setUnits([]);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  };
+  }, [activeBranchId]);
 
   useEffect(() => {
-    fetchBranches();
-    fetchItemGroupOptions();
-    fetchUnits();
-  }, [activeBranchId]);
+    let active = true;
+    void fetchBranches(() => active);
+    void fetchItemGroupOptions(() => active);
+    void fetchUnits(() => active);
+    return () => {
+      active = false;
+    };
+  }, [fetchBranches, fetchItemGroupOptions, fetchUnits]);
 
   const openAddDrawer = () => {
     setEditingUnit(null);
@@ -101,15 +121,15 @@ export const ProductionUnitPage: React.FC = () => {
   const openEditDrawer = async (unit: ProductionUnitRecord) => {
     setEditingUnit(unit);
     try {
-      const doc = await call<any>('frappe.client.get', {
+      const doc = await call<FrappeResponse<ProductionUnitRecord>>('frappe.client.get', {
         doctype: 'URY Production Unit',
         name: unit.name
       });
-      const data = doc.message || doc;
+      const data = doc.message;
       
       let rows: ItemGroupRow[] = [];
       if (Array.isArray(data.item_groups) && data.item_groups.length > 0) {
-        rows = data.item_groups.map((ig: any) => ({
+        rows = data.item_groups.map((ig) => ({
           id: `ig-row-${Math.random().toString(36).substring(2, 9)}`,
           item_group: ig.item_group || '',
         }));
@@ -134,8 +154,8 @@ export const ProductionUnitPage: React.FC = () => {
         branch: initialForm.branch,
       });
       setItemGroupRows(rows);
-      setOriginalUnit(initialForm);
-    } catch (err) {
+      originalUnit.current = initialForm;
+    } catch {
       const initialForm = {
         production_unit_name: unit.production || unit.production_unit_name || unit.name,
         branch: unit.branch || '',
@@ -146,7 +166,7 @@ export const ProductionUnitPage: React.FC = () => {
         branch: initialForm.branch,
       });
       setItemGroupRows([createEmptyItemGroupRow()]);
-      setOriginalUnit(initialForm);
+      originalUnit.current = initialForm;
     }
     
     setIsDrawerOpen(true);
@@ -175,11 +195,11 @@ export const ProductionUnitPage: React.FC = () => {
       return;
     }
 
-    if (editingUnit && originalUnit) {
+    if (editingUnit && originalUnit.current) {
       const original = {
-        production_unit_name: (originalUnit.production_unit_name || '').trim(),
-        branch: originalUnit.branch || '',
-        item_groups: originalUnit.item_groups || [],
+        production_unit_name: (originalUnit.current.production_unit_name || '').trim(),
+        branch: originalUnit.current.branch || '',
+        item_groups: originalUnit.current.item_groups || [],
       };
       const current = {
         production_unit_name: prodName,
@@ -280,7 +300,7 @@ export const ProductionUnitPage: React.FC = () => {
               {units.map((unit) => {
                 let itemGroupsStr = '';
                 if (Array.isArray(unit.item_groups)) {
-                  itemGroupsStr = unit.item_groups.map((ig: any) => ig.item_group).join(', ');
+                  itemGroupsStr = unit.item_groups.map((group) => group.item_group).join(', ');
                 } else if (typeof unit.item_groups === 'string') {
                   itemGroupsStr = unit.item_groups;
                 }
@@ -316,10 +336,11 @@ export const ProductionUnitPage: React.FC = () => {
       >
         <form onSubmit={handleSaveUnit} className="space-y-5 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="production-unit-name" className="block font-semibold text-gray-700 mb-1.5">
               Kitchen name <span className="text-red-500">*</span>
             </label>
             <Input
+              id="production-unit-name"
               value={newUnit.production_unit_name}
               onChange={(e) => setNewUnit({ ...newUnit, production_unit_name: e.target.value })}
               required
@@ -328,7 +349,7 @@ export const ProductionUnitPage: React.FC = () => {
           </div>
 
           {isMultiBranch && <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">
+            <label htmlFor="branch" className="block font-semibold text-gray-700 mb-1.5">
               Branch <span className="text-red-500">*</span>
             </label>
             <SearchableSelect
@@ -341,11 +362,11 @@ export const ProductionUnitPage: React.FC = () => {
           </div>}
 
           {/* Item Groups Section */}
-          <div className="space-y-3 pt-2">
+          <div className="space-y-3 pt-2" role="group" aria-labelledby="item-groups-label">
             <div className="flex items-center justify-between">
-              <label className="block font-semibold text-gray-700 text-sm">
+              <p id="item-groups-label" className="block font-semibold text-gray-700 text-sm">
                 Item Groups <span className="text-red-500">*</span>
-              </label>
+              </p>
             </div>
 
             <div className="space-y-3">

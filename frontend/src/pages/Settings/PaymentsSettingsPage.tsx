@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { call, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { Button, Card, Input, Skeleton, SkeletonCard, showToast } from '@ury/ui';
 import { CheckCircle2, QrCode, ShieldCheck } from 'lucide-react';
 import { Switch } from '../../components/ui/switch';
@@ -46,8 +47,8 @@ export const PaymentsSettingsPage: React.FC = () => {
 
   useEffect(() => {
     call
-      .get(`${API}.get_settings`)
-      .then((r: { message: FonepaySettings }) => {
+      .get<FrappeResponse<FonepaySettings>>(`${API}.get_settings`)
+      .then((r) => {
         setSaved(r.message);
         setForm(toForm(r.message));
       })
@@ -73,7 +74,7 @@ export const PaymentsSettingsPage: React.FC = () => {
     if (!form) return;
     setSaving(true);
     try {
-      const r = await call.post(`${API}.save_settings`, {
+      const r = await call.post<FrappeResponse<FonepaySettings>>(`${API}.save_settings`, {
         values: JSON.stringify({
           enabled: form.enabled ? 1 : 0,
           is_test_mode: form.is_test_mode ? 1 : 0,

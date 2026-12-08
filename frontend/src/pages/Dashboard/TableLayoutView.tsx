@@ -1,9 +1,10 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
-import { Pencil as Edit3, Save, Users, Move, X, Grid3x3 as Grid3X3, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pencil as Edit3, Save, Users, Move, X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { cn } from '@ury/ui';
-import { formatInvoiceTime } from '@ury/core';
+import { formatCurrency, formatInvoiceTime } from '@ury/core';
 import { call } from '@ury/core';
-import { Button, Input } from '@ury/ui';
+import type { FrappeResponse } from '@ury/core';
+import { Badge, Button, Input, showToast } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
 export interface Table {
@@ -14,31 +15,138 @@ export interface Table {
   no_of_seats?: number;
   minimum_seating?: number;
   table_shape?: string;
+  status?: string;
   layout_x?: number;
   layout_y?: number;
   occupied?: number;
   latest_invoice_time?: string;
 }
 
-const updateTableLayout = async (name: string, updates: Record<string, string | number | undefined>) => {
-  try {
-    await call('frappe.client.set_value', {
-      doctype: 'URY Table',
-      name,
-      fieldname: updates
-    });
-    return true;
-  } catch (err) {
-    console.error(err);
-    return false;
+interface PositionedTable extends Table {
+  x: number;
+  y: number;
+  table_shape: string;
+  no_of_seats: number;
+}
+
+interface TableShapeProps {
+  table: PositionedTable;
+  zoom: number;
+  isEditMode: boolean;
+  draggedTable: string | null;
+  selectedTable: string | null;
+  onPointerDown: (event: React.PointerEvent, table: PositionedTable) => void;
+  onClick: (table: PositionedTable) => void;
+}
+
+const getTableDimensions = (shape?: string, capacity = 4) => {
+  const size = Math.max(60, Math.min(250, 60 + capacity * 10));
+  const normalizedShape = shape?.toLowerCase() || 'rectangle';
+
+  switch (normalizedShape) {
+    case 'circle':
+    case 'square':
+      return { width: size, height: size };
+    case 'rectangle':
+    default:
+      return { width: size * 1.5, height: size };
   }
 };
 
-interface POSInvoice {
-  grand_total?: number;
+const getTableStatusColor = (occupied?: number) => {
+  if (occupied === undefined) return 'bg-muted border-border text-muted-foreground';
+  return occupied
+    ? 'bg-amber-50 border-amber-200 text-amber-900 hover:shadow-md'
+    : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:shadow-md';
+};
+
+const TableShape: React.FC<TableShapeProps> = ({
+  table,
+  zoom,
+  isEditMode,
+  draggedTable,
+  selectedTable,
+  onPointerDown,
+  onClick,
+}) => {
+  const dimensions = getTableDimensions(table.table_shape, table.no_of_seats);
+  const baseClasses = cn(
+    'absolute z-0 flex items-center justify-center border-2 text-sm font-semibold select-none transition-[transform,box-shadow,border-color,background-color] duration-150 ease-out motion-reduce:transition-none active:scale-100',
+    getTableStatusColor(table.occupied),
+    isEditMode && 'cursor-grab hover:ring-2 hover:ring-primary/40 active:cursor-grabbing',
+    draggedTable === table.name && 'z-20 scale-[1.02] shadow-lg',
+    selectedTable === table.name && 'z-10 ring-2 ring-primary ring-offset-2'
+  );
+  const shapeClasses = {
+    circle: 'rounded-full',
+    square: 'rounded-lg',
+    rectangle: 'rounded-md',
+  };
+  const roundedClass = shapeClasses[table.table_shape.toLowerCase() as keyof typeof shapeClasses]
+    || shapeClasses.rectangle;
+
+  return (
+    <Button
+      type="button"
+      variant="plain"
+      size="auto"
+      className={cn(baseClasses, roundedClass, 'focus-visible:z-30')}
+      style={{
+        left: table.x,
+        top: table.y,
+        width: dimensions.width,
+        height: dimensions.height,
+        transform: `scale(${zoom})`,
+        transformOrigin: 'top left',
+      }}
+      onPointerDown={(event) => onPointerDown(event, table)}
+      onClick={() => onClick(table)}
+      aria-label={`${table.table_name || table.name}, ${table.occupied === undefined ? 'status unavailable' : table.occupied ? t('tables.occupied') : t('tables.available')}, ${table.no_of_seats} seats`}
+      aria-pressed={selectedTable === table.name}
+    >
+      <div className="text-center p-1 overflow-hidden pointer-events-none">
+        <div className="font-bold truncate px-1">{table.table_name || table.name}</div>
+        <div className="text-xs flex items-center justify-center gap-1 opacity-80">
+          <Users className="w-3 h-3" />
+          <span>{table.no_of_seats} seats</span>
+        </div>
+      </div>
+      {isEditMode && (
+        <div className="absolute -top-1 -right-1 rounded-full bg-primary p-1 text-primary-foreground shadow-sm">
+          <Move className="h-3 w-3" />
+        </div>
+      )}
+    </Button>
+  );
+};
+
+const updateTableLayout = async (
+  name: string,
+  updates: Record<string, string | number | undefined>,
+): Promise<void> => {
+  await call('frappe.client.set_value', {
+    doctype: 'URY Table',
+    name,
+    fieldname: updates
+  });
+};
+
+interface TableOrderSummary {
+  invoice: string;
+  amount: number;
+  pax: number;
+  waiter: string | null;
+  billed: boolean;
+  since: string;
 }
-const getTableOrder = async (_name: string): Promise<{ message: POSInvoice } | null> => null;
-const getCombinedOrderTotals = (_order: POSInvoice) => ({ roundedTotal: 0 });
+
+async function getTableOrders(branch?: string): Promise<Record<string, TableOrderSummary>> {
+  const response = await call<FrappeResponse<Record<string, TableOrderSummary>>>(
+    'ury.ury.api.ury_dashboard.get_table_orders',
+    { branch },
+  );
+  return response.message;
+}
 
 const t = (key: string) => {
   const parts = key.split('.');
@@ -50,56 +158,87 @@ const t = (key: string) => {
 
 interface Props {
   selectedRoom: string;
+  branch?: string;
   tables: Table[];
   onBackToGrid: () => void;
   onRefresh?: () => void; // Add refresh callback
 }
 
-const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRefresh }) => {
+const LayoutView: React.FC<Props> = ({ selectedRoom, branch, tables, onBackToGrid, onRefresh }) => {
   const isRTL = document.dir === 'rtl';
   const [isEditMode, setIsEditMode] = useState(false);
 
   // Local state for optimistic updates
   const [localLayouts, setLocalLayouts] = useState<Record<string, Partial<Table>>>({});
   const [draggedTable, setDraggedTable] = useState<string | null>(null);
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const dragOffset = useRef({ x: 0, y: 0 });
+  const dragStartPosition = useRef({ x: 0, y: 0 });
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
-  const [selectedTableOrder, setSelectedTableOrder] = useState<POSInvoice | null>(null);
+  const [tableOrders, setTableOrders] = useState<Record<string, TableOrderSummary>>({});
+  const [isLoadingOrders, setIsLoadingOrders] = useState(true);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [orderLoadError, setOrderLoadError] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const [canvasWidth, setCanvasWidth] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
-  const [isPanning, setIsPanning] = useState(false);
-  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const isPanning = useRef(false);
+  const panStart = useRef({ x: 0, y: 0 });
   const [capacityInput, setCapacityInput] = useState<string>('');
 
-  // Save to local storage effect removed
+  useEffect(() => {
+    let active = true;
+    setIsLoadingOrders(true);
+    setOrdersLoaded(false);
+    setOrderLoadError(false);
 
+    getTableOrders(branch)
+      .then((orders) => {
+        if (!active) return;
+        setTableOrders(orders);
+        setOrdersLoaded(true);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        console.error('Failed to load open table orders', error);
+        setTableOrders({});
+        setOrderLoadError(true);
+        showToast.error('Could not load table status. Please refresh and try again.');
+      })
+      .finally(() => {
+        if (active) setIsLoadingOrders(false);
+      });
 
-  // Calculate table dimensions based on capacity and shape
-  const getTableDimensions = (shape?: string, capacity: number = 4) => {
-    // Dynamic sizing: minimum 60px, scales up by 10px per person, max 250px
-    const size = Math.max(60, Math.min(250, 60 + (capacity * 10)));
+    return () => {
+      active = false;
+    };
+  }, [branch]);
 
-    const normalizedShape = shape?.toLowerCase() || 'rectangle';
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    switch (normalizedShape) {
-      case 'circle':
-      case 'square':
-        return { width: size, height: size };
-      case 'rectangle':
-      default:
-        return { width: size * 1.5, height: size };
+    const updateCanvasWidth = () => setCanvasWidth(canvas.clientWidth);
+    updateCanvasWidth();
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateCanvasWidth);
+      return () => window.removeEventListener('resize', updateCanvasWidth);
     }
-  };
+
+    const observer = new ResizeObserver(updateCanvasWidth);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
 
   // Merge props.tables with saved positions or dynamically auto-arrange unpositioned tables
   const tablesWithPosition = useMemo(() => {
-    const canvasWidth = canvasRef.current ? canvasRef.current.clientWidth : (typeof window !== 'undefined' ? Math.max(320, window.innerWidth - (window.innerWidth < 640 ? 0 : 320)) : 1200);
+    const availableCanvasWidth = canvasWidth || (typeof window !== 'undefined' ? Math.max(320, window.innerWidth - (window.innerWidth < 640 ? 0 : 320)) : 1200);
     const startMarginX = typeof window !== 'undefined' && window.innerWidth < 640 ? 24 : 60;
     const startMarginY = 60;
     const gapX = 40;
     const gapY = 40;
-    const maxRowWidth = Math.max(260, canvasWidth - startMarginX * 2);
+    const maxRowWidth = Math.max(260, availableCanvasWidth - startMarginX * 2);
 
     // Track occupied bounding boxes to guarantee 0 overlaps
     const occupiedBoxes: Array<{ x: number; y: number; width: number; height: number }> = [];
@@ -185,15 +324,29 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
         maxRowHeight = Math.max(maxRowHeight, height);
       }
 
+      const hasOpenOrder = Boolean(tableOrders[table.name]);
+      const statusSaysOccupied = table.status?.toLowerCase() === 'occupied';
+      const statusSaysAvailable = table.status?.toLowerCase() === 'available';
+      let occupied = table.occupied;
+      if (ordersLoaded && !orderLoadError) {
+        occupied = hasOpenOrder ? 1 : 0;
+      } else if (hasOpenOrder || statusSaysOccupied) {
+        occupied = 1;
+      } else if (statusSaysAvailable) {
+        occupied = 0;
+      }
+
       return {
         ...table,
+        occupied,
+        latest_invoice_time: tableOrders[table.name]?.since ?? table.latest_invoice_time,
         x,
         y,
         table_shape: shape,
         no_of_seats: seats,
       };
     });
-  }, [tables, localLayouts]);
+  }, [tables, localLayouts, ordersLoaded, orderLoadError, tableOrders, canvasWidth]);
 
   // Sync capacity input when selected table changes
   useEffect(() => {
@@ -234,17 +387,16 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
   // Pan functionality
   const handleCanvasMouseDown = (e: React.PointerEvent) => {
-    // Start panning if we clicked on the background (wrapper or outer container)
-    // Tables stop propagation, so if we get here, it's safe to pan
-    setIsPanning(true);
-    setPanStart({ x: e.clientX - panOffset.x, y: e.clientY - panOffset.y });
+    e.currentTarget.setPointerCapture(e.pointerId);
+    isPanning.current = true;
+    panStart.current = { x: e.clientX - panOffset.x, y: e.clientY - panOffset.y };
   };
 
   const handleCanvasMouseMove = (e: React.PointerEvent) => {
-    if (isPanning) {
+    if (isPanning.current) {
       setPanOffset({
-        x: e.clientX - panStart.x,
-        y: e.clientY - panStart.y
+        x: e.clientX - panStart.current.x,
+        y: e.clientY - panStart.current.y
       });
       return;
     }
@@ -255,8 +407,8 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
     const canvasRect = canvasRef.current.getBoundingClientRect();
 
     // Classic drag math
-    const newX = (e.clientX - canvasRect.left) / zoom - dragOffset.x - panOffset.x / zoom;
-    const newY = (e.clientY - canvasRect.top) / zoom - dragOffset.y - panOffset.y / zoom;
+    const newX = (e.clientX - canvasRect.left) / zoom - dragOffset.current.x - panOffset.x / zoom;
+    const newY = (e.clientY - canvasRect.top) / zoom - dragOffset.current.y - panOffset.y / zoom;
 
     // Update local state for immediate feedback
     setLocalLayouts(prev => ({
@@ -271,164 +423,104 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
 
   const persistTableUpdate = (tableName: string, changes: Partial<Table>) => {
     const table = tablesWithPosition.find(t => t.name === tableName);
-    if (!table) return Promise.reject("Table not found");
+    if (!table) return Promise.reject(new Error('Table not found'));
 
-    // AND ensure we fallback to backend values for undefined fields.
     const payload = {
       layout_x: changes.layout_x ?? table.x,
       layout_y: changes.layout_y ?? table.y,
       table_shape: changes.table_shape ?? table.table_shape,
       no_of_seats: changes.no_of_seats ?? table.no_of_seats,
-      minimum_seating: table.minimum_seating // preserve existing if not changing
+      minimum_seating: table.minimum_seating
     };
     return updateTableLayout(tableName, payload);
   };
 
   const handleCanvasMouseUp = () => {
-    if (draggedTable && isEditMode) {
-      const table = tablesWithPosition.find(t => t.name === draggedTable);
-      if (table) {
-        // table.x and table.y are already updated via local state during drag
-        persistTableUpdate(table.name, {
-          layout_x: table.x,
-          layout_y: table.y
-        }).catch(err => console.error("Failed to save layout", err));
-      }
+    const tableName = draggedTable;
+    const table = tableName ? tablesWithPosition.find(t => t.name === tableName) : undefined;
+
+    if (tableName && table && isEditMode) {
+      const startPosition = dragStartPosition.current;
+      persistTableUpdate(table.name, {
+        layout_x: table.x,
+        layout_y: table.y
+      }).catch((error: unknown) => {
+        console.error('Failed to save table position', error);
+        setLocalLayouts((previous) => ({
+          ...previous,
+          [table.name]: {
+            ...(previous[table.name] || {}),
+            layout_x: startPosition.x,
+            layout_y: startPosition.y,
+          },
+        }));
+        showToast.error('Could not save this table position. Please try again.');
+      });
     }
 
-    setIsPanning(false);
+    isPanning.current = false;
     setDraggedTable(null);
-    setDragOffset({ x: 0, y: 0 });
+    dragOffset.current = { x: 0, y: 0 };
   };
 
-  const getTableStatusColor = (occupied: number) => {
-    return occupied
-      ? 'bg-amber-100 border-amber-300 text-amber-900 shadow-sm'
-      : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:shadow-md';
-  };
-
-  const handleMouseDown = (e: React.PointerEvent, table: typeof tablesWithPosition[0]) => {
+  const handleMouseDown = (e: React.PointerEvent, table: PositionedTable) => {
     e.stopPropagation();
-
-    setSelectedTable(table.name);
-
-    if (table.occupied) {
-      getTableOrder(table.name).then(res => {
-        if (res) setSelectedTableOrder(res.message);
-      }).catch(console.error);
-    } else {
-      setSelectedTableOrder(null);
-    }
 
     if (!isEditMode) return;
 
     const canvasRect = canvasRef.current?.getBoundingClientRect();
     if (!canvasRect) return;
 
-    // Calculate offset for drag start
-    // We need to match the drag math: 
-    // newX = (mouseX - rect.left)/zoom - dragOffset - pan/zoom
-    // So dragOffset = (mouseX - rect)/zoom - startX - pan/zoom
-
-    // Actually, just use standard offset from top-left of element?
-    // Wait, the newX formula sets the new TopLeft.
-    // So dragOffset should be the difference between Mouse and TableTopLeft (in scaled/world units?)
-
-    // User formula: newX = (mouseX - canvasRect.left) / zoom - dragOffset.x - panOffset.x / zoom
-
-    // So when we start drag:
-    // table.x = (mouseX - rect.left)/zoom - dragOffset.x - panOffset.x/zoom
-    // dragOffset.x = (mouseX - rect.left)/zoom - table.x - panOffset.x/zoom
-
-    const mouseX = e.clientX;
-    const mouseY = e.clientY;
-
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartPosition.current = { x: table.x, y: table.y };
     setDraggedTable(table.name);
-    setDragOffset({
-      x: (mouseX - canvasRect.left) / zoom - table.x - panOffset.x / zoom,
-      y: (mouseY - canvasRect.top) / zoom - table.y - panOffset.y / zoom
-    });
+    dragOffset.current = {
+      x: (e.clientX - canvasRect.left) / zoom - table.x - panOffset.x / zoom,
+      y: (e.clientY - canvasRect.top) / zoom - table.y - panOffset.y / zoom
+    };
   };
 
-  const TableShape = ({ table }: { table: typeof tablesWithPosition[0] }) => {
-    const dimensions = getTableDimensions(table.table_shape, table.no_of_seats);
-
-    const baseClasses = cn(
-      'absolute border-2 flex items-center justify-center text-sm font-semibold cursor-pointer transition-all select-none',
-      getTableStatusColor(table.occupied || 0),
-      isEditMode && 'hover:ring-2 hover:ring-blue-400 cursor-move',
-      draggedTable === table.name && 'shadow-xl scale-105 z-20',
-      selectedTable === table.name && 'ring-2 ring-blue-600 z-10'
-    );
-
-    const style = {
-      left: table.x,
-      top: table.y,
-      width: dimensions.width,
-      height: dimensions.height,
-      transform: `scale(${zoom})`,
-      transformOrigin: 'top left',
-    };
-
-    const shapeLower = table.table_shape?.toLowerCase();
-    const shapeClasses = {
-      circle: 'rounded-full',
-      square: 'rounded-lg',
-      rectangle: 'rounded-md'
-    };
-
-    const roundedClass = shapeClasses[shapeLower as keyof typeof shapeClasses] || shapeClasses.rectangle;
-
-    return (
-      <div
-        className={cn(baseClasses, roundedClass)}
-        style={style}
-        onPointerDown={(e) => handleMouseDown(e, table)}
-      >
-        <div className="text-center p-1 overflow-hidden pointer-events-none">
-          <div className="font-bold truncate px-1">{table.name}</div>
-          <div className="text-[10px] flex items-center justify-center gap-1 opacity-80">
-            <Users className="w-3 h-3" />
-            {table.no_of_seats || '-'}
-          </div>
-        </div>
-        {isEditMode && (
-          <>
-            <div className="absolute -top-1 -right-1 bg-blue-500 text-white rounded-full p-0.5 shadow-sm">
-              <Move className="w-2 h-2" />
-            </div>
-          </>
-        )}
-      </div>
-    );
-  };
-
-  // Helper to format invoice time (consistent with Table.tsx) removed - imported from utils
   const handleCapacityChange = (capacityStr: string) => {
     if (!selectedTable) return;
-
-    // Always update the input field value to allow free typing
     setCapacityInput(capacityStr);
+  };
 
-    const capacity = parseInt(capacityStr);
-    if (isNaN(capacity) || capacity < 1 || capacity > 20) return;
-
-    const currentTable = tablesWithPosition.find(t => t.name === selectedTable);
+  const handleCapacityBlur = async () => {
+    if (!selectedTable) return;
+    const capacity = Number(capacityInput);
+    const currentTable = tablesWithPosition.find((table) => table.name === selectedTable);
     if (!currentTable) return;
 
-    setLocalLayouts(prev => ({
-      ...prev,
-      [selectedTable]: {
-        ...(prev[selectedTable] || {}),
-        no_of_seats: capacity
-      }
-    }));
+    if (!/^\d+$/.test(capacityInput) || capacity < 1 || capacity > 20) {
+      setCapacityInput(String(currentTable.no_of_seats));
+      setLocalLayouts((previous) => ({
+        ...previous,
+        [selectedTable]: { ...(previous[selectedTable] || {}), no_of_seats: currentTable.no_of_seats },
+      }));
+      showToast.warning('Capacity must be between 1 and 20 seats.');
+      return;
+    }
 
-    updateTableLayout(selectedTable, { no_of_seats: capacity })
-      .catch(console.error);
-  }
+    if (capacity === currentTable.no_of_seats) return;
 
-  const handleDropdownShapeChange = (shape: string) => {
+    try {
+      await updateTableLayout(selectedTable, { no_of_seats: capacity });
+      setLocalLayouts((previous) => ({
+        ...previous,
+        [selectedTable]: { ...(previous[selectedTable] || {}), no_of_seats: capacity },
+      }));
+    } catch (error: unknown) {
+      console.error('Failed to save table capacity', error);
+      setCapacityInput(String(currentTable.no_of_seats));
+      setLocalLayouts((previous) => ({
+        ...previous,
+        [selectedTable]: { ...(previous[selectedTable] || {}), no_of_seats: currentTable.no_of_seats },
+      }));
+      showToast.error('Could not save the table capacity. Please try again.');
+    }
+  };
+
+  const handleDropdownShapeChange = async (shape: string) => {
     if (!selectedTable) return;
     const currentTable = tablesWithPosition.find(t => t.name === selectedTable);
     if (!currentTable) return;
@@ -441,108 +533,144 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
       }
     }));
 
-    updateTableLayout(selectedTable, { table_shape: shape })
-      .catch(console.error);
-  }
+    try {
+      await updateTableLayout(selectedTable, { table_shape: shape });
+    } catch (error: unknown) {
+      console.error('Failed to save table shape', error);
+      setLocalLayouts((previous) => ({
+        ...previous,
+        [selectedTable]: { ...(previous[selectedTable] || {}), table_shape: currentTable.table_shape },
+      }));
+      showToast.error('Could not save the table shape. Please try again.');
+    }
+  };
 
   const selectedTableData = tablesWithPosition.find(t => t.name === selectedTable);
+  const selectedTableOrder = selectedTable ? tableOrders[selectedTable] ?? null : null;
+  const occupiedCount = tablesWithPosition.filter((table) => table.occupied).length;
+  const selectedTableStatusKnown = Boolean(
+    ordersLoaded ||
+    selectedTableData?.status?.toLowerCase() === 'occupied' ||
+    selectedTableData?.status?.toLowerCase() === 'available',
+  );
 
   return (
-    <div className="flex flex-col h-full bg-gray-50">
-
-
-      {/* Canvas Area */}
-      <div className="flex-1 relative h-full">
-        {/* Edit Mode Toggle in Canvas Space */}
-        <div className="absolute top-4 right-4 z-30">
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <header className="flex items-center justify-between gap-2 border-b bg-card px-3 py-2 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
           <Button
             type="button"
-            variant={isEditMode ? 'default' : 'outline'}
-            onClick={() => {
-              if (isEditMode) {
-                onRefresh?.();
-              }
-              setIsEditMode(!isEditMode);
-            }}
-            className="gap-2 shadow-lg"
+            variant="ghost"
+            size="icon"
+            onClick={onBackToGrid}
+            aria-label="Back to tables"
           >
-            {isEditMode ? <Save className="w-4 h-4" /> : <Edit3 className="w-4 h-4" />}
-            {isEditMode ? t('tables.finish_editing') : t('tables.edit_layout')}
+            <ArrowLeft className="h-4 w-4" />
           </Button>
+          <div className="min-w-0">
+            <h2 className="truncate text-heading text-foreground">Floor layout</h2>
+            <p className="truncate text-caption text-muted-foreground">
+              {selectedRoom} · {tables.length} {tables.length === 1 ? 'table' : 'tables'}
+            </p>
+          </div>
         </div>
-        {/* Zoom Controls */}
-        <div className="absolute top-4 left-4 z-30 flex flex-col gap-2">
+        <Button
+          type="button"
+          variant={isEditMode ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => {
+            if (isEditMode) onRefresh?.();
+            setIsEditMode(!isEditMode);
+          }}
+          className="shrink-0 gap-2"
+        >
+          {isEditMode ? <Save className="h-4 w-4" /> : <Edit3 className="h-4 w-4" />}
+          <span>{isEditMode ? t('tables.finish_editing') : t('tables.edit_layout')}</span>
+        </Button>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-2 text-caption text-muted-foreground">
+        {!isLoadingOrders && !orderLoadError && (
+          <>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              {t('tables.available')}
+              <span className="font-semibold tabular-nums text-foreground">{tables.length - occupiedCount}</span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden="true" />
+              {t('tables.occupied')}
+              <span className="font-semibold tabular-nums text-foreground">{occupiedCount}</span>
+            </span>
+          </>
+        )}
+        {isLoadingOrders && <span role="status">Loading table status…</span>}
+        {!isLoadingOrders && orderLoadError && <span role="status">Table status could not be loaded.</span>}
+        {isEditMode && <span className="hidden sm:inline">Drag tables to arrange the floor.</span>}
+      </div>
+
+      <div className="relative min-h-0 flex-1">
+        <div className="absolute left-3 top-3 z-20 flex items-center gap-1 rounded-xl border border-border bg-card/95 p-1 shadow-sm backdrop-blur">
           <Button
             type="button"
             variant="outline"
             size="icon"
             onClick={handleZoomIn}
-            className="shadow-lg"
-            title="Zoom In"
-            aria-label="Zoom In"
+            className="border-0 shadow-none"
+            title="Zoom in"
+            aria-label="Zoom in"
           >
-            <ZoomIn className="w-5 h-5 text-gray-700" />
+            <ZoomIn className="h-4 w-4" />
           </Button>
           <Button
             type="button"
             variant="outline"
             size="icon"
             onClick={handleZoomOut}
-            className="shadow-lg"
-            title="Zoom Out"
-            aria-label="Zoom Out"
+            className="border-0 shadow-none"
+            title="Zoom out"
+            aria-label="Zoom out"
           >
-            <ZoomOut className="w-5 h-5 text-gray-700" />
+            <ZoomOut className="h-4 w-4" />
           </Button>
+          <span className="min-w-12 text-center text-caption font-medium tabular-nums text-muted-foreground">
+            {Math.round(zoom * 100)}%
+          </span>
           <Button
             type="button"
             variant="outline"
             size="icon"
             onClick={handleResetZoom}
-            className="shadow-lg"
-            title="Reset Zoom & Pan"
-            aria-label="Reset Zoom & Pan"
+            className="border-0 shadow-none"
+            title="Reset view"
+            aria-label="Reset zoom and pan"
           >
-            <RotateCcw className="w-5 h-5 text-gray-700" />
+            <RotateCcw className="h-4 w-4" />
           </Button>
-          <div className="px-2 py-1 bg-white rounded-lg shadow-lg border border-gray-200 text-xs font-medium text-gray-600">
-            {Math.round(zoom * 100)}%
-          </div>
         </div>
 
-        {/* Instructions */}
-        <div className="absolute bottom-4 right-4 z-30 hidden pointer-events-none sm:block">
-          {isEditMode ? (
-            <div className="bg-blue-50/90 backdrop-blur border border-blue-200 rounded-lg p-3 text-sm text-blue-800 shadow-lg">
-              <div className="font-medium mb-1">{t('tables.editing_layout_hint_title')}</div>
-              <div>{t('tables.drag_tables_hint')}</div>
-              <div>{t('tables.autosave_hint')}</div>
-            </div>
-          ) : (
-            <div className="bg-white/80 backdrop-blur border border-gray-200 rounded-lg p-2 text-xs text-gray-500 shadow-sm">
-              {t('tables.zoom_pan_hint')}
-            </div>
-          )}
-        </div>
+        {isEditMode && (
+          <div className="pointer-events-none absolute bottom-3 right-3 z-20 hidden rounded-xl border border-border bg-card/95 px-3 py-2 text-caption text-muted-foreground shadow-sm backdrop-blur sm:block">
+            {t('tables.drag_tables_hint')} · {t('tables.autosave_hint')}
+          </div>
+        )}
 
         <div
           ref={canvasRef}
-          className="w-full h-full relative bg-white overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
+          className="h-full w-full touch-none select-none overflow-hidden bg-background [cursor:grab] active:[cursor:grabbing]"
           style={{
             backgroundImage: `
-              linear-gradient(to right, #e5e7eb 1px, transparent 1px),
-              linear-gradient(to bottom, #e5e7eb 1px, transparent 1px)
+              linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
+              linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px)
             `,
-            backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
+            backgroundSize: `${24 * zoom}px ${24 * zoom}px`,
             backgroundPosition: `${panOffset.x}px ${panOffset.y}px`
           }}
           onPointerDown={handleCanvasMouseDown}
           onPointerMove={handleCanvasMouseMove}
           onPointerUp={handleCanvasMouseUp}
           onPointerCancel={handleCanvasMouseUp}
-          onPointerLeave={handleCanvasMouseUp}
         >
-          {/* Tables Container with Transform */}
           <div
             style={{
               transform: `translate(${panOffset.x}px, ${panOffset.y}px)`,
@@ -550,136 +678,168 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
             }}
           >
             {tablesWithPosition.map(table => (
-              <TableShape key={table.name} table={table} />
+              <TableShape
+                key={table.name}
+                table={table}
+                zoom={zoom}
+                isEditMode={isEditMode}
+                draggedTable={draggedTable}
+                selectedTable={selectedTable}
+                onPointerDown={handleMouseDown}
+                onClick={(selected) => setSelectedTable(selected.name)}
+              />
             ))}
           </div>
         </div>
-      </div>
 
-      {/* Table Properties Panel */}
-      {selectedTable && selectedTableData && (
-        <div className={cn("absolute bottom-0 bg-white rounded-t-2xl shadow-xl border-t border-gray-200 p-4 w-full z-40 max-h-[70%] overflow-y-auto max-sm:inset-x-0 sm:top-36 sm:max-h-[72vh] sm:max-w-xs sm:rounded-t-lg sm:border-l pb-[max(1rem,env(safe-area-inset-bottom))]", isRTL ? "sm:left-0 sm:border-r" : "sm:right-0")}>
-          <div className="flex justify-between items-center mb-3">
-            <h4 className="font-semibold text-gray-900">
-              {isEditMode ? t('tables.edit_settings') : t('tables.table_info')}
-            </h4>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setSelectedTable(null)}
-              className="-me-2"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">{t('tables.table_name')}</label>
-              <Input
-                type="text"
-                value={selectedTableData.name}
-                disabled={true}
-                className="w-full"
-                title={t('tables.table_name_title')}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1">{t('tables.capacity')}</label>
-              <Input
-                type="number"
-                min="0"
-                max="20"
-                value={capacityInput}
-                onChange={(e) => handleCapacityChange(e.target.value)}
-                disabled={!isEditMode}
-                className="w-full"
-                placeholder={t('tables.capacity_placeholder')}
-              />
-              <p className="text-xs text-gray-500 mt-1">{t('tables.capacity_range_hint')}</p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1">{t('tables.shape')}</label>
-              <div className={!isEditMode ? "opacity-70 pointer-events-none" : ""}>
-                <SearchableSelect
-                  id="table-shape"
-                  value={selectedTableData.table_shape || 'Rectangle'}
-                  onChange={(id, val) => handleDropdownShapeChange(val)}
-                  options={[
-                    { value: 'Circle', label: t('tables.circle') || 'Circle' },
-                    { value: 'Square', label: t('tables.square') || 'Square' },
-                    { value: 'Rectangle', label: t('tables.rectangle') || 'Rectangle' },
-                  ]}
-                  placeholder={t('tables.shape') || 'Shape'}
-                />
+        {selectedTable && selectedTableData && (
+          <aside
+            aria-label={`${selectedTableData.table_name || selectedTableData.name} details`}
+            className={cn(
+              'absolute inset-x-0 bottom-0 z-30 max-h-[70%] overflow-y-auto rounded-t-2xl border border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl animate-in fade-in-50 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none md:inset-y-3 md:max-h-none md:w-80 md:rounded-xl',
+              isRTL ? 'md:left-3' : 'md:right-3',
+            )}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/30 md:hidden" aria-hidden="true" />
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-caption font-medium text-muted-foreground">
+                  {isEditMode ? t('tables.edit_settings') : t('tables.table_info')}
+                </p>
+                <h3 className="mt-1 truncate text-heading text-foreground">
+                  {selectedTableData.table_name || selectedTableData.name}
+                </h3>
               </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setSelectedTable(null)}
+                aria-label="Close table details"
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium mb-1">{t('tables.status')}</label>
-              <div className="w-full px-3 py-2 border border-gray-200 bg-gray-50 rounded-md text-sm cursor-not-allowed capitalize">
-                {selectedTableData.occupied ? t('tables.occupied') : t('tables.available')}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-body text-muted-foreground">{t('tables.status')}</span>
+                {isLoadingOrders && !selectedTableStatusKnown ? (
+                  <Badge variant="outline">Loading</Badge>
+                ) : orderLoadError && !selectedTableStatusKnown ? (
+                  <Badge variant="outline">Unavailable</Badge>
+                ) : (
+                  <Badge variant={selectedTableData.occupied ? 'warning' : 'success'}>
+                    {selectedTableData.occupied ? t('tables.occupied') : t('tables.available')}
+                  </Badge>
+                )}
               </div>
-            </div>
 
-            {/* Position Information */}
-            <div className="pt-3 border-t border-gray-200">
-              <label className="block text-sm font-medium mb-2">{t('tables.position')}</label>
-              <div className={cn("grid grid-cols-2 gap-2 text-sm", isRTL && "flex-row-reverse")}>
-                <div>
-                  <span className="text-gray-500">X:</span>
-                  <span className="ml-1">{Math.round(selectedTableData.x)}px</span>
-                </div>
-                <div>
-                  <span className="text-gray-500">Y:</span>
-                  <span className="ml-1">{Math.round(selectedTableData.y)}px</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Size Information */}
-            <div>
-              <label className="block text-sm font-medium mb-2">{t('tables.size')}</label>
-              <div className={cn("grid grid-cols-2 gap-2 text-sm", isRTL && "flex-row-reverse")}>
-                <div>
-                  <span className="text-gray-500">W:</span>
-                  <span className="ml-1">{getTableDimensions(selectedTableData.table_shape || 'Rectangle').width}px</span>
-                </div>
-                <div>
-                  <span className="text-gray-500">H:</span>
-                  <span className="ml-1">{getTableDimensions(selectedTableData.table_shape || 'Rectangle').height}px</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Show current bill info if table is occupied */}
-            {selectedTableData.latest_invoice_time && (
-              <div className="pt-3 border-t border-gray-200">
-                <label className="block text-sm font-medium mb-2">{t('tables.current_bill')}</label>
-                <div className="bg-blue-50 p-3 rounded-md text-sm">
-                  <div className="flex justify-between mb-1">
-                    <span>{t('tables.started_at')}</span>
-                    <span>{formatInvoiceTime(selectedTableData.latest_invoice_time)}</span>
+              {isEditMode ? (
+                <>
+                  <div className="space-y-1.5">
+                    <label htmlFor="selected-table-capacity" className="text-body font-medium text-foreground">
+                      {t('tables.capacity')}
+                    </label>
+                    <Input
+                      id="selected-table-capacity"
+                      type="number"
+                      min="1"
+                      max="20"
+                      value={capacityInput}
+                      onChange={(event) => handleCapacityChange(event.target.value)}
+                      onBlur={handleCapacityBlur}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') event.currentTarget.blur();
+                      }}
+                      className="w-full"
+                      placeholder={t('tables.capacity_placeholder')}
+                      aria-describedby="selected-table-capacity-hint"
+                    />
+                    <p id="selected-table-capacity-hint" className="text-caption text-muted-foreground">
+                      {t('tables.capacity_range_hint')}
+                    </p>
                   </div>
-                  {selectedTableOrder && (
-                    <div className="flex justify-between items-center pt-2 mt-2 border-t border-blue-200">
-                      <span>{t('tables.total_amount')}</span>
-                      <span className="font-bold text-lg text-blue-800">
-                        {getCombinedOrderTotals(selectedTableOrder).roundedTotal.toFixed(2)}
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="table-shape" className="text-body font-medium text-foreground">
+                      {t('tables.shape')}
+                    </label>
+                    <SearchableSelect
+                      id="table-shape"
+                      value={selectedTableData.table_shape || 'Rectangle'}
+                      onChange={(_id, value) => void handleDropdownShapeChange(value)}
+                      options={[
+                        { value: 'Circle', label: t('tables.circle') || 'Circle' },
+                        { value: 'Square', label: t('tables.square') || 'Square' },
+                        { value: 'Rectangle', label: t('tables.rectangle') || 'Rectangle' },
+                      ]}
+                      placeholder={t('tables.shape') || 'Shape'}
+                    />
+                  </div>
+
+                  <div className="border-t border-border pt-3">
+                    <p className="mb-2 text-caption font-medium text-muted-foreground">{t('tables.position')}</p>
+                    <div className="grid grid-cols-2 gap-2 text-body tabular-nums">
+                      <span>X: {Math.round(selectedTableData.x)} px</span>
+                      <span>Y: {Math.round(selectedTableData.y)} px</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/40 p-3">
+                  <div>
+                    <p className="text-caption text-muted-foreground">{t('tables.capacity')}</p>
+                    <p className="mt-1 text-body font-semibold tabular-nums text-foreground">
+                      {selectedTableData.no_of_seats} seats
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-caption text-muted-foreground">{t('tables.shape')}</p>
+                    <p className="mt-1 text-body font-semibold capitalize text-foreground">
+                      {selectedTableData.table_shape}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {orderLoadError && selectedTableData.occupied && (
+                <p className="text-caption text-muted-foreground" role="status">
+                  Order details could not be loaded.
+                </p>
+              )}
+
+              {selectedTableOrder && (
+                <div className="space-y-3 border-t border-border pt-4">
+                  <h4 className="text-body font-semibold text-foreground">{t('tables.current_bill')}</h4>
+                  <div className="space-y-2 rounded-xl border border-border bg-card p-3">
+                    <div className="flex justify-between gap-3 text-body">
+                      <span className="text-muted-foreground">{t('tables.started_at')}</span>
+                      <span className="text-right">{formatInvoiceTime(selectedTableOrder.since)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 text-body">
+                      <span className="text-muted-foreground">Guests</span>
+                      <span className="tabular-nums">{selectedTableOrder.pax}</span>
+                    </div>
+                    {selectedTableOrder.waiter && (
+                      <div className="flex justify-between gap-3 text-body">
+                        <span className="text-muted-foreground">Waiter</span>
+                        <span className="truncate text-right">{selectedTableOrder.waiter}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3 border-t border-border pt-2 text-body">
+                      <span className="text-muted-foreground">{t('tables.total_amount')}</span>
+                      <span className="font-semibold tabular-nums text-foreground">
+                        {formatCurrency(selectedTableOrder.amount)}
                       </span>
                     </div>
-                  )}
+                  </div>
                 </div>
-              </div>
-            )}
-
-          </div>
-        </div>
-      )}
+              )}
+            </div>
+          </aside>
+        )}
+      </div>
     </div>
   );
 };

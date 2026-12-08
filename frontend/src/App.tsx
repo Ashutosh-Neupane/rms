@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { SkeletonRows } from '@ury/ui';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { DashboardPage } from './pages/Dashboard/DashboardPage';
@@ -65,10 +66,10 @@ function SetupGuard() {
 
     (async () => {
       try {
-        const res = await call<any>(
+        const res = await call<FrappeResponse<WizardStatus>>(
           'ury.ury.api.minimal.setup_organization.get_wizard_status'
         );
-        const wizardStatus: WizardStatus = res?.message ?? res;
+        const wizardStatus = res.message;
 
         if (!cancelled) {
           setStatus(wizardStatus);

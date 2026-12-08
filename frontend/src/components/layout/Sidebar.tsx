@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
 import { ArrowLeft, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
-import { Button, cn, TrevoLogo } from '@ury/ui';
+import { Button, cn, Sheet, SheetContent, SheetHeader, SheetTitle, TrevoLogo } from '@ury/ui';
 import { useAuth } from '../../store/useAuth';
 import { groupReports, reportsFor } from '../../pages/Reports/reportsRegistry';
 import { useReportAccess } from '../../store/useReportAccess';
@@ -137,20 +137,19 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onClose?: () => void }> =
         </div>
       </aside>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-black/40" onClick={onClose} role="presentation" aria-hidden="true" />
-          <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex h-14 items-center justify-between border-b border-gray-100 px-4">
+      <Sheet open={mobileOpen} onOpenChange={(open) => !open && onClose?.()}>
+        <SheetContent side="left" hideClose className="h-full w-72 max-w-[85vw] border-gray-100 p-0">
+          <SheetHeader className="flex h-14 shrink-0 flex-row items-center justify-between gap-0 border-b border-gray-100 px-4 py-0 pe-4">
+            <SheetTitle className="p-0 text-left">
               <TrevoLogo product="Restaurant" size="sm" />
-              <Button type="button" variant="ghost" size="icon" onClick={onClose} className="text-gray-500" aria-label="Close menu">
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-            {panel(false)}
-          </div>
-        </div>
-      )}
+            </SheetTitle>
+            <Button type="button" variant="ghost" size="icon" onClick={onClose} className="text-gray-500" aria-label="Close menu">
+              <X className="h-5 w-5" />
+            </Button>
+          </SheetHeader>
+          {panel(false)}
+        </SheetContent>
+      </Sheet>
     </>
   );
 };

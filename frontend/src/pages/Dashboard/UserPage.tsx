@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Users, Plus, ShieldCheck, Edit2 } from 'lucide-react';
 import { Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
-import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
 import { call, parseFrappeError, roleLabel } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 
 interface UserRecord {
@@ -19,6 +19,18 @@ interface UserRecord {
   roles?: Array<{ role: string }>;
 }
 
+interface FrappeUserRecord extends UserRecord {
+  roles: Array<{ role: string }>;
+}
+
+interface UserForm {
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: string;
+  enabled: boolean;
+}
+
 export const UserPage: React.FC = () => {
   const { activeBranchId } = useBranchContext();
   const [users, setUsers] = useState<UserRecord[]>([]);
@@ -27,45 +39,50 @@ export const UserPage: React.FC = () => {
   const [editingUser, setEditingUser] = useState<UserRecord | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
 
-  const [newUser, setNewUser] = useState({
+  const [newUser, setNewUser] = useState<UserForm>({
     first_name: '',
     last_name: '',
     email: '',
     role: 'URY Cashier',
     enabled: true,
   });
-  const [originalUser, setOriginalUser] = useState<any>(null);
+  const originalUser = useRef<UserForm | null>(null);
   const [allRoles, setAllRoles] = useState<{name: string}[]>([]);
 
-  const fetchRoles = async () => {
+  const fetchRoles = useCallback(async () => {
     try {
-      const res = await call<any>('frappe.client.get_list', { doctype: 'Role', fields: ['name'], limit: 1000 });
-      const records = res.message || res;
-      setAllRoles(Array.isArray(records) ? records : []);
+      const res = await call<FrappeResponse<Array<{ name: string }>>>('frappe.client.get_list', { doctype: 'Role', fields: ['name'], limit: 1000 });
+      setAllRoles(res.message);
     } catch (err) {
       console.error('Failed to fetch roles', err);
       setAllRoles([]);
     }
-  };
+  }, []);
 
-  const URY_ROLES = ['URY Manager', 'URY Waiter', 'URY Cashier'];
-
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
       const records = await dashboardService.getModuleRecords<UserRecord>('User', activeBranchId);
-      setUsers(records);
+      if (isCurrent()) {
+        setUsers(records);
+      }
     } catch {
-      setUsers([]);
+      if (isCurrent()) {
+        setUsers([]);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  };
+  }, [activeBranchId]);
 
   useEffect(() => {
-    fetchUsers();
+    let active = true;
+    void fetchUsers(() => active);
     fetchRoles();
-  }, [activeBranchId]);
+    return () => {
+      active = false;
+    };
+  }, [fetchRoles, fetchUsers]);
 
   const getDisplayRole = (user: UserRecord): string => {
     if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
@@ -85,11 +102,11 @@ export const UserPage: React.FC = () => {
     let userRole = 'URY Cashier';
 
     try {
-      const fullUserRes = await call('frappe.client.get', {
+      const fullUserRes = await call<FrappeResponse<FrappeUserRecord>>('frappe.client.get', {
         doctype: 'User',
         name: user.name,
       });
-      const fullUser = (fullUserRes as any).message || fullUserRes;
+      const fullUser = fullUserRes.message;
 
       if (fullUser.roles && Array.isArray(fullUser.roles) && fullUser.roles.length > 0) {
         userRole = fullUser.roles[0].role;
@@ -110,7 +127,7 @@ export const UserPage: React.FC = () => {
       enabled: user.enabled === 1,
     };
     setNewUser(initialForm);
-    setOriginalUser(initialForm);
+    originalUser.current = initialForm;
     setIsDrawerOpen(true);
   };
 
@@ -118,12 +135,12 @@ export const UserPage: React.FC = () => {
     e.preventDefault();
     if (!newUser.email) return;
 
-    if (editingUser && originalUser) {
+    if (editingUser && originalUser.current) {
       const original = {
-        first_name: (originalUser.first_name || '').trim(),
-        last_name: (originalUser.last_name || '').trim(),
-        role: originalUser.role,
-        enabled: originalUser.enabled ? 1 : 0,
+        first_name: (originalUser.current.first_name || '').trim(),
+        last_name: (originalUser.current.last_name || '').trim(),
+        role: originalUser.current.role,
+        enabled: originalUser.current.enabled ? 1 : 0,
       };
       const current = {
         first_name: (newUser.first_name || '').trim(),
@@ -151,11 +168,11 @@ export const UserPage: React.FC = () => {
         });
 
         if (newUser.role) {
-          const fullUserRes = await call('frappe.client.get', {
+          const fullUserRes = await call<FrappeResponse<FrappeUserRecord>>('frappe.client.get', {
             doctype: 'User',
             name: editingUser.name,
           });
-          const fullUser = (fullUserRes as any).message || fullUserRes;
+          const fullUser = fullUserRes.message;
 
           let updatedRoles = fullUser.roles && Array.isArray(fullUser.roles) ? [...fullUser.roles] : [];
           updatedRoles = [{ role: newUser.role }];
@@ -280,16 +297,18 @@ export const UserPage: React.FC = () => {
         <form onSubmit={handleSaveUser} className="space-y-5 text-sm">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">First Name</label>
+              <label htmlFor="staff-first-name" className="block font-semibold text-gray-700 mb-1.5">First Name</label>
               <Input
+                id="staff-first-name"
                 value={newUser.first_name}
                 onChange={(e) => setNewUser({ ...newUser, first_name: e.target.value })}
                 required
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Last Name</label>
+              <label htmlFor="staff-last-name" className="block font-semibold text-gray-700 mb-1.5">Last Name</label>
               <Input
+                id="staff-last-name"
                 value={newUser.last_name}
                 onChange={(e) => setNewUser({ ...newUser, last_name: e.target.value })}
               />
@@ -297,8 +316,9 @@ export const UserPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Email / login ID</label>
+            <label htmlFor="staff-email" className="block font-semibold text-gray-700 mb-1.5">Email / login ID</label>
             <Input
+              id="staff-email"
               type="email"
               value={newUser.email}
               onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
@@ -308,7 +328,7 @@ export const UserPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Role</label>
+            <label htmlFor="role" className="block font-semibold text-gray-700 mb-1.5">Role</label>
             <SearchableSelect
               id="role"
               value={newUser.role}

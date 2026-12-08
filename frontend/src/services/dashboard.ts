@@ -1,4 +1,5 @@
 import { call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { subDays } from 'date-fns';
 import { toApiDate } from '../lib/reportDate';
 
@@ -94,9 +95,9 @@ export interface TopItemToday {
 export const dashboardService = {
   async getSummary(branch?: string): Promise<DashboardSummary> {
     try {
-      let res = await call<DashboardSummary>('ury.ury.api.dashboard.get_dashboard_summary', { branch });
-      res = (res as any)?.message || res;
-      return res || {
+      const res = await call<FrappeResponse<DashboardSummary>>('ury.ury.api.dashboard.get_dashboard_summary', { branch });
+      const summary = res.message;
+      return summary || {
         today_sales: 0,
         today_orders: 0,
         occupied_tables: 0,
@@ -122,9 +123,8 @@ export const dashboardService = {
 
   async getCharts(branch?: string): Promise<DashboardChartsData> {
     try {
-      let res = await call<DashboardChartsData>('ury.ury.api.dashboard.get_dashboard_charts', { branch });
-      res = (res as any)?.message || res;
-      return res || {
+      const res = await call<FrappeResponse<DashboardChartsData>>('ury.ury.api.dashboard.get_dashboard_charts', { branch });
+      return res.message || {
         sales_trend: [],
         hourly_sales: [],
         payment_methods: [],
@@ -148,17 +148,17 @@ export const dashboardService = {
 
   async getRecentTransactions(branch?: string, limit: number = 10): Promise<TransactionRecord[]> {
     try {
-      const res = await call<TransactionRecord[]>('ury.ury.api.dashboard.get_recent_transactions', { branch, limit });
-      return Array.isArray(res) ? res : ((res as any)?.message || []);
+      const res = await call<FrappeResponse<TransactionRecord[]>>('ury.ury.api.dashboard.get_recent_transactions', { branch, limit });
+      return res.message || [];
     } catch {
       return [];
     }
   },
 
-  async getModuleRecords<T = any>(doctype: string, branch?: string): Promise<T[]> {
+  async getModuleRecords<T = unknown>(doctype: string, branch?: string): Promise<T[]> {
     try {
-      const res = await call<T[]>('ury.ury.api.dashboard.get_module_records', { doctype, branch });
-      return Array.isArray(res) ? res : ((res as any)?.message || []);
+      const res = await call<FrappeResponse<T[]>>('ury.ury.api.dashboard.get_module_records', { doctype, branch });
+      return res.message || [];
     } catch {
       return [];
     }

@@ -1,11 +1,11 @@
 import { getCurrencySymbol } from '@ury/core';
-import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Utensils, Search, Plus, LayoutGrid, List, Edit2, Check, X, Trash2, Layers } from 'lucide-react';
-import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch } from '@ury/ui';
+import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch, Dialog, DialogContent, DialogTitle } from '@ury/ui';
 import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
 import { formatCurrency, call, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { dashboardService } from '../../services/dashboard';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
@@ -33,6 +33,11 @@ interface MenuItemRecord {
   variant_count?: number;
 }
 
+interface MenuDocument {
+  name: string;
+  items?: MenuItemRecord[];
+}
+
 interface VariantRow {
   key: string;
   label: string;
@@ -42,6 +47,14 @@ interface VariantRow {
   food_type: string;
   /** "More" options open for this row. */
   open?: boolean;
+}
+
+interface DishVariantRecord {
+  item: string;
+  label: string;
+  rate: number;
+  disabled: number;
+  food_type: string;
 }
 
 const VARIANTS_API = 'ury.ury.api.trevo_variants';
@@ -68,6 +81,10 @@ interface DishItem {
   custom_guest_description?: string;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 const FOOD_TYPES = ['Veg', 'Non-Veg', 'Egg'] as const;
 
 interface MenuItemRow {
@@ -85,7 +102,7 @@ export const MenuPage: React.FC = () => {
   const [selectedMenu, setSelectedMenu] = useState<string>('');
   const [availableCourses, setAvailableCourses] = useState<{ name: string; icon?: string | null }[]>([]);
   /** The Add course form was opened from the Courses list (go back there after). */
-  const [courseFromList, setCourseFromList] = useState(false);
+  const courseFromList = useRef(false);
   /** Course whose icon grid is open in the Courses drawer. */
   const [iconCourse, setIconCourse] = useState<string | null>(null);
 
@@ -103,11 +120,11 @@ export const MenuPage: React.FC = () => {
   const [savingItem, setSavingItem] = useState<boolean>(false);
   const [savingMenu, setSavingMenu] = useState<boolean>(false);
   const [savingCourse, setSavingCourse] = useState<boolean>(false);
-  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ url: string; alt: string } | null>(null);
   const [recipeDish, setRecipeDish] = useState<DishRecipe | null>(null);
   const [recipeVersion, setRecipeVersion] = useState(0);
   const [variantRows, setVariantRows] = useState<VariantRow[]>([]);
-  const [variantsDirty, setVariantsDirty] = useState(false);
+  const variantsDirty = useRef(false);
   const [variantsLoading, setVariantsLoading] = useState(false);
 
   // Options for Branch and Price List selects
@@ -140,7 +157,7 @@ export const MenuPage: React.FC = () => {
   // Add course form state
   const [newCourseName, setNewCourseName] = useState('');
   const [newCourseIcon, setNewCourseIcon] = useState('');
-  const [returnToAddItemFromCourse, setReturnToAddItemFromCourse] = useState(false);
+  const returnToAddItemFromCourse = useRef(false);
 
   // Add new menu item rows & global item options
   const [allItems, setAllItems] = useState<DishItem[]>([]);
@@ -154,12 +171,13 @@ export const MenuPage: React.FC = () => {
     price: '',
   });
 
-  const fetchMenus = async () => {
+  const fetchMenus = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const [records, coursesRes] = await Promise.all([
         dashboardService.getModuleRecords<URYMenuRecord>('URY Menu', activeBranchId),
         dashboardService.getModuleRecords<{ name: string }>('URY Menu Course', activeBranchId),
       ]);
+      if (!isCurrent()) return;
       setMenus(records);
       setAvailableCourses(coursesRes || []);
       if (records.length > 0) {
@@ -169,88 +187,101 @@ export const MenuPage: React.FC = () => {
         setLoading(false);
       }
     } catch {
-      setMenus([]);
-      setItems([]);
-      setLoading(false);
+      if (isCurrent()) {
+        setMenus([]);
+        setItems([]);
+        setLoading(false);
+      }
     }
-  };
+  }, [activeBranchId]);
 
-  const fetchMenuItems = async (menuName: string) => {
+  const fetchMenuItems = useCallback(async (menuName: string, isCurrent: () => boolean = () => true) => {
     if (!menuName) return;
     setLoading(true);
     try {
       if (menuName === 'all') {
         const allMenuDocs = await Promise.all(
           menus.map((m) =>
-            call<any>('frappe.client.get', {
+            call<FrappeResponse<MenuDocument>>('frappe.client.get', {
               doctype: 'URY Menu',
               name: m.name,
             })
-              .then((res) => (res.message || res)?.items || [])
+              .then((res) => res.message.items || [])
               .catch(() => [])
           )
         );
-        setItems(foldVariants(allMenuDocs.flat()));
+        if (isCurrent()) setItems(foldVariants(allMenuDocs.flat()));
       } else {
-        const res = await call<any>('frappe.client.get', {
+        const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', {
           doctype: 'URY Menu',
           name: menuName,
         });
-        const menuDoc = res.message || res;
+        if (!isCurrent()) return;
+        const menuDoc = res.message;
         setItems(foldVariants(menuDoc.items || []));
       }
     } catch {
-      setItems([]);
+      if (isCurrent()) {
+        setItems([]);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  };
+  }, [menus]);
 
-  const fetchCourses = async () => {
+  const fetchCourses = useCallback(async () => {
     try {
       const coursesRes = await dashboardService.getModuleRecords<{ name: string; icon?: string | null }>('URY Menu Course', activeBranchId);
       setAvailableCourses(coursesRes || []);
     } catch {
       // silently ignore
     }
-  };
+  }, [activeBranchId]);
 
-  const fetchBranches = async () => {
+  const fetchBranches = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const branches = await dashboardService.getModuleRecords<{ name: string; title?: string }>('Branch', activeBranchId);
-      setBranchOptions(branches || []);
+      if (isCurrent()) setBranchOptions(branches || []);
     } catch {
-      setBranchOptions([]);
+      if (isCurrent()) setBranchOptions([]);
     }
-  };
+  }, [activeBranchId]);
 
-  const fetchAllItems = async () => {
+  const fetchAllItems = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const items = await dashboardService.getModuleRecords<DishItem>('Item', 'all');
       // Kitchen ingredients are items too, but never dishes.
-      setAllItems((items || []).filter((i) => !i.custom_ingredient_type));
+      if (isCurrent()) setAllItems((items || []).filter((i) => !i.custom_ingredient_type));
     } catch {
-      setAllItems([]);
+      if (isCurrent()) setAllItems([]);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchMenus();
-    fetchBranches();
-    fetchAllItems();
-  }, [activeBranchId]);
+    let active = true;
+    void fetchMenus(() => active);
+    void fetchBranches(() => active);
+    void fetchAllItems(() => active);
+    return () => {
+      active = false;
+    };
+  }, [fetchAllItems, fetchBranches, fetchMenus]);
 
   useEffect(() => {
+    let active = true;
     if (selectedMenu) {
-      fetchMenuItems(selectedMenu);
+      void fetchMenuItems(selectedMenu, () => active);
     }
-  }, [selectedMenu, menus.length]);
+    return () => {
+      active = false;
+    };
+  }, [fetchMenuItems, selectedMenu]);
 
   const openAddItemDrawer = () => {
     setEditingItem(null);
     setVariantRows([]);
-    setVariantsDirty(false);
-    setPreviewImageUrl(null);
+    variantsDirty.current = false;
+    setPreviewImage(null);
     setNewItem({
       item_name: '',
       rate: '',
@@ -271,7 +302,7 @@ export const MenuPage: React.FC = () => {
 
   const openEditItemDrawer = (item: MenuItemRecord) => {
     setEditingItem(item);
-    setPreviewImageUrl(null);
+    setPreviewImage(null);
     const matchedItem = allItems.find(i => i.name === item.item);
     const initialImage = item.image || matchedItem?.image || '';
     let initialImageName = '';
@@ -300,13 +331,13 @@ export const MenuPage: React.FC = () => {
     setDrawerMode('edit-item');
 
     setVariantRows([]);
-    setVariantsDirty(false);
+    variantsDirty.current = false;
     const menuForItem = selectedMenu === 'all' ? menus[0]?.name : selectedMenu;
     if (menuForItem && item.item) {
       setVariantsLoading(true);
       call
-        .get(`${VARIANTS_API}.get_dish_variants`, { menu: menuForItem, dish: item.item })
-        .then((r: { message: { item: string; label: string; rate: number; disabled: number; food_type: string }[] }) =>
+        .get<FrappeResponse<DishVariantRecord[]>>(`${VARIANTS_API}.get_dish_variants`, { menu: menuForItem, dish: item.item })
+        .then((r) =>
           setVariantRows(
             r.message
               .filter((v) => !v.disabled)
@@ -319,7 +350,7 @@ export const MenuPage: React.FC = () => {
   };
 
   const saveVariants = async (menu: string, dish: string) => {
-    if (!variantsDirty) return;
+    if (!variantsDirty.current) return;
     await call.post(`${VARIANTS_API}.save_dish_variants`, {
       menu,
       dish,
@@ -337,16 +368,26 @@ export const MenuPage: React.FC = () => {
     return matched?.image || undefined;
   };
 
+  const openImagePreview = (item: MenuItemRecord) => {
+    const url = getItemImage(item);
+    if (url) setPreviewImage({ url, alt: item.item_name });
+  };
+
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
 
-  const extractFileUrl = (res: any): string | null => {
-    if (!res) return null;
-    if (typeof res === 'string' && (res.startsWith('/') || res.startsWith('http'))) return res;
-    if (typeof res.file_url === 'string' && (res.file_url.startsWith('/') || res.file_url.startsWith('http'))) return res.file_url;
-    if (res.message) {
-      if (typeof res.message === 'string' && (res.message.startsWith('/') || res.message.startsWith('http'))) return res.message;
-      if (typeof res.message.file_url === 'string' && (res.message.file_url.startsWith('/') || res.message.file_url.startsWith('http'))) return res.message.file_url;
-      if (typeof res.message.name === 'string' && (res.message.name.startsWith('/') || res.message.name.startsWith('http'))) return res.message.name;
+  const extractFileUrl = (res: unknown): string | null => {
+    const candidates = [res, isRecord(res) ? res.message : undefined];
+    for (const candidate of candidates) {
+      if (typeof candidate === 'string' && (candidate.startsWith('/') || candidate.startsWith('http'))) {
+        return candidate;
+      }
+      if (!isRecord(candidate)) continue;
+      for (const key of ['file_url', 'name'] as const) {
+        const value = candidate[key];
+        if (typeof value === 'string' && (value.startsWith('/') || value.startsWith('http'))) {
+          return value;
+        }
+      }
     }
     return null;
   };
@@ -368,7 +409,7 @@ export const MenuPage: React.FC = () => {
         body: formData,
         headers: {
           'Accept': 'application/json',
-          'X-Frappe-CSRF-Token': (window as any).csrf_token || '',
+          'X-Frappe-CSRF-Token': window.csrf_token || '',
         },
         credentials: 'include',
       });
@@ -394,7 +435,7 @@ export const MenuPage: React.FC = () => {
         }
         try {
           const base64Data = dataUrl.split(',')[1];
-          const uploadRes = await call<any>('upload_file', {
+          const uploadRes = await call<FrappeResponse<unknown>>('upload_file', {
             file_name: file.name,
             filename: file.name,
             filedata: base64Data,
@@ -406,7 +447,7 @@ export const MenuPage: React.FC = () => {
           } else {
             reject(new Error('Upload response did not contain a valid file URL'));
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
           reject(err);
         }
       };
@@ -432,9 +473,9 @@ export const MenuPage: React.FC = () => {
         image_name: file.name,
       }));
       showToast.success('Image uploaded successfully');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to upload image', err);
-      showToast.error(`Failed to upload image: ${err.message || 'Server error'}`);
+      showToast.error(`Failed to upload image: ${parseFrappeError(err, 'Server error')}`);
       e.target.value = '';
     } finally {
       setUploadingImage(false);
@@ -455,17 +496,17 @@ export const MenuPage: React.FC = () => {
   const openAddCourseDrawer = (fromAddItem = false) => {
     setNewCourseName('');
     setNewCourseIcon('');
-    setReturnToAddItemFromCourse(fromAddItem);
+    returnToAddItemFromCourse.current = fromAddItem;
     setDrawerMode('add-course');
   };
 
   const closeDrawer = () => {
-    setPreviewImageUrl(null);
-    if (drawerMode === 'add-course' && !returnToAddItemFromCourse && courseFromList) {
-      setCourseFromList(false);
+    setPreviewImage(null);
+    if (drawerMode === 'add-course' && !returnToAddItemFromCourse.current && courseFromList.current) {
+      courseFromList.current = false;
       setDrawerMode('courses');
-    } else if (returnToAddItemFromCourse) {
-      setReturnToAddItemFromCourse(false);
+    } else if (returnToAddItemFromCourse.current) {
+      returnToAddItemFromCourse.current = false;
       setDrawerMode('add-item');
     } else if (creatingItemForRowIndex !== null) {
       setCreatingItemForRowIndex(null);
@@ -513,19 +554,21 @@ export const MenuPage: React.FC = () => {
       }
 
       if (editingItem) {
-        const res = await call<any>('frappe.client.get', { doctype: 'URY Menu', name: newItem.target_menu });
-        const menuDoc = res.message || res;
-        const rowIndex = menuDoc.items.findIndex((row: any) => row.name === editingItem.name);
+        const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'URY Menu', name: newItem.target_menu });
+        const menuDoc = res.message;
+        const menuItems = menuDoc.items || [];
+        const rowIndex = menuItems.findIndex((row) => row.name === editingItem.name);
         if (rowIndex === -1) {
           showToast.error('Could not find the item to update');
           return;
         }
-        menuDoc.items[rowIndex].item_name = newItem.item_name;
-        menuDoc.items[rowIndex].rate = parseFloat(newItem.rate);
-        menuDoc.items[rowIndex].course = resolvedCourse;
-        menuDoc.items[rowIndex].image = sanitizedImage || undefined;
-        menuDoc.items[rowIndex].special_dish = newItem.special_dish ? 1 : 0;
-        menuDoc.items[rowIndex].disabled = newItem.disabled ? 1 : 0;
+        menuDoc.items = menuItems;
+        menuItems[rowIndex].item_name = newItem.item_name;
+        menuItems[rowIndex].rate = parseFloat(newItem.rate);
+        menuItems[rowIndex].course = resolvedCourse;
+        menuItems[rowIndex].image = sanitizedImage || undefined;
+        menuItems[rowIndex].special_dish = newItem.special_dish ? 1 : 0;
+        menuItems[rowIndex].disabled = newItem.disabled ? 1 : 0;
         await call('frappe.client.save', { doc: menuDoc });
 
         if (editingItem.item) {
@@ -546,7 +589,7 @@ export const MenuPage: React.FC = () => {
           await saveVariants(newItem.target_menu, editingItem.item);
         }
       } else {
-        const insertRes = await call<any>('frappe.client.insert', {
+        const insertRes = await call<FrappeResponse<DishItem>>('frappe.client.insert', {
           doc: {
             doctype: 'Item',
             item_code: newItem.item_name,
@@ -561,7 +604,7 @@ export const MenuPage: React.FC = () => {
             ...dishFields,
           },
         });
-        const createdItem = insertRes.message || insertRes;
+        const createdItem = insertRes.message;
 
         await fetchAllItems();
 
@@ -578,8 +621,8 @@ export const MenuPage: React.FC = () => {
           setCreatingItemForRowIndex(null);
           setDrawerMode('add-menu');
         } else {
-          const res = await call<any>('frappe.client.get', { doctype: 'URY Menu', name: newItem.target_menu });
-          const menuDoc = res.message || res;
+          const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'URY Menu', name: newItem.target_menu });
+          const menuDoc = res.message;
           if (!menuDoc.items) menuDoc.items = [];
           menuDoc.items.push({
             item: createdItem.name,
@@ -633,7 +676,7 @@ export const MenuPage: React.FC = () => {
         return {
           item: row.item,
           item_name: row.item_name || (matchedItem ? matchedItem.item_name : ''),
-          rate: parseFloat(row.price as any) || 0,
+          rate: typeof row.price === 'number' ? row.price : Number.parseFloat(row.price) || 0,
           course: matchedItem?.custom_course || undefined,
         };
       });
@@ -663,7 +706,7 @@ export const MenuPage: React.FC = () => {
   const handleBulkUploadParsed = async (parsedRows: { name: string; course: string; price: number }[]) => {
     showToast.info('Processing uploaded items...');
     const resolvedRows: MenuItemRow[] = [];
-    let updatedAllItems = [...allItems];
+    const updatedAllItems = [...allItems];
     let createdCount = 0;
     
     try {
@@ -676,7 +719,7 @@ export const MenuPage: React.FC = () => {
         const isDuplicateInForm = newMenuRows.some(r => r.item_name.toLowerCase() === row.name.toLowerCase());
         if (isDuplicateInForm) continue;
 
-        let matched = updatedAllItems.find(i => i.name.toLowerCase() === row.name.toLowerCase() || i.item_name.toLowerCase() === row.name.toLowerCase());
+        const matched = updatedAllItems.find(i => i.name.toLowerCase() === row.name.toLowerCase() || i.item_name.toLowerCase() === row.name.toLowerCase());
         
         let itemCode = '';
         let itemName = '';
@@ -685,7 +728,7 @@ export const MenuPage: React.FC = () => {
           itemCode = matched.name;
           itemName = matched.item_name || matched.name;
         } else {
-          let resolvedCourse = row.course;
+          const resolvedCourse = row.course;
           if (resolvedCourse) {
             const courseExists = availableCourses.some(c => c.name.toLowerCase() === resolvedCourse.toLowerCase());
             if (!courseExists) {
@@ -703,7 +746,7 @@ export const MenuPage: React.FC = () => {
             }
           }
 
-          const insertRes = await call<any>('frappe.client.insert', {
+          const insertRes = await call<FrappeResponse<DishItem>>('frappe.client.insert', {
             doc: {
               doctype: 'Item',
               item_code: row.name,
@@ -716,7 +759,7 @@ export const MenuPage: React.FC = () => {
               custom_course: resolvedCourse || undefined,
             },
           });
-          const createdItem = insertRes.message || insertRes;
+          const createdItem = insertRes.message;
           itemCode = createdItem.name;
           itemName = createdItem.item_name || row.name;
           
@@ -768,9 +811,9 @@ export const MenuPage: React.FC = () => {
       });
       await fetchCourses();
       showToast.success('Course saved');
-      if (returnToAddItemFromCourse) {
+      if (returnToAddItemFromCourse.current) {
         setNewItem(prev => ({ ...prev, course: createdCourse }));
-        setReturnToAddItemFromCourse(false);
+        returnToAddItemFromCourse.current = false;
         setDrawerMode('add-item');
       } else {
         closeDrawer();
@@ -931,49 +974,62 @@ export const MenuPage: React.FC = () => {
         </Card>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-          {filteredItems.map((item, idx) => (
-            <div key={item.name || idx} className="bg-white rounded-lg shadow-sm overflow-hidden transition-shadow relative h-56 flex flex-col group">
-              <div
-                className="h-24 w-full shrink-0"
-                onClick={getItemImage(item) ? () => setPreviewImageUrl(getItemImage(item) || null) : undefined}
-                title={getItemImage(item) ? 'Click to preview image' : undefined}
-              >
-                <ItemThumb
-                  src={getItemImage(item)}
-                  courseName={item.course}
-                  courseIcon={availableCourses.find((c) => c.name === item.course)?.icon}
-                  alt={item.item_name}
-                  iconClassName="h-9 w-9"
-                  imgClassName="cursor-pointer transition-opacity hover:opacity-90"
-                />
-              </div>
-              <div className="flex-1 p-3 flex flex-col">
-                <h3 className="font-medium text-gray-900 text-sm leading-5 line-clamp-2" title={item.item_name}>
-                  {item.item_name}
-                  {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
-                </h3>
-                <div className="h-5 mt-1">
-                  <p className="text-xs text-gray-500 truncate" title={item.course || ''}>{item.course || ' '}</p>
-                </div>
-                <div className="mt-auto pt-2 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-gray-900 tabular-nums">
-                    {formatCurrency(item.rate || 0)}
-                  </span>
+          {filteredItems.map((item) => {
+            const imageUrl = getItemImage(item);
+            const thumb = (
+              <ItemThumb
+                src={imageUrl}
+                courseName={item.course}
+                courseIcon={availableCourses.find((c) => c.name === item.course)?.icon}
+                alt={item.item_name}
+                iconClassName="h-9 w-9"
+                imgClassName="transition-opacity group-hover:opacity-90"
+              />
+            );
+            return (
+              <div key={item.item} className="group relative flex h-56 flex-col overflow-hidden rounded-lg bg-white shadow-sm transition-shadow">
+                {imageUrl ? (
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={(e) => { e.stopPropagation(); openEditItemDrawer(item); }}
-                    className="-mr-3 -mb-3 text-gray-400 hover:text-primary"
-                    title="Edit Item"
-                    aria-label="Edit item"
+                    variant="plain"
+                    size="auto"
+                    onClick={() => openImagePreview(item)}
+                    aria-label={`Preview ${item.item_name} photo`}
+                    className="h-24 w-full shrink-0 overflow-hidden rounded-none p-0"
                   >
-                    <Edit2 className="w-4 h-4" />
+                    {thumb}
                   </Button>
+                ) : (
+                  <div className="h-24 w-full shrink-0">{thumb}</div>
+                )}
+                <div className="flex flex-1 flex-col p-3">
+                  <h3 className="line-clamp-2 text-sm font-medium leading-5 text-gray-900" title={item.item_name}>
+                    {item.item_name}
+                    {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
+                  </h3>
+                  <div className="mt-1 h-5">
+                    <p className="truncate text-xs text-gray-500" title={item.course || ''}>{item.course || ' '}</p>
+                  </div>
+                  <div className="mt-auto flex items-center justify-between pt-2">
+                    <span className="tabular-nums text-sm font-semibold text-gray-900">
+                      {formatCurrency(item.rate || 0)}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEditItemDrawer(item)}
+                      className="-mr-3 -mb-3 text-gray-400 hover:text-primary"
+                      title="Edit Item"
+                      aria-label={`Edit ${item.item_name}`}
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
@@ -989,23 +1045,35 @@ export const MenuPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {filteredItems.map((item, idx) => (
-                <tr key={item.name || idx} className="transition-colors">
+              {filteredItems.map((item) => {
+                const imageUrl = getItemImage(item);
+                const thumb = (
+                  <ItemThumb
+                    src={imageUrl}
+                    courseName={item.course}
+                    courseIcon={availableCourses.find((c) => c.name === item.course)?.icon}
+                    alt={item.item_name}
+                    iconClassName="h-4 w-4"
+                  />
+                );
+                return (
+                <tr key={item.item} className="transition-colors">
                   <td className="px-6 py-4 font-semibold text-gray-900">
                     <div className="flex items-center gap-3">
-                      <div
-                        className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-gray-100"
-                        onClick={getItemImage(item) ? () => setPreviewImageUrl(getItemImage(item) || null) : undefined}
-                        title={getItemImage(item) ? 'Click to preview image' : undefined}
-                      >
-                        <ItemThumb
-                          src={getItemImage(item)}
-                          courseName={item.course}
-                          courseIcon={availableCourses.find((c) => c.name === item.course)?.icon}
-                          alt={item.item_name}
-                          iconClassName="h-4 w-4"
-                        />
-                      </div>
+                      {imageUrl ? (
+                        <Button
+                          type="button"
+                          variant="plain"
+                          size="auto"
+                          onClick={() => openImagePreview(item)}
+                          aria-label={`Preview ${item.item_name} photo`}
+                          className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-gray-100 p-0"
+                        >
+                          {thumb}
+                        </Button>
+                      ) : (
+                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-gray-100">{thumb}</div>
+                      )}
                       {item.item_name}
                       {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
                     </div>
@@ -1032,7 +1100,8 @@ export const MenuPage: React.FC = () => {
                     </Button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -1062,9 +1131,9 @@ export const MenuPage: React.FC = () => {
                 <div className="group relative h-32 overflow-hidden rounded-xl sm:h-auto sm:aspect-square border border-gray-200 bg-gray-50">
                   <img src={newItem.image} alt="" className="h-full w-full object-cover" />
                   <div className="absolute inset-x-0 bottom-0 flex gap-1 bg-gradient-to-t from-black/60 to-transparent p-2">
-                    <label className="flex-1 cursor-pointer rounded-md bg-white/90 py-1 text-center text-xs font-medium text-gray-800 hover:bg-white">
+                    <label htmlFor="dish-image-file" className="flex-1 cursor-pointer rounded-md bg-white/90 py-1 text-center text-xs font-medium text-gray-800 hover:bg-white">
                       Change
-                      <Input type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
+                      <Input id="dish-image-file" type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
                     </label>
                     <Button
                       type="button"
@@ -1080,12 +1149,13 @@ export const MenuPage: React.FC = () => {
                 </div>
               ) : (
                 <label
+                  htmlFor="dish-image-file"
                   className={`flex h-24 cursor-pointer flex-col sm:h-auto sm:aspect-square items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-center text-xs text-gray-500 transition hover:border-primary hover:bg-primary-50/40 hover:text-primary-700 ${uploadingImage ? 'pointer-events-none opacity-60' : ''}`}
                 >
                   {uploadingImage ? <Spinner className="h-5 w-5 text-primary" /> : <Utensils className="h-6 w-6" />}
                   <span className="font-medium">{uploadingImage ? 'Uploading…' : 'Add a photo'}</span>
                   <span className="hidden text-xs text-gray-400 sm:block">Dishes with photos sell better</span>
-                  <Input type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
+                  <Input id="dish-image-file" type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
                 </label>
               )}
             </div>
@@ -1123,7 +1193,7 @@ export const MenuPage: React.FC = () => {
                   {variantRows.length > 0 && <p className="mt-1 text-xs text-gray-400">Set to the cheapest variant on save</p>}
                 </div>
                 <div>
-                  <label className="mb-1.5 block font-medium text-gray-700">Course</label>
+                  <label htmlFor="course" className="mb-1.5 block font-medium text-gray-700">Course</label>
                   <SearchableSelect
                     id="course"
                     value={newItem.course}
@@ -1190,7 +1260,7 @@ export const MenuPage: React.FC = () => {
                   size="sm"
                   onClick={() => {
                     setVariantRows([...variantRows, newVariantRow()]);
-                    setVariantsDirty(true);
+                    variantsDirty.current = true;
                   }}
                 >
                   <Plus className="mr-1 h-3.5 w-3.5" /> Add
@@ -1204,7 +1274,7 @@ export const MenuPage: React.FC = () => {
                       const rows = [...variantRows];
                       rows[i] = { ...v, ...patch };
                       setVariantRows(rows);
-                      if (dirty) setVariantsDirty(true);
+                      if (dirty) variantsDirty.current = true;
                     };
                     const shown = v.food_type || newItem.food_type;
                     return (
@@ -1257,7 +1327,7 @@ export const MenuPage: React.FC = () => {
                             aria-label={`Remove variant ${v.label || i + 1}`}
                             onClick={() => {
                               setVariantRows(variantRows.filter((_, j) => j !== i));
-                              setVariantsDirty(true);
+                              variantsDirty.current = true;
                             }}
                           >
                             <X className="h-4 w-4 text-gray-400" />
@@ -1305,7 +1375,7 @@ export const MenuPage: React.FC = () => {
             <div className="space-y-4 border-t border-gray-100 p-3">
               {creatingItemForRowIndex === null && menus.length > 1 && (
                 <div>
-                  <label className="mb-1.5 block font-medium text-gray-700">Menu</label>
+                  <label htmlFor="target_menu" className="mb-1.5 block font-medium text-gray-700">Menu</label>
                   <SearchableSelect
                     id="target_menu"
                     value={newItem.target_menu}
@@ -1354,8 +1424,9 @@ export const MenuPage: React.FC = () => {
       >
         <form onSubmit={handleSaveMenu} className="space-y-5 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Menu Name <span className="text-red-500">*</span></label>
+            <label htmlFor="new-menu-name" className="block font-semibold text-gray-700 mb-1.5">Menu Name <span className="text-red-500">*</span></label>
             <Input
+              id="new-menu-name"
               value={newMenu.menu_name}
               onChange={(e) => setNewMenu({ ...newMenu, menu_name: e.target.value })}
               required
@@ -1364,7 +1435,7 @@ export const MenuPage: React.FC = () => {
           </div>
 
           {isMultiBranch && <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Branch <span className="text-red-500">*</span></label>
+            <label htmlFor="branch" className="block font-semibold text-gray-700 mb-1.5">Branch <span className="text-red-500">*</span></label>
             <SearchableSelect
               id="branch"
               value={newMenu.branch}
@@ -1377,9 +1448,9 @@ export const MenuPage: React.FC = () => {
           {/* Menu Items Section */}
           <div className="space-y-4 pt-2">
             <div className="flex flex-col">
-              <label className="block font-semibold text-gray-700 text-sm">
+              <p className="block font-semibold text-gray-700 text-sm">
                 Menu Items <span className="text-red-500">*</span>
-              </label>
+              </p>
               <span className="text-xs text-gray-500 mt-0.5">
                 Add items and set custom price for this menu
               </span>
@@ -1546,7 +1617,7 @@ export const MenuPage: React.FC = () => {
           </ul>
         </div>
         <div className="mt-6 flex justify-end">
-          <Button type="button" onClick={() => { openAddCourseDrawer(false); setCourseFromList(true); }}>
+          <Button type="button" onClick={() => { openAddCourseDrawer(false); courseFromList.current = true; }}>
             <Plus className="mr-1 h-4 w-4" /> Add course
           </Button>
         </div>
@@ -1560,8 +1631,9 @@ export const MenuPage: React.FC = () => {
       >
         <form onSubmit={handleSaveCourse} className="space-y-5 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Course Name <span className="text-red-500">*</span></label>
+            <label htmlFor="new-course-name" className="block font-semibold text-gray-700 mb-1.5">Course Name <span className="text-red-500">*</span></label>
             <Input
+              id="new-course-name"
               value={newCourseName}
               onChange={(e) => setNewCourseName(e.target.value)}
               required
@@ -1598,35 +1670,34 @@ export const MenuPage: React.FC = () => {
         />
       )}
 
-      {/* Reusable Image Preview Modal */}
-      {previewImageUrl && createPortal(
-        <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-xs z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setPreviewImageUrl(null)}
+      <Dialog open={Boolean(previewImage)} onOpenChange={(open) => !open && setPreviewImage(null)}>
+        <DialogContent
+          size="4xl"
+          showCloseButton={false}
+          className="max-h-[85vh] overflow-visible bg-transparent p-0 shadow-none"
         >
-          <div
-            className="relative max-w-4xl max-h-[85vh] flex items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Button
-              type="button"
-              size="icon"
-              onClick={() => setPreviewImageUrl(null)}
-              className="absolute top-3 right-3 z-10 rounded-full bg-black/60 text-white shadow-md hover:bg-black/80 active:bg-black"
-              title="Close preview"
-              aria-label="Close preview"
-            >
-              <X className="w-5 h-5" />
-            </Button>
-            <img
-              src={previewImageUrl}
-              alt="Image Preview"
-              className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl select-none"
-            />
-          </div>
-        </div>,
-        document.body
-      )}
+          <DialogTitle className="sr-only">Menu item photo preview</DialogTitle>
+          {previewImage && (
+            <div className="relative flex max-h-[85vh] items-center justify-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setPreviewImage(null)}
+                className="absolute right-3 top-3 z-10 rounded-full bg-black/60 text-white shadow-md hover:bg-black/80 active:bg-black"
+                aria-label="Close photo preview"
+              >
+                <X className="h-5 w-5" />
+              </Button>
+              <img
+                src={previewImage.url}
+                alt={previewImage.alt}
+                className="max-h-[85vh] max-w-full select-none rounded-lg object-contain shadow-2xl"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

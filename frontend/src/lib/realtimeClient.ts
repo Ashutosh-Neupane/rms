@@ -13,13 +13,14 @@
  */
 
 import { io, type Socket } from 'socket.io-client';
+import type { FrappeBoot } from '@ury/core';
 
 let socket: Socket | null = null;
 let connectPromise: Promise<Socket> | null = null;
 
-function getBoot(): Record<string, any> {
+function getBoot(): FrappeBoot {
   try {
-    return (window as any).frappe?.boot ?? {};
+    return window.frappe?.boot ?? {};
   } catch {
     return {};
   }
@@ -38,7 +39,7 @@ function buildSocketUrl(): string {
   const boot = getBoot();
   const siteName = getSiteName();
   const { protocol, hostname } = window.location;
-  const devServer = Boolean((window as any).dev_server);
+  const devServer = Boolean(window.dev_server);
   const socketioPort = boot.socketio_port;
 
   let host = `${protocol}//${hostname}`;

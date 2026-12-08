@@ -10,6 +10,7 @@ import {
   SECTION_ORDER,
   SectionId,
 } from '../../context/ConfigureContext';
+import type { ConfigureSubmission } from '../../context/ConfigureContext';
 import { BranchSection } from '../../components/setup/sections/BranchSection';
 import { RoomSection } from '../../components/setup/sections/RoomSection';
 import { TableSection } from '../../components/setup/sections/TableSection';
@@ -79,7 +80,9 @@ function classifyError(err: unknown): {
   const serverMsg = parseFrappeError(err, 'Failed to configure setup. Check backend logs.');
 
   // Frappe DuplicateEntryError
-  const excType: string = (err as any)?.exc_type ?? '';
+  const excType = typeof err === 'object' && err !== null && 'exc_type' in err && typeof err.exc_type === 'string'
+    ? err.exc_type
+    : '';
 
   if (
     excType.includes('Duplicate') ||
@@ -117,7 +120,7 @@ function ConfigurePageContent() {
 
   // Keep the configure payload until ProgressModal confirms
   // that the realtime listener is ready.
-  const pendingFinish = useRef<object | null>(null);
+  const pendingFinish = useRef<ConfigureSubmission | null>(null);
 
   const {
     activeSection,

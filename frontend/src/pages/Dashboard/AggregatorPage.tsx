@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Plus, Store, Edit2 } from 'lucide-react';
 import { Button, Input, showToast, Dialog, DialogContent, DialogHeader, DialogTitle, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
-import { call } from '@ury/core';
+import { call, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
 interface AggregatorSetting {
@@ -12,6 +13,22 @@ interface AggregatorSetting {
   price_list?: string;
   mode_of_payment?: string;
   mode_of_payments?: string;
+}
+
+interface BranchAggregatorData {
+  custom_aggregator_settings?: AggregatorSetting[];
+}
+
+function isDuplicateEntryError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const record = error as Record<string, unknown>;
+  const response = record.responseJSON;
+  const responseRecord = typeof response === 'object' && response !== null
+    ? response as Record<string, unknown>
+    : {};
+  const errorType = record.exc_type ?? responseRecord.exc_type;
+  return errorType === 'DuplicateEntryError' ||
+    parseFrappeError(error, '').toLowerCase().includes('already exists');
 }
 
 export const AggregatorPage: React.FC = () => {
@@ -32,7 +49,7 @@ export const AggregatorPage: React.FC = () => {
     mode_of_payment: '',
     mode_of_payments: ''
   });
-  const [originalEditForm, setOriginalEditForm] = useState<AggregatorSetting>({
+  const originalEditForm = useRef<AggregatorSetting>({
     aggregator: '',
     customer: '',
     price_list: '',
@@ -43,50 +60,59 @@ export const AggregatorPage: React.FC = () => {
   const [priceLists, setPriceLists] = useState<{ name: string }[]>([]);
   const [modesOfPayment, setModesOfPayment] = useState<{ name: string }[]>([]);
 
-  const fetchBranchAggregators = async () => {
+  const fetchBranchAggregators = useCallback(async (isCurrent: () => boolean = () => true) => {
     const branchToFetch = activeBranchId === 'all' ? branches[0]?.name : activeBranchId;
     if (!branchToFetch) {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
       return;
     }
 
     setLoading(true);
     try {
-      const res = await call<any>('frappe.client.get', {
+      const res = await call<FrappeResponse<BranchAggregatorData>>('frappe.client.get', {
         doctype: 'Branch',
         name: branchToFetch
       });
-      const record = res.message || res;
+      if (!isCurrent()) return;
+      const record = res.message;
       setAggregators(record.custom_aggregator_settings || []);
     } catch (err) {
       console.error('Failed to fetch aggregators:', err);
-      setAggregators([]);
+      if (isCurrent()) {
+        setAggregators([]);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  };
+  }, [activeBranchId, branches]);
 
-  const fetchDropdownOptions = async () => {
+  const fetchDropdownOptions = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const [plRes, mopRes] = await Promise.all([
-        call<any>('frappe.client.get_list', { doctype: 'Price List', fields: ['name'], limit_page_length: 100 }),
-        call<any>('frappe.client.get_list', { doctype: 'Mode of Payment', fields: ['name'], limit_page_length: 100 })
+        call<FrappeResponse<Array<{ name: string }>>>('frappe.client.get_list', { doctype: 'Price List', fields: ['name'], limit_page_length: 100 }),
+        call<FrappeResponse<Array<{ name: string }>>>('frappe.client.get_list', { doctype: 'Mode of Payment', fields: ['name'], limit_page_length: 100 })
       ]);
-      setPriceLists(plRes.message || plRes || []);
-      setModesOfPayment(mopRes.message || mopRes || []);
+      if (isCurrent()) {
+        setPriceLists(plRes.message);
+        setModesOfPayment(mopRes.message);
+      }
     } catch (e) {
       console.error('Failed to load dropdown options:', e);
     }
-  };
+  }, []);
 
   useEffect(() => {
+    let active = true;
     if (branches.length > 0) {
-      fetchBranchAggregators();
-      fetchDropdownOptions();
+      void fetchBranchAggregators(() => active);
+      void fetchDropdownOptions(() => active);
     } else {
       setLoading(false);
     }
-  }, [activeBranchId, branches]);
+    return () => {
+      active = false;
+    };
+  }, [branches.length, fetchBranchAggregators, fetchDropdownOptions]);
 
   const handleOpenAddModal = () => {
     setNewAggregatorName('');
@@ -108,13 +134,11 @@ export const AggregatorPage: React.FC = () => {
           customer_group: 'Commercial',
           territory: 'All Territories'
         }
-      }).catch((e: any) => {
-        const errorMessage = e?.message || e?.responseJSON?.message || String(e);
-        const errorType = e?.exc_type || e?.responseJSON?.exc_type;
-        if (errorType === 'DuplicateEntryError' || errorMessage.includes('already exists')) {
+      }).catch((error: unknown) => {
+        if (isDuplicateEntryError(error)) {
           console.log('Customer record already exists:', newAggregatorName);
         } else {
-          throw e;
+          throw error;
         }
       });
 
@@ -126,13 +150,11 @@ export const AggregatorPage: React.FC = () => {
           selling: 1,
           currency: 'INR'
         }
-      }).catch((e: any) => {
-        const errorMessage = e?.message || e?.responseJSON?.message || String(e);
-        const errorType = e?.exc_type || e?.responseJSON?.exc_type;
-        if (errorType === 'DuplicateEntryError' || errorMessage.includes('already exists')) {
+      }).catch((error: unknown) => {
+        if (isDuplicateEntryError(error)) {
           console.log('Price List already exists:', newAggregatorName);
         } else {
-          throw e;
+          throw error;
         }
       });
 
@@ -143,22 +165,20 @@ export const AggregatorPage: React.FC = () => {
           mode_of_payment: newAggregatorName,
           type: 'Bank'
         }
-      }).catch((e: any) => {
-        const errorMessage = e?.message || e?.responseJSON?.message || String(e);
-        const errorType = e?.exc_type || e?.responseJSON?.exc_type;
-        if (errorType === 'DuplicateEntryError' || errorMessage.includes('already exists')) {
+      }).catch((error: unknown) => {
+        if (isDuplicateEntryError(error)) {
           console.log('Mode of Payment already exists:', newAggregatorName);
         } else {
-          throw e;
+          throw error;
         }
       });
 
       // 4. Update Branch custom_aggregator_settings row with linked records
-      const res = await call<any>('frappe.client.get', {
+      const res = await call<FrappeResponse<BranchAggregatorData>>('frappe.client.get', {
         doctype: 'Branch',
         name: branchToUpdate
       });
-      const record = res.message || res;
+      const record = res.message;
 
       const updatedAggregators = [
         ...(record.custom_aggregator_settings || []),
@@ -184,10 +204,9 @@ export const AggregatorPage: React.FC = () => {
       setIsAddOpen(false);
       setNewAggregatorName('');
       showToast.success('Aggregator created successfully');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to create aggregator:', err);
-      const errorMessage = err?.message || err?.responseJSON?.message || String(err);
-      showToast.error(`Failed to create aggregator: ${errorMessage}`);
+      showToast.error(`Failed to create aggregator: ${parseFrappeError(err, 'Unexpected error')}`);
     } finally {
       setSaving(false);
     }
@@ -207,7 +226,7 @@ export const AggregatorPage: React.FC = () => {
       mode_of_payments: mop
     };
     setEditForm(initialForm);
-    setOriginalEditForm(initialForm);
+    originalEditForm.current = initialForm;
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -222,9 +241,9 @@ export const AggregatorPage: React.FC = () => {
     }
 
     const original = {
-      aggregator: (originalEditForm.aggregator || '').trim(),
-      price_list: originalEditForm.price_list || '',
-      mode_of_payment: originalEditForm.mode_of_payment || '',
+      aggregator: (originalEditForm.current.aggregator || '').trim(),
+      price_list: originalEditForm.current.price_list || '',
+      mode_of_payment: originalEditForm.current.mode_of_payment || '',
     };
     const current = {
       aggregator: (editForm.aggregator || '').trim(),
@@ -246,21 +265,19 @@ export const AggregatorPage: React.FC = () => {
           customer_group: 'Commercial',
           territory: 'All Territories'
         }
-      }).catch((e: any) => {
-        const errorMessage = e?.message || e?.responseJSON?.message || String(e);
-        const errorType = e?.exc_type || e?.responseJSON?.exc_type;
-        if (errorType === 'DuplicateEntryError' || errorMessage.includes('already exists')) {
+      }).catch((error: unknown) => {
+        if (isDuplicateEntryError(error)) {
           console.log('Customer record already exists:', editForm.aggregator);
         } else {
-          throw e;
+          throw error;
         }
       });
 
-      const res = await call<any>('frappe.client.get', {
+      const res = await call<FrappeResponse<BranchAggregatorData>>('frappe.client.get', {
         doctype: 'Branch',
         name: branchToUpdate
       });
-      const record = res.message || res;
+      const record = res.message;
       const currentList = [...(record.custom_aggregator_settings || [])];
 
       currentList[editingIndex] = {
@@ -284,9 +301,9 @@ export const AggregatorPage: React.FC = () => {
       setEditingIndex(null);
       await fetchBranchAggregators();
       await fetchDropdownOptions();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to update aggregator:', err);
-      showToast.error(err?.message || 'Failed to update aggregator');
+      showToast.error(parseFrappeError(err, 'Failed to update aggregator'));
     } finally {
       setSaving(false);
     }
@@ -349,7 +366,7 @@ export const AggregatorPage: React.FC = () => {
                 const pl = item.price_list || '-';
                 const mop = item.mode_of_payments || item.mode_of_payment || '-';
                 return (
-                  <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
+                  <tr key={item.name || `${name}:${pl}:${mop}`} className="hover:bg-gray-50/50 transition-colors">
                     <td className="px-6 py-4 font-semibold text-gray-900" data-label="Aggregator">{name}</td>
                     <td className="px-6 py-4" data-label="Price List">{pl}</td>
                     <td className="px-6 py-4" data-label="Mode of Payment">{mop}</td>
@@ -380,10 +397,11 @@ export const AggregatorPage: React.FC = () => {
           </DialogHeader>
           <form onSubmit={handleCreateAggregator} className="space-y-4 text-sm mt-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">
+              <label htmlFor="add-aggregator-name" className="block font-semibold text-gray-700 mb-1.5">
                 Aggregator Name <span className="text-red-500">*</span>
               </label>
               <Input
+                id="add-aggregator-name"
                 placeholder="e.g. Swiggy, Zomato"
                 value={newAggregatorName}
                 onChange={(e) => setNewAggregatorName(e.target.value)}
@@ -411,10 +429,11 @@ export const AggregatorPage: React.FC = () => {
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="space-y-4 text-sm mt-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">
+              <label htmlFor="edit-aggregator-name" className="block font-semibold text-gray-700 mb-1.5">
                 Aggregator Name <span className="text-red-500">*</span>
               </label>
               <Input
+                id="edit-aggregator-name"
                 value={editForm.aggregator}
                 onChange={(e) => setEditForm(p => ({ ...p, aggregator: e.target.value, customer: e.target.value }))}
                 required
@@ -422,7 +441,7 @@ export const AggregatorPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Price List</label>
+              <label htmlFor="edit_price_list" className="block font-semibold text-gray-700 mb-1.5">Price List</label>
               <SearchableSelect
                 id="edit_price_list"
                 value={editForm.price_list || ''}
@@ -436,7 +455,7 @@ export const AggregatorPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Mode of Payment</label>
+              <label htmlFor="edit_mode_of_payment" className="block font-semibold text-gray-700 mb-1.5">Mode of Payment</label>
               <SearchableSelect
                 id="edit_mode_of_payment"
                 value={editForm.mode_of_payment || ''}

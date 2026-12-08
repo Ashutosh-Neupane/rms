@@ -87,6 +87,7 @@ export function ReportsHome() {
   }
 
   const pinnedIds = pins ?? readPins(all.filter((r) => r.featured).map((r) => r.id));
+  const pinnedIdSet = new Set(pinnedIds);
   const toggle = (id: string) => {
     const next = pinnedIds.includes(id) ? pinnedIds.filter((p) => p !== id) : [...pinnedIds, id];
     localStorage.setItem(PIN_KEY, JSON.stringify(next));
@@ -95,7 +96,7 @@ export function ReportsHome() {
 
   const q = query.trim().toLowerCase();
   const filtered = q ? all.filter((r) => `${r.label} ${r.hint ?? ''} ${r.group}`.toLowerCase().includes(q)) : all;
-  const pinned = all.filter((r) => pinnedIds.includes(r.id));
+  const pinned = all.filter((r) => pinnedIdSet.has(r.id));
   const groups = Object.entries(groupReports(filtered));
 
   return (
@@ -134,7 +135,7 @@ export function ReportsHome() {
             <h2 className="mb-3 text-caption font-semibold uppercase tracking-wider text-muted-foreground">{group}</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {reports.map((r) => (
-                <ReportCard key={r.id} report={r} pinned={pinnedIds.includes(r.id)} onPin={() => toggle(r.id)} />
+                <ReportCard key={r.id} report={r} pinned={pinnedIdSet.has(r.id)} onPin={() => toggle(r.id)} />
               ))}
             </div>
           </section>

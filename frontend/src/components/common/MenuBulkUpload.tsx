@@ -60,17 +60,17 @@ export function MenuBulkUpload({
     }
   };
 
-  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+  const handleDragOver = (e: DragEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setIsDragging(true);
   };
 
-  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+  const handleDragLeave = (e: DragEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setIsDragging(false);
   };
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+  const handleDrop = (e: DragEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setIsDragging(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
@@ -132,12 +132,16 @@ export function MenuBulkUpload({
           </Button>
         </div>
       ) : (
-        <div
+        <Button
+          type="button"
+          variant="plain"
+          size="auto"
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`p-4 border border-dashed rounded-lg text-center cursor-pointer transition-colors ${
+          aria-label="Choose or drop a CSV menu file"
+          className={`flex w-full flex-col items-center border border-dashed rounded-lg p-4 text-center transition-colors ${
             isDragging
               ? 'border-primary bg-primary/10'
               : 'border-gray-200 hover:border-primary bg-gray-50'
@@ -148,7 +152,7 @@ export function MenuBulkUpload({
             Drag &amp; drop CSV file here, or <span className="text-primary hover:underline font-semibold">browse</span>
           </p>
           <p className="text-xs text-gray-500 mt-0.5">Supports CSV files only</p>
-        </div>
+        </Button>
       )}
 
       {importMessage && (

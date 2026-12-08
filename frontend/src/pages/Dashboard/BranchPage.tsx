@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Save, Plus, X, Eye, Edit2, ArrowLeft, Building2, UtensilsCrossed, Map, CalendarClock } from 'lucide-react';
 import { Card, Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { Switch } from '../../components/ui/switch';
 import SideDrawer from '../../components/layout/SideDrawer';
-import { call, getLoggedUser } from '@ury/core';
+import { call, getLoggedUser, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { dashboardService } from '../../services/dashboard';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { useStableRowKey } from '../../hooks/useStableRowKey';
 
 interface BranchData {
   name: string;
@@ -25,6 +27,21 @@ interface BranchData {
   custom_avg_table_time_last_week?: number;
 }
 
+interface RoomMenuRecord {
+  name?: string;
+  room?: string;
+  ury_room?: string;
+  menu?: string;
+  ury_menu?: string;
+}
+
+interface OrderTypeMenuRecord {
+  name?: string;
+  order_type: string;
+  menu?: string;
+  ury_menu?: string;
+}
+
 interface RestaurantData {
   name: string;
   company?: string;
@@ -35,27 +52,91 @@ interface RestaurantData {
   default_room?: string;
   room_wise_menu?: number;
   order_type_wise_menu?: number;
-  menu_for_room?: any[];
-  order_type_menu?: any[];
+  menu_for_room?: RoomMenuRecord[];
+  order_type_menu?: OrderTypeMenuRecord[];
   default_tax_template?: string;
   tax_id?: string;
 }
 
+interface BranchForm {
+  branch_name: string;
+  address: string;
+  custom_no_taxes: number;
+  custom_enable_reservation: number;
+  custom_buffer_time: number | string;
+  custom_grace_period: number | string;
+  custom_avg_table_time_last_day: number | string;
+  custom_avg_table_time_last_week: number | string;
+}
+
+interface RestaurantForm {
+  invoice_series_prefix: string;
+  aggregator_series_prefix: string;
+  tax_id: string;
+  active_menu: string;
+  default_room: string;
+  room_wise_menu: number;
+  order_type_wise_menu: number;
+  menu_for_room: RoomMenuRecord[];
+  order_type_menu: OrderTypeMenuRecord[];
+  default_tax_template: string;
+}
+
+interface CompanyOption {
+  name: string;
+}
+
+interface UserOption {
+  name: string;
+}
+
+interface BranchFallbackRecord {
+  id?: string;
+  name?: string;
+  branch?: string;
+  address?: string;
+}
+
+const createEmptyBranchForm = (): BranchForm => ({
+  branch_name: '',
+  address: '',
+  custom_no_taxes: 0,
+  custom_enable_reservation: 0,
+  custom_buffer_time: '',
+  custom_grace_period: '',
+  custom_avg_table_time_last_day: '',
+  custom_avg_table_time_last_week: '',
+});
+
+const createEmptyRestaurantForm = (): RestaurantForm => ({
+  invoice_series_prefix: '',
+  aggregator_series_prefix: '',
+  tax_id: '',
+  active_menu: '',
+  default_room: '',
+  room_wise_menu: 0,
+  order_type_wise_menu: 0,
+  menu_for_room: [],
+  order_type_menu: [],
+  default_tax_template: '',
+});
+
 export const BranchPage: React.FC = () => {
   const { activeBranchId } = useBranchContext();
+  const getRowKey = useStableRowKey();
   const [branchList, setBranchList] = useState<BranchData[]>([]);
   const [selectedBranch, setSelectedBranch] = useState<BranchData | null>(null);
   const [isEditMode, setIsEditMode] = useState<boolean>(false);
 
-  const [branchData, setBranchData] = useState<BranchData | null>(null);
+  const branchData = useRef<BranchData | null>(null);
   const [restaurantData, setRestaurantData] = useState<RestaurantData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
 
   // Branch form fields
-  const [branchForm, setBranchForm] = useState<Record<string, any>>({});
+  const [branchForm, setBranchForm] = useState<BranchForm>(createEmptyBranchForm);
   // Restaurant form fields
-  const [restaurantForm, setRestaurantForm] = useState<Record<string, any>>({});
+  const [restaurantForm, setRestaurantForm] = useState<RestaurantForm>(createEmptyRestaurantForm);
 
   // Linked data
   const [menus, setMenus] = useState<{ name: string; menu_name?: string }[]>([]);
@@ -65,100 +146,115 @@ export const BranchPage: React.FC = () => {
   const [addForm, setAddForm] = useState({
     branchName: '', company: '', invoicePrefix: 'INV-', aggregatorPrefix: 'AGG-', taxId: '', address: ''
   });
-  const [companies, setCompanies] = useState<any[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
 
-  const fetchCompanies = async () => {
+  const fetchCompanies = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
-      const res = await call<any>('frappe.client.get_list', { doctype: 'Company', fields: ['name'] });
-      setCompanies(res.message || res || []);
+      const res = await call<FrappeResponse<CompanyOption[]>>('frappe.client.get_list', { doctype: 'Company', fields: ['name'] });
+      if (isCurrent()) setCompanies(res.message || []);
     } catch (e) {
       console.error('Failed to load companies', e);
     }
-  };
+  }, []);
 
-  const fetchBranchList = async () => {
+  const fetchBranchList = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     let list: BranchData[] = [];
     try {
-      const res = await call<any>('frappe.client.get_list', {
+      try {
+        const res = await call<FrappeResponse<BranchData[]>>('frappe.client.get_list', {
         doctype: 'Branch',
         fields: ['name', 'branch', 'address', 'custom_no_taxes'],
         limit_page_length: 100
-      });
-      list = Array.isArray(res) ? res : (res?.message || []);
-    } catch (e) {
-      console.error('Failed to load branch list', e);
-      try {
-        const fallbackRes = await call<any>('ury.ury.api.minimal.business_setup.get_branches');
-        const fallbackList = Array.isArray(fallbackRes) ? fallbackRes : (fallbackRes?.message || []);
-        if (Array.isArray(fallbackList) && fallbackList.length > 0) {
-          list = fallbackList.map((b: any) => ({
-            name: b.id || b.name,
-            branch: b.name || b.branch,
-            address: b.address || ''
-          }));
+        });
+        if (!isCurrent()) return;
+        list = res.message || [];
+      } catch (e) {
+        console.error('Failed to load branch list', e);
+        if (!isCurrent()) return;
+        try {
+          const fallbackRes = await call<FrappeResponse<BranchFallbackRecord[]>>('ury.ury.api.minimal.business_setup.get_branches');
+          if (!isCurrent()) return;
+          const fallbackList = fallbackRes.message || [];
+          list = fallbackList.flatMap((branch) => {
+            const name = branch.id || branch.name;
+            return name
+              ? [{
+                  name,
+                  branch: branch.name || branch.branch,
+                  address: branch.address || '',
+                }]
+              : [];
+          });
+        } catch (fallbackErr) {
+          console.error('Fallback fetch branches failed', fallbackErr);
         }
-      } catch (fallbackErr) {
-        console.error('Fallback fetch branches failed', fallbackErr);
       }
-    }
 
-    if (list.length > 0) {
-      try {
-        const restRes = await call<any>('frappe.client.get_list', {
-          doctype: 'URY Restaurant',
-          fields: ['branch', 'active_menu'],
-          limit_page_length: 100
-        });
-        const restaurantList = Array.isArray(restRes) ? restRes : (restRes?.message || []);
-        const menuMap: Record<string, string> = {};
-        restaurantList.forEach((r: any) => {
-          if (r.branch && r.active_menu) {
-            menuMap[r.branch] = r.active_menu;
-          }
-        });
-        list = list.map((b) => ({
-          ...b,
-          default_menu: menuMap[b.name] || (b.branch ? menuMap[b.branch] : '') || ''
-        }));
-      } catch (err) {
-        console.error('Failed to map default menu names', err);
+      if (list.length > 0) {
+        try {
+          const restRes = await call<FrappeResponse<Array<{ branch?: string; active_menu?: string }>>>('frappe.client.get_list', {
+            doctype: 'URY Restaurant',
+            fields: ['branch', 'active_menu'],
+            limit_page_length: 100
+          });
+          const restaurantList = restRes.message || [];
+          const menuMap: Record<string, string> = {};
+          restaurantList.forEach((restaurant) => {
+            if (restaurant.branch && restaurant.active_menu) {
+              menuMap[restaurant.branch] = restaurant.active_menu;
+            }
+          });
+          list = list.map((b) => ({
+            ...b,
+            default_menu: menuMap[b.name] || (b.branch ? menuMap[b.branch] : '') || ''
+          }));
+        } catch (err) {
+          console.error('Failed to map default menu names', err);
+        }
       }
+
+      if (isCurrent()) setBranchList(list);
+    } finally {
+      if (isCurrent()) setLoading(false);
     }
+  }, []);
 
-    setBranchList(list);
-    setLoading(false);
-  };
-
-  const fetchLinkedData = async () => {
+  const fetchLinkedData = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const [menuRes, roomRes] = await Promise.all([
         dashboardService.getModuleRecords<{ name: string; menu_name?: string }>('URY Menu', 'all'),
         dashboardService.getModuleRecords<{ name: string; room_name?: string }>('URY Room', 'all'),
       ]);
-      setMenus(menuRes || []);
-      setRooms(roomRes || []);
+      if (isCurrent()) {
+        setMenus(menuRes || []);
+        setRooms(roomRes || []);
+      }
     } catch {
       // silently ignore
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchCompanies();
-    fetchLinkedData();
-    fetchBranchList();
-  }, [activeBranchId]);
+    let active = true;
+    void fetchCompanies(() => active);
+    void fetchLinkedData(() => active);
+    void fetchBranchList(() => active);
+    return () => {
+      active = false;
+    };
+  }, [activeBranchId, fetchBranchList, fetchCompanies, fetchLinkedData]);
 
   const fetchDetails = async (branchName: string) => {
     setLoading(true);
     try {
       // Fetch Branch doc
-      const branchRes = await call<any>('frappe.client.get', {
+      const branchRes = await call<FrappeResponse<BranchData>>('frappe.client.get', {
         doctype: 'Branch',
         name: branchName,
       });
-      const branch = branchRes.message || branchRes;
-      setBranchData(branch);
+      const branch = branchRes.message;
+      branchData.current = branch;
       setBranchForm({
         branch_name: branch.branch_name || branch.name || '',
         address: branch.address || '',
@@ -172,7 +268,7 @@ export const BranchPage: React.FC = () => {
 
       // Try fetch URY Restaurant linked to this branch
       try {
-        const restaurantList = await call<any>('frappe.client.get_list', {
+        const restaurantList = await call<FrappeResponse<RestaurantData[]>>('frappe.client.get_list', {
           doctype: 'URY Restaurant',
           filters: [['branch', '=', branchName]],
           fields: ['name', 'company', 'invoice_series_prefix', 'aggregator_series_prefix',
@@ -180,14 +276,14 @@ export const BranchPage: React.FC = () => {
             'order_type_wise_menu', 'menu_for_room', 'order_type_menu', 'default_tax_template'],
           limit: 1,
         });
-        const list = restaurantList.message || restaurantList;
-        if (list && list.length > 0) {
+        const list = restaurantList.message || [];
+        if (list.length > 0) {
           // Fetch the full doc for child tables
-          const restaurantRes = await call<any>('frappe.client.get', {
+          const restaurantRes = await call<FrappeResponse<RestaurantData>>('frappe.client.get', {
             doctype: 'URY Restaurant',
             name: list[0].name,
           });
-          const restaurant = restaurantRes.message || restaurantRes;
+          const restaurant = restaurantRes.message;
           setRestaurantData(restaurant);
           setRestaurantForm({
             invoice_series_prefix: restaurant.invoice_series_prefix || '',
@@ -203,11 +299,11 @@ export const BranchPage: React.FC = () => {
           });
         } else {
           setRestaurantData(null);
-          setRestaurantForm({});
+          setRestaurantForm(createEmptyRestaurantForm());
         }
       } catch {
         setRestaurantData(null);
-        setRestaurantForm({});
+        setRestaurantForm(createEmptyRestaurantForm());
       }
     } catch (err) {
       console.error('Failed to fetch branch details:', err);
@@ -237,7 +333,7 @@ export const BranchPage: React.FC = () => {
     setSaving(true);
     try {
       // Determine valid user reference for mandatory Branch.user child table
-      let currentUser = (window as any).frappe?.session?.user;
+      let currentUser: string | null | undefined = window.frappe?.session?.user;
       if (!currentUser || currentUser === 'Guest') {
         try {
           currentUser = await getLoggedUser();
@@ -246,13 +342,13 @@ export const BranchPage: React.FC = () => {
         }
       }
       if (!currentUser || currentUser === 'Guest') {
-        const userList = await call<any>('frappe.client.get_list', {
+        const userList = await call<FrappeResponse<UserOption[]>>('frappe.client.get_list', {
           doctype: 'User',
           filters: [['enabled', '=', 1], ['name', 'not in', ['Guest']]],
           fields: ['name'],
           limit_page_length: 1
         });
-        const list = userList.message || userList;
+        const list = userList.message || [];
         if (list && list.length > 0) {
           currentUser = list[0].name;
         } else {
@@ -299,8 +395,8 @@ export const BranchPage: React.FC = () => {
       setIsAddDrawerOpen(false);
       fetchBranchList();
       fetchLinkedData();
-    } catch (err: any) {
-      showToast.error(err.message || 'Failed to create Branch');
+    } catch (err: unknown) {
+      showToast.error(parseFrappeError(err, 'Failed to create Branch'));
     } finally {
       setSaving(false);
     }
@@ -317,27 +413,27 @@ export const BranchPage: React.FC = () => {
 
     const original = {
       branch_name: (selectedBranch.branch_name || selectedBranch.name || '').trim(),
-      address: (branchData?.address || '').trim(),
-      custom_no_taxes: branchData?.custom_no_taxes ? 1 : 0,
-      custom_enable_reservation: branchData?.custom_enable_reservation ? 1 : 0,
-      custom_buffer_time: branchData?.custom_buffer_time != null ? Number(branchData.custom_buffer_time) : 0,
-      custom_grace_period: branchData?.custom_grace_period != null ? Number(branchData.custom_grace_period) : 0,
-      custom_avg_table_time_last_day: branchData?.custom_avg_table_time_last_day != null ? Number(branchData.custom_avg_table_time_last_day) : 0,
-      custom_avg_table_time_last_week: branchData?.custom_avg_table_time_last_week != null ? Number(branchData.custom_avg_table_time_last_week) : 0,
+      address: (branchData.current?.address || '').trim(),
+      custom_no_taxes: branchData.current?.custom_no_taxes ? 1 : 0,
+      custom_enable_reservation: branchData.current?.custom_enable_reservation ? 1 : 0,
+      custom_buffer_time: branchData.current?.custom_buffer_time != null ? Number(branchData.current.custom_buffer_time) : 0,
+      custom_grace_period: branchData.current?.custom_grace_period != null ? Number(branchData.current.custom_grace_period) : 0,
+      custom_avg_table_time_last_day: branchData.current?.custom_avg_table_time_last_day != null ? Number(branchData.current.custom_avg_table_time_last_day) : 0,
+      custom_avg_table_time_last_week: branchData.current?.custom_avg_table_time_last_week != null ? Number(branchData.current.custom_avg_table_time_last_week) : 0,
       invoice_series_prefix: (restaurantData?.invoice_series_prefix || '').trim(),
       aggregator_series_prefix: (restaurantData?.aggregator_series_prefix || '').trim(),
       tax_id: (restaurantData?.tax_id || '').trim(),
       active_menu: restaurantData?.active_menu || '',
       default_room: restaurantData?.default_room || '',
       room_wise_menu: restaurantData?.room_wise_menu ? 1 : 0,
-      menu_for_room: (restaurantData?.menu_for_room || []).map((row: any) => ({
+      menu_for_room: (restaurantData?.menu_for_room || []).map((row) => ({
         room: row.room || row.ury_room || '',
         ury_room: row.room || row.ury_room || '',
         menu: row.menu || row.ury_menu || '',
         ury_menu: row.menu || row.ury_menu || '',
       })),
       order_type_wise_menu: restaurantData?.order_type_wise_menu ? 1 : 0,
-      order_type_menu: (restaurantData?.order_type_menu || []).map((row: any) => ({
+      order_type_menu: (restaurantData?.order_type_menu || []).map((row) => ({
         order_type: row.order_type || '',
         menu: row.menu || row.ury_menu || '',
         ury_menu: row.menu || row.ury_menu || '',
@@ -352,22 +448,22 @@ export const BranchPage: React.FC = () => {
       custom_enable_reservation: branchForm.custom_enable_reservation ? 1 : 0,
       custom_buffer_time: branchForm.custom_buffer_time != null && branchForm.custom_buffer_time !== '' ? Number(branchForm.custom_buffer_time) : 0,
       custom_grace_period: branchForm.custom_grace_period != null && branchForm.custom_grace_period !== '' ? Number(branchForm.custom_grace_period) : 0,
-      custom_avg_table_time_last_day: branchData?.custom_avg_table_time_last_day != null ? Number(branchData.custom_avg_table_time_last_day) : 0,
-      custom_avg_table_time_last_week: branchData?.custom_avg_table_time_last_week != null ? Number(branchData.custom_avg_table_time_last_week) : 0,
+      custom_avg_table_time_last_day: branchData.current?.custom_avg_table_time_last_day != null ? Number(branchData.current.custom_avg_table_time_last_day) : 0,
+      custom_avg_table_time_last_week: branchData.current?.custom_avg_table_time_last_week != null ? Number(branchData.current.custom_avg_table_time_last_week) : 0,
       invoice_series_prefix: (restaurantForm.invoice_series_prefix || '').trim(),
       aggregator_series_prefix: (restaurantForm.aggregator_series_prefix || '').trim(),
       tax_id: (restaurantForm.tax_id || '').trim(),
       active_menu: restaurantForm.active_menu || '',
       default_room: restaurantForm.default_room || '',
       room_wise_menu: restaurantForm.room_wise_menu ? 1 : 0,
-      menu_for_room: (restaurantForm.menu_for_room || []).map((row: any) => ({
+      menu_for_room: restaurantForm.menu_for_room.map((row) => ({
         room: row.room || row.ury_room || '',
         ury_room: row.room || row.ury_room || '',
         menu: row.menu || row.ury_menu || '',
         ury_menu: row.menu || row.ury_menu || '',
       })),
       order_type_wise_menu: restaurantForm.order_type_wise_menu ? 1 : 0,
-      order_type_menu: (restaurantForm.order_type_menu || []).map((row: any) => ({
+      order_type_menu: restaurantForm.order_type_menu.map((row) => ({
         order_type: row.order_type || '',
         menu: row.menu || row.ury_menu || '',
         ury_menu: row.menu || row.ury_menu || '',
@@ -432,8 +528,8 @@ export const BranchPage: React.FC = () => {
       await fetchDetails(currentBranchName);
       await fetchBranchList();
       setIsEditMode(false); // Return to read-only View Mode after successful save
-    } catch (err: any) {
-      showToast.error(err.message || 'Failed to update branch settings');
+    } catch (err: unknown) {
+      showToast.error(parseFrappeError(err, 'Failed to update branch settings'));
     } finally {
       setSaving(false);
     }
@@ -505,8 +601,9 @@ export const BranchPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Branch Name</label>
+                  <label htmlFor="branch-name" className="text-sm font-medium text-gray-700">Branch Name</label>
                   <Input
+                    id="branch-name"
                     value={branchForm.branch_name || ''}
                     onChange={(e) => setBranchForm(p => ({ ...p, branch_name: e.target.value }))}
                     disabled={!isEditMode}
@@ -514,8 +611,9 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Address</label>
+                  <label htmlFor="branch-address" className="text-sm font-medium text-gray-700">Address</label>
                   <Input
+                    id="branch-address"
                     value={branchForm.address || ''}
                     onChange={(e) => setBranchForm(p => ({ ...p, address: e.target.value }))}
                     disabled={!isEditMode}
@@ -532,8 +630,9 @@ export const BranchPage: React.FC = () => {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Invoice Series Prefix <span className="text-red-500">*</span></label>
+                  <label htmlFor="invoice-series-prefix" className="text-sm font-medium text-gray-700">Invoice Series Prefix <span className="text-red-500">*</span></label>
                   <Input
+                    id="invoice-series-prefix"
                     value={restaurantForm.invoice_series_prefix || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, invoice_series_prefix: e.target.value }))}
                     className="rounded-lg"
@@ -541,8 +640,9 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Aggregator Series Prefix</label>
+                  <label htmlFor="aggregator-series-prefix" className="text-sm font-medium text-gray-700">Aggregator Series Prefix</label>
                   <Input
+                    id="aggregator-series-prefix"
                     value={restaurantForm.aggregator_series_prefix || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, aggregator_series_prefix: e.target.value }))}
                     className="rounded-lg"
@@ -550,8 +650,9 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Tax ID</label>
+                  <label htmlFor="restaurant-tax-id" className="text-sm font-medium text-gray-700">Tax ID</label>
                   <Input
+                    id="restaurant-tax-id"
                     value={restaurantForm.tax_id || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, tax_id: e.target.value }))}
                     className="rounded-lg"
@@ -559,8 +660,9 @@ export const BranchPage: React.FC = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">Default Tax Template</label>
+                  <label htmlFor="default-tax-template" className="text-sm font-medium text-gray-700">Default Tax Template</label>
                   <Input
+                    id="default-tax-template"
                     value={restaurantForm.default_tax_template || ''}
                     onChange={(e) => setRestaurantForm(p => ({ ...p, default_tax_template: e.target.value }))}
                     className="rounded-lg"
@@ -585,7 +687,7 @@ export const BranchPage: React.FC = () => {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Default Menu (Active Menu)</label>
+                      <label htmlFor="active_menu" className="text-sm font-medium text-gray-700">Default Menu (Active Menu)</label>
                       <SearchableSelect
                         id="active_menu"
                         value={restaurantForm.active_menu || ''}
@@ -603,13 +705,13 @@ export const BranchPage: React.FC = () => {
                         id="room_wise_menu"
                         checked={!!restaurantForm.room_wise_menu}
                         onCheckedChange={(checked) => {
-                          setRestaurantForm((p: Record<string, any>) => {
-                            const updated: Record<string, any> = { ...p, room_wise_menu: checked ? 1 : 0 };
-                            if (checked && (!updated.menu_for_room || updated.menu_for_room.length === 0)) {
-                              updated.menu_for_room = [{ room: '', menu: '' }];
-                            }
-                            return updated;
-                          });
+                          setRestaurantForm((previous) => ({
+                            ...previous,
+                            room_wise_menu: checked ? 1 : 0,
+                            menu_for_room: checked && previous.menu_for_room.length === 0
+                              ? [{ room: '', menu: '' }]
+                              : previous.menu_for_room,
+                          }));
                         }}
                         disabled={!isEditMode}
                       />
@@ -628,8 +730,8 @@ export const BranchPage: React.FC = () => {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                          {(restaurantForm.menu_for_room || []).map((row: any, idx: number) => (
-                            <tr key={idx}>
+                          {restaurantForm.menu_for_room.map((row, idx) => (
+                            <tr key={getRowKey(row)}>
                               <td className="px-4 py-2">
                                 <SearchableSelect
                                   id={`room_${idx}`}
@@ -669,7 +771,7 @@ export const BranchPage: React.FC = () => {
                                 </div>
                                 {isEditMode && (
                                   <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
-                                    const newRows = restaurantForm.menu_for_room.filter((_: any, i: number) => i !== idx);
+                                    const newRows = restaurantForm.menu_for_room.filter((_, i) => i !== idx);
                                     setRestaurantForm({ ...restaurantForm, menu_for_room: newRows });
                                   }}><X className="w-4 h-4" /></Button>
                                 )}
@@ -706,7 +808,7 @@ export const BranchPage: React.FC = () => {
               {restaurantData ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Default Room</label>
+                    <label htmlFor="default_room" className="text-sm font-medium text-gray-700">Default Room</label>
                     <SearchableSelect
                       id="default_room"
                       value={restaurantForm.default_room || ''}
@@ -724,13 +826,13 @@ export const BranchPage: React.FC = () => {
                       id="order_type_wise_menu"
                       checked={!!restaurantForm.order_type_wise_menu}
                       onCheckedChange={(checked) => {
-                        setRestaurantForm((p: Record<string, any>) => {
-                          const updated: Record<string, any> = { ...p, order_type_wise_menu: checked ? 1 : 0 };
-                          if (checked && (!updated.order_type_menu || updated.order_type_menu.length === 0)) {
-                            updated.order_type_menu = [{ order_type: '', menu: '' }];
-                          }
-                          return updated;
-                        });
+                        setRestaurantForm((previous) => ({
+                          ...previous,
+                          order_type_wise_menu: checked ? 1 : 0,
+                          order_type_menu: checked && previous.order_type_menu.length === 0
+                            ? [{ order_type: '', menu: '' }]
+                            : previous.order_type_menu,
+                        }));
                       }}
                       disabled={!isEditMode}
                     />
@@ -758,8 +860,8 @@ export const BranchPage: React.FC = () => {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                          {(restaurantForm.order_type_menu || []).map((row: any, idx: number) => (
-                            <tr key={idx}>
+                          {restaurantForm.order_type_menu.map((row, idx) => (
+                            <tr key={getRowKey(row)}>
                               <td className="px-4 py-2">
                                 <Input disabled={!isEditMode} className="w-full text-xs" placeholder="e.g. Dine In" value={row.order_type || ''} onChange={e => {
                                   const newRows = [...restaurantForm.order_type_menu];
@@ -788,7 +890,7 @@ export const BranchPage: React.FC = () => {
                                 </div>
                                 {isEditMode && (
                                   <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
-                                    const newRows = restaurantForm.order_type_menu.filter((_: any, i: number) => i !== idx);
+                                    const newRows = restaurantForm.order_type_menu.filter((_, i) => i !== idx);
                                     setRestaurantForm({ ...restaurantForm, order_type_menu: newRows });
                                   }}><X className="w-4 h-4" /></Button>
                                 )}
@@ -844,11 +946,12 @@ export const BranchPage: React.FC = () => {
                 {!!branchForm.custom_enable_reservation && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Pre-Reservation Time (mins)</label>
+                      <label htmlFor="pre-reservation-time" className="text-sm font-medium text-gray-700">Pre-Reservation Time (mins)</label>
                       <p className="text-xs text-gray-500">
                         Keep the table free for the reservation this many minutes before the booking time.
                       </p>
                       <Input
+                        id="pre-reservation-time"
                         type="number"
                         value={branchForm.custom_buffer_time ?? ''}
                         onChange={(e) =>
@@ -861,11 +964,12 @@ export const BranchPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Grace Period (Minutes)</label>
+                      <label htmlFor="reservation-grace-period" className="text-sm font-medium text-gray-700">Grace Period (Minutes)</label>
                       <p className="text-xs text-gray-500">
                         Allow the customer this many extra minutes to arrive after the booking time.
                       </p>
                       <Input
+                        id="reservation-grace-period"
                         type="number"
                         value={branchForm.custom_grace_period ?? ''}
                         onChange={(e) =>
@@ -878,10 +982,11 @@ export const BranchPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">
+                      <label htmlFor="average-table-time-last-day" className="text-sm font-medium text-gray-700">
                         Average Table Time - Last Day (Minutes)
                       </label>
                       <Input
+                        id="average-table-time-last-day"
                         value={branchForm.custom_avg_table_time_last_day ?? ''}
                         readOnly
                         disabled
@@ -891,10 +996,11 @@ export const BranchPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">
+                      <label htmlFor="average-table-time-last-week" className="text-sm font-medium text-gray-700">
                         Average Table Time - Last Week (Minutes)
                       </label>
                       <Input
+                        id="average-table-time-last-week"
                         value={branchForm.custom_avg_table_time_last_week ?? ''}
                         readOnly
                         disabled
@@ -1004,39 +1110,39 @@ export const BranchPage: React.FC = () => {
       >
         <form onSubmit={handleAddBranch} className="space-y-6 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Branch Name <span className="text-red-500">*</span></label>
-            <Input required value={addForm.branchName} onChange={e => setAddForm({ ...addForm, branchName: e.target.value })} placeholder="e.g. Main Branch" />
+            <label htmlFor="add-branch-name" className="block font-semibold text-gray-700 mb-1.5">Branch Name <span className="text-red-500">*</span></label>
+            <Input id="add-branch-name" required value={addForm.branchName} onChange={e => setAddForm({ ...addForm, branchName: e.target.value })} placeholder="e.g. Main Branch" />
           </div>
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Company <span className="text-red-500">*</span></label>
+            <label htmlFor="add_branch_company" className="block font-semibold text-gray-700 mb-1.5">Company <span className="text-red-500">*</span></label>
             <SearchableSelect
               id="add_branch_company"
               value={addForm.company}
               onChange={(_, val) => setAddForm({ ...addForm, company: val })}
               options={[
                 { value: '', label: 'Select Company' },
-                ...companies.map((c: any) => ({ value: c.name, label: c.name }))
+                ...companies.map((company) => ({ value: company.name, label: company.name }))
               ]}
               placeholder="Select Company"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Invoice Prefix <span className="text-red-500">*</span></label>
-              <Input required value={addForm.invoicePrefix} onChange={e => setAddForm({ ...addForm, invoicePrefix: e.target.value })} />
+              <label htmlFor="add-invoice-prefix" className="block font-semibold text-gray-700 mb-1.5">Invoice Prefix <span className="text-red-500">*</span></label>
+              <Input id="add-invoice-prefix" required value={addForm.invoicePrefix} onChange={e => setAddForm({ ...addForm, invoicePrefix: e.target.value })} />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Aggregator Prefix <span className="text-red-500">*</span></label>
-              <Input required value={addForm.aggregatorPrefix} onChange={e => setAddForm({ ...addForm, aggregatorPrefix: e.target.value })} />
+              <label htmlFor="add-aggregator-prefix" className="block font-semibold text-gray-700 mb-1.5">Aggregator Prefix <span className="text-red-500">*</span></label>
+              <Input id="add-aggregator-prefix" required value={addForm.aggregatorPrefix} onChange={e => setAddForm({ ...addForm, aggregatorPrefix: e.target.value })} />
             </div>
           </div>
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Tax ID (Optional)</label>
-            <Input value={addForm.taxId} onChange={e => setAddForm({ ...addForm, taxId: e.target.value })} />
+            <label htmlFor="add-tax-id" className="block font-semibold text-gray-700 mb-1.5">Tax ID (Optional)</label>
+            <Input id="add-tax-id" value={addForm.taxId} onChange={e => setAddForm({ ...addForm, taxId: e.target.value })} />
           </div>
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Address (Optional)</label>
-            <Input value={addForm.address} onChange={e => setAddForm({ ...addForm, address: e.target.value })} />
+            <label htmlFor="add-branch-address" className="block font-semibold text-gray-700 mb-1.5">Address (Optional)</label>
+            <Input id="add-branch-address" value={addForm.address} onChange={e => setAddForm({ ...addForm, address: e.target.value })} />
           </div>
           <div className="pt-6 flex justify-end gap-3 border-t border-gray-100">
             <Button type="button" variant="outline" onClick={() => setIsAddDrawerOpen(false)}>Cancel</Button>

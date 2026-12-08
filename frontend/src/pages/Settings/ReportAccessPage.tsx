@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { call, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { Button, Card, Skeleton, SkeletonCard, showToast } from '@ury/ui';
 import { Switch } from '../../components/ui/switch';
 import { SettingsHeader } from './SettingsHome';
@@ -24,8 +25,8 @@ export const ReportAccessPage: React.FC = () => {
 
   useEffect(() => {
     call
-      .get(`${API}.get_report_access_settings`)
-      .then((r: { message: Access }) => {
+      .get<FrappeResponse<Access>>(`${API}.get_report_access_settings`)
+      .then((r) => {
         setSaved(r.message);
         setForm(r.message);
       })
@@ -48,7 +49,7 @@ export const ReportAccessPage: React.FC = () => {
     if (!form) return;
     setSaving(true);
     try {
-      const r = await call.post(`${API}.save_report_access_settings`, {
+      const r = await call.post<FrappeResponse<Access>>(`${API}.save_report_access_settings`, {
         managers_see_sales: form.managers_see_sales,
         managers_see_financial: form.managers_see_financial,
       });

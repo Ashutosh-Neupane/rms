@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   Card,
   CardContent,
@@ -9,11 +10,11 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   chartColor,
+  SkeletonChart,
   type ChartConfig,
 } from "@ury/ui";
 import { useIsPhone } from "../useIsPhone";
 import { formatCurrency } from "@ury/core";
-import { Cell, Pie, PieChart } from "recharts";
 
 export interface PieChartCardProps {
   title: string;
@@ -21,6 +22,43 @@ export interface PieChartCardProps {
   dataKey: string;
   nameKey: string;
 }
+
+interface PieChartContentsProps {
+  data: Record<string, unknown>[];
+  dataKey: string;
+  nameKey: string;
+  phone: boolean;
+}
+
+const LazyPieChart = lazy(async () => {
+  const { Cell, Pie, PieChart } = await import("recharts");
+  return {
+    default: function PieChartContents({ data, dataKey, nameKey, phone }: PieChartContentsProps) {
+      return (
+        <PieChart>
+          <ChartTooltip
+            content={<ChartTooltipContent hideLabel valueFormatter={(value) => formatCurrency(Number(value))} />}
+          />
+          <Pie
+            data={data}
+            dataKey={dataKey}
+            nameKey={nameKey}
+            innerRadius={phone ? 48 : 60}
+            outerRadius={phone ? 78 : 95}
+            paddingAngle={2}
+            isAnimationActive={false}
+            label={({ percent }: { percent?: number }) => `${((percent ?? 0) * 100).toFixed(0)}%`}
+          >
+            {data.map((row, index) => (
+              <Cell key={String(row[nameKey])} fill={chartColor(index)} />
+            ))}
+          </Pie>
+          <ChartLegend verticalAlign="bottom" content={<ChartLegendContent />} />
+        </PieChart>
+      );
+    },
+  };
+});
 
 export function PieChartCard({ title, data, dataKey, nameKey }: PieChartCardProps) {
   const phone = useIsPhone();
@@ -35,28 +73,11 @@ export function PieChartCard({ title, data, dataKey, nameKey }: PieChartCardProp
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="pt-2">
-        <ChartContainer config={config} className={phone ? "aspect-auto h-64 w-full" : "aspect-auto h-72 w-full"}>
-          <PieChart>
-            <ChartTooltip
-              content={<ChartTooltipContent hideLabel valueFormatter={(v) => formatCurrency(Number(v))} />}
-            />
-            <Pie
-              data={rows}
-              dataKey={dataKey}
-              nameKey={nameKey}
-              innerRadius={phone ? 48 : 60}
-              outerRadius={phone ? 78 : 95}
-              paddingAngle={2}
-              isAnimationActive={false}
-              label={({ percent }: { percent?: number }) => `${((percent ?? 0) * 100).toFixed(0)}%`}
-            >
-              {rows.map((r, i) => (
-                <Cell key={String(r[nameKey])} fill={chartColor(i)} />
-              ))}
-            </Pie>
-            <ChartLegend verticalAlign="bottom" content={<ChartLegendContent />} />
-          </PieChart>
-        </ChartContainer>
+        <Suspense fallback={<SkeletonChart />}>
+          <ChartContainer config={config} className={phone ? "aspect-auto h-64 w-full" : "aspect-auto h-72 w-full"}>
+            <LazyPieChart data={rows} dataKey={dataKey} nameKey={nameKey} phone={phone} />
+          </ChartContainer>
+        </Suspense>
       </CardContent>
     </Card>
   );

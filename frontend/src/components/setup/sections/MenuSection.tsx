@@ -28,7 +28,7 @@ export function MenuSection() {
     updateTaxConfig,
   } = useConfigure();
 
-  const currencyLabel = (window as any).frappe?.boot?.sysdefaults?.currency;
+  const currencyLabel = window.frappe?.boot?.sysdefaults?.currency;
   const priceColumnLabel = currencyLabel ? `Price (${currencyLabel})` : 'Price';
 
   const handleAdd = () => {
@@ -77,8 +77,9 @@ export function MenuSection() {
           </div>
 
           <div className="space-y-1.5 w-full">
-            <label className="text-sm font-medium text-foreground">Tax Rate</label>
+            <label htmlFor="setup-tax-rate" className="text-sm font-medium text-foreground">Tax Rate</label>
             <Input
+              id="setup-tax-rate"
               type="number"
               min={0}
               max={100}

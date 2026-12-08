@@ -128,7 +128,7 @@ export function ProgressModal({
               const isActive = idx === activeIndex;
 
               return (
-                <div key={idx} className="flex items-center gap-4 py-3 border-b border-gray-100 last:border-0 min-h-12">
+                <div key={step} className="flex items-center gap-4 py-3 border-b border-gray-100 last:border-0 min-h-12">
                   <div className="w-6 h-6 flex items-center justify-center shrink-0">
                     {isDone ? (
                       <CheckCircle2 className="w-6 h-6 text-white fill-green-500" />

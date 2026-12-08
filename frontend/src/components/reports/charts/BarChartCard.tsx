@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ury/ui";
 import {
   ChartContainer,
@@ -6,11 +7,11 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   chartColor,
+  SkeletonChart,
   type ChartConfig,
 } from "@ury/ui";
 import { formatCompactCurrency, formatCurrency } from "@ury/core";
 import { useIsPhone } from "../useIsPhone";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 export interface BarChartCardProps {
   title: string;
@@ -25,6 +26,73 @@ export interface BarChartCardProps {
   money?: boolean;
   height?: number;
 }
+
+interface BarChartContentsProps {
+  data: object[];
+  xKey: string;
+  yKeys: string[];
+  horizontal: boolean;
+  phone: boolean;
+  formatAxis: (value: number) => string;
+  formatValue: (value: number | string) => string;
+}
+
+const LazyBarChart = lazy(async () => {
+  const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = await import("recharts");
+  return {
+    default: function BarChartContents({
+      data,
+      xKey,
+      yKeys,
+      horizontal,
+      phone,
+      formatAxis,
+      formatValue,
+    }: BarChartContentsProps) {
+      return (
+        <BarChart
+          data={data}
+          layout={horizontal ? "vertical" : "horizontal"}
+          margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+        >
+          <CartesianGrid vertical={horizontal} horizontal={!horizontal} strokeDasharray="3 3" />
+          <XAxis
+            type={horizontal ? "number" : "category"}
+            dataKey={horizontal ? undefined : xKey}
+            tickFormatter={horizontal ? formatAxis : undefined}
+            tickLine={false}
+            axisLine={false}
+            tickMargin={8}
+            minTickGap={phone ? 24 : 16}
+            interval="preserveStartEnd"
+          />
+          <YAxis
+            type={horizontal ? "category" : "number"}
+            dataKey={horizontal ? xKey : undefined}
+            tickFormatter={horizontal
+              ? (value: string) => (value.length > (phone ? 12 : 18) ? `${value.slice(0, phone ? 11 : 17)}…` : value)
+              : formatAxis}
+            width={horizontal ? (phone ? 84 : 120) : phone ? 48 : 56}
+            tickLine={false}
+            axisLine={false}
+          />
+          <ChartTooltip cursor content={<ChartTooltipContent valueFormatter={formatValue} />} />
+          {yKeys.length > 1 && <ChartLegend verticalAlign="bottom" content={<ChartLegendContent />} />}
+          {yKeys.map((key) => (
+            <Bar
+              key={key}
+              dataKey={key}
+              fill={`var(--color-${key})`}
+              radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+              maxBarSize={horizontal ? 22 : 48}
+              isAnimationActive={false}
+            />
+          ))}
+        </BarChart>
+      );
+    },
+  };
+});
 
 export function BarChartCard({
   title,
@@ -52,46 +120,19 @@ export function BarChartCard({
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent className="pt-2">
-        <ChartContainer config={config} className="aspect-auto w-full" style={{ height: h }}>
-          <BarChart
-            data={data as object[]}
-            layout={horizontal ? "vertical" : "horizontal"}
-            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
-          >
-            <CartesianGrid vertical={horizontal} horizontal={!horizontal} strokeDasharray="3 3" />
-            {/* Recharts only sees axes that are direct children (no fragments). */}
-            <XAxis
-              type={horizontal ? "number" : "category"}
-              dataKey={horizontal ? undefined : xKey}
-              tickFormatter={horizontal ? fmtAxis : undefined}
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              minTickGap={phone ? 24 : 16}
-              interval="preserveStartEnd"
+        <Suspense fallback={<SkeletonChart />}>
+          <ChartContainer config={config} className="aspect-auto w-full" style={{ height: h }}>
+            <LazyBarChart
+              data={data as object[]}
+              xKey={xKey}
+              yKeys={yKeys}
+              horizontal={horizontal}
+              phone={phone}
+              formatAxis={fmtAxis}
+              formatValue={fmtValue}
             />
-            <YAxis
-              type={horizontal ? "category" : "number"}
-              dataKey={horizontal ? xKey : undefined}
-              tickFormatter={horizontal ? (v: string) => (v.length > (phone ? 12 : 18) ? `${v.slice(0, phone ? 11 : 17)}…` : v) : fmtAxis}
-              width={horizontal ? (phone ? 84 : 120) : phone ? 48 : 56}
-              tickLine={false}
-              axisLine={false}
-            />
-            <ChartTooltip cursor content={<ChartTooltipContent valueFormatter={fmtValue} />} />
-            {yKeys.length > 1 && <ChartLegend verticalAlign="bottom" content={<ChartLegendContent />} />}
-            {yKeys.map((key) => (
-              <Bar
-                key={key}
-                dataKey={key}
-                fill={`var(--color-${key})`}
-                radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
-                maxBarSize={horizontal ? 22 : 48}
-                isAnimationActive={false}
-              />
-            ))}
-          </BarChart>
-        </ChartContainer>
+          </ChartContainer>
+        </Suspense>
       </CardContent>
     </Card>
   );

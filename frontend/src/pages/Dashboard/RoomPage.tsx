@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Plus, Layers, Edit2 } from 'lucide-react';
 import { Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
@@ -38,31 +38,39 @@ export const RoomPage: React.FC = () => {
     block_takeaway: false,
   });
 
-  const fetchBranches = async () => {
+  const fetchBranches = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const res = await dashboardService.getModuleRecords<{ name: string }>('Branch', 'all');
-      setBranches(res || []);
+      if (isCurrent()) setBranches(res || []);
     } catch {
-      setBranches([]);
+      if (isCurrent()) setBranches([]);
     }
-  };
+  }, []);
 
-  const fetchRooms = async () => {
+  const fetchRooms = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
       const records = await dashboardService.getModuleRecords<UryRoomRecord>('URY Room', activeBranchId);
-      setRooms(records);
+      if (isCurrent()) {
+        setRooms(records);
+      }
     } catch {
-      setRooms([]);
+      if (isCurrent()) {
+        setRooms([]);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  };
+  }, [activeBranchId]);
 
   useEffect(() => {
-    fetchBranches();
-    fetchRooms();
-  }, [activeBranchId]);
+    let active = true;
+    void fetchBranches(() => active);
+    void fetchRooms(() => active);
+    return () => {
+      active = false;
+    };
+  }, [fetchBranches, fetchRooms]);
 
   const openAddDrawer = () => {
     setEditingRoom(null);
@@ -271,8 +279,9 @@ export const RoomPage: React.FC = () => {
       >
         <form onSubmit={handleSaveRoom} className="space-y-4 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1">Room Name</label>
+            <label htmlFor="room_name" className="block font-semibold text-gray-700 mb-1">Room Name</label>
             <Input
+              id="room_name"
               value={newRoom.room_name}
               onChange={(e) => setNewRoom({ ...newRoom, room_name: e.target.value })}
               required
@@ -280,7 +289,7 @@ export const RoomPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1">Room Type</label>
+            <label htmlFor="room_type" className="block font-semibold text-gray-700 mb-1">Room Type</label>
             <SearchableSelect
               id="room_type"
               value={newRoom.room_type}
@@ -294,7 +303,7 @@ export const RoomPage: React.FC = () => {
 
           {/* Branch field (only when there is more than one branch) */}
           {isMultiBranch && <div>
-            <label className="block font-semibold text-gray-700 mb-1">Branch</label>
+            <label htmlFor="branch" className="block font-semibold text-gray-700 mb-1">Branch</label>
             <SearchableSelect
               id="branch"
               value={newRoom.branch}
@@ -320,8 +329,9 @@ export const RoomPage: React.FC = () => {
 
               {newRoom.kot_printing && (
                 <div>
-                  <label className="block font-medium text-gray-700 mb-1">Print Format</label>
+                  <label htmlFor="room_print_format" className="block font-medium text-gray-700 mb-1">Print Format</label>
                   <Input
+                    id="room_print_format"
                     value={newRoom.print_format}
                     onChange={(e) => setNewRoom({ ...newRoom, print_format: e.target.value })}
                   />

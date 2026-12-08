@@ -174,8 +174,10 @@ export function DatePicker({
 
     // Previous month trailing days
     for (let i = firstDayIndex - 1; i >= 0; i--) {
+      const day = prevMonthDays - i;
       days.push({
-        day: prevMonthDays - i,
+        key: format(new Date(year, month - 1, day), 'yyyy-MM-dd'),
+        day,
         isCurrentMonth: false,
         isPrev: true,
         dateStr: ''
@@ -187,6 +189,7 @@ export function DatePicker({
       const mStr = String(month + 1).padStart(2, '0');
       const dStr = String(d).padStart(2, '0');
       days.push({
+        key: `${year}-${mStr}-${dStr}`,
         day: d,
         isCurrentMonth: true,
         isPrev: false,
@@ -198,6 +201,7 @@ export function DatePicker({
     const remaining = 35 - days.length >= 0 ? 35 - days.length : 42 - days.length;
     for (let i = 1; i <= remaining; i++) {
       days.push({
+        key: format(new Date(year, month + 1, i), 'yyyy-MM-dd'),
         day: i,
         isCurrentMonth: false,
         isPrev: false,
@@ -318,10 +322,10 @@ export function DatePicker({
 
           {/* Days Grid */}
           <div className="grid grid-cols-7 gap-1 text-center">
-            {calendarDays.map((item, index) => {
+            {calendarDays.map((item) => {
               if (!item.isCurrentMonth) {
                 return (
-                  <div key={index} className="text-sm py-1 text-gray-300 select-none">
+                  <div key={item.key} className="text-sm py-1 text-gray-300 select-none">
                     {item.day}
                   </div>
                 );
@@ -331,19 +335,25 @@ export function DatePicker({
               const isDisabled = maxDate ? item.dateStr > maxDate : false;
 
               return (
-                <div
-                  key={index}
-                  onClick={() => !isDisabled && handleSelectDay(item.dateStr)}
-                  className={`text-sm py-1 rounded-lg font-medium transition-colors select-none ${
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="auto"
+                  key={item.key}
+                  disabled={isDisabled}
+                  aria-label={format(new Date(`${item.dateStr}T00:00:00`), 'EEEE, MMMM d, yyyy')}
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelectDay(item.dateStr)}
+                  className={`w-full rounded-lg py-1 text-center text-sm font-medium transition-colors select-none ${
                     isDisabled
-                      ? 'text-gray-300 cursor-not-allowed'
+                      ? 'text-gray-300'
                       : isSelected
-                      ? 'bg-primary text-white font-bold cursor-pointer'
-                      : 'text-gray-800 hover:bg-gray-100 cursor-pointer'
+                      ? 'bg-primary text-white font-bold'
+                      : 'text-gray-800 hover:bg-gray-100'
                   }`}
                 >
                   {item.day}
-                </div>
+                </Button>
               );
             })}
           </div>
@@ -593,10 +603,10 @@ export function UryDateRangePicker({ value, onChange, className }: UryDateRangeP
 
           {/* Days Grid */}
           <div className="grid grid-cols-7 gap-1 text-center">
-            {calendarDays.map((item, index) => {
+            {calendarDays.map((item) => {
               if (!item.isCurrentMonth) {
                 return (
-                  <div key={index} className="text-sm py-1.5 text-gray-300 select-none">
+                  <div key={format(item.dateObj, 'yyyy-MM-dd')} className="text-sm py-1.5 text-gray-300 select-none">
                     {item.day}
                   </div>
                 );
@@ -622,14 +632,19 @@ export function UryDateRangePicker({ value, onChange, className }: UryDateRangeP
               }
 
               return (
-                <div
-                  key={index}
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="auto"
+                  key={format(item.dateObj, 'yyyy-MM-dd')}
+                  aria-label={format(item.dateObj, 'EEEE, MMMM d, yyyy')}
+                  aria-pressed={Boolean(isStart || isEnd || inRange)}
                   onClick={() => handleDayClick(item.dateObj)}
                   onMouseEnter={() => rangeSelection.from && !rangeSelection.to && setHoverDate(item.dateObj)}
-                  className={`text-sm py-1.5 cursor-pointer transition-colors select-none ${styleClasses}`}
+                  className={`w-full py-1.5 text-center text-sm transition-colors select-none ${styleClasses}`}
                 >
                   {item.day}
-                </div>
+                </Button>
               );
             })}
           </div>

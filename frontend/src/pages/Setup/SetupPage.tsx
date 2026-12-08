@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { WizardLayout } from '../../components/setup/WizardLayout';
 import { DynamicForm, DynamicFormHandle } from '../../components/setup/DynamicForm';
 import { InstallationTypeCard } from '../../components/setup/InstallationTypeCard';
-import { setupService, SetupPayload } from '../../services/setup';
+import { setupService } from '../../services/setup';
+import type { SetupOptionValue, SetupPayload } from '../../services/setup';
 import setupSchema from '../../data/forms/setup.json';
 import { ProgressModal } from '../../components/setup/ProgressModal';
 import { Switch } from '../../components/ui/switch';
@@ -41,6 +42,36 @@ type PendingSubmit = {
   installationType: 'minimal' | 'advanced';
 };
 
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface InstallationType {
+  id: 'minimal' | 'advanced';
+  title: string;
+  description: string;
+}
+
+function toSelectOption(option: SetupOptionValue): SelectOption | null {
+  if (typeof option === 'string') return { value: option, label: option };
+  const value = option.value ?? option.name ?? option.label;
+  if (!value) return null;
+  return { value, label: option.label ?? option.name ?? value };
+}
+
+function isSelectOption(option: SelectOption | null): option is SelectOption {
+  return option !== null;
+}
+
+function isInstallationType(value: unknown): value is InstallationType {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (record.id === 'minimal' || record.id === 'advanced')
+    && typeof record.title === 'string'
+    && typeof record.description === 'string';
+}
+
 export default function SetupPage() {
   const navigate = useNavigate();
   const formRef = useRef<DynamicFormHandle>(null);
@@ -55,80 +86,18 @@ export default function SetupPage() {
   const pendingSubmit = useRef<PendingSubmit | null>(null);
   const finishedRef = useRef(false);
 
-  useEffect(() => {
-    async function loadDefaults() {
-      try {
-        const [defaults] = await Promise.all([
-          setupService.getDefaults(),
-        ]);
-        
-        if (!defaults) return;
-
-        const rawLangs = Array.isArray(defaults.languages)
-          ? defaults.languages
-          : (defaults.languages as any)?.languages || [];
-
-        const formattedLangs = rawLangs
-          .map((l: any) => {
-            const val = typeof l === 'string' ? l : (l.name || l.value || l.label);
-            if (val === 'English') return { value: 'English', label: 'English' };
-            if (val === 'العربية' || val === 'Arabic') return { value: 'Arabic', label: 'عربي' };
-            if (val === 'Français' || val === 'French') return { value: 'French', label: 'français' };
-            return null;
-          })
-          .filter(Boolean) as { value: string; label: string }[];
-
-        const rawCountries = Array.isArray(defaults.countries) ? defaults.countries : [];
-        const formattedCountries = rawCountries.map((c: any) =>
-          typeof c === 'string' ? { value: c, label: c } : c
-        );
-
-        const rawCurrencies = Array.isArray(defaults.currencies) ? defaults.currencies : [];
-        const formattedCurrencies = rawCurrencies.map((c: any) =>
-          typeof c === 'string' ? { value: c, label: c } : c
-        );
-
-        const rawTimezones = Array.isArray(defaults.timezones) ? defaults.timezones : [];
-        const formattedTimezones = rawTimezones.map((t: any) =>
-          typeof t === 'string' ? { value: t, label: t } : t
-        );
-
-        setDynamicOptions(prev => ({
-          ...prev,
-          languages: formattedLangs,
-          countries: formattedCountries,
-          currencies: formattedCurrencies,
-          timezones: formattedTimezones
-        }));
-        
-        const defaultLanguage = (defaults.languages as any)?.default_language || 'English';
-        formRef.current?.setFieldValue('language', defaultLanguage);
-
-        const countryToUse = defaults.detected_country || 'India';
-        formRef.current?.setFieldValue('country', countryToUse);
-        await handleCountryChange(countryToUse);
-      } catch (err) {
-        console.error("Failed to load setup defaults", err);
-      }
-    }
-    loadDefaults();
-  }, []);
-
   const handleCountryChange = useCallback(async (country: string) => {
     try {
       const defaults = await setupService.getCountryDefaults(country);
       if (!defaults) return;
 
-      const rawCharts = Array.isArray(defaults.charts_of_accounts) ? defaults.charts_of_accounts : [];
-      const formattedCharts = rawCharts.map((chart: any) =>
-        typeof chart === 'string' ? { value: chart, label: chart } : chart
-      );
+      const formattedCharts = defaults.charts_of_accounts.map(toSelectOption).filter(isSelectOption);
 
       setDynamicOptions(prev => ({
         ...prev,
         charts_of_accounts: formattedCharts
       }));
-      
+
       if (defaults.timezone) formRef.current?.setFieldValue('timezone', defaults.timezone);
       if (defaults.currency) formRef.current?.setFieldValue('currency', defaults.currency);
       if (formattedCharts[0]?.value) {
@@ -141,6 +110,59 @@ export default function SetupPage() {
       console.error("Failed to load country defaults", err);
     }
   }, []);
+
+  useEffect(() => {
+    async function loadDefaults() {
+      try {
+        const [defaults] = await Promise.all([
+          setupService.getDefaults(),
+        ]);
+
+        if (!defaults) return;
+
+        const rawLangs = Array.isArray(defaults.languages)
+          ? defaults.languages
+          : defaults.languages.languages;
+
+        const formattedLangs = rawLangs
+          .map((language) => {
+            const val = typeof language === 'string'
+              ? language
+              : language.name || language.value || language.label;
+            if (val === 'English') return { value: 'English', label: 'English' };
+            if (val === 'العربية' || val === 'Arabic') return { value: 'Arabic', label: 'عربي' };
+            if (val === 'Français' || val === 'French') return { value: 'French', label: 'français' };
+            return null;
+          })
+          .filter(isSelectOption);
+
+        const formattedCountries = defaults.countries.map(toSelectOption).filter(isSelectOption);
+        const formattedCurrencies = defaults.currencies.map(toSelectOption).filter(isSelectOption);
+        const formattedTimezones = defaults.timezones.map(toSelectOption).filter(isSelectOption);
+
+        setDynamicOptions((previous) => ({
+          ...previous,
+          languages: formattedLangs,
+          countries: formattedCountries,
+          currencies: formattedCurrencies,
+          timezones: formattedTimezones,
+        }));
+
+        const defaultLanguage = Array.isArray(defaults.languages)
+          ? 'English'
+          : defaults.languages.default_language || 'English';
+        formRef.current?.setFieldValue('language', defaultLanguage);
+
+        const countryToUse = defaults.detected_country || 'India';
+        formRef.current?.setFieldValue('country', countryToUse);
+        await handleCountryChange(countryToUse);
+      } catch (error) {
+        console.error('Failed to load setup defaults', error);
+      }
+    }
+
+    void loadDefaults();
+  }, [handleCountryChange]);
 
   const handleCompanyNameChange = useCallback((name: string) => {
     const abbr = name
@@ -190,8 +212,8 @@ export default function SetupPage() {
         return;
       }
       finishSetup(pending);
-    } catch (err: any) {
-      setError(err?.message || 'An error occurred during setup');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred during setup');
       setSubmitting(false);
     }
   }, [finishSetup]);
@@ -255,7 +277,7 @@ export default function SetupPage() {
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-4">Installation Type</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {setupSchema.installationTypes?.map((type: any) => (
+            {setupSchema.installationTypes?.filter(isInstallationType).map((type) => (
               <InstallationTypeCard 
                 key={type.id} 
                 type={type} 

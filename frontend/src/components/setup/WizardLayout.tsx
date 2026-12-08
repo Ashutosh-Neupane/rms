@@ -27,7 +27,7 @@ export function WizardLayout({
   isNextLoading,
   secondaryAction,
 }: WizardLayoutProps) {
-  const version = (window as any).frappe?.boot?.versions?.ury || 'v3.2.0';
+  const version = window.frappe?.boot?.versions?.ury || 'v3.2.0';
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-background">

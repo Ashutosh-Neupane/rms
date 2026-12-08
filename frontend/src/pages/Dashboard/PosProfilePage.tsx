@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Printer, Shield, Settings2, Plus, X, ArrowLeft, Edit2, Eye, Layers, Save } from 'lucide-react';
 import { Card, Button, Badge, Input, SegmentedControl, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
 import { Switch } from '../../components/ui/switch';
 import { call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { useStableRowKey } from '../../hooks/useStableRowKey';
 import { ReceiptSettingsSection } from './ReceiptSettingsSection';
 
 interface PosProfileRecord {
@@ -42,7 +44,54 @@ interface ApplicableUser {
   default?: number;
 }
 
+interface PosProfileForm {
+  company: string;
+  warehouse: string;
+  selling_price_list: string;
+  print_format: string;
+  custom_estimate_print_format: string;
+  custom_kot_print_format: string;
+  custom_enable_discount: number;
+  custom_enable_kot_reprint: number;
+  custom_multiple_cashier_configuration: number;
+  custom_daily_pos_close: number;
+  custom_edit_order_type: number;
+  paid_limit: number | string;
+  table_attention_time: number | string;
+  custom_reset_order_number_daily: number;
+  custom_sales_invoice_timing: string;
+  applicable_for_users: ApplicableUser[];
+  payments: PaymentMode[];
+}
+
+interface NamedOption {
+  name: string;
+}
+
+interface UserOption extends NamedOption {
+  full_name?: string;
+}
+
+interface CompanyDetails extends NamedOption {
+  default_currency?: string;
+  default_cost_center?: string;
+}
+
+interface PosProfileOptions {
+  companies: NamedOption[];
+  warehouses: NamedOption[];
+  users: UserOption[];
+  payments: NamedOption[];
+}
+
 type DetailTab = 'details' | 'print_settings' | 'users_payments';
+type PosProfileFlagKey =
+  | 'custom_enable_discount'
+  | 'custom_enable_kot_reprint'
+  | 'custom_multiple_cashier_configuration'
+  | 'custom_daily_pos_close'
+  | 'custom_edit_order_type'
+  | 'custom_reset_order_number_daily';
 
 /** POS Profile.custom_sales_invoice_timing — see ury/ury/api/trevo_invoicing.py */
 const INVOICE_TIMINGS = [
@@ -58,8 +107,29 @@ const INVOICE_TIMINGS = [
   },
 ];
 
+const createEmptyProfileForm = (): PosProfileForm => ({
+  company: '',
+  warehouse: '',
+  selling_price_list: '',
+  print_format: '',
+  custom_estimate_print_format: '',
+  custom_kot_print_format: '',
+  custom_enable_discount: 0,
+  custom_enable_kot_reprint: 0,
+  custom_multiple_cashier_configuration: 0,
+  custom_daily_pos_close: 0,
+  custom_edit_order_type: 0,
+  paid_limit: '',
+  table_attention_time: '',
+  custom_reset_order_number_daily: 0,
+  custom_sales_invoice_timing: INVOICE_TIMINGS[0].value,
+  applicable_for_users: [],
+  payments: [],
+});
+
 export const PosProfilePage: React.FC = () => {
   const { activeBranchId, branches = [], isMultiBranch } = useBranchContext();
+  const getRowKey = useStableRowKey();
   const [profiles, setProfiles] = useState<PosProfileRecord[]>([]);
   const [selectedProfile, setSelectedProfile] = useState<PosProfileRecord | null>(null);
   const [isEditMode, setIsEditMode] = useState<boolean>(false);
@@ -68,15 +138,20 @@ export const PosProfilePage: React.FC = () => {
   const [activeDetailTab, setActiveDetailTab] = useState<DetailTab>('details');
 
   // Form state for selected profile editing
-  const [profileForm, setProfileForm] = useState<Record<string, any>>({});
-  const [originalProfileForm, setOriginalProfileForm] = useState<Record<string, any>>({});
+  const [profileForm, setProfileForm] = useState<PosProfileForm>(createEmptyProfileForm);
+  const originalProfileForm = useRef<PosProfileForm>(createEmptyProfileForm());
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [addForm, setAddForm] = useState({
     name: '', company: '', warehouse: '', branch: activeBranchId === 'all' ? '' : activeBranchId, custom_kot_naming_series: '',
     selling_price_list: '', print_format: '',
     applicable_for_users: [{ user: '', default: 0 }], payments: [{ mode_of_payment: '', default: 0 }]
   });
-  const [options, setOptions] = useState<any>({ companies: [], warehouses: [], users: [], payments: [] });
+  const [options, setOptions] = useState<PosProfileOptions>({
+    companies: [],
+    warehouses: [],
+    users: [],
+    payments: [],
+  });
 
   useEffect(() => {
     setAddForm(prev => ({
@@ -100,24 +175,26 @@ export const PosProfilePage: React.FC = () => {
     setIsAddDrawerOpen(true);
   };
 
-  const fetchOptions = async () => {
+  const fetchOptions = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const [companies, warehouses, users, payments] = await Promise.all([
-        call<any>('frappe.client.get_list', { doctype: 'Company', fields: ['name'] }),
-        call<any>('frappe.client.get_list', { doctype: 'Warehouse', fields: ['name'] }),
-        call<any>('frappe.client.get_list', { doctype: 'User', filters: [['name', 'not in', ['Administrator', 'Guest']]], fields: ['name', 'full_name'] }),
-        call<any>('frappe.client.get_list', { doctype: 'Mode of Payment', fields: ['name'] }),
+        call<FrappeResponse<NamedOption[]>>('frappe.client.get_list', { doctype: 'Company', fields: ['name'] }),
+        call<FrappeResponse<NamedOption[]>>('frappe.client.get_list', { doctype: 'Warehouse', fields: ['name'] }),
+        call<FrappeResponse<UserOption[]>>('frappe.client.get_list', { doctype: 'User', filters: [['name', 'not in', ['Administrator', 'Guest']]], fields: ['name', 'full_name'] }),
+        call<FrappeResponse<NamedOption[]>>('frappe.client.get_list', { doctype: 'Mode of Payment', fields: ['name'] }),
       ]);
-      setOptions({
-        companies: companies.message || companies || [],
-        warehouses: warehouses.message || warehouses || [],
-        users: users.message || users || [],
-        payments: payments.message || payments || []
-      });
+      if (isCurrent()) {
+        setOptions({
+          companies: companies.message,
+          warehouses: warehouses.message,
+          users: users.message,
+          payments: payments.message,
+        });
+      }
     } catch (e) {
       console.error('Failed to load options', e);
     }
-  };
+  }, []);
 
   const handleAddProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,11 +204,11 @@ export const PosProfilePage: React.FC = () => {
       let defaultCostCenter = '';
       if (addForm.company) {
         try {
-          const compDoc = await call<any>('frappe.client.get', {
+          const compDoc = await call<FrappeResponse<CompanyDetails>>('frappe.client.get', {
             doctype: 'Company',
             name: addForm.company
           });
-          const comp = compDoc.message || compDoc;
+          const comp = compDoc.message;
           defaultCurrency = comp.default_currency || '';
           defaultCostCenter = comp.default_cost_center || '';
         } catch (e) {
@@ -140,13 +217,13 @@ export const PosProfilePage: React.FC = () => {
 
         if (!defaultCostCenter) {
           try {
-            const ccList = await call<any>('frappe.client.get_list', {
+            const ccList = await call<FrappeResponse<NamedOption[]>>('frappe.client.get_list', {
               doctype: 'Cost Center',
               filters: [['company', '=', addForm.company], ['is_group', '=', 0]],
               fields: ['name'],
               limit: 1
             });
-            const records = ccList.message || ccList || [];
+            const records = ccList.message;
             if (records.length > 0) {
               defaultCostCenter = records[0].name;
             }
@@ -176,17 +253,17 @@ export const PosProfilePage: React.FC = () => {
       showToast.success('Billing counter created successfully');
       setIsAddDrawerOpen(false);
       fetchProfiles();
-    } catch (err: any) {
-      showToast.error(err.message || 'Failed to create Billing counter');
+    } catch (err: unknown) {
+      showToast.error(err instanceof Error ? err.message : 'Failed to create Billing counter');
     } finally {
       setSaving(false);
     }
   };
 
-  const fetchProfiles = async () => {
+  const fetchProfiles = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
-      const list = await call<any>('frappe.client.get_list', {
+      const list = await call<FrappeResponse<PosProfileRecord[]>>('frappe.client.get_list', {
         doctype: 'POS Profile',
         filters: activeBranchId !== 'all' ? [['branch', '=', activeBranchId]] : [],
         fields: ['name', 'branch', 'company', 'warehouse', 'selling_price_list', 'print_format',
@@ -195,24 +272,28 @@ export const PosProfilePage: React.FC = () => {
           'paid_limit', 'table_attention_time', 'custom_reset_order_number_daily', 'disabled'],
         limit: 50,
       });
-      const records = list.message || list || [];
-      setProfiles(records);
+      const records = list.message;
+      if (isCurrent()) {
+        setProfiles(records);
+      }
     } catch {
-      setProfiles([]);
+      if (isCurrent()) {
+        setProfiles([]);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  };
+  }, [activeBranchId]);
 
   const fetchProfileDetails = async (profileName: string) => {
     try {
-      const res = await call<any>('frappe.client.get', {
+      const res = await call<FrappeResponse<PosProfileRecord>>('frappe.client.get', {
         doctype: 'POS Profile',
         name: profileName,
       });
-      const profile = res.message || res;
+      const profile = res.message;
       setSelectedProfile(profile);
-      const initialForm = {
+      const initialForm: PosProfileForm = {
         company: profile.company || '',
         warehouse: profile.warehouse || '',
         selling_price_list: profile.selling_price_list || '',
@@ -232,16 +313,20 @@ export const PosProfilePage: React.FC = () => {
         payments: profile.payments || [],
       };
       setProfileForm(initialForm);
-      setOriginalProfileForm(initialForm);
+      originalProfileForm.current = initialForm;
     } catch {
       setSelectedProfile(null);
     }
   };
 
   useEffect(() => {
-    fetchProfiles();
-    fetchOptions();
-  }, [activeBranchId]);
+    let active = true;
+    void fetchProfiles(() => active);
+    void fetchOptions(() => active);
+    return () => {
+      active = false;
+    };
+  }, [fetchOptions, fetchProfiles]);
 
   // View Mode: Open read-only detail view
   const handleProfileView = (profile: PosProfileRecord) => {
@@ -261,7 +346,7 @@ export const PosProfilePage: React.FC = () => {
     if (e) e.preventDefault();
     if (!selectedProfile) return;
 
-    const getNormalizedProfileData = (form: Record<string, any>) => {
+    const getNormalizedProfileData = (form: PosProfileForm) => {
       return {
         company: form.company || '',
         warehouse: form.warehouse || '',
@@ -279,15 +364,15 @@ export const PosProfilePage: React.FC = () => {
         custom_reset_order_number_daily: form.custom_reset_order_number_daily ? 1 : 0,
         custom_sales_invoice_timing: form.custom_sales_invoice_timing || '',
         applicable_for_users: (form.applicable_for_users || [])
-          .filter((u: any) => u.user)
-          .map((u: any) => ({ user: u.user, default: u.default ? 1 : 0 })),
+          .filter((user) => user.user)
+          .map((user) => ({ user: user.user, default: user.default ? 1 : 0 })),
         payments: (form.payments || [])
-          .filter((p: any) => p.mode_of_payment)
-          .map((p: any) => ({ mode_of_payment: p.mode_of_payment, default: p.default ? 1 : 0 })),
+          .filter((payment) => payment.mode_of_payment)
+          .map((payment) => ({ mode_of_payment: payment.mode_of_payment, default: payment.default ? 1 : 0 })),
       };
     };
 
-    const originalNorm = getNormalizedProfileData(originalProfileForm);
+    const originalNorm = getNormalizedProfileData(originalProfileForm.current);
     const currentNorm = getNormalizedProfileData(profileForm);
 
     if (JSON.stringify(originalNorm) === JSON.stringify(currentNorm)) {
@@ -324,7 +409,7 @@ export const PosProfilePage: React.FC = () => {
           doctype: 'POS Profile',
           name: selectedProfile.name,
           fieldname: {
-            applicable_for_users: profileForm.applicable_for_users.filter((u: any) => u.user),
+            applicable_for_users: profileForm.applicable_for_users.filter((user) => user.user),
           },
         });
       }
@@ -333,7 +418,7 @@ export const PosProfilePage: React.FC = () => {
           doctype: 'POS Profile',
           name: selectedProfile.name,
           fieldname: {
-            payments: profileForm.payments.filter((p: any) => p.mode_of_payment),
+            payments: profileForm.payments.filter((payment) => payment.mode_of_payment),
           },
         });
       }
@@ -341,8 +426,8 @@ export const PosProfilePage: React.FC = () => {
       showToast.success('Billing counter saved successfully');
       fetchProfiles();
       setIsEditMode(false); // Return to read-only View Mode after successful save
-    } catch (err: any) {
-      showToast.error(err.message || 'Failed to save Billing counter');
+    } catch (err: unknown) {
+      showToast.error(err instanceof Error ? err.message : 'Failed to save Billing counter');
       // Remains in Edit Mode if save fails
     } finally {
       setSaving(false);
@@ -421,7 +506,7 @@ export const PosProfilePage: React.FC = () => {
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Company</label>
+                      <label htmlFor="profile_company" className="block font-semibold text-gray-700 mb-1.5">Company</label>
                       <SearchableSelect
                         id="profile_company"
                         disabled={!isEditMode}
@@ -429,13 +514,13 @@ export const PosProfilePage: React.FC = () => {
                         onChange={(_, val) => setProfileForm(p => ({ ...p, company: val }))}
                         options={[
                           { value: '', label: 'Select Company' },
-                          ...options.companies.map((c: any) => ({ value: c.name, label: c.name }))
+                          ...options.companies.map((c) => ({ value: c.name, label: c.name }))
                         ]}
                         placeholder="Select Company"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Warehouse</label>
+                      <label htmlFor="profile_warehouse" className="block font-semibold text-gray-700 mb-1.5">Warehouse</label>
                       <SearchableSelect
                         id="profile_warehouse"
                         disabled={!isEditMode}
@@ -443,7 +528,7 @@ export const PosProfilePage: React.FC = () => {
                         onChange={(_, val) => setProfileForm(p => ({ ...p, warehouse: val }))}
                         options={[
                           { value: '', label: 'Select Warehouse' },
-                          ...options.warehouses.map((w: any) => ({ value: w.name, label: w.name }))
+                          ...options.warehouses.map((w) => ({ value: w.name, label: w.name }))
                         ]}
                         placeholder="Select Warehouse"
                       />
@@ -451,8 +536,9 @@ export const PosProfilePage: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Price List</label>
+                      <label htmlFor="profile_selling_price_list" className="block font-semibold text-gray-700 mb-1.5">Price List</label>
                       <Input
+                        id="profile_selling_price_list"
                         disabled={!isEditMode}
                         value={profileForm.selling_price_list || ''}
                         onChange={(e) => setProfileForm(p => ({ ...p, selling_price_list: e.target.value }))}
@@ -499,14 +585,14 @@ export const PosProfilePage: React.FC = () => {
                     Feature Toggles
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {[
+                    {([
                       { key: 'custom_enable_discount', label: 'Enable Item Discounts' },
                       { key: 'custom_enable_kot_reprint', label: 'Enable KOT Reprint' },
                       { key: 'custom_multiple_cashier_configuration', label: 'Enable Multiple Cashier Configuration' },
                       { key: 'custom_daily_pos_close', label: 'Require Daily POS Closing' },
                       { key: 'custom_edit_order_type', label: 'Enable Order Type Edit' },
                       { key: 'custom_reset_order_number_daily', label: 'Reset Order Number Daily' },
-                    ].map(({ key, label }) => (
+                    ] satisfies Array<{ key: PosProfileFlagKey; label: string }>).map(({ key, label }) => (
                       <div key={key} className="flex items-center gap-2 p-3 rounded-lg border border-gray-100 bg-gray-50/50">
                         <Switch
                           id={key}
@@ -526,8 +612,9 @@ export const PosProfilePage: React.FC = () => {
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Show Limited Paid Invoices (Number)</label>
+                      <label htmlFor="profile_paid_limit" className="block font-semibold text-gray-700 mb-1.5">Show Limited Paid Invoices (Number)</label>
                       <Input
+                        id="profile_paid_limit"
                         type="number"
                         disabled={!isEditMode}
                         value={profileForm.paid_limit || ''}
@@ -536,8 +623,9 @@ export const PosProfilePage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-gray-700 mb-1.5">Table Attention Time (minutes)</label>
+                      <label htmlFor="profile_table_attention_time" className="block font-semibold text-gray-700 mb-1.5">Table Attention Time (minutes)</label>
                       <Input
+                        id="profile_table_attention_time"
                         type="number"
                         disabled={!isEditMode}
                         value={profileForm.table_attention_time || ''}
@@ -596,8 +684,8 @@ export const PosProfilePage: React.FC = () => {
                     Staff who can use this counter
                   </h4>
                   <div className="space-y-2 mb-3">
-                    {(profileForm.applicable_for_users || []).map((row: any, idx: number) => (
-                      <div key={idx} className="flex gap-2 items-center">
+                    {profileForm.applicable_for_users.map((row, idx) => (
+                      <div key={getRowKey(row)} className="flex gap-2 items-center">
                         <div className="flex-1">
                           <SearchableSelect
                             id={`user_${idx}`}
@@ -610,7 +698,7 @@ export const PosProfilePage: React.FC = () => {
                             }}
                             options={[
                               { value: '', label: 'Select staff' },
-                              ...options.users.map((u: any) => ({ value: u.name, label: u.full_name || u.name }))
+                              ...options.users.map((u) => ({ value: u.name, label: u.full_name || u.name }))
                             ]}
                             placeholder="Select staff"
                           />
@@ -629,7 +717,7 @@ export const PosProfilePage: React.FC = () => {
                         </div>
                         {isEditMode && (
                           <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
-                            const newRows = (profileForm.applicable_for_users || []).filter((_: any, i: number) => i !== idx);
+                            const newRows = profileForm.applicable_for_users.filter((_, i) => i !== idx);
                             setProfileForm({...profileForm, applicable_for_users: newRows});
                           }}>
                             <X className="w-4 h-4" />
@@ -658,8 +746,8 @@ export const PosProfilePage: React.FC = () => {
                     Mode of Payment
                   </h4>
                   <div className="space-y-2 mb-3">
-                    {(profileForm.payments || []).map((row: any, idx: number) => (
-                      <div key={idx} className="flex gap-2 items-center">
+                    {profileForm.payments.map((row, idx) => (
+                      <div key={getRowKey(row)} className="flex gap-2 items-center">
                         <div className="flex-1">
                           <SearchableSelect
                             id={`payment_${idx}`}
@@ -672,7 +760,7 @@ export const PosProfilePage: React.FC = () => {
                             }}
                             options={[
                               { value: '', label: 'Select Payment Mode' },
-                              ...options.payments.map((p: any) => ({ value: p.name, label: p.name }))
+                              ...options.payments.map((p) => ({ value: p.name, label: p.name }))
                             ]}
                             placeholder="Select Payment Mode"
                           />
@@ -691,7 +779,7 @@ export const PosProfilePage: React.FC = () => {
                         </div>
                         {isEditMode && (
                           <Button type="button" variant="ghost" size="icon" aria-label="Remove row" className="-m-2 shrink-0 text-gray-400 hover:text-red-500" onClick={() => {
-                            const newRows = (profileForm.payments || []).filter((_: any, i: number) => i !== idx);
+                            const newRows = profileForm.payments.filter((_, i) => i !== idx);
                             setProfileForm({...profileForm, payments: newRows});
                           }}>
                             <X className="w-4 h-4" />
@@ -821,25 +909,25 @@ export const PosProfilePage: React.FC = () => {
       >
         <form onSubmit={handleAddProfile} className="space-y-6 text-sm">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1.5">Profile Name <span className="text-red-500">*</span></label>
-            <Input required value={addForm.name} onChange={e => setAddForm({...addForm, name: e.target.value})} />
+            <label htmlFor="add_profile_name" className="block font-semibold text-gray-700 mb-1.5">Profile Name <span className="text-red-500">*</span></label>
+            <Input id="add_profile_name" required value={addForm.name} onChange={e => setAddForm({...addForm, name: e.target.value})} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Company <span className="text-red-500">*</span></label>
+              <label htmlFor="add_profile_company" className="block font-semibold text-gray-700 mb-1.5">Company <span className="text-red-500">*</span></label>
               <SearchableSelect
                 id="add_profile_company"
                 value={addForm.company}
                 onChange={(_, val) => setAddForm({...addForm, company: val})}
                 options={[
                   { value: '', label: 'Select Company' },
-                  ...options.companies.map((c: any) => ({ value: c.name, label: c.name }))
+                  ...options.companies.map((c) => ({ value: c.name, label: c.name }))
                 ]}
                 placeholder="Select Company"
               />
             </div>
             {isMultiBranch && <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Branch</label>
+              <label htmlFor="add_profile_branch" className="block font-semibold text-gray-700 mb-1.5">Branch</label>
               {activeBranchId === 'all' ? (
                 <SearchableSelect
                   id="add_profile_branch"
@@ -847,52 +935,52 @@ export const PosProfilePage: React.FC = () => {
                   onChange={(_, val) => setAddForm({...addForm, branch: val})}
                   options={[
                     { value: '', label: 'Select Branch' },
-                    ...branches.map((b: any) => ({ value: b.name, label: b.name }))
+                    ...branches.map((b) => ({ value: b.name, label: b.name }))
                   ]}
                   placeholder="Select Branch"
                 />
               ) : (
-                <Input value={addForm.branch} disabled />
+                <Input id="add_profile_branch" value={addForm.branch} disabled />
               )}
             </div>}
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Warehouse</label>
+              <label htmlFor="add_profile_warehouse" className="block font-semibold text-gray-700 mb-1.5">Warehouse</label>
               <SearchableSelect
                 id="add_profile_warehouse"
                 value={addForm.warehouse}
                 onChange={(_, val) => setAddForm({...addForm, warehouse: val})}
                 options={[
                   { value: '', label: 'Select Warehouse' },
-                  ...options.warehouses.map((w: any) => ({ value: w.name, label: w.name }))
+                  ...options.warehouses.map((w) => ({ value: w.name, label: w.name }))
                 ]}
                 placeholder="Select Warehouse"
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">KOT Naming Series</label>
-              <Input value={addForm.custom_kot_naming_series} onChange={e => setAddForm({...addForm, custom_kot_naming_series: e.target.value})} placeholder="e.g. KOT-.YYYY.-" />
+              <label htmlFor="add_profile_kot_naming_series" className="block font-semibold text-gray-700 mb-1.5">KOT Naming Series</label>
+              <Input id="add_profile_kot_naming_series" value={addForm.custom_kot_naming_series} onChange={e => setAddForm({...addForm, custom_kot_naming_series: e.target.value})} placeholder="e.g. KOT-.YYYY.-" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Price List</label>
-              <Input value={addForm.selling_price_list} onChange={e => setAddForm({...addForm, selling_price_list: e.target.value})} placeholder="Standard Selling" />
+              <label htmlFor="add_profile_price_list" className="block font-semibold text-gray-700 mb-1.5">Price List</label>
+              <Input id="add_profile_price_list" value={addForm.selling_price_list} onChange={e => setAddForm({...addForm, selling_price_list: e.target.value})} placeholder="Standard Selling" />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1.5">Print Format</label>
-              <Input value={addForm.print_format} onChange={e => setAddForm({...addForm, print_format: e.target.value})} placeholder="Default" />
+              <label htmlFor="add_profile_print_format" className="block font-semibold text-gray-700 mb-1.5">Print Format</label>
+              <Input id="add_profile_print_format" value={addForm.print_format} onChange={e => setAddForm({...addForm, print_format: e.target.value})} placeholder="Default" />
             </div>
           </div>
 
-          <div>
+          <div role="group" aria-labelledby="add_profile_staff_label">
             <div className="flex items-center justify-between mb-2">
-              <label className="font-semibold text-gray-700">Staff who can use this counter</label>
+              <p id="add_profile_staff_label" className="font-semibold text-gray-700">Staff who can use this counter</p>
             </div>
             <div className="space-y-2 mb-3">
               {addForm.applicable_for_users.map((row, idx) => (
-                <div key={idx} className="flex gap-2 items-center">
+                <div key={getRowKey(row)} className="flex gap-2 items-center">
                   <div className="flex-1">
                     <SearchableSelect
                       id={`add_user_${idx}`}
@@ -904,7 +992,7 @@ export const PosProfilePage: React.FC = () => {
                       }}
                       options={[
                         { value: '', label: 'Select staff' },
-                        ...options.users.map((u: any) => ({ value: u.name, label: u.full_name || u.name }))
+                        ...options.users.map((u) => ({ value: u.name, label: u.full_name || u.name }))
                       ]}
                       placeholder="Select staff"
                     />
@@ -939,13 +1027,13 @@ export const PosProfilePage: React.FC = () => {
             </Button>
           </div>
 
-          <div>
+          <div role="group" aria-labelledby="add_profile_payment_label">
             <div className="flex items-center justify-between mb-2">
-              <label className="font-semibold text-gray-700">Mode of Payment</label>
+              <p id="add_profile_payment_label" className="font-semibold text-gray-700">Mode of Payment</p>
             </div>
             <div className="space-y-2 mb-3">
               {addForm.payments.map((row, idx) => (
-                <div key={idx} className="flex gap-2 items-center">
+                <div key={getRowKey(row)} className="flex gap-2 items-center">
                   <div className="flex-1">
                     <SearchableSelect
                       id={`add_payment_${idx}`}
@@ -957,7 +1045,7 @@ export const PosProfilePage: React.FC = () => {
                       }}
                       options={[
                         { value: '', label: 'Select Payment Mode' },
-                        ...options.payments.map((p: any) => ({ value: p.name, label: p.name }))
+                        ...options.payments.map((p) => ({ value: p.name, label: p.name }))
                       ]}
                       placeholder="Select Payment Mode"
                     />

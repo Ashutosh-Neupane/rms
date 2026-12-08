@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useConfigure } from '../../../context/ConfigureContext';
 import { call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { SearchableSelect, Option } from '../../common/SearchableSelect';
 import { Button } from '@ury/ui';
 import { Plus, Trash2 } from 'lucide-react';
-import { nextId } from '../../../utils/id';
 
 const DEFAULTS = ['Cash', 'Card', 'UPI'];
+
+interface ModeOfPaymentRecord {
+  name: string;
+}
 
 export function PaymentSection() {
   const { paymentMethods, addPaymentMethod, updatePaymentMethod, deletePaymentMethod } = useConfigure();
@@ -15,14 +19,13 @@ export function PaymentSection() {
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
-    call<any>('frappe.client.get_list', {
+    call<FrappeResponse<ModeOfPaymentRecord[]>>('frappe.client.get_list', {
       doctype: 'Mode of Payment',
       fields: ['name'],
       limit: 100,
     })
-      .then((res: any) => {
-        const rows: { name: string }[] = res?.message ?? res ?? [];
-        const names = rows.map((r: { name: string }) => r.name);
+      .then((res) => {
+        const names = res.message.map((row) => row.name);
         const opts = names.map(n => ({ value: n, label: n }));
         setAllModes(opts);
 

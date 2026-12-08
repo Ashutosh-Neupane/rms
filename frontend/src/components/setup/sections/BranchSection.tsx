@@ -11,10 +11,11 @@ export function BranchSection() {
       {/* Row 1: Branch Name + Tax ID */}
       <div className="grid grid-cols-1 w-full gap-4">
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label htmlFor="setup-branch-name" className="text-sm font-medium text-foreground">
             Branch Name <span className="text-red-500">*</span>
           </label>
           <Input
+            id="setup-branch-name"
             type="text"
             value={branch.branchName}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -26,8 +27,9 @@ export function BranchSection() {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">Tax ID</label>
+          <label htmlFor="setup-tax-id" className="text-sm font-medium text-foreground">Tax ID</label>
           <Input
+            id="setup-tax-id"
             type="text"
             value={branch.taxId}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -45,10 +47,11 @@ export function BranchSection() {
       {/* Row 2: Invoice Prefix + Delivery apps Switch */}
       <div className="grid grid-cols-1 w-full gap-4 items-start">
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-foreground">
+          <label htmlFor="setup-invoice-prefix" className="text-sm font-medium text-foreground">
             Invoice Prefix <span className="text-red-500">*</span>
           </label>
           <Input
+            id="setup-invoice-prefix"
             type="text"
             value={branch.invoicePrefix}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
@@ -84,10 +87,11 @@ export function BranchSection() {
       {/* Row 3: Aggregator Prefix (conditional, only when switch is ON) */}
       {branch.takesAggregatorOrders && (
         <div className="space-y-1.5 w-full">
-          <label className="text-sm font-medium text-foreground">
+          <label htmlFor="setup-aggregator-prefix" className="text-sm font-medium text-foreground">
             Aggregator Prefix
           </label>
           <Input
+            id="setup-aggregator-prefix"
             type="text"
             value={branch.aggregatorPrefix}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) =>

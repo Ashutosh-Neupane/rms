@@ -51,6 +51,15 @@ interface DailyPnlData {
 
 const HERO_KEYS = ['gross_sales', 'net_sales', 'gross_profit', 'net_profit'];
 
+function keyedRemarkLines(value: string) {
+  const occurrences = new Map<string, number>();
+  return value.split(/<br\s*\/?>/i).map((line) => {
+    const occurrence = occurrences.get(line) ?? 0;
+    occurrences.set(line, occurrence + 1);
+    return { key: `${line}:${occurrence}`, line };
+  });
+}
+
 function MissingPricesWarning({ sections }: { sections: MissingPriceSection[] }) {
   const [expanded, setExpanded] = useState(false);
   const totalItems = sections.reduce((sum, s) => sum + s.items.length, 0);
@@ -115,8 +124,8 @@ function BreakupTable({
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent className={twoColumn ? 'grid grid-cols-1 md:grid-cols-2 gap-x-8' : 'space-y-1'}>
-        {rows.map((r, i) => (
-          <div key={i} className="flex items-center justify-between text-sm py-1 border-b last:border-0">
+        {rows.map((r) => (
+          <div key={`${r.label}:${r.amount}`} className="flex items-center justify-between text-sm py-1 border-b last:border-0">
             <span className="text-muted-foreground">{r.label}</span>
             <span className="font-medium">
               {formatCurrency(r.amount)}{' '}
@@ -253,8 +262,8 @@ export function DailyPnl() {
               // Desk) that don't match the known structured warning shape.
               // Still never HTML-rendered — same rationale as above.
               <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                {data.remarks.split(/<br\s*\/?>/i).map((line, i) => (
-                  <div key={i}>{line}</div>
+                {keyedRemarkLines(data.remarks).map(({ key, line }) => (
+                  <div key={key}>{line}</div>
                 ))}
               </div>
             )
@@ -338,8 +347,8 @@ export function DailyPnl() {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.cost_of_goods.map((r, i) => (
-                      <tr key={i} className="border-b last:border-0">
+                    {data.cost_of_goods.map((r) => (
+                      <tr key={r.item_code} className="border-b last:border-0">
                         <td className="py-1.5 pr-4">{r.item_name || r.item_code}</td>
                         <td className="py-1.5 pr-4">{r.item_group || '—'}</td>
                         <td className="py-1.5 pr-4">{r.qty}</td>

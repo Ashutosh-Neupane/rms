@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, ReactNode, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { nextId } from '../utils/id';
 import { uniqueShortCode, generateTableNames, isAutoTableName } from '../utils/shortCode';
 
@@ -52,6 +53,16 @@ export interface UserData {
   name: string;
   passwordPlaceholder: string;
   role: string;
+}
+
+export interface ConfigureSubmission {
+  branch: BranchData;
+  rooms: RoomData[];
+  tables: TableData[];
+  menuItems: MenuItemData[];
+  taxConfig: TaxConfigData;
+  paymentMethods: PaymentMethodData[];
+  users: UserData[];
 }
 
 export type SectionId = 'branch' | 'rooms' | 'tables' | 'menu' | 'payment' | 'users';
@@ -208,8 +219,11 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function loadCompanyDefault() {
       try {
-        const res = await call<any>('ury.ury.api.minimal.business_setup.get_business_setup');
-        const companyName = res?.message?.company || res?.company || res?.message?.data?.company || res?.data?.company;
+        const res = await call<FrappeResponse<{
+          company?: string;
+          data?: { company?: string };
+        }>>('ury.ury.api.minimal.business_setup.get_business_setup');
+        const companyName = res.message.company || res.message.data?.company;
         if (companyName && !persisted?.branch?.branchName) {
           setBranch((prev) => ({ ...prev, branchName: companyName }));
         }
@@ -478,48 +492,89 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
     setUsers((prev) => prev.filter((u) => u.id !== id));
   }, []);
 
+  const value = useMemo<ConfigureContextType>(() => ({
+    activeSection,
+    visitedSections,
+    completedSections,
+    branch,
+    rooms,
+    tables,
+    menuItems,
+    menuFile,
+    taxConfig,
+    paymentMethods,
+    users,
+    setActiveSection,
+    markSectionCompleted,
+    useDefaultsForSection,
+    goToNextSection,
+    goToPrevSection,
+    updateBranch,
+    addRoom,
+    renameRoom,
+    deleteRoom,
+    previewShrink,
+    setRoomTableCount,
+    renameTable,
+    updateTableSeats,
+    setSeatsForRoom,
+    deleteTable,
+    addMenuItem,
+    addMenuItems,
+    updateMenuItem,
+    deleteMenuItem,
+    setMenuFile,
+    updateTaxConfig,
+    addPaymentMethod,
+    updatePaymentMethod,
+    deletePaymentMethod,
+    addUser,
+    updateUser,
+    deleteUser,
+  }), [
+    activeSection,
+    visitedSections,
+    completedSections,
+    branch,
+    rooms,
+    tables,
+    menuItems,
+    menuFile,
+    taxConfig,
+    paymentMethods,
+    users,
+    setActiveSection,
+    markSectionCompleted,
+    useDefaultsForSection,
+    goToNextSection,
+    goToPrevSection,
+    updateBranch,
+    addRoom,
+    renameRoom,
+    deleteRoom,
+    previewShrink,
+    setRoomTableCount,
+    renameTable,
+    updateTableSeats,
+    setSeatsForRoom,
+    deleteTable,
+    addMenuItem,
+    addMenuItems,
+    updateMenuItem,
+    deleteMenuItem,
+    setMenuFile,
+    updateTaxConfig,
+    addPaymentMethod,
+    updatePaymentMethod,
+    deletePaymentMethod,
+    addUser,
+    updateUser,
+    deleteUser,
+  ]);
+
   return (
     <ConfigureContext.Provider
-      value={{
-        activeSection,
-        visitedSections,
-        completedSections,
-        branch,
-        rooms,
-        tables,
-        menuItems,
-        menuFile,
-        taxConfig,
-        paymentMethods,
-        users,
-        setActiveSection,
-        markSectionCompleted,
-        useDefaultsForSection,
-        goToNextSection,
-        goToPrevSection,
-        updateBranch,
-        addRoom,
-        renameRoom,
-        deleteRoom,
-        previewShrink,
-        setRoomTableCount,
-        renameTable,
-        updateTableSeats,
-        setSeatsForRoom,
-        deleteTable,
-        addMenuItem,
-        addMenuItems,
-        updateMenuItem,
-        deleteMenuItem,
-        setMenuFile,
-        updateTaxConfig,
-        addPaymentMethod,
-        updatePaymentMethod,
-        deletePaymentMethod,
-        addUser,
-        updateUser,
-        deleteUser,
-      }}
+      value={value}
     >
       {children}
     </ConfigureContext.Provider>

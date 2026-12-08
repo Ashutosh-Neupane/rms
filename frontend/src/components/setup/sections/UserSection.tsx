@@ -1,10 +1,18 @@
 import React from 'react';
 import { useConfigure, generateRandomPassword } from '../../../context/ConfigureContext';
+import type { UserData } from '../../../context/ConfigureContext';
 import { Input, Button } from '@ury/ui';
 import { Plus, Trash2, Eye, EyeOff } from 'lucide-react';
 import { SearchableSelect } from '../../common/SearchableSelect';
 
-function UserRow({ user, usersLength, updateUser, deleteUser }: any) {
+interface UserRowProps {
+  user: UserData;
+  usersLength: number;
+  updateUser: (id: string, user: Partial<UserData>) => void;
+  deleteUser: (id: string) => void;
+}
+
+function UserRow({ user, usersLength, updateUser, deleteUser }: UserRowProps) {
   const [showPassword, setShowPassword] = React.useState(false);
 
   return (

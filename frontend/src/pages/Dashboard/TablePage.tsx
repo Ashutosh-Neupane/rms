@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Grid, Plus, Users, Square, List, Edit2, LayoutTemplate } from 'lucide-react';
 import { Card, Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
@@ -46,41 +46,49 @@ export const TablePage: React.FC = () => {
     is_take_away: false,
   });
 
-  const fetchBranches = async () => {
+  const fetchBranches = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const res = await dashboardService.getModuleRecords<{ name: string }>('Branch', 'all');
-      setBranches(res || []);
+      if (isCurrent()) setBranches(res || []);
     } catch {
-      setBranches([]);
+      if (isCurrent()) setBranches([]);
     }
-  };
+  }, []);
 
-  const fetchRooms = async () => {
+  const fetchRooms = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const res = await dashboardService.getModuleRecords<{ name: string; room_name?: string }>('URY Room', activeBranchId);
-      setRooms(res || []);
+      if (isCurrent()) setRooms(res || []);
     } catch {
-      setRooms([]);
+      if (isCurrent()) setRooms([]);
     }
-  };
+  }, [activeBranchId]);
 
-  const fetchTables = async () => {
+  const fetchTables = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
       const records = await dashboardService.getModuleRecords<UryTableRecord>('URY Table', activeBranchId);
-      setTables(records);
+      if (isCurrent()) {
+        setTables(records);
+      }
     } catch {
-      setTables([]);
+      if (isCurrent()) {
+        setTables([]);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  };
+  }, [activeBranchId]);
 
   useEffect(() => {
-    fetchBranches();
-    fetchRooms();
-    fetchTables();
-  }, [activeBranchId]);
+    let active = true;
+    void fetchBranches(() => active);
+    void fetchRooms(() => active);
+    void fetchTables(() => active);
+    return () => {
+      active = false;
+    };
+  }, [fetchBranches, fetchRooms, fetchTables]);
 
   const openAddDrawer = () => {
     setEditingTable(null);
@@ -286,6 +294,7 @@ export const TablePage: React.FC = () => {
         <div className="bg-white border border-gray-200 rounded-lg shadow-xs overflow-hidden relative h-[calc(100dvh-16rem)] min-h-[420px] md:h-[600px]">
           <TableLayoutView
             selectedRoom="All"
+            branch={activeBranchId === 'all' ? undefined : activeBranchId}
             tables={tables.map((t) => ({ ...t, room: t.restaurant_room }))}
             onBackToGrid={() => setViewMode('list')}
             onRefresh={fetchTables}
@@ -294,7 +303,7 @@ export const TablePage: React.FC = () => {
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {tables.map((t) => (
-            <Card key={t.name} role="button" tabIndex={0} aria-label={`Edit ${t.table_name || t.name}`} onKeyDown={(e) => { if (e.key === 'Enter') openEditDrawer(t); }} className="p-5 rounded-lg border border-gray-200 bg-white shadow-xs hover:shadow-md transition-all hover:border-primary/20 flex flex-col justify-between relative group cursor-pointer" onClick={() => openEditDrawer(t)}>
+            <Card key={t.name} role="button" tabIndex={0} aria-label={`Edit ${t.table_name || t.name}`} onKeyDown={(e) => { if (e.key === 'Enter') openEditDrawer(t); }} className="p-5 rounded-lg border border-gray-200 bg-white shadow-xs hover:shadow-md transition-[box-shadow,border-color] hover:border-primary/20 flex flex-col justify-between relative group cursor-pointer" onClick={() => openEditDrawer(t)}>
               <div>
                 <div className="flex items-center justify-between">
                   <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
@@ -391,8 +400,9 @@ export const TablePage: React.FC = () => {
         <form onSubmit={handleSaveTable} className="space-y-5">
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Table Name</label>
+              <label htmlFor="new-table-name" className="block text-sm font-semibold text-gray-700 mb-1">Table Name</label>
               <Input
+                id="new-table-name"
                 value={newTable.table_name}
                 onChange={(e) => setNewTable({ ...newTable, table_name: e.target.value })}
                 required
@@ -402,8 +412,9 @@ export const TablePage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Seats Capacity</label>
+                <label htmlFor="new-table-seats" className="block text-sm font-semibold text-gray-700 mb-1">Seats Capacity</label>
                 <Input
+                  id="new-table-seats"
                   type="number"
                   value={newTable.no_of_seats}
                   onChange={(e) => setNewTable({ ...newTable, no_of_seats: e.target.value })}
@@ -411,8 +422,9 @@ export const TablePage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Min. Seating</label>
+                <label htmlFor="new-table-min-seating" className="block text-sm font-semibold text-gray-700 mb-1">Min. Seating</label>
                 <Input
+                  id="new-table-min-seating"
                   type="number"
                   value={newTable.minimum_seating}
                   onChange={(e) => setNewTable({ ...newTable, minimum_seating: e.target.value })}
@@ -423,7 +435,7 @@ export const TablePage: React.FC = () => {
 
             {/* Branch — Select from Branch doctype */}
             {isMultiBranch && <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Branch</label>
+              <label htmlFor="branch" className="block text-sm font-semibold text-gray-700 mb-1">Branch</label>
               <SearchableSelect
                 id="branch"
                 value={newTable.branch}
@@ -437,7 +449,7 @@ export const TablePage: React.FC = () => {
 
             {/* Room — Select from URY Room docs */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Room</label>
+              <label htmlFor="restaurant_room" className="block text-sm font-semibold text-gray-700 mb-1">Room</label>
               <SearchableSelect
                 id="restaurant_room"
                 value={newTable.restaurant_room}
@@ -450,7 +462,7 @@ export const TablePage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Table Shape</label>
+              <label htmlFor="table_shape" className="block text-sm font-semibold text-gray-700 mb-1">Table Shape</label>
               <SearchableSelect
                 id="table_shape"
                 value={newTable.table_shape}

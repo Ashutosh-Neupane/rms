@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Clock,
   Receipt,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Button, Input, Switch, Select, SelectItem, Card, Spinner, showToast } from '@ury/ui';
 import { call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { useBranchContext } from '../../context/BranchContext';
 
 interface FixedExpenseItem {
@@ -45,29 +46,81 @@ interface ConsumableItem {
   cost_per_unit: number;
 }
 
+type NumericValue = number | string;
+
+interface FixedExpenseRecord {
+  name?: string;
+  expense?: string;
+  amount?: NumericValue;
+}
+
+interface PercentageExpenseRecord {
+  name?: string;
+  expense?: string;
+  percent?: NumericValue;
+  percentage_type?: string;
+}
+
+interface ConsumableRecord {
+  name?: string;
+  material?: string;
+  cost_per_unit?: NumericValue;
+}
+
 interface ReportSettingsData {
-  name: string;
-  branch: string;
+  name?: string;
+  branch?: string;
   modified?: string;
   creation?: string;
   extended_hours?: boolean;
   hours?: number;
   buying_price_list?: string;
-  depreciation?: number;
-  electricity_charges?: number;
-  direct_fixed_expenses?: any[];
-  indirect_fixed_expenses?: any[];
-  percentage_expenses?: any[];
-  employee_costs?: any[];
-  monthly_fixed_expenses?: any[];
-  consumables?: any[];
+  depreciation?: NumericValue;
+  electricity_charges?: NumericValue;
+  direct_fixed_expenses?: FixedExpenseRecord[];
+  indirect_fixed_expenses?: FixedExpenseRecord[];
+  percentage_expenses?: PercentageExpenseRecord[];
+  employee_costs?: FixedExpenseRecord[];
+  monthly_fixed_expenses?: FixedExpenseRecord[];
+  consumables?: ConsumableRecord[];
 }
+
+interface ReportSettingsChildDoc {
+  name?: string;
+  doctype: string;
+  expense?: string;
+  amount?: number;
+  percent?: number;
+  percentage_type?: string;
+  material?: string;
+  cost_per_unit?: number;
+}
+
+interface ReportSettingsSaveDoc extends ReportSettingsData {
+  doctype: 'URY Report Settings';
+  direct_fixed_expenses: ReportSettingsChildDoc[];
+  indirect_fixed_expenses: ReportSettingsChildDoc[];
+  percentage_expenses: ReportSettingsChildDoc[];
+  employee_costs: ReportSettingsChildDoc[];
+  monthly_fixed_expenses: ReportSettingsChildDoc[];
+  consumables: ReportSettingsChildDoc[];
+}
+
+const parseNumber = (value: NumericValue | undefined): number => {
+  const parsed = typeof value === 'number' ? value : Number.parseFloat(value ?? '');
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const parseFormNumber = (value: number | string): number => {
+  const parsed = typeof value === 'number' ? value : Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
 
 export const ReportSettingsPage: React.FC = () => {
   const { activeBranchId, activeBranch, isMultiBranch } = useBranchContext();
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
-  const [reportSettingsData, setReportSettingsData] = useState<ReportSettingsData | null>(null);
+  const reportSettingsData = useRef<ReportSettingsData | null>(null);
 
   // Accordion state
   const [openSections, setOpenSections] = useState<{ [key: string]: boolean }>({
@@ -99,86 +152,88 @@ export const ReportSettingsPage: React.FC = () => {
 
   const branchToFetch = activeBranchId === 'all' ? activeBranch?.name : activeBranchId;
 
-  const fetchReportSettings = async () => {
+  const fetchReportSettings = useCallback(async (isCurrent: () => boolean = () => true) => {
     if (!branchToFetch) {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
       return;
     }
 
     setLoading(true);
     try {
       // Fetch URY Report Settings for this branch
-      const settingsList = await call<any>('frappe.client.get_list', {
+      const settingsList = await call<FrappeResponse<ReportSettingsData[]>>('frappe.client.get_list', {
         doctype: 'URY Report Settings',
         filters: [['branch', '=', branchToFetch]],
         fields: ['name'],
         limit: 1,
       });
-      const list = (settingsList as any)?.message || settingsList || [];
+      if (!isCurrent()) return;
+      const list = settingsList.message || [];
 
       if (list && list.length > 0) {
         // Fetch the full doc
-        const settingsRes = await call<any>('frappe.client.get', {
+        const settingsRes = await call<FrappeResponse<ReportSettingsData>>('frappe.client.get', {
           doctype: 'URY Report Settings',
           name: list[0].name,
         });
-        const settings = (settingsRes as any)?.message || settingsRes;
-        setReportSettingsData(settings);
+        if (!isCurrent()) return;
+        const settings = settingsRes.message;
+        reportSettingsData.current = settings;
 
         // Populate form from fetched data
         setExtendedHours(settings.extended_hours || false);
         setHoursOffset(settings.hours || 4);
         setBuyingPriceList(settings.buying_price_list || 'Standard Buying');
-        setDepreciation(settings.depreciation || 5.0);
-        setElectricityCharges(settings.electricity_charges || 1200.0);
+        setDepreciation(parseNumber(settings.depreciation) || 5.0);
+        setElectricityCharges(parseNumber(settings.electricity_charges) || 1200.0);
 
         // Map child tables to form state
         setDirectFixedExpenses(
-          (settings.direct_fixed_expenses || []).map((item: any, idx: number) => ({
+          (settings.direct_fixed_expenses || []).map((item, idx) => ({
             id: item.name || `df-${idx}`,
             expense: item.expense || '',
-            amount: item.amount || 0,
+            amount: parseNumber(item.amount),
           }))
         );
         setIndirectFixedExpenses(
-          (settings.indirect_fixed_expenses || []).map((item: any, idx: number) => ({
+          (settings.indirect_fixed_expenses || []).map((item, idx) => ({
             id: item.name || `if-${idx}`,
             expense: item.expense || '',
-            amount: item.amount || 0,
+            amount: parseNumber(item.amount),
           }))
         );
         setPercentageExpenses(
-          (settings.percentage_expenses || []).map((item: any, idx: number) => ({
+          (settings.percentage_expenses || []).map((item, idx) => ({
             id: item.name || `pe-${idx}`,
             expense: item.expense || '',
-            percent: item.percent || 0,
+            percent: parseNumber(item.percent),
             percentage_type: item.percentage_type || 'Gross Sales',
           }))
         );
         setEmployeeCosts(
-          (settings.employee_costs || []).map((item: any, idx: number) => ({
+          (settings.employee_costs || []).map((item, idx) => ({
             id: item.name || `ec-${idx}`,
             expense: item.expense || '',
-            amount: item.amount || 0,
+            amount: parseNumber(item.amount),
           }))
         );
         setMonthlyFixedExpenses(
-          (settings.monthly_fixed_expenses || []).map((item: any, idx: number) => ({
+          (settings.monthly_fixed_expenses || []).map((item, idx) => ({
             id: item.name || `mf-${idx}`,
             expense: item.expense || '',
-            amount: item.amount || 0,
+            amount: parseNumber(item.amount),
           }))
         );
         setConsumables(
-          (settings.consumables || []).map((item: any, idx: number) => ({
+          (settings.consumables || []).map((item, idx) => ({
             id: item.name || `c-${idx}`,
             material: item.material || '',
-            cost_per_unit: item.cost_per_unit || 0,
+            cost_per_unit: parseNumber(item.cost_per_unit),
           }))
         );
       } else {
         // No existing doc, start with defaults
-        setReportSettingsData(null);
+        reportSettingsData.current = null;
         setExtendedHours(false);
         setHoursOffset(4);
         setBuyingPriceList('Standard Buying');
@@ -192,20 +247,22 @@ export const ReportSettingsPage: React.FC = () => {
         setConsumables([]);
       }
     } catch (err) {
-      console.error('Failed to fetch report settings:', err);
-      showToast.error('Failed to load report settings');
+      if (isCurrent()) {
+        console.error('Failed to fetch report settings:', err);
+        showToast.error('Failed to load report settings');
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  };
+  }, [branchToFetch]);
 
   useEffect(() => {
-    if (activeBranchId && activeBranchId !== 'all' && activeBranch?.name) {
-      fetchReportSettings();
-    } else if (activeBranchId === 'all') {
-      fetchReportSettings();
-    }
-  }, [activeBranchId, activeBranch]);
+    let active = true;
+    void fetchReportSettings(() => active);
+    return () => {
+      active = false;
+    };
+  }, [fetchReportSettings]);
 
   // Add / Remove Handlers for Repeatable Tables
   const addDirectFixed = () => {
@@ -256,37 +313,38 @@ export const ReportSettingsPage: React.FC = () => {
       return;
     }
 
-    if (reportSettingsData) {
+    const settingsData = reportSettingsData.current;
+    if (settingsData) {
       const original = {
-        extended_hours: reportSettingsData.extended_hours ? 1 : 0,
-        hours: reportSettingsData.hours || 4,
-        buying_price_list: reportSettingsData.buying_price_list || 'Standard Buying',
-        depreciation: parseFloat(reportSettingsData.depreciation as any) || 0,
-        electricity_charges: parseFloat(reportSettingsData.electricity_charges as any) || 0,
-        direct_fixed_expenses: (reportSettingsData.direct_fixed_expenses || []).map((item: any) => ({
+        extended_hours: settingsData.extended_hours ? 1 : 0,
+        hours: settingsData.hours || 4,
+        buying_price_list: settingsData.buying_price_list || 'Standard Buying',
+        depreciation: parseNumber(settingsData.depreciation),
+        electricity_charges: parseNumber(settingsData.electricity_charges),
+        direct_fixed_expenses: (settingsData.direct_fixed_expenses || []).map((item) => ({
           expense: (item.expense || '').trim(),
-          amount: parseFloat(item.amount as any) || 0,
+          amount: parseNumber(item.amount),
         })),
-        indirect_fixed_expenses: (reportSettingsData.indirect_fixed_expenses || []).map((item: any) => ({
+        indirect_fixed_expenses: (settingsData.indirect_fixed_expenses || []).map((item) => ({
           expense: (item.expense || '').trim(),
-          amount: parseFloat(item.amount as any) || 0,
+          amount: parseNumber(item.amount),
         })),
-        percentage_expenses: (reportSettingsData.percentage_expenses || []).map((item: any) => ({
+        percentage_expenses: (settingsData.percentage_expenses || []).map((item) => ({
           expense: (item.expense || '').trim(),
-          percent: parseFloat(item.percent as any) || 0,
+          percent: parseNumber(item.percent),
           percentage_type: item.percentage_type || 'Gross Sales',
         })),
-        employee_costs: (reportSettingsData.employee_costs || []).map((item: any) => ({
+        employee_costs: (settingsData.employee_costs || []).map((item) => ({
           expense: (item.expense || '').trim(),
-          amount: parseFloat(item.amount as any) || 0,
+          amount: parseNumber(item.amount),
         })),
-        monthly_fixed_expenses: (reportSettingsData.monthly_fixed_expenses || []).map((item: any) => ({
+        monthly_fixed_expenses: (settingsData.monthly_fixed_expenses || []).map((item) => ({
           expense: (item.expense || '').trim(),
-          amount: parseFloat(item.amount as any) || 0,
+          amount: parseNumber(item.amount),
         })),
-        consumables: (reportSettingsData.consumables || []).map((item: any) => ({
+        consumables: (settingsData.consumables || []).map((item) => ({
           material: (item.material || '').trim(),
-          cost_per_unit: parseFloat(item.cost_per_unit as any) || 0,
+          cost_per_unit: parseNumber(item.cost_per_unit),
         })),
       };
 
@@ -294,32 +352,32 @@ export const ReportSettingsPage: React.FC = () => {
         extended_hours: extendedHours ? 1 : 0,
         hours: hoursOffset,
         buying_price_list: buyingPriceList,
-        depreciation: parseFloat(depreciation as any) || 0,
-        electricity_charges: parseFloat(electricityCharges as any) || 0,
+        depreciation: parseFormNumber(depreciation),
+        electricity_charges: parseFormNumber(electricityCharges),
         direct_fixed_expenses: directFixedExpenses.map((item) => ({
           expense: (item.expense || '').trim(),
-          amount: parseFloat(item.amount as any) || 0,
+          amount: parseFormNumber(item.amount),
         })),
         indirect_fixed_expenses: indirectFixedExpenses.map((item) => ({
           expense: (item.expense || '').trim(),
-          amount: parseFloat(item.amount as any) || 0,
+          amount: parseFormNumber(item.amount),
         })),
         percentage_expenses: percentageExpenses.map((item) => ({
           expense: (item.expense || '').trim(),
-          percent: parseFloat(item.percent as any) || 0,
+          percent: parseFormNumber(item.percent),
           percentage_type: item.percentage_type || 'Gross Sales',
         })),
         employee_costs: employeeCosts.map((item) => ({
           expense: (item.expense || '').trim(),
-          amount: parseFloat(item.amount as any) || 0,
+          amount: parseFormNumber(item.amount),
         })),
         monthly_fixed_expenses: monthlyFixedExpenses.map((item) => ({
           expense: (item.expense || '').trim(),
-          amount: parseFloat(item.amount as any) || 0,
+          amount: parseFormNumber(item.amount),
         })),
         consumables: consumables.map((item) => ({
           material: (item.material || '').trim(),
-          cost_per_unit: parseFloat(item.cost_per_unit as any) || 0,
+          cost_per_unit: parseFormNumber(item.cost_per_unit),
         })),
       };
 
@@ -331,13 +389,13 @@ export const ReportSettingsPage: React.FC = () => {
 
     setSaving(true);
     try {
-      const docToSave: any = {
+      const docToSave: ReportSettingsSaveDoc = {
         // Spread the originally-fetched doc first so standard Frappe metadata
         // (owner, creation, modified, docstatus, idx, etc.) round-trips correctly —
         // frappe.client.save's set-once/optimistic-lock checks reject a payload
         // missing any of these, and whitelisting them one at a time chases each
         // check in turn instead of fixing the actual problem.
-        ...(reportSettingsData || {}),
+        ...(settingsData || {}),
         doctype: 'URY Report Settings',
         branch: branchToFetch,
         extended_hours: extendedHours,
@@ -384,11 +442,11 @@ export const ReportSettingsPage: React.FC = () => {
         })),
       };
 
-      if (reportSettingsData) {
+      if (settingsData) {
         // Update existing doc
-        docToSave.name = reportSettingsData.name;
-        docToSave.modified = reportSettingsData.modified;
-        docToSave.creation = reportSettingsData.creation;
+        docToSave.name = settingsData.name;
+        docToSave.modified = settingsData.modified;
+        docToSave.creation = settingsData.creation;
         await call('frappe.client.save', { doc: docToSave });
       } else {
         // Insert new doc
@@ -397,8 +455,8 @@ export const ReportSettingsPage: React.FC = () => {
 
       showToast.success('Report settings saved successfully');
       await fetchReportSettings();
-    } catch (err: any) {
-      showToast.error(err.message || 'Failed to save report settings');
+    } catch (err: unknown) {
+      showToast.error(err instanceof Error ? err.message : 'Failed to save report settings');
     } finally {
       setSaving(false);
     }
@@ -479,10 +537,11 @@ export const ReportSettingsPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="hours-offset" className="block text-sm font-medium text-gray-700 mb-1.5">
                       Hours Offset (hours)
                     </label>
                     <Input
+                      id="hours-offset"
                       type="number"
                       value={hoursOffset}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setHoursOffset(Number(e.target.value))}
@@ -527,10 +586,10 @@ export const ReportSettingsPage: React.FC = () => {
               <div className="p-6 space-y-6 bg-white">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="buying-price-list" className="block text-sm font-medium text-gray-700 mb-1.5">
                       Buying Price List
                     </label>
-                    <Select value={buyingPriceList} onValueChange={(val: string) => setBuyingPriceList(val)}>
+                    <Select id="buying-price-list" value={buyingPriceList} onValueChange={(val: string) => setBuyingPriceList(val)}>
                       <SelectItem value="Standard Buying">Standard Buying</SelectItem>
                       <SelectItem value="Wholesale Price List">Wholesale Price List</SelectItem>
                       <SelectItem value="Vendor Cost Basis">Vendor Cost Basis</SelectItem>
@@ -538,10 +597,11 @@ export const ReportSettingsPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="depreciation-rate" className="block text-sm font-medium text-gray-700 mb-1.5">
                       Depreciation Rate (%)
                     </label>
                     <Input
+                      id="depreciation-rate"
                       type="number"
                       step="0.1"
                       value={depreciation}
@@ -550,10 +610,11 @@ export const ReportSettingsPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="electricity-charges" className="block text-sm font-medium text-gray-700 mb-1.5">
                       Electricity Charges (Rs / month)
                     </label>
                     <Input
+                      id="electricity-charges"
                       type="number"
                       value={electricityCharges}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setElectricityCharges(Number(e.target.value))}

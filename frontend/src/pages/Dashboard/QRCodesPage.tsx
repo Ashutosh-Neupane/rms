@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { call, parseFrappeError } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 import { Button, Card, EmptyState, Input, PageHeader, Skeleton, SkeletonCard, showToast } from '@ury/ui';
 import { Download, ExternalLink, Printer, QrCode, ShieldCheck, Utensils } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
@@ -96,8 +97,8 @@ export const QRCodesPage: React.FC = () => {
 
   const load = useCallback(async () => {
     try {
-      const res = await call.get(`${API}.get_qr_setup`, { branch: activeBranchId });
-      const rows: RestaurantQR[] = res.message ?? res;
+      const res = await call.get<FrappeResponse<RestaurantQR[]>>(`${API}.get_qr_setup`, { branch: activeBranchId });
+      const rows = res.message;
       // The server sends paths; QR codes need full links on this site's address.
       const abs = (path: string) => new URL(path, window.location.origin).toString();
       setData(

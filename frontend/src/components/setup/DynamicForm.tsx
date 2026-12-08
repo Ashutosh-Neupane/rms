@@ -1,25 +1,55 @@
-import React, { forwardRef, useImperativeHandle, useMemo, useEffect } from 'react';
+import React, { forwardRef, useImperativeHandle, useMemo, useEffect, useState } from 'react';
 import { defineCatalog } from '@json-render/core';
+import type { Spec } from '@json-render/core';
 import { schema } from '@json-render/react/schema';
-import { defineRegistry, Renderer, JSONUIProvider, useBoundProp, useStateBinding, createStateStore } from '@json-render/react';
+import { defineRegistry, Renderer, JSONUIProvider, useStateBinding, createStateStore } from '@json-render/react';
 import { z } from 'zod';
 import { Input } from '@ury/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { DatePicker } from './DatePicker';
 import { validateFieldValue } from '@ury/core';
-import { SetupPayload } from '../../services/setup';
+import type { SetupPayload } from '../../services/setup';
 import validationMessages from '../../data/validations.json';
 
 export interface DynamicFormHandle {
   validate(): boolean;
-  getValues(): SetupPayload;
+  getValues(): Omit<SetupPayload, 'installation_type' | 'setup_ury_demo'>;
   setFieldValue(id: string, value: string): void;
 }
 
+interface DynamicFieldSchema {
+  id: string;
+  label: string;
+  type: string;
+  placeholder?: string;
+  required?: boolean;
+  colSpan?: number;
+  description?: string;
+  optionsKey?: string;
+  validations?: string[];
+}
+
+interface DynamicFormSchema {
+  fields?: DynamicFieldSchema[];
+  company?: DynamicFieldSchema[];
+  general?: DynamicFieldSchema[];
+}
+
+interface DynamicFormElement {
+  type: string;
+  props: Record<string, unknown>;
+  children?: string[];
+}
+
 interface DynamicFormProps {
-  schema: any;
+  schema: DynamicFormSchema;
   optionsMap: Record<string, { value: string; label: string }[]>;
   onFieldChange?: (fieldId: string, value: string) => void;
+}
+
+function getStateRecord(value: unknown): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  return value as Record<string, unknown>;
 }
 
 const FormCallbackContext = React.createContext<{
@@ -39,14 +69,25 @@ const formCatalog = defineCatalog(schema, {
     },
     FieldRenderer: {
       props: z.object({
-        field: z.any(),
-        value: z.any().optional(),
+        field: z.object({
+          id: z.string(),
+          label: z.string(),
+          type: z.string(),
+          placeholder: z.string().optional(),
+          required: z.boolean().optional(),
+          colSpan: z.number().optional(),
+          description: z.string().optional(),
+          optionsKey: z.string().optional(),
+          validations: z.array(z.string()).optional(),
+        }),
+        value: z.unknown().optional(),
         error: z.string().optional(),
-        options: z.array(z.any()).optional()
+        options: z.array(z.object({ value: z.string(), label: z.string() })).optional()
       }),
       description: "Generic field renderer"
     }
-  }
+  },
+  actions: {},
 });
 
 // 2. Define the Component Registry
@@ -67,14 +108,16 @@ const { registry } = defineRegistry(formCatalog, {
         </div>
       </div>
     ),
-    FieldRenderer: ({ props, bindings, emit }) => {
+    FieldRenderer: ({ props, bindings }) => {
       const { onFieldChange } = React.useContext(FormCallbackContext);
       const bindingPath = bindings?.value;
       const [boundVal, setBoundVal] = useStateBinding<string>(bindingPath || '');
-      const val = bindingPath ? (boundVal ?? '') : (props.value ?? '');
+      const val = bindingPath
+        ? (boundVal ?? '')
+        : (typeof props.value === 'string' ? props.value : '');
       const field = props.field;
-      
-      const getColSpanClass = (field: any) => {
+
+      const getColSpanClass = (field: DynamicFieldSchema) => {
         if (field.id === 'company_name') return 'col-span-12 md:col-span-7';
         if (field.id === 'company_abbr') return 'col-span-12 md:col-span-5';
         if (field.colSpan === 12) return 'col-span-12';
@@ -85,7 +128,6 @@ const { registry } = defineRegistry(formCatalog, {
         if (bindingPath) {
           setBoundVal(newVal);
         }
-        emit("change", { fieldId: field.id, value: newVal });
         onFieldChange?.(field.id, newVal);
       };
 
@@ -137,10 +179,10 @@ const { registry } = defineRegistry(formCatalog, {
   }
 });
 
-// Convert old schema structure into @json-render/react element tree
-function buildElementTree(oldSchema: any) {
-  const elements: Record<string, any> = {};
-  const sections = [];
+// Convert the setup form schema into the renderer's flat element tree.
+function buildElementTree(oldSchema: DynamicFormSchema): Spec {
+  const elements: Record<string, DynamicFormElement> = {};
+  const sections: Array<{ label?: string; fields: DynamicFieldSchema[] }> = [];
   
   if (Array.isArray(oldSchema.fields) && oldSchema.fields.length > 0) {
     sections.push({ fields: oldSchema.fields });
@@ -156,9 +198,9 @@ function buildElementTree(oldSchema: any) {
   const rootChildren = sections.map((sec, i) => {
     const secId = `sec_${i}`;
     
-    const secChildren = sec.fields.map((f: any) => {
+    const secChildren = sec.fields.map((f) => {
       const fieldId = `field_${f.id}`;
-      const fieldProps: any = {
+      const fieldProps: Record<string, unknown> = {
         field: f,
         value: { "$bindState": `/${f.id}` },
         error: { "$state": `/errors/${f.id}` }
@@ -170,9 +212,6 @@ function buildElementTree(oldSchema: any) {
       elements[fieldId] = {
         type: "FieldRenderer",
         props: fieldProps,
-        on: {
-          change: { action: "fieldChange" }
-        }
       };
       return fieldId;
     });
@@ -201,10 +240,10 @@ export const DynamicForm = forwardRef<DynamicFormHandle, DynamicFormProps>(
   ({ schema: rawSchema, optionsMap, onFieldChange }, ref) => {
     
     // Manage state internally
-    const store = useMemo(() => createStateStore({
+    const [store] = useState(() => createStateStore({
       options: optionsMap,
       errors: {}
-    }), []);
+    }));
 
     // Keep options updated when they arrive from props
     useEffect(() => {
@@ -219,13 +258,18 @@ export const DynamicForm = forwardRef<DynamicFormHandle, DynamicFormProps>(
       validate: () => {
         let isValid = true;
         const newErrors: Record<string, string> = {};
-        const values = store.get("/") || {};
+        const values = getStateRecord(store.get("/"));
 
         const allFields = Array.isArray(rawSchema.fields) ? rawSchema.fields : [...(rawSchema.company || []), ...(rawSchema.general || [])];
         
-        allFields.forEach((field: any) => {
+        allFields.forEach((field) => {
           if (field.validations) {
-            const { valid, message } = validateFieldValue((values as any)[field.id] || '', field.validations, validationMessages);
+            const value = values[field.id];
+            const { valid, message } = validateFieldValue(
+              typeof value === 'string' ? value : String(value ?? ''),
+              field.validations,
+              validationMessages
+            );
             if (!valid) {
               isValid = false;
               newErrors[field.id] = message;
@@ -237,10 +281,21 @@ export const DynamicForm = forwardRef<DynamicFormHandle, DynamicFormProps>(
         return isValid;
       },
       getValues: () => {
-        const fullState = store.get("/") || {};
-        // Strip options/errors
-        const { options, errors, ...values } = fullState as any;
-        return values as SetupPayload;
+        const values = getStateRecord(store.get("/"));
+        const value = (key: string) => {
+          const fieldValue = values[key];
+          return typeof fieldValue === 'string' ? fieldValue : '';
+        };
+        return {
+          language: value('language'),
+          country: value('country'),
+          timezone: value('timezone'),
+          currency: value('currency'),
+          company_name: value('company_name'),
+          company_abbr: value('company_abbr'),
+          chart_of_accounts: value('chart_of_accounts'),
+          fy_start_date: value('fy_start_date'),
+        };
       },
       setFieldValue: (id: string, value: string) => {
         store.set(`/${id}`, value);
@@ -248,16 +303,11 @@ export const DynamicForm = forwardRef<DynamicFormHandle, DynamicFormProps>(
       }
     }), [rawSchema, store]);
 
-    const handleAction = (action: string, params: any) => {
-      if (action === "fieldChange") {
-        store.set(`/errors/${params?.fieldId}`, '');
-        onFieldChange?.(params?.fieldId, params?.value);
-      }
-    };
+    const formCallbacks = useMemo(() => ({ onFieldChange }), [onFieldChange]);
 
     return (
-      <FormCallbackContext.Provider value={{ onFieldChange }}>
-        <JSONUIProvider store={store} onAction={handleAction}>
+      <FormCallbackContext.Provider value={formCallbacks}>
+        <JSONUIProvider store={store} registry={registry}>
           <div className="space-y-6">
             <Renderer spec={spec} registry={registry} />
           </div>

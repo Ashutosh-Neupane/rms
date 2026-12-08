@@ -42,30 +42,44 @@ export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onS
   /** Line waiting for a new ingredient; 'ready' = the dish itself is bought ready-made. */
   const [adding, setAdding] = useState<number | 'ready' | null>(null);
 
-  const applyRecipe = useCallback(async (from: string) => {
-    const recipe = await stockService.recipe(from);
+  const setRecipe = useCallback((recipe: Awaited<ReturnType<typeof stockService.recipe>>) => {
     if (recipe.lines.length) {
       setLines(recipe.lines.map((l) => newLine(l.item, String(l.qty))));
       setMakes(String(recipe.makes));
     }
-    return recipe.lines.length > 0;
   }, []);
+
+  const applyRecipe = useCallback(async (from: string) => {
+    const recipe = await stockService.recipe(from);
+    setRecipe(recipe);
+    return recipe.lines.length > 0;
+  }, [setRecipe]);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([stockService.stock(branch), stockService.recipes(branch), applyRecipe(item)])
-      .then(([stock, recipes, found]) => {
+    const load = async () => {
+      try {
+        const [stock, recipes, recipe] = await Promise.all([
+          stockService.stock(branch),
+          stockService.recipes(branch),
+          stockService.recipe(item),
+        ]);
         if (cancelled) return;
         setIngredients(stock.ingredients);
         setDishes(recipes);
-        setHadRecipe(found);
-      })
-      .catch((err: unknown) => !cancelled && setLoadError(parseFrappeError(err, 'Could not load the recipe')))
-      .finally(() => !cancelled && setLoading(false));
+        setRecipe(recipe);
+        setHadRecipe(recipe.lines.length > 0);
+      } catch (err: unknown) {
+        if (!cancelled) setLoadError(parseFrappeError(err, 'Could not load the recipe'));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void load();
     return () => {
       cancelled = true;
     };
-  }, [branch, item, applyRecipe]);
+  }, [branch, item, setRecipe]);
 
   const byItem = useMemo(() => new Map(ingredients.map((i) => [i.item, i])), [ingredients]);
   const filled = lines.filter((l) => l.item);

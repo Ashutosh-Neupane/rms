@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { call } from '@ury/core';
+import type { FrappeResponse } from '@ury/core';
 
 export interface Branch {
   id: string;
@@ -27,6 +28,7 @@ export interface BranchContextType {
   isLoading: boolean;
   filterContext: BranchFilterContext;
   refreshDashboard: () => void;
+  dashboardRevision: number;
   /** True only when the user can see more than one branch. Hide every branch control otherwise. */
   isMultiBranch: boolean;
 }
@@ -64,22 +66,22 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [, setRefreshKey] = useState<number>(0);
+  const [refreshKey, setRefreshKey] = useState<number>(0);
 
-  const setActiveBranchId = (id: string) => {
+  const setActiveBranchId = useCallback((id: string) => {
     setActiveBranchIdState(id);
     localStorage.setItem('ury_active_branch_id', id);
-  };
+  }, []);
 
-  const refreshDashboard = () => {
+  const refreshDashboard = useCallback(() => {
     setRefreshKey((prev) => prev + 1);
-  };
+  }, []);
 
   useEffect(() => {
     call
-      .get('ury.ury.api.trevo_setup.get_site_shape')
-      .then((res: any) => {
-        const next: SiteShape | undefined = res?.message ?? res;
+      .get<FrappeResponse<SiteShape>>('ury.ury.api.trevo_setup.get_site_shape')
+      .then((res) => {
+        const next = res.message;
         if (next && typeof next.multi_branch === 'boolean') {
           setShape(next);
           localStorage.setItem(SHAPE_KEY, JSON.stringify(next));
@@ -92,12 +94,8 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const fetchBranches = async () => {
       setIsLoading(true);
       try {
-        const res = await call<any>('ury.ury.api.minimal.business_setup.get_branches');
-        if (res && Array.isArray(res)) {
-          setBranches(res);
-        } else if (res?.message && Array.isArray(res.message)) {
-          setBranches(res.message);
-        }
+        const res = await call<FrappeResponse<Branch[]>>('ury.ury.api.minimal.business_setup.get_branches');
+        setBranches(res.message || []);
       } catch {
         // Handle error without fallback
       } finally {
@@ -116,7 +114,7 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     ? null
     : branches.find((b) => b.id === effectiveBranchId) || null;
 
-  const value: BranchContextType = {
+  const value = useMemo<BranchContextType>(() => ({
     activeBranchId: effectiveBranchId,
     setActiveBranchId,
     selectedBranch: effectiveBranchId,
@@ -126,6 +124,7 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setBranches,
     activeBranch,
     isLoading,
+    dashboardRevision: refreshKey,
     filterContext: {
       searchQuery,
       setSearchQuery,
@@ -133,7 +132,21 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setStatusFilter
     },
     refreshDashboard
-  };
+  }), [
+    effectiveBranchId,
+    setActiveBranchId,
+    isMultiBranch,
+    branches,
+    activeBranch,
+    isLoading,
+    searchQuery,
+    setSearchQuery,
+    statusFilter,
+    setStatusFilter,
+    refreshDashboard,
+    refreshKey,
+    setBranches,
+  ]);
 
   return (
     <BranchContext.Provider value={value}>
