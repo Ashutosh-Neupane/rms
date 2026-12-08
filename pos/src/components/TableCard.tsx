@@ -128,24 +128,33 @@ const TableCard = ({
     (activeReservation.is_lock_window_active || isReservationLockWindowActive(activeReservation)) &&
     activeReservation.status === 'Confirmed';
   const openable = !occupied && !isRestricted;
+  // Tapping anywhere on a table opens it: a new order when free, the running one when not.
+  const clickable = !isRestricted;
 
   return (
     <div
-      role={openable ? 'button' : 'group'}
-      tabIndex={openable ? 0 : -1}
+      role={clickable ? 'button' : 'group'}
+      tabIndex={clickable ? 0 : -1}
       aria-label={`Table ${table.name}, ${style.label}`}
-      onClick={() => openable && onNavigate()}
+      onClick={(e) => {
+        // The card's own buttons and its menu (rendered in a portal) handle themselves.
+        const target = e.target as Element;
+        if (!e.currentTarget.contains(target) || target.closest('button')) return;
+        if (openable) onNavigate();
+        else if (clickable) onPreview(e as unknown as Parameters<typeof onPreview>[0]);
+      }}
       onKeyDown={(e) => {
-        if (openable && (e.key === 'Enter' || e.key === ' ')) {
+        if (e.target === e.currentTarget && clickable && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
-          onNavigate();
+          if (openable) onNavigate();
+          else onPreview(e as unknown as Parameters<typeof onPreview>[0]);
         }
       }}
       className={cn(
         'relative flex min-h-[10.5rem] flex-col rounded-xl border bg-white p-3.5 shadow-xs transition-all duration-150',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
         style.tile,
-        openable && 'cursor-pointer hover:-translate-y-px hover:shadow-md',
+        clickable && 'cursor-pointer hover:-translate-y-px hover:shadow-md',
         isRestricted && !occupied && 'opacity-60',
         longRunning && 'border-red-300',
         highlighted && 'ring-4 ring-amber-400 ring-offset-2',

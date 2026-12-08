@@ -716,7 +716,8 @@ const TableView = () => {
     const mergeMembers = getMergeGroupMembers(table, tables);
     const mergeGroupLabel =
       mergeMembers.length > 1 ? formatMergedTableLabelFromGroup(mergeMembers) : undefined;
-    const canTransferTable = table.occupied === 1 && mergeMembers.length <= 1;
+    // Offered only to those the server will let through.
+    const canTransferTable = table.occupied === 1 && mergeMembers.length <= 1 && canCaptainTransfer(user, posProfile);
 
     const isReservedLock = lockActiveReservationsByTable.has(table.name);
     const upcomingRes = upcomingReservationsByTable.get(table.name) || null;
