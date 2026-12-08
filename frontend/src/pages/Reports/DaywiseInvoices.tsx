@@ -18,6 +18,7 @@ interface InvoiceRow {
   rounded_total: number;
   received_amount: number;
   change_amount: number;
+  discounts: number;
   cash_discounts: number;
   payment_mode: string | null;
 }
@@ -35,7 +36,8 @@ const columns: DataTableColumn<InvoiceRow>[] = [
   { key: 'total_taxes', header: 'Taxes', render: (r) => formatCurrency(r.total_taxes), align: 'right' },
   { key: 'grand_total', header: 'Grand Total', render: (r) => formatCurrency(r.grand_total), align: 'right' },
   { key: 'received_amount', header: 'Received', render: (r) => formatCurrency(r.received_amount), align: 'right' },
-  { key: 'cash_discounts', header: 'Cash Discounts', render: (r) => formatCurrency(r.cash_discounts), align: 'right' },
+  { key: 'discounts', header: 'Discount', render: (r) => formatCurrency(r.discounts), align: 'right' },
+  { key: 'cash_discounts', header: 'Short / extra cash', render: (r) => formatCurrency(r.cash_discounts), align: 'right' },
   { key: 'payment_mode', header: 'Payment Mode', render: (r) => r.payment_mode || '—' },
 ];
 

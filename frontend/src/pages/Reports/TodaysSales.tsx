@@ -16,6 +16,7 @@ interface TodaySalesData {
   total_taxes_and_charges: number;
   grand_total: number;
   round_off: number;
+  discounts: number;
   cash_discounts: number;
   last_updated_at: string;
 }
@@ -116,7 +117,12 @@ export function TodaysSales() {
             icon={<Equal className="w-4 h-4" />}
           />
           <StatCard
-            label="Cash Discounts"
+            label="Discounts"
+            value={formatCurrency(data.discounts)}
+            icon={<BadgePercent className="w-4 h-4" />}
+          />
+          <StatCard
+            label="Short / extra cash"
             value={formatCurrency(data.cash_discounts)}
             icon={<BadgePercent className="w-4 h-4" />}
             delta={

@@ -15,6 +15,7 @@ interface DayRow {
   item_total: number;
   total_taxes: number;
   grand_total: number;
+  discounts: number;
   round_off: number;
   cash_discount: number;
 }
@@ -44,8 +45,9 @@ const columns: DataTableColumn<DayRow>[] = [
   { key: 'item_total', header: 'Item Total', render: (r) => formatCurrency(r.item_total), align: 'right' },
   { key: 'total_taxes', header: 'Taxes', render: (r) => formatCurrency(r.total_taxes), align: 'right' },
   { key: 'grand_total', header: 'Grand Total', render: (r) => formatCurrency(r.grand_total), align: 'right' },
+  { key: 'discounts', header: 'Discounts', render: (r) => formatCurrency(r.discounts), align: 'right' },
   { key: 'round_off', header: 'Round Off', render: (r) => formatCurrency(r.round_off), align: 'right' },
-  { key: 'cash_discount', header: 'Cash Discounts', render: (r) => formatCurrency(r.cash_discount), align: 'right' },
+  { key: 'cash_discount', header: 'Short / extra cash', render: (r) => formatCurrency(r.cash_discount), align: 'right' },
 ];
 
 export function DaywiseSales() {

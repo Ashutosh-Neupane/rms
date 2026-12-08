@@ -46,6 +46,7 @@ def get_today_sales(branch=None, date=None):
 			ROUND(SUM(b.`net_total`), 2) AS item_total,
 			ROUND(SUM(b.`total_taxes_and_charges`), 2) AS total_taxes_and_charges,
 			ROUND(SUM(b.`grand_total`), 2) AS grand_total,
+			ROUND(SUM(b.`discount_amount`), 2) AS discounts,
 			ROUND(SUM(b.`grand_total` - b.`rounded_total`), 2) AS round_off,
 			ROUND(SUM(b.`rounded_total` - b.`paid_amount` + b.`change_amount`), 2) AS cash_discounts
 		FROM `tabPOS Invoice` b
@@ -68,6 +69,7 @@ def get_today_sales(branch=None, date=None):
 		"item_total",
 		"total_taxes_and_charges",
 		"grand_total",
+		"discounts",
 		"round_off",
 		"cash_discounts",
 	):
@@ -114,6 +116,7 @@ def get_daywise_sales(start_date, end_date, branch=None):
 			ROUND(SUM(b.`net_total`), 2) AS item_total,
 			ROUND(SUM(b.`total_taxes_and_charges`), 2) AS total_taxes,
 			ROUND(SUM(b.`grand_total`), 2) AS grand_total,
+			ROUND(SUM(b.`discount_amount`), 2) AS discounts,
 			ROUND(SUM(b.`grand_total` - b.`rounded_total`), 2) AS round_off,
 			ROUND(SUM(b.`rounded_total` - b.`paid_amount` + b.`change_amount`), 2) AS cash_discount
 		FROM {date_list}
@@ -127,7 +130,7 @@ def get_daywise_sales(start_date, end_date, branch=None):
 		as_dict=True,
 	)
 
-	numeric_keys = ("total_invoices", "item_total", "total_taxes", "grand_total", "round_off", "cash_discount")
+	numeric_keys = ("total_invoices", "item_total", "total_taxes", "grand_total", "discounts", "round_off", "cash_discount")
 	for r in rows:
 		r["date"] = str(r["date"])
 		for key in numeric_keys:
@@ -218,6 +221,7 @@ def get_daywise_invoices(start_date, end_date, branch=None, page=1, page_size=50
 			b.`net_total` AS item_total,
 			b.`total_taxes_and_charges` AS total_taxes,
 			b.`grand_total` AS grand_total,
+			b.`discount_amount` AS discounts,
 			(b.`grand_total` - b.`rounded_total`) AS round_off,
 			b.`rounded_total` AS rounded_total,
 			CASE WHEN b.`customer_group` = 'Aggregators' THEN 0 ELSE b.`paid_amount` END AS received_amount,
