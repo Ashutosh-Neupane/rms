@@ -30,3 +30,10 @@ export const getPaymentModes = async (): Promise<string[]> => {
     throw error;
   }
 }; 
+/** Payment methods that are real cash: only these can give change. */
+export const getCashModes = async (): Promise<string[]> => {
+  const response = await call.get<{ message: { mode_of_payment: string; type?: string }[] }>(
+    "ury.ury_pos.api.getModeOfPayment"
+  );
+  return response.message.filter((mode) => mode.type === "Cash").map((mode) => mode.mode_of_payment);
+};

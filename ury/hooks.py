@@ -187,6 +187,7 @@ doc_events = {
         "before_submit": [
             "ury.ury.hooks.ury_pos_invoice.before_submit",
             "ury.ury.api.trevo_fonepay.validate_pos_invoice",
+            "ury.ury.api.trevo_payments.check_non_cash_not_over_bill",
         ],
         "on_submit": [
             "ury.ury.hooks.ury_pos_invoice.on_submit",

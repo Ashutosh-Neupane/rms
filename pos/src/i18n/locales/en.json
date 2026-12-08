@@ -87,6 +87,7 @@
     "pay_button": "Pay {{amount}}",
     "processing": "Processing...",
     "short_by": "Short by {{amount}}",
+    "non_cash_over": "QR or card cannot be more than the bill. Only cash gives change.",
     "change_due": "Change due: {{amount}}",
     "success": "Payment successful: {{amount}} received"
   },

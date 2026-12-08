@@ -92,6 +92,7 @@
         "pay_button": "دفع {{amount}}",
         "processing": "جاري المعالجة...",
         "short_by": "ناقص {{amount}}",
+        "non_cash_over": "لا يمكن أن يتجاوز مبلغ QR أو البطاقة قيمة الفاتورة. الباقي يُعطى للنقد فقط.",
         "change_due": "الباقي: {{amount}}",
         "success": "تم الدفع بنجاح: تم استلام {{amount}}"
     },

@@ -7,6 +7,7 @@ import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
 import { printOrder } from '../lib/print';
 import FonepayQRDialog, { getFonepayConfig } from './FonepayQRDialog';
+import { getCashModes } from '../lib/payment-api';
 
 
 interface PaymentDialogProps {
@@ -60,6 +61,9 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const [discountValue, setDiscountValue] = useState<string>(effectivePercentage > 0 ? String(effectivePercentage) : '');
   const [appliedDiscount, setAppliedDiscount] = useState<number>(discountAmount || 0); // Only tracking transaction discount!
   const [paymentInputs, setPaymentInputs] = useState<{ [mode: string]: string }>({});
+  // The prefilled cash amount follows the other methods until the cashier types in it.
+  const [cashEdited, setCashEdited] = useState(false);
+  const [cashModes, setCashModes] = useState<string[]>([]);
 
   // Fonepay: money entered against its mode is collected by a dynamic QR first.
   const [fonepayMode, setFonepayMode] = useState<string | null>(null);
@@ -70,6 +74,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   useEffect(() => {
     fetchPaymentModes();
     getFonepayConfig().then((c) => setFonepayMode(c.enabled ? c.mode_of_payment : null));
+    // The server enforces the same rule, so a failed lookup only loses the early warning.
+    getCashModes().then(setCashModes).catch(() => setCashModes([]));
   }, [fetchPaymentModes]);
 
   // baseTotal represents the amount before any invoice-level discount (like pricing rule or manual discount)
@@ -108,6 +114,12 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const shortfall = finalTotal - paymentsTotal;
   const isShort = shortfall > 0.005;
 
+  const nonCashTotal = payments
+    .filter((payment) => !cashModes.includes(payment.mode_of_payment))
+    .reduce((sum, payment) => sum + payment.amount, 0);
+  const isNonCashOver = cashModes.length > 0 && nonCashTotal - finalTotal > 0.005;
+  const cannotPay = payments.length === 0 || isShort || isNonCashOver;
+
   const finalAdjustment = finalTotal - discountedTotal;
   const roundedFinalAdjustment = Math.round(finalAdjustment * 100) / 100;
   const showFinalAdjustment = Math.abs(roundedFinalAdjustment) > 0.001;
@@ -133,8 +145,9 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     return Math.max(0, finalTotal - totalEntered);
   };
 
-  // Handler for input focus to auto-fill remaining balance
-  const handlePaymentInputFocus = (id: string) => {
+  // Handler for input focus to auto-fill remaining balance. The filled amount is
+  // selected, so typing replaces it instead of adding digits to it.
+  const handlePaymentInputFocus = (id: string, input: HTMLInputElement) => {
     setPaymentInputs(inputs => {
       // Only auto-fill if the field is empty or zero
       if (!inputs[id] || parseFloat(inputs[id]) === 0) {
@@ -142,6 +155,22 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         return { ...inputs, [id]: remaining > 0 ? String(remaining) : '' };
       }
       return inputs;
+    });
+    window.setTimeout(() => input.select(), 0);
+  };
+
+  const handlePaymentInputChange = (id: string, value: string) => {
+    if (id === DEFAULT_PAYMENT_MODE) setCashEdited(true);
+    setPaymentInputs(inputs => {
+      const next = { ...inputs, [id]: value };
+      if (id !== DEFAULT_PAYMENT_MODE && !cashEdited && paymentModes.includes(DEFAULT_PAYMENT_MODE)) {
+        const others = Object.entries(next)
+          .filter(([mode]) => mode !== DEFAULT_PAYMENT_MODE)
+          .reduce((sum, [, amount]) => sum + (parseFloat(amount) || 0), 0);
+        const rest = Math.round(Math.max(0, finalTotal - others) * 100) / 100;
+        next[DEFAULT_PAYMENT_MODE] = rest > 0 ? String(rest) : '';
+      }
+      return next;
     });
   };
 
@@ -289,8 +318,10 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                       min="0"
                       step="0.01"
                       value={paymentInputs[id] || ''}
-                      onChange={e => setPaymentInputs(inputs => ({ ...inputs, [id]: e.target.value }))}
-                      onFocus={() => handlePaymentInputFocus(id)}
+                      onChange={e => handlePaymentInputChange(id, e.target.value)}
+                      onFocus={e => handlePaymentInputFocus(id, e.target)}
+                      aria-label={mode}
+                      inputMode="decimal"
                       placeholder={t('payment.amount_placeholder')}
                       className="flex-1"
                       size="sm"
@@ -317,7 +348,12 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                 {t('payment.short_by', { amount: formatCurrency(shortfall) })}
               </p>
             )}
-            {paymentsTotal > finalTotal && (
+            {isNonCashOver && (
+              <p role="alert" className="text-sm font-medium text-red-700">
+                {t('payment.non_cash_over')}
+              </p>
+            )}
+            {paymentsTotal > finalTotal && !isNonCashOver && (
               <p className="text-yellow-700 text-sm font-medium">
                 {t('payment.change_due', { amount: formatCurrency(paymentsTotal - finalTotal) })}
               </p>
@@ -376,8 +412,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           {/* Payment Button */}
           <Button
             onClick={handlePayment}
-            disabled={isProcessing || payments.length === 0 || isShort}
-            variant={isProcessing || payments.length === 0 || isShort ? "secondary" : "default"}
+            disabled={isProcessing || cannotPay}
+            variant={isProcessing || cannotPay ? "secondary" : "default"}
             className="w-full"
           >
             {isProcessing ? (

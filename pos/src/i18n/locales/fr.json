@@ -87,6 +87,7 @@
     "pay_button": "Payer {{amount}}",
     "processing": "Traitement...",
     "short_by": "Manque {{amount}}",
+    "non_cash_over": "Le QR ou la carte ne peut pas dépasser la note. Seules les espèces rendent la monnaie.",
     "change_due": "Monnaie à rendre : {{amount}}",
     "success": "Paiement réussi : {{amount}} reçu"
   },
