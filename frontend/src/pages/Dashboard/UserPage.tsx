@@ -1,7 +1,21 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
-import { Users, Plus, ShieldCheck, Edit2 } from 'lucide-react';
-import { Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
+import { Users, Plus, ShieldCheck, Edit2, KeyRound } from 'lucide-react';
+import {
+  Button,
+  Badge,
+  Input,
+  showToast,
+  PageHeader,
+  EmptyState,
+  SkeletonRows,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@ury/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { dashboardService } from '../../services/dashboard';
 import { call, parseFrappeError, roleLabel } from '@ury/core';
@@ -49,6 +63,10 @@ export const UserPage: React.FC = () => {
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [editingUser, setEditingUser] = useState<UserRecord | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
+  const [pinTarget, setPinTarget] = useState<UserRecord | null>(null);
+  const [managerPin, setManagerPin] = useState('');
+  const [managerPinConfirmation, setManagerPinConfirmation] = useState('');
+  const [savingPin, setSavingPin] = useState(false);
 
   const [newUser, setNewUser] = useState<UserForm>({
     first_name: '',
@@ -90,6 +108,39 @@ export const UserPage: React.FC = () => {
     setEditingUser(null);
     setNewUser({ first_name: '', last_name: '', email: '', role: 'URY Cashier', password: '', enabled: true });
     setIsDrawerOpen(true);
+  };
+
+  const openManagerPinDialog = (user: UserRecord) => {
+    setManagerPin('');
+    setManagerPinConfirmation('');
+    setPinTarget(user);
+  };
+
+  const handleSaveManagerPin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pinTarget) return;
+    if (!activeBranchId || activeBranchId === 'all') {
+      showToast.error('Select one branch before setting a manager PIN.');
+      return;
+    }
+
+    setSavingPin(true);
+    try {
+      await call.post('ury.ury.api.trevo_refunds.set_manager_pin', {
+        branch: activeBranchId,
+        manager: pinTarget.name,
+        pin: managerPin,
+        confirmation: managerPinConfirmation,
+      });
+      setPinTarget(null);
+      setManagerPin('');
+      setManagerPinConfirmation('');
+      showToast.success('Manager PIN saved. It cannot be viewed later.');
+    } catch (err) {
+      showToast.error(parseFrappeError(err, 'Could not save this manager PIN'));
+    } finally {
+      setSavingPin(false);
+    }
   };
 
   const openEditDrawer = async (user: UserRecord) => {
@@ -237,9 +288,31 @@ export const UserPage: React.FC = () => {
                     </Badge>
                   </td>
                   <td className="px-6 py-4 text-right" data-label="Actions">
-                    <Button variant="ghost" size="sm" onClick={() => openEditDrawer(user)} className="text-gray-500 hover:text-primary">
-                      <Edit2 className="w-4 h-4" />
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      {staffRole(user.roles) === 'URY Manager' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          type="button"
+                          aria-label={`Set PIN for ${user.full_name || user.name}`}
+                          title="Set or reset manager PIN"
+                          onClick={() => openManagerPinDialog(user)}
+                          className="cursor-pointer text-gray-500 hover:text-primary"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        aria-label={`Edit ${user.full_name || user.name}`}
+                        onClick={() => openEditDrawer(user)}
+                        className="cursor-pointer text-gray-500 hover:text-primary"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -325,6 +398,70 @@ export const UserPage: React.FC = () => {
           </div>
         </form>
       </SideDrawer>
+
+      <Dialog
+        open={!!pinTarget}
+        onOpenChange={(open) => {
+          if (!open && !savingPin) setPinTarget(null);
+        }}
+      >
+        <DialogContent className="w-full max-w-sm bg-white">
+          <DialogHeader>
+            <DialogTitle>Set manager PIN</DialogTitle>
+            <DialogDescription>
+              {pinTarget?.full_name || pinTarget?.name} can use this PIN to approve refunds. It is stored as a one-way hash and cannot be viewed.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveManagerPin} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="manager-pin" className="text-sm font-medium text-gray-800">New PIN</label>
+              <Input
+                id="manager-pin"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                minLength={4}
+                maxLength={6}
+                value={managerPin}
+                onChange={(event) => setManagerPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="4 to 6 digits"
+                required
+                disabled={savingPin}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="manager-pin-confirm" className="text-sm font-medium text-gray-800">Confirm PIN</label>
+              <Input
+                id="manager-pin-confirm"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                minLength={4}
+                maxLength={6}
+                value={managerPinConfirmation}
+                onChange={(event) => setManagerPinConfirmation(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="Enter the PIN again"
+                required
+                disabled={savingPin}
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => setPinTarget(null)}
+                disabled={savingPin}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="cursor-pointer" disabled={savingPin || managerPin.length < 4 || managerPinConfirmation.length < 4}>
+                {savingPin ? 'Saving...' : 'Save PIN'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

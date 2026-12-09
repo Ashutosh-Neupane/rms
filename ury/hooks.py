@@ -183,7 +183,10 @@ extend_doctype_class = {
 doc_events = {
     "POS Invoice": {
         "before_insert": "ury.ury.hooks.ury_pos_invoice.before_insert",
-        "validate": "ury.ury.hooks.ury_pos_invoice.validate",
+        "validate": [
+            "ury.ury.api.trevo_refunds.reject_unapproved_return",
+            "ury.ury.hooks.ury_pos_invoice.validate",
+        ],
         "after_insert":"ury.ury.api.ury_kot_order_number.set_order_number",
         "before_submit": [
             "ury.ury.hooks.ury_pos_invoice.before_submit",
@@ -223,6 +226,8 @@ doc_events = {
 		"validate": "ury.ury.api.ury_menu_course_validation.validate_priority",
 	}    
 }
+
+after_migrate = ["ury.ury.api.trevo_refunds.ensure_custom_fields"]
 
 # Scheduled Tasks
 # ---------------

@@ -2049,7 +2049,7 @@ def _validate_additional_discount(additional_discount, pos_profile):
 
 # Method for URY POS
 @frappe.whitelist()
-def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None):
+def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, buyer_pan=None):
     additionalDiscount = _validate_additional_discount(additionalDiscount, pos_profile)
 
     order_type =  invoice_name = frappe.get_value("POS Invoice",invoice , "order_type")
@@ -2061,23 +2061,16 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
 
     invoice.customer = customer
     invoice.pos_profile = pos_profile
-    
+
+    # Optional buyer PAN for the IRD sales register (Nepal PAN/VAT numbers are 9 digits).
+    buyer_pan = (buyer_pan or "").strip()
+    if buyer_pan:
+        if not (buyer_pan.isdigit() and len(buyer_pan) == 9):
+            frappe.throw(_("Buyer PAN must be exactly 9 digits."))
+        invoice.tax_id = buyer_pan
 
     if additionalDiscount:
-        discount_val = frappe.utils.flt(additionalDiscount)
-        if discount_val < 0 or discount_val > 100:
-            frappe.throw(_("Discount percentage must be between 0 and 100"))
-        
-        pos_prof = frappe.get_cached_doc("POS Profile", pos_profile)
-        if not pos_prof.get("allow_discount_change") and not pos_prof.get("custom_enable_discount"):
-            frappe.throw(_("Discount is not allowed for this POS Profile"))
-        
-        allowed_roles = {"Administrator", "System Manager", "URY Admin", "URY Manager", "URY Cashier"}
-        user_roles = set(frappe.get_roles(frappe.session.user))
-        if not allowed_roles.intersection(user_roles):
-            frappe.throw(_("Not permitted to apply discounts"), frappe.PermissionError)
-
-        invoice.additional_discount_percentage = discount_val
+        invoice.additional_discount_percentage = additionalDiscount  # already validated and sanitised
     else:
         invoice.additional_discount_percentage = 0
         

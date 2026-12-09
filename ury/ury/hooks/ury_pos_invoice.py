@@ -16,6 +16,13 @@ def validate(doc, method):
     validate_price_list(doc, method)
     validate_table_reservation_lock(doc, method)
     reset_stale_estimate(doc)
+    validate_return_reason(doc, method)
+
+
+def validate_return_reason(doc, method):
+    # IRD sales return register needs a reason for every credit note.
+    if doc.get("is_return") and not (doc.get("custom_return_reason") or "").strip():
+        frappe.throw(frappe._("Return Reason is required for a return."), title=frappe._("Return Reason"))
 
 
 def reset_stale_estimate(doc):

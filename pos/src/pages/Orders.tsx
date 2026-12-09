@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Clock, User, UserCheck, Receipt, Printer, Pencil, X, GitBranch, GitMerge, ChefHat, Utensils, ShoppingBag } from 'lucide-react';
+import { Clock, User, UserCheck, Receipt, Printer, Pencil, X, GitBranch, GitMerge, ChefHat, Utensils, ShoppingBag, RotateCcw } from 'lucide-react';
 import { Badge, Button, Sheet, SheetContent, SheetTitle, cn } from '@ury/ui';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@ury/ui';
 import { showToast } from '@ury/ui';
@@ -17,7 +17,7 @@ import BillMergeDialog from '../components/BillMergeDialog';
 import OrderActionsMenu from '../components/OrderActionsMenu';
 import SplitGroupPanel from '../components/SplitGroupPanel';
 import MergedBillPanel from '../components/MergedBillPanel';
-import { printOrder, type PrintKind } from '../lib/print';
+import { DEFAULT_BILL_PRINT_FORMAT, printOrder, type PrintKind } from '../lib/print';
 import { call } from '@ury/core';
 import { splitBill } from '../lib/order-api';
 import {
@@ -32,6 +32,7 @@ import {
 } from '../lib/invoice-api';
 import { formatMergedTableLabel } from '../lib/table-utils';
 import { t } from '../i18n';
+import RefundDialog from '../components/RefundDialog';
 
 interface KotStatus {
   name: string;
@@ -110,6 +111,7 @@ export default function Orders() {
   const [cancelLoading, setCancelLoading] = React.useState(false);
   const [editLoading, setEditLoading] = React.useState(false);
   const [showPaymentDialog, setShowPaymentDialog] = React.useState(false);
+  const [showRefundDialog, setShowRefundDialog] = React.useState(false);
   const [showSplitDialog, setShowSplitDialog] = React.useState(false);
   const [showMergeDialog, setShowMergeDialog] = React.useState(false);
   const [orderActionsMenuOpen, setOrderActionsMenuOpen] = React.useState(false);
@@ -323,6 +325,8 @@ export default function Orders() {
 
   // Payment comes first: an unpaid order can only be printed as an estimate.
   const isUnpaid = selectedOrder?.status === 'Draft' || selectedOrder?.status === 'Unbilled';
+  const canRefund =
+    selectedOrder?.status === 'Paid' || selectedOrder?.status === 'Consolidated';
 
   async function handlePrintOrder(kind: PrintKind) {
     if (!selectedOrder || !posStore.posProfile) return;
@@ -342,6 +346,25 @@ export default function Orders() {
     } finally {
       setIsPrinting(false);
     }
+  }
+
+  async function handleRefundCreated(returnInvoice: string) {
+    showToast.success(t('refund.success_toast', { invoice: returnInvoice }));
+    try {
+      await fetchOrders();
+    } catch (err) {
+      showToast.error(parseFrappeError(err, t('refund.refresh_failed')));
+    }
+  }
+
+  async function handlePrintRefund(returnInvoice: string) {
+    if (!posStore.posProfile) throw new Error(t('refund.print_failed'));
+    await printOrder({
+      orderId: returnInvoice,
+      posProfile: posStore.posProfile,
+      printFormat: DEFAULT_BILL_PRINT_FORMAT,
+      kind: 'bill',
+    });
   }
 
   async function handleSplitBill(payload: {
@@ -775,6 +798,17 @@ export default function Orders() {
                     {t('order.payment')}
                   </Button>
                 )}
+                {canRefund && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="shrink-0 gap-2 cursor-pointer"
+                    onClick={() => setShowRefundDialog(true)}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    {t('refund.open')}
+                  </Button>
+                )}
                 {/* Total */}
                 <span className="ms-auto text-xl font-bold text-gray-900 whitespace-nowrap">
                   {isMergedBill(selectedOrder) ? (
@@ -808,6 +842,15 @@ export default function Orders() {
           discountPercentage={selectedOrder.additional_discount_percentage}
           discountAmount={selectedOrder.discount_amount}
           printFormat={resolvePrintFormat(selectedOrder, posStore.posProfile?.print_format)}
+        />
+      )}
+      {selectedOrder && (
+        <RefundDialog
+          open={showRefundDialog}
+          invoice={selectedOrder.name}
+          onOpenChange={setShowRefundDialog}
+          onRefundCreated={handleRefundCreated}
+          onPrintRefund={handlePrintRefund}
         />
       )}
       {selectedOrder && (
