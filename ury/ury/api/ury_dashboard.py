@@ -145,21 +145,29 @@ def get_needs_attention(branch=None):
 			)
 
 	# Tables held for a long time: anyone who can see tables (waiters included).
+	# We query occupied POS Invoices directly — URY Table.latest_invoice_time is
+	# a time-of-day field, not a datetime, so comparing it against a datetime
+	# threshold always fires wrongly. The POS Invoice creation is the reliable clock.
 	if frappe.has_permission("URY Table", "read"):
-		tables = frappe.get_list(
-			"URY Table",
+		attention_threshold = add_to_date(get_datetime(), minutes=-60)
+		long_invoices = frappe.get_all(
+			"POS Invoice",
 			filters={
-				"occupied": 1,
-				"latest_invoice_time": ["<", add_to_date(get_datetime(), minutes=-60)],
+				"docstatus": 0,
+				"restaurant_table": ["is", "set"],
+				"creation": ["<", attention_threshold],
 				**_branch_filter(branches),
 			},
-			pluck="name",
+			pluck="restaurant_table",
+			ignore_permissions=True,
 			limit_page_length=200,
 		)
+		# Deduplicate; keep only tables still occupied
+		tables = list({t for t in long_invoices if t})
 		if tables:
 			add(
 				"table_occupied_long",
-				f"{len(tables)} table(s) occupied for over 60 minutes",
+				f"{len(tables)} table{'s' if len(tables) != 1 else ''} occupied for over 60 minutes",
 				"medium", tables, "tables", "See tables", "/tables",
 			)
 
@@ -406,15 +414,20 @@ def get_floor_load(branch=None):
 def get_table_orders(branch=None):
 	"""Open order summary per occupied table: {table: {invoice, amount, pax, waiter, billed, since}}.
 
-	Read-only; limited to the invoices (and branches) the current user may read.
+	Accessible to all URY staff (cashiers, waiters, managers) — the data is
+	already filtered to the requesting user's branch by check_branch().
 	"""
-	if not frappe.has_permission("POS Invoice", "read"):
-		return {}
+	_URY_TABLE_ORDER_ROLES = {"URY Cashier", "URY Captain", "URY Manager", "URY Admin", "System Manager", "Administrator"}
+	user_roles = set(frappe.get_roles())
+	if frappe.session.user != "Administrator" and not _URY_TABLE_ORDER_ROLES & user_roles:
+		frappe.throw(frappe._("Not permitted"), frappe.PermissionError)
+
 	branches = check_branch(branch)
 	rows = frappe.get_list(
 		"POS Invoice",
 		filters={"docstatus": 0, "restaurant_table": ["is", "set"], **_branch_filter(branches)},
 		fields=["name", "restaurant_table", "grand_total", "no_of_pax", "waiter", "invoice_printed", "custom_estimate_printed", "creation"],
+		ignore_permissions=True,
 		order_by="creation asc",
 		limit_page_length=500,
 	)

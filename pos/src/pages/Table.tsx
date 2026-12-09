@@ -618,6 +618,7 @@ const TableView = () => {
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
+      refreshSummaries();
       showToast.success(t('tables.transfer_success'));
     } catch (error) {
       showToast.error(error instanceof Error ? error.message : t('tables.transfer_failed'));
@@ -635,6 +636,7 @@ const TableView = () => {
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
+      refreshSummaries();
       showToast.success(t('tables.captain_transfer_success'));
     } catch (error) {
       showToast.error(error instanceof Error ? error.message : t('tables.transfer_failed'));
@@ -650,6 +652,7 @@ const TableView = () => {
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
+      refreshSummaries();
       setMergeSourceTable(null);
     } catch (error) {
       showToast.error(error instanceof Error ? error.message : 'Failed to merge tables');
@@ -664,6 +667,7 @@ const TableView = () => {
       if (selectedRoom) {
         await loadTables(selectedRoom, { useCache: false });
       }
+      refreshSummaries();
       setUnmergeSourceTable(null);
     } catch (error) {
       showToast.error(error instanceof Error ? error.message : 'Failed to unmerge tables');
