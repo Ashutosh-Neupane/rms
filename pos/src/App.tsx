@@ -12,14 +12,25 @@ import KotAlertListener from './components/KotAlertListener';
 import KotReadyListener from './components/KotReadyListener';
 import { ToastProvider } from '@ury/ui';
 import { usePOSStore } from './store/pos-store';
+import { useRootStore } from './store/root-store';
 import { useEffect } from 'react';
 import { getActiveLanguage } from './i18n';
 
+const KITCHEN_ONLY_ROLES = new Set(['URY Kitchen']);
+
+function KitchenRedirect() {
+  // A user whose only URY role is URY Kitchen has no business in the POS —
+  // send them to the kitchen display URL so the page reloads as KitchenApp.
+  useEffect(() => {
+    window.location.href = '/kitchen/';
+  }, []);
+  return null;
+}
+
 function App() {
-  const {
-    initializeApp
-  } = usePOSStore();
-  
+  const { initializeApp } = usePOSStore();
+  const { user } = useRootStore();
+
   useEffect(() => {
     initializeApp();
   }, [initializeApp]);
@@ -30,6 +41,12 @@ function App() {
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
     document.documentElement.lang = lang || 'en';
   }, []);
+
+  // Kitchen-only staff should not see the POS session screen at all.
+  const isKitchenOnly =
+    !!user?.roles?.length &&
+    user.roles.every((r) => KITCHEN_ONLY_ROLES.has(r) || r === 'Guest');
+  if (isKitchenOnly) return <KitchenRedirect />;
 
   return (
     <>

@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, validate_email_address
 
-STAFF_ROLES = ("URY Cashier", "URY Captain", "URY Manager")
+STAFF_ROLES = ("URY Cashier", "URY Captain", "URY Kitchen", "URY Manager")
 MANAGING_ROLES = {"URY Manager", "URY Admin", "System Manager"}
 PROTECTED_ROLES = {"System Manager", "URY Admin"}
 MIN_PASSWORD_LENGTH = 8

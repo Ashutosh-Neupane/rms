@@ -26,18 +26,12 @@ export interface ConfigState {
 }
 
 /**
- * The app's fixed POS role vocabulary, defined by `ury/fixtures/role.json`
- * (not per-installation POS Profile config) — the same way `Administrator`/
- * `System Manager` are already treated as fixed platform concepts elsewhere
- * in this file. These are always allowed to enter the app; POS Profile's
- * role-permission child tables (below) are opt-in CAPABILITY grants layered
- * on top (billing, transfer, table-order restriction-exemption), not a
- * registry of "who is a POS user" — verified against a real restored POS
- * Profile, where `role_allowed_for_billing` / `transfer_role_permissions` /
- * `role_restricted_for_table_order` do NOT reference "URY Captain" at all,
- * which would leave Captain locked out if this set were config-only.
+ * The app's fixed POS role vocabulary, defined by `ury/fixtures/role.json`.
+ * These are always allowed to enter the app. URY Kitchen is included so
+ * kitchen staff can reach /kitchen/* (same JS bundle) without hitting the
+ * "Permission Required" gate that shows when they accidentally open /pos.
  */
-const URY_POS_ROLES = ['URY Captain', 'URY Cashier', 'URY Manager'];
+const URY_POS_ROLES = ['URY Captain', 'URY Cashier', 'URY Manager', 'URY Kitchen'];
 
 /**
  * Allowed-to-enter-the-app role set: the fixed URY POS role vocabulary

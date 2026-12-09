@@ -37,6 +37,7 @@ interface UserRecord {
 const STAFF_ROLES = [
   { value: 'URY Cashier', label: 'Cashier' },
   { value: 'URY Captain', label: 'Waiter' },
+  { value: 'URY Kitchen', label: 'Kitchen' },
   { value: 'URY Manager', label: 'Manager' },
 ];
 
