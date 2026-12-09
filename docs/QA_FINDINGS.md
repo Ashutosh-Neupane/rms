@@ -20,7 +20,7 @@ Each fix below was checked on a throwaway copy.
 | 2 VAT on bill after discount | Fixed on receipt, tax invoice and estimate templates (estimate prints no VAT line; merged format changed, not tested) |
 | 3 Waiters cannot use POS | Fixed. Not tested: counters with several cashiers, and yesterday's session still open |
 | 4 New staff cannot work | Fixed: role, password, branch and counter are set. Editing an existing person was not tested |
-| 5 No return or refund | **Open**: planned with a manager PIN, see `docs/TREVO_REFUND_PLAN.md` |
+| 5 No return or refund | **Fixed (9 Dec 2026)**: manager-PIN refund from Orders → Recently Paid. Full return, partial return, cash refund, original-method refund, PIN lockout after 5 wrong tries — all tested on `trevo-qa.localhost`. Discounted bills scale the refund proportionally. |
 | 6 Times 15 minutes off | Fixed: real site set to Asia/Kathmandu with the owner's approval. Earlier records keep their old times |
 | 7 Table transfer | Fixed: hidden from people not allowed; managers can now get in |
 | 8 Customer required | Fixed: table and take-away orders use "Walk-in Customer" |
@@ -44,6 +44,16 @@ with a session dated the day before, including closing it. Not tested: several c
 ### Still not started
 Closing with several cashiers, IRD adapter (step 3), the visual upgrade (step 4), Playwright smoke suite
 and QA process (step 5).
+
+### Discount: tested and working (9 Dec 2026)
+`custom_enable_discount` on the POS Profile gates the discount section in the payment dialog. The
+server (`_validate_additional_discount`) re-validates independently. Tested on `trevo-qa.localhost`:
+- 2 × Burger (Rs 180) = Rs 360. Apply 10% → Rs 324 paid. `additional_discount_percentage = 10`,
+  `discount_amount = 36` recorded on the POS Invoice. ✓
+- Partial refund of 1 Burger from a 10%-discounted bill: refund amount = Rs 162 (180 × 0.9). ✓
+- Full refund of the discounted bill: Rs 324 returned. ✓
+- Duplicate discount validation code removed from `make_invoice`; `_validate_additional_discount`
+  is the single authoritative check.
 
 ## S1
 
