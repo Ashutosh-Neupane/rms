@@ -34,7 +34,17 @@ Each fix below was checked on a throwaway copy.
 | New: table freed too early | Fixed: paying or cancelling one half of a split bill left the other unpaid on a "Free" table |
 | New: "Switch to Desk" on the opening screen | Fixed: administrators only |
 | Split bill, merged bill | Tested and working |
-| 14, 15, 16, 20, 21, S3 list | Open. 21: the PAN can now be entered; VAT is still 5% |
+| 14, 15, 16, 20, 21, S3 list | 14: Fixed (table card refreshes summaries after transfer/merge). 15: Fixed (URY Kitchen role + redirect). 16: Fixed (uses POS Invoice creation time). 20: Fixed (get_table_orders uses role check, not DocType permission). 21: PAN can be entered; VAT still 5% |
+
+### Round 1 bug fixes done (9 Dec 2026)
+- **Finding 15 (Kitchen role)**: Added `URY Kitchen` role to fixtures. Kitchen-only staff are redirected from `/pos` to `/kitchen` automatically; they no longer see the POS session-opening screen.
+- **Finding 16 (Needs attention timer)**: The 60-minute table alert was comparing `URY Table.latest_invoice_time` (a time-of-day field, not a datetime) against a full datetime — always fired immediately. Fixed to compare `POS Invoice.creation` directly.
+- **Finding 20 (Floor layout 403)**: `get_table_orders` used `frappe.has_permission("POS Invoice", "read")` — `URY Manager` has no such permission. Fixed to check URY roles explicitly with `ignore_permissions=True` on the already branch-scoped query.
+- **Finding 14 (Table card after transfer/merge)**: After transfer, merge, or unmerge, `refreshSummaries()` is now called so the card shows the correct amount, waiter and time immediately.
+- **Item-wise report discount**: `SUM(b.amount)` replaced with `SUM(b.amount * discount_factor)` where `discount_factor = (100 − additional_discount_percentage) / 100`. Bills with discounts no longer overstate revenue.
+- **Currency symbol (Rs)**: `getCurrencySymbol()` now checks `KNOWN_SYMBOLS` before the boot map, so NPR always shows `Rs` even when the DB has the Unicode sign `₨`.
+- **"Send to kitchen" button**: Renamed from "Add New Order".
+- 9/9 stock tests + 3/3 refund tests still pass.
 
 ### Orders after midnight: built
 Settings > Day end sets the hour (midnight to 6 am) per branch. Until then the same session takes and
