@@ -10,8 +10,9 @@ export function getCurrencySymbol(): string {
   const saved = storage.getItem('currencySymbol');
   if (saved) return saved;
   const boot = typeof window === 'undefined' ? undefined : window.frappe?.boot;
-  const code = boot?.sysdefaults?.currency;
-  const fromBoot = code && (boot?.currency_symbols?.[code] || KNOWN_SYMBOLS[code]);
+  const code = boot?.sysdefaults?.currency;  // KNOWN_SYMBOLS takes precedence — the site DB may have a Unicode sign (₨)
+  // but we want the display symbol the user expects (Rs for NPR).
+  const fromBoot = code && (KNOWN_SYMBOLS[code] || boot?.currency_symbols?.[code]);
   return fromBoot || 'Rs';
 }
 
@@ -38,8 +39,8 @@ export function flt(v: number | string | null | undefined, decimals: number = 2)
 }
 
 /**
- * Formats a number as compact Indian-style currency for chart axes/labels,
- * e.g. 600000 -> "₹6L", 12500000 -> "₹1.25Cr", 8200 -> "₹8.2k".
+ * Formats a number as compact currency for chart axes/labels,
+ * e.g. 600000 → "Rs 6L", 12500000 → "Rs 1.25Cr", 8200 → "Rs 8.2k".
  */
 export function formatCompactCurrency(amount: number): string {
   const symbol = getCurrencySymbol();

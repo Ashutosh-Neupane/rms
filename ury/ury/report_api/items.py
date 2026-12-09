@@ -59,6 +59,11 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 		GROUP BY b.`item_code`
 	"""
 
+	# The discount factor scales each line amount by the bill-level discount.
+	# a.additional_discount_percentage is the header-level percentage (0–100);
+	# b.amount stores qty × rate before that discount is applied.
+	discount_factor = "((100 - COALESCE(a.`additional_discount_percentage`, 0)) / 100)"
+
 	total_count = frappe.db.sql(
 		f"SELECT COUNT(*) AS total FROM (SELECT 1 {base_sql}) AS sub",
 		params,
@@ -66,7 +71,7 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 	)[0]["total"]
 
 	summary_row = frappe.db.sql(
-		f"SELECT ROUND(SUM(b.`qty`), 2) AS total_qty, ROUND(SUM(b.`amount`), 2) AS total_amount {base_sql.replace('GROUP BY b.`item_code`', '')}",
+		f"SELECT ROUND(SUM(b.`qty`), 2) AS total_qty, ROUND(SUM(b.`amount` * {discount_factor}), 2) AS total_amount {base_sql.replace('GROUP BY b.`item_code`', '')}",
 		params,
 		as_dict=True,
 	)[0]
@@ -80,7 +85,7 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 			c.`item_name` AS item_name,
 			c.`item_group` AS item_group,
 			ROUND(SUM(b.`qty`), 2) AS qty,
-			ROUND(SUM(b.`amount`), 2) AS amount
+			ROUND(SUM(b.`amount` * {discount_factor}), 2) AS amount
 		{base_sql}
 		ORDER BY amount DESC
 		LIMIT %(limit)s OFFSET %(offset)s
