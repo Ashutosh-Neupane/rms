@@ -7,7 +7,6 @@ import { setupService } from '../../services/setup';
 import type { SetupOptionValue, SetupPayload } from '../../services/setup';
 import setupSchema from '../../data/forms/setup.json';
 import { ProgressModal } from '../../components/setup/ProgressModal';
-import { Switch } from '../../components/ui/switch';
 
 const FISCAL_YEARS: Record<string, string> = {
   Afghanistan: '12-21',
@@ -81,7 +80,6 @@ export default function SetupPage() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [installationType, setInstallationType] = useState<'minimal' | 'advanced'>('minimal');
-  const [setupUryDemo, setSetupUryDemo] = useState(false);
   const [progressSteps, setProgressSteps] = useState<string[]>([]);
   const pendingSubmit = useRef<PendingSubmit | null>(null);
   const finishedRef = useRef(false);
@@ -191,9 +189,7 @@ export default function SetupPage() {
     setActiveIndex((current) => Math.max(current, progressSteps.length));
 
     setTimeout(() => {
-      if (pending.payload.setup_ury_demo) {
-        window.location.href = '/ury/dashboard';
-      } else if (pending.installationType === 'minimal') {
+      if (pending.installationType === 'minimal') {
         navigate('/setup-wizard/1');
       } else {
         window.location.href = '/app';
@@ -237,11 +233,10 @@ export default function SetupPage() {
     const payload: SetupPayload = {
       ...formRef.current.getValues(),
       installation_type: installationType,
-      setup_ury_demo: setupUryDemo,
     };
 
     try {
-      const steps = await setupService.getProgressSteps(setupUryDemo);
+      const steps = await setupService.getProgressSteps();
       setProgressSteps(
         steps.length
           ? steps.map((step) => step.status)
@@ -287,23 +282,6 @@ export default function SetupPage() {
             ))}
           </div>
         </div>
-
-        <div className="rounded-lg border border-border p-4 flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <label htmlFor="setup-ury-demo" className="text-sm font-semibold text-foreground cursor-pointer">
-              Set up with demo data
-            </label>
-            <p className="text-sm text-muted-foreground">
-              Adds a sample branch, rooms, tables, menu, and POS you can change or delete later.
-            </p>
-          </div>
-          <Switch
-            id="setup-ury-demo"
-            checked={setupUryDemo}
-            onCheckedChange={(checked) => setSetupUryDemo(checked === true)}
-            disabled={submitting}
-          />
-        </div>
       </div>
       
       {submitting && (
@@ -313,11 +291,7 @@ export default function SetupPage() {
           error={error}
           steps={progressSteps}
           eventName="setup_task"
-          description={
-            setupUryDemo
-              ? 'This can take a few minutes if demo data is on.'
-              : 'Setting things up, this usually takes less than a minute.'
-          }
+          description="Setting things up, this usually takes less than a minute."
           onStepChange={setActiveIndex}
           onReady={doApiCall}
           onComplete={handleSetupComplete}

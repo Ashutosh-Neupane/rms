@@ -13,7 +13,7 @@ import validationMessages from '../../data/validations.json';
 
 export interface DynamicFormHandle {
   validate(): boolean;
-  getValues(): Omit<SetupPayload, 'installation_type' | 'setup_ury_demo'>;
+  getValues(): Omit<SetupPayload, 'installation_type'>;
   setFieldValue(id: string, value: string): void;
 }
 

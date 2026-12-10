@@ -71,42 +71,7 @@ setup_wizard_requires = [
     "assets/ury/js/setup_wizard.js",
 ]
 
-setup_wizard_stages = "ury.setup.setup_wizard.get_setup_stages"
 
-ury_demo_master_doctypes = [
-    "Gender",
-    "Item Group",
-    "Item",
-    "Item Price",
-    "Customer Group",
-    "Customer",
-    "User",
-    "Employee",
-    "BOM",
-    "Supplier Group",
-    "Supplier",
-    "Branch",
-    "URY Menu Course",
-    "URY Menu",
-    "URY Room",
-    "URY Restaurant",
-    "URY Table",
-    "Product Bundle",
-    # POS Profile before URY Production Unit: the production unit links to it, and on
-    # Frappe v16 inserting it first fails ("Could not find POS Profile: Demo Profile")
-    "POS Profile",
-    "URY Production Unit",
-    "URY Report Settings",
-]
-
-ury_demo_transaction_doctypes = [
-    "Production Plan",
-    "Material Request",
-    "Purchase Order",
-    "Sales Order",
-    "Journal Entry",
-    "Payment Entry"
-]
 # Home Pages
 # ----------
 
@@ -265,9 +230,7 @@ scheduler_events = {
 # Overriding Methods
 # ------------------------------
 #
-override_whitelisted_methods = {
-	"erpnext.setup.demo.clear_demo_data": "ury.setup.demo.clear_demo_data"
-}
+# override_whitelisted_methods = {}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,

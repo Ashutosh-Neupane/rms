@@ -38,7 +38,6 @@ export interface SetupPayload {
   chart_of_accounts?: string;
   fy_start_date: string;
   installation_type: 'minimal' | 'advanced';
-  setup_ury_demo: boolean;
 }
 
 export interface SetupProgressStep {
@@ -55,10 +54,8 @@ export const setupService = {
     const res = await call<FrappeResponse<CountryDefaults>>('ury.ury.api.minimal.setup_organization.get_country_defaults', { country });
     return res.message;
   },
-  async getProgressSteps(setupUryDemo: boolean): Promise<SetupProgressStep[]> {
-    const res = await call<FrappeResponse<SetupProgressStep[]>>('ury.ury.api.minimal.setup_organization.get_setup_progress_steps', {
-      setup_ury_demo: setupUryDemo ? 1 : 0,
-    });
+  async getProgressSteps(): Promise<SetupProgressStep[]> {
+    const res = await call<FrappeResponse<SetupProgressStep[]>>('ury.ury.api.minimal.setup_organization.get_setup_progress_steps');
     const steps = res.message;
     return Array.isArray(steps) ? steps : [];
   },

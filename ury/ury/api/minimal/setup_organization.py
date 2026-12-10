@@ -84,8 +84,6 @@ def get_country_defaults(country):
     }
 
 def _normalize_setup_payload(payload=None, **kwargs):
-    from ury.setup.setup_wizard import _wants_ury_demo
-
     if payload is None:
         payload = kwargs.copy()
     elif isinstance(payload, str):
@@ -103,23 +101,21 @@ def _normalize_setup_payload(payload=None, **kwargs):
         payload["fy_start_date"] = fy_start_dt.strftime("%Y-%m-%d")
         payload["fy_end_date"] = fy_end_dt.strftime("%Y-%m-%d")
 
-    for field in ["admin_password", "email", "first_name", "last_name", "cmd", "setup_demo"]:
+    for field in ["admin_password", "email", "first_name", "last_name", "cmd", "setup_demo", "setup_ury_demo"]:
         payload.pop(field, None)
 
-    payload["setup_ury_demo"] = 1 if _wants_ury_demo(payload) else 0
     return payload
 
 
 @frappe.whitelist()
-def get_setup_progress_steps(setup_ury_demo=0):
+def get_setup_progress_steps():
     """Stage labels Frappe will run, so the wizard can list them before work starts."""
     from frappe.desk.page.setup_wizard.setup_wizard import get_setup_stages
-    from ury.setup.setup_wizard import _wants_ury_demo
 
     if frappe.session.user == "Guest":
         frappe.throw("Not permitted")
 
-    args = frappe._dict({"setup_ury_demo": 1 if _wants_ury_demo({"setup_ury_demo": setup_ury_demo}) else 0})
+    args = frappe._dict()
     steps = []
     for stage in get_setup_stages(args):
         app = "frappe"
