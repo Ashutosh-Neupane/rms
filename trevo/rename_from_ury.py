@@ -75,6 +75,7 @@ def text_fix(s):
 		(r"/assets/ury/", "/assets/trevo/"),
 		(r"\bury\.ury_pos\b", "trevo.trevo_pos"),
 		(r"\bury\.ury\b", "trevo.trevo"),
+		(r"\btabURY\b", "tabTrevo"),
 		(r"\bURY(?=[A-Z])", "Trevo"),
 		(r"\bURY\b", "Trevo"),
 		(r"\bury(?=_)", "trevo"),
@@ -161,11 +162,15 @@ def run():
 		("Custom HTML Block", "html", "name"), ("Custom HTML Block", "style", "name"),
 		("Client Script", "script", "name"), ("Print Format", "html", "name"),
 		("Web Form Field", "options", "name"), ("Report", "query", "name"),
+		("Workspace", "content", "name"), ("Sidebar Item", "link_to", "name"), ("Workspace Link", "link_to", "name"),
+		("Workspace Shortcut", "link_to", "name"),
 	):
 		if not frappe.db.table_exists(tbl):
 			continue
-		for (nm, v) in frappe.db.sql(f"select `{key}`, `{col}` from `tab{tbl}` where binary `{col}` like '%%URY%%' or `{col}` like '%%ury.%%' or `{col}` like '%%/ury%%'"):
+		for (nm, v) in frappe.db.sql(f"select `{key}`, `{col}` from `tab{tbl}` where `{col}` like '%%ury%%'"):
 			frappe.db.sql(f"update `tab{tbl}` set `{col}`=%s where `{key}`=%s", (text_fix(v), nm))
+	for (dt_, f, v) in frappe.db.sql("select doctype, field, value from tabSingles where value like 'URY %%'"):
+		frappe.db.sql("update tabSingles set value=%s where doctype=%s and field=%s", (text_fix(v), dt_, f))
 	for (f, v) in frappe.db.sql("select field, value from tabSingles where doctype in ('Website Settings','Navbar Settings','System Settings') and (value like '%%/assets/ury/%%' or value like '%%URY%%')"):
 		frappe.db.sql("update tabSingles set value=%s where field=%s and value=%s and doctype in ('Website Settings','Navbar Settings','System Settings')", (text_fix(v), f, v))
 	frappe.db.sql("delete from `__global_search` where doctype like 'URY %'")
