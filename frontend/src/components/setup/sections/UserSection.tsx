@@ -1,7 +1,7 @@
 import React from 'react';
 import { useConfigure, generateRandomPassword } from '../../../context/ConfigureContext';
 import type { UserData } from '../../../context/ConfigureContext';
-import { Input, Button } from '@ury/ui';
+import { Input, Button } from '@trevo/ui';
 import { Plus, Trash2, Eye, EyeOff } from 'lucide-react';
 import { SearchableSelect } from '../../common/SearchableSelect';
 
@@ -83,9 +83,9 @@ function UserRow({ user, usersLength, updateUser, deleteUser }: UserRowProps) {
             id={`user-role-${user.id}`}
             value={user.role}
             options={[
-              { value: 'URY Cashier', label: 'Cashier' },
-              { value: 'URY Captain', label: 'Captain' },
-              { value: 'URY Manager', label: 'Manager' },
+              { value: 'Trevo Cashier', label: 'Cashier' },
+              { value: 'Trevo Captain', label: 'Captain' },
+              { value: 'Trevo Manager', label: 'Manager' },
             ]}
             onChange={(_, val) => updateUser(user.id, { role: val })}
           />
@@ -116,7 +116,7 @@ export function UserSection() {
       name: '',
       email: '',
       passwordPlaceholder: generateRandomPassword(),
-      role: 'URY Cashier',
+      role: 'Trevo Cashier',
     });
   };
 

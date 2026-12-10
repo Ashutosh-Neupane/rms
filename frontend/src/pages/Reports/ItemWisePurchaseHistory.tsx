@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
 import { Package, Wallet } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -47,7 +47,7 @@ export function ItemWisePurchaseHistory() {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
       const res = await call<{ message: ItemWisePurchaseHistoryData }>(
-        'ury.ury.report_api.items.get_item_wise_purchase_history',
+        'trevo.trevo.report_api.items.get_item_wise_purchase_history',
         { branch, start_date: toApiDate(range.from), end_date: toApiDate(range.to) },
       );
       setData(res.message ?? (res as unknown as ItemWisePurchaseHistoryData));

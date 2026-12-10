@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, cn, showToast, TrevoLogo } from '@ury/ui';
+import { Button, cn, showToast, TrevoLogo } from '@trevo/ui';
 import {
   ArrowLeft,
   Bell,

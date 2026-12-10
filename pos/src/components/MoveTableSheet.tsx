@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button, Spinner, cn, showToast } from '@ury/ui';
+import { Button, Spinner, cn, showToast } from '@trevo/ui';
 import BottomSheet from './BottomSheet';
 import type { Table } from '../lib/table-api';
 

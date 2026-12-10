@@ -1,4 +1,4 @@
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 
 export interface POSOpeningEntryRef {
   name: string;
@@ -95,7 +95,7 @@ export interface POSOpeningCreateResponse {
  * Check whether the current user already has an open POS Opening Entry.
  *
  * Uses ERPNext's user-wide `check_opening_entry` rather than the branch-wide
- * URY `posOpening()` method, so multi-cashier branches still require each
+ * Trevo `posOpening()` method, so multi-cashier branches still require each
  * cashier to open their own session.
  */
 export const checkPOSOpening = async (user?: string): Promise<POSOpeningResponse> => {
@@ -116,7 +116,7 @@ export const checkPOSOpening = async (user?: string): Promise<POSOpeningResponse
 export const validatePOSClose = async (posProfile: string): Promise<POSCloseValidationResponse> => {
   try {
     const response = await call.get<POSCloseValidationResponse>(
-      'ury.ury_pos.api.validate_pos_close',
+      'trevo.trevo_pos.api.validate_pos_close',
       {
         pos_profile: posProfile
       }
@@ -137,7 +137,7 @@ export const getPOSOpeningContext = async (posProfile?: string): Promise<POSOpen
   try {
     const params = posProfile ? { pos_profile: posProfile } : undefined;
     const response = await call.get<POSOpeningContextResponse>(
-      'ury.ury_pos.api.get_pos_opening_screen_data',
+      'trevo.trevo_pos.api.get_pos_opening_screen_data',
       params
     );
 
@@ -150,13 +150,13 @@ export const getPOSOpeningContext = async (posProfile?: string): Promise<POSOpen
 
 /**
  * Create and submit a POS Opening Entry atomically via ERPNext's
- * `create_opening_voucher`. URY hooks (room assignment, multi-cashier checks,
+ * `create_opening_voucher`. Trevo hooks (room assignment, multi-cashier checks,
  * last-invoice seeding) fire automatically through DocType events.
  */
 export const createPOSOpening = async (data: POSOpeningPayload): Promise<POSOpeningEntry> => {
   try {
     const response = await call.post<POSOpeningCreateResponse>(
-      'ury.ury_pos.api.create_pos_opening_entry',
+      'trevo.trevo_pos.api.create_pos_opening_entry',
       {
         pos_profile: data.pos_profile,
         company: data.company,
@@ -176,14 +176,14 @@ export type TillSession = POSOpeningEntryRef & { can_close: boolean };
 /** The open session of this billing counter, whoever opened it. */
 export async function getTillSession(): Promise<TillSession | null> {
   const response = await call.get<{ message?: TillSession | null }>(
-    'ury.ury.api.trevo_closing.get_till_session'
+    'trevo.trevo.api.trevo_closing.get_till_session'
   );
   return response.message ?? null;
 }
 
 /** A session opened before this moment ("YYYY-MM-DD HH:mm:ss", site time) is from an earlier business day. */
 export const getDayStart = async (posProfile: string): Promise<string> => {
-  const response = await call.get<{ message: string }>('ury.ury.api.trevo_business_day.get_day_start', {
+  const response = await call.get<{ message: string }>('trevo.trevo.api.trevo_business_day.get_day_start', {
     pos_profile: posProfile,
   });
   return response.message;

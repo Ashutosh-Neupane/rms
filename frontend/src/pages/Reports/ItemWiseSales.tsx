@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { StatCard, DataTable, PageHeader, Input, SkeletonCard, type DataTableColumn, Button } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { StatCard, DataTable, PageHeader, Input, SkeletonCard, type DataTableColumn, Button } from '@trevo/ui';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { Package, Wallet, Hash, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
@@ -53,7 +53,7 @@ export function ItemWiseSales() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: ItemWiseSalesData }>('ury.ury.report_api.items.get_item_wise_sales', {
+      const res = await call<{ message: ItemWiseSalesData }>('trevo.trevo.report_api.items.get_item_wise_sales', {
         branch,
         start_date: toApiDate(range.from),
         end_date: toApiDate(range.to),

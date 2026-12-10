@@ -1,6 +1,6 @@
 /**
  * Course icons, shared by the dashboard (picker), POS, waiter app and QR menu.
- * A course stores a Lucide icon name in URY Menu Course.icon; without one, the
+ * A course stores a Lucide icon name in Trevo Menu Course.icon; without one, the
  * icon is guessed from the course name (fuzzyMatchIcon).
  */
 import {

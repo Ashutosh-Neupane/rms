@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { UserPlus, Phone, Loader, ChevronDown } from 'lucide-react';
-import { Button, Dialog, DialogContent, Input } from '@ury/ui';
+import { Button, Dialog, DialogContent, Input } from '@trevo/ui';
 
 import { addCustomer, type CreateCustomerData, searchCustomers } from '../lib/customer-api';
 import { usePOSStore, type Customer } from '../store/pos-store';

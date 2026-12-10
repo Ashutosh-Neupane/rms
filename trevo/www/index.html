@@ -1,0 +1,26 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ restaurant_name }}{% endblock %}
+
+{% block page_content %}
+<main class="trevo-page">
+	<section class="trevo-card" aria-labelledby="trevo-home-title">
+		<img class="trevo-logo" src="{{ logo }}" alt="Trevo logo" width="72" height="72">
+		<span class="trevo-eyebrow">Welcome</span>
+		<h1 class="trevo-title" id="trevo-home-title">{{ restaurant_name }}</h1>
+		<p class="trevo-tagline">
+			Fresh food, served fast. Have a look at our menu, then tell our staff what you would like.
+		</p>
+
+		<div class="trevo-actions">
+			{% if logged_in %}
+				<a class="trevo-btn trevo-btn-primary" href="/trevo">Open dashboard</a>
+				<a class="trevo-btn trevo-btn-secondary" href="/pos">Open POS</a>
+			{% else %}
+				<a class="trevo-btn trevo-btn-primary" href="/order/menu">View our menu</a>
+				<a class="trevo-btn trevo-btn-secondary" href="/login">Staff login</a>
+			{% endif %}
+		</div>
+	</section>
+</main>
+{% endblock %}

@@ -1,7 +1,7 @@
 import { useBranchContext } from '../../context/BranchContext';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, PageHeader } from '@ury/ui';
+import { Button, PageHeader } from '@trevo/ui';
 import { useAuth } from '../../store/useAuth';
 import {
   ArrowLeft,

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { call, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { Button, Card, SkeletonCard, Switch, cn, showToast } from '@ury/ui';
+import { call, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { Button, Card, SkeletonCard, Switch, cn, showToast } from '@trevo/ui';
 import { SettingsHeader } from './SettingsHome';
 
-const API = 'ury.ury.api.trevo_workflow';
+const API = 'trevo.trevo.api.trevo_workflow';
 
 interface Workflow {
   preset: string;

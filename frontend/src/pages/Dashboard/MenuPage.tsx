@@ -1,11 +1,11 @@
-import { getCurrencySymbol } from '@ury/core';
+import { getCurrencySymbol } from '@trevo/core';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Utensils, Search, Plus, LayoutGrid, List, Edit2, Check, X, Trash2, Layers } from 'lucide-react';
-import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch, Dialog, DialogContent, DialogTitle } from '@ury/ui';
+import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch, Dialog, DialogContent, DialogTitle } from '@trevo/ui';
 import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
-import { formatCurrency, call, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { formatCurrency, call, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import { dashboardService } from '../../services/dashboard';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
@@ -14,7 +14,7 @@ import { RecipeEditor } from '../../components/stock/RecipeEditor';
 import type { DishRecipe } from '../../services/stock';
 import { MenuBulkUpload } from '../../components/common/MenuBulkUpload';
 
-interface URYMenuRecord {
+interface TrevoMenuRecord {
   name: string;
   menu_name: string;
 }
@@ -57,7 +57,7 @@ interface DishVariantRecord {
   food_type: string;
 }
 
-const VARIANTS_API = 'ury.ury.api.trevo_variants';
+const VARIANTS_API = 'trevo.trevo.api.trevo_variants';
 
 /** Variant rows (Chicken Momo) are edited inside their dish, so the list shows only the dish with a count. */
 function foldVariants(rows: MenuItemRecord[]): MenuItemRecord[] {
@@ -68,7 +68,7 @@ function foldVariants(rows: MenuItemRecord[]): MenuItemRecord[] {
 
 const newVariantRow = (label = '', rate = '', food_type = ''): VariantRow => ({ key: Math.random().toString(36).slice(2), label, rate, food_type });
 
-/** Item fields the dish form reads (custom_* fields come from ury.ury.api.trevo_menu). */
+/** Item fields the dish form reads (custom_* fields come from trevo.trevo.api.trevo_menu). */
 interface DishItem {
   custom_ingredient_type?: string | null;
   name: string;
@@ -98,7 +98,7 @@ type DrawerMode = 'none' | 'add-item' | 'edit-item' | 'add-menu' | 'add-course' 
 
 export const MenuPage: React.FC = () => {
   const { activeBranchId, isMultiBranch } = useBranchContext();
-  const [menus, setMenus] = useState<URYMenuRecord[]>([]);
+  const [menus, setMenus] = useState<TrevoMenuRecord[]>([]);
   const [selectedMenu, setSelectedMenu] = useState<string>('');
   const [availableCourses, setAvailableCourses] = useState<{ name: string; icon?: string | null }[]>([]);
   /** The Add course form was opened from the Courses list (go back there after). */
@@ -174,8 +174,8 @@ export const MenuPage: React.FC = () => {
   const fetchMenus = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const [records, coursesRes] = await Promise.all([
-        dashboardService.getModuleRecords<URYMenuRecord>('URY Menu', activeBranchId),
-        dashboardService.getModuleRecords<{ name: string }>('URY Menu Course', activeBranchId),
+        dashboardService.getModuleRecords<TrevoMenuRecord>('Trevo Menu', activeBranchId),
+        dashboardService.getModuleRecords<{ name: string }>('Trevo Menu Course', activeBranchId),
       ]);
       if (!isCurrent()) return;
       setMenus(records);
@@ -203,7 +203,7 @@ export const MenuPage: React.FC = () => {
         const allMenuDocs = await Promise.all(
           menus.map((m) =>
             call<FrappeResponse<MenuDocument>>('frappe.client.get', {
-              doctype: 'URY Menu',
+              doctype: 'Trevo Menu',
               name: m.name,
             })
               .then((res) => res.message.items || [])
@@ -213,7 +213,7 @@ export const MenuPage: React.FC = () => {
         if (isCurrent()) setItems(foldVariants(allMenuDocs.flat()));
       } else {
         const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', {
-          doctype: 'URY Menu',
+          doctype: 'Trevo Menu',
           name: menuName,
         });
         if (!isCurrent()) return;
@@ -231,7 +231,7 @@ export const MenuPage: React.FC = () => {
 
   const fetchCourses = useCallback(async () => {
     try {
-      const coursesRes = await dashboardService.getModuleRecords<{ name: string; icon?: string | null }>('URY Menu Course', activeBranchId);
+      const coursesRes = await dashboardService.getModuleRecords<{ name: string; icon?: string | null }>('Trevo Menu Course', activeBranchId);
       setAvailableCourses(coursesRes || []);
     } catch {
       // silently ignore
@@ -542,7 +542,7 @@ export const MenuPage: React.FC = () => {
         try {
           await call('frappe.client.insert', {
             doc: {
-              doctype: 'URY Menu Course',
+              doctype: 'Trevo Menu Course',
               course: newItem.new_course_name.trim(),
             },
           });
@@ -554,7 +554,7 @@ export const MenuPage: React.FC = () => {
       }
 
       if (editingItem) {
-        const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'URY Menu', name: newItem.target_menu });
+        const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'Trevo Menu', name: newItem.target_menu });
         const menuDoc = res.message;
         const menuItems = menuDoc.items || [];
         const rowIndex = menuItems.findIndex((row) => row.name === editingItem.name);
@@ -621,7 +621,7 @@ export const MenuPage: React.FC = () => {
           setCreatingItemForRowIndex(null);
           setDrawerMode('add-menu');
         } else {
-          const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'URY Menu', name: newItem.target_menu });
+          const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'Trevo Menu', name: newItem.target_menu });
           const menuDoc = res.message;
           if (!menuDoc.items) menuDoc.items = [];
           menuDoc.items.push({
@@ -684,7 +684,7 @@ export const MenuPage: React.FC = () => {
       const createdMenuName = newMenu.menu_name;
       await call('frappe.client.insert', {
         doc: {
-          doctype: 'URY Menu',
+          doctype: 'Trevo Menu',
           name: createdMenuName,
           menu_name: createdMenuName,
           branch: newMenu.branch,
@@ -696,7 +696,7 @@ export const MenuPage: React.FC = () => {
       showToast.success('Menu saved');
       closeDrawer();
     } catch (err) {
-      console.error('Failed to create URY Menu', err);
+      console.error('Failed to create Trevo Menu', err);
       showToast.error('Failed to save menu');
     } finally {
       setSavingMenu(false);
@@ -735,7 +735,7 @@ export const MenuPage: React.FC = () => {
               try {
                 await call('frappe.client.insert', {
                   doc: {
-                    doctype: 'URY Menu Course',
+                    doctype: 'Trevo Menu Course',
                     course: resolvedCourse,
                   },
                 });
@@ -804,7 +804,7 @@ export const MenuPage: React.FC = () => {
     try {
       await call('frappe.client.insert', {
         doc: {
-          doctype: 'URY Menu Course',
+          doctype: 'Trevo Menu Course',
           course: createdCourse,
           icon: newCourseIcon || undefined,
         },
@@ -830,7 +830,7 @@ export const MenuPage: React.FC = () => {
     const before = availableCourses;
     setAvailableCourses((cur) => cur.map((c) => (c.name === course ? { ...c, icon } : c)));
     try {
-      await call('frappe.client.set_value', { doctype: 'URY Menu Course', name: course, fieldname: 'icon', value: icon });
+      await call('frappe.client.set_value', { doctype: 'Trevo Menu Course', name: course, fieldname: 'icon', value: icon });
     } catch (err) {
       setAvailableCourses(before);
       showToast.error(parseFrappeError(err, 'Could not change the icon'));

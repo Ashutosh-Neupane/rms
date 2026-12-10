@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Plus, Layers, Edit2 } from 'lucide-react';
-import { Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
+import { Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 
-interface UryRoomRecord {
+interface TrevoRoomRecord {
   name: string;
   room_name?: string;
   room_type?: string;
@@ -20,10 +20,10 @@ interface UryRoomRecord {
 
 export const RoomPage: React.FC = () => {
   const { activeBranchId, isMultiBranch } = useBranchContext();
-  const [rooms, setRooms] = useState<UryRoomRecord[]>([]);
+  const [rooms, setRooms] = useState<TrevoRoomRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
-  const [editingRoom, setEditingRoom] = useState<UryRoomRecord | null>(null);
+  const [editingRoom, setEditingRoom] = useState<TrevoRoomRecord | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
 
   // Branch options
@@ -50,7 +50,7 @@ export const RoomPage: React.FC = () => {
   const fetchRooms = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
-      const records = await dashboardService.getModuleRecords<UryRoomRecord>('URY Room', activeBranchId);
+      const records = await dashboardService.getModuleRecords<TrevoRoomRecord>('Trevo Room', activeBranchId);
       if (isCurrent()) {
         setRooms(records);
       }
@@ -85,7 +85,7 @@ export const RoomPage: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const openEditDrawer = (room: UryRoomRecord) => {
+  const openEditDrawer = (room: TrevoRoomRecord) => {
     setEditingRoom(room);
     // Derive display name from room.name, stripping branch suffix if present
     let displayName = room.name;
@@ -141,7 +141,7 @@ export const RoomPage: React.FC = () => {
         const newDocName = newRoom.branch ? `${newRoom.room_name} - ${newRoom.branch}` : newRoom.room_name;
         if (newDocName !== editingRoom.name) {
           await call('frappe.client.rename_doc', {
-            doctype: 'URY Room',
+            doctype: 'Trevo Room',
             old_name: editingRoom.name,
             new_name: newDocName,
           });
@@ -149,7 +149,7 @@ export const RoomPage: React.FC = () => {
         }
 
         await call('frappe.client.set_value', {
-          doctype: 'URY Room',
+          doctype: 'Trevo Room',
           name: currentName,
           fieldname: {
             room_type: newRoom.room_type,
@@ -162,7 +162,7 @@ export const RoomPage: React.FC = () => {
       } else {
         await call('frappe.client.insert', {
           doc: {
-            doctype: 'URY Room',
+            doctype: 'Trevo Room',
             name: `${newRoom.room_name} - ${newRoom.branch}`,
             room_type: newRoom.room_type,
             branch: newRoom.branch || undefined,
@@ -177,7 +177,7 @@ export const RoomPage: React.FC = () => {
       setIsDrawerOpen(false);
     } catch (err: unknown) {
       showToast.error(err instanceof Error && err.message ? err.message : 'Failed to save room');
-      console.error('Failed to save URY Room', err);
+      console.error('Failed to save Trevo Room', err);
     } finally {
       setSaving(false);
     }

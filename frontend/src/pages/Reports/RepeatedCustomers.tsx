@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call } from '@ury/core';
-import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { call } from '@trevo/core';
+import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
 import { Users, UserPlus, Repeat, Percent } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -49,7 +49,7 @@ export function RepeatedCustomers() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: RepeatedCustomersData }>('ury.ury.report_api.customers.get_repeated_customers', {
+      const res = await call<{ message: RepeatedCustomersData }>('trevo.trevo.report_api.customers.get_repeated_customers', {
         branch,
         start_date: toApiDate(range.from),
         end_date: toApiDate(range.to),

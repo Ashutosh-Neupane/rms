@@ -1,4 +1,4 @@
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 
 export interface ChecklistItem {
   item_label: string;
@@ -36,7 +36,7 @@ export const getChecklist = async (
 }> => {
   try {
     const response = await call.get<ChecklistResponse>(
-      'ury.ury_pos.api.get_checklist',
+      'trevo.trevo_pos.api.get_checklist',
       {
         pos_profile: posProfile,
         checklist_type: checklistType,
@@ -76,7 +76,7 @@ export const submitChecklist = async (
     }
 
     const response = await call.post<SubmitChecklistResponse>(
-      'ury.ury_pos.api.submit_checklist',
+      'trevo.trevo_pos.api.submit_checklist',
       payload
     );
 

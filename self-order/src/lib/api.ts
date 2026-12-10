@@ -1,6 +1,6 @@
-import { call } from '@ury/core'
+import { call } from '@trevo/core'
 
-const M = 'ury.ury.api.self_ordering'
+const M = 'trevo.trevo.api.self_ordering'
 
 export interface OrderingCapabilities {
   product_detail_enabled: boolean
@@ -34,7 +34,7 @@ export interface MenuItem {
   item_image: string | null
   course: string | null
   course_label: string | null
-  // Trevo dish details (ury.ury.api.trevo_menu.dish_details)
+  // Trevo dish details (trevo.trevo.api.trevo_menu.dish_details)
   food_type?: 'Veg' | 'Non-Veg' | 'Egg' | null
   prep_time?: number | null
   description?: string | null
@@ -89,8 +89,8 @@ export interface OrderStatus {
 // customer to rescan, and must not lose capabilities/table/layout either
 // (a session-token-only resume can't reconstruct those without another
 // round trip the backend doesn't offer for an already-open session).
-const SESSION_KEY = 'ury_order_session'
-const CONTEXT_KEY = 'ury_order_context'
+const SESSION_KEY = 'trevo_order_session'
+const CONTEXT_KEY = 'trevo_order_context'
 
 export function getStoredSession(): string | null {
   return sessionStorage.getItem(SESSION_KEY)

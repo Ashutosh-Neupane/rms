@@ -12,9 +12,9 @@ import {
   chartColor,
   SkeletonChart,
   type ChartConfig,
-} from "@ury/ui";
+} from "@trevo/ui";
 import { useIsPhone } from "../useIsPhone";
-import { formatCurrency } from "@ury/core";
+import { formatCurrency } from "@trevo/core";
 
 export interface PieChartCardProps {
   title: string;

@@ -1,6 +1,6 @@
 import { StateCreator } from 'zustand';
 import { OrderType } from '../../data/order-types';
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 import { getPOSInvoices, getPOSInvoiceItems, getSplitGroup, mapSplitGroupInvoiceToPOSInvoice, POSInvoiceItem, POSInvoiceTax } from '../../lib/invoice-api';
 import { searchPosInvoice } from '../../lib/invoice-api';
 
@@ -208,7 +208,7 @@ export const createOrdersSlice: StateCreator<
     try {
       set({ orderLoading: true, error: null });
 
-      await call.post('ury.ury_pos.api.updatePosInvoiceStatus', {
+      await call.post('trevo.trevo_pos.api.updatePosInvoiceStatus', {
         invoice: orderId,
         status,
       });

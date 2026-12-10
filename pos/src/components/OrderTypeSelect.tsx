@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
-import { Button, SegmentedControl } from '@ury/ui';
+import { Button, SegmentedControl } from '@trevo/ui';
 import PaxPromptSheet from './PaxPromptSheet';
 import TableSelectionDialog from './TableSelectionDialog';
 import { DEFAULT_ORDER_TYPE, DINE_IN, ORDER_TYPES , type OrderType} from '../data/order-types';
 import { HandPlatter } from 'lucide-react';
-import { isUserRestrictedFromTableOrders } from '@ury/core';
+import { isUserRestrictedFromTableOrders } from '@trevo/core';
 import { formatMergedTableLabel } from '../lib/table-utils';
 import { t } from '../i18n';
 

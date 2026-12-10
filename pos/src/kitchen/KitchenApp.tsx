@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { getLoggedUser } from '@ury/core';
-import { ToastProvider } from '@ury/ui';
+import { getLoggedUser } from '@trevo/core';
+import { ToastProvider } from '@trevo/ui';
 import KitchenPicker from './KitchenPicker';
 
 /**

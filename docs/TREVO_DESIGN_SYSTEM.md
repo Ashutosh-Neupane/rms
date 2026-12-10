@@ -60,7 +60,7 @@ the scratchpad was wiped; after set and mobile audit are in `scratchpad/ux/refin
 8. **Status badges** used a flat border + fill that lost contrast on tinted rows. Now inset-ring pills.
 9. **Tiny type**: 38 `text-[10px]` / `text-[11px]` sites in pos/frontend/self-order. Mostly raised to `text-xs` (12 px).
 10. **Hand-rolled duplicates**: `frontend/src/components/ui/switch.tsx` was a second Switch with a different size
-    (36x20 vs 44x24); it now re-exports `@ury/ui`. Sixty-odd raw `<button>` remain, mostly nav/chip rows that are
+    (36x20 vs 44x24); it now re-exports `@trevo/ui`. Sixty-odd raw `<button>` remain, mostly nav/chip rows that are
     intentionally custom.
 11. **Dead space on sparse screens**: POS Orders showed a pager for one order; Tables/Orders left half the viewport
     empty. Pager is now hidden when there is only one page.
@@ -106,7 +106,7 @@ decoration. Placeholder tints (`ItemThumb`): emerald, amber, rose, sky, violet, 
 
 ### Component rules
 
-* Use `@ury/ui` for Button, Input, Select, Textarea, Switch, Badge, Card, Tabs/SegmentedControl, Dialog, Sheet, DataTable,
+* Use `@trevo/ui` for Button, Input, Select, Textarea, Switch, Badge, Card, Tabs/SegmentedControl, Dialog, Sheet, DataTable,
   PageHeader, StatCard, EmptyState, ItemThumb. Hand-rolled is allowed only for navigation rows and chips.
 * Dishes without a photo: `ItemThumb` (course icon, tinted by course). Never initials.
 * Dialog: centred modal from `md` up, bottom sheet under `md` (rounded top, safe-area bottom padding, slide-up).

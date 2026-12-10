@@ -1,6 +1,6 @@
 # Trevo Restaurant: QA findings, step 1 (8 Dec 2026)
 
-Tested on a throwaway copy of `ury.localhost` (email muted, scheduler paused, CBMS URL pointed at a
+Tested on a throwaway copy of `trevo.localhost` (email muted, scheduler paused, CBMS URL pointed at a
 dead local address) with a headless browser at 360x740 and 1366x860. The app tested is the working
 tree as built that morning, **including the uncommitted changes**.
 
@@ -34,12 +34,12 @@ Each fix below was checked on a throwaway copy.
 | New: table freed too early | Fixed: paying or cancelling one half of a split bill left the other unpaid on a "Free" table |
 | New: "Switch to Desk" on the opening screen | Fixed: administrators only |
 | Split bill, merged bill | Tested and working |
-| 14, 15, 16, 20, 21, S3 list | 14: Fixed (table card refreshes summaries after transfer/merge). 15: Fixed (URY Kitchen role + redirect). 16: Fixed (uses POS Invoice creation time). 20: Fixed (get_table_orders uses role check, not DocType permission). 21: PAN can be entered; VAT still 5% |
+| 14, 15, 16, 20, 21, S3 list | 14: Fixed (table card refreshes summaries after transfer/merge). 15: Fixed (Trevo Kitchen role + redirect). 16: Fixed (uses POS Invoice creation time). 20: Fixed (get_table_orders uses role check, not DocType permission). 21: PAN can be entered; VAT still 5% |
 
 ### Round 1 bug fixes done (9 Dec 2026)
-- **Finding 15 (Kitchen role)**: Added `URY Kitchen` role to fixtures. Kitchen-only staff are redirected from `/pos` to `/kitchen` automatically; they no longer see the POS session-opening screen.
-- **Finding 16 (Needs attention timer)**: The 60-minute table alert was comparing `URY Table.latest_invoice_time` (a time-of-day field, not a datetime) against a full datetime — always fired immediately. Fixed to compare `POS Invoice.creation` directly.
-- **Finding 20 (Floor layout 403)**: `get_table_orders` used `frappe.has_permission("POS Invoice", "read")` — `URY Manager` has no such permission. Fixed to check URY roles explicitly with `ignore_permissions=True` on the already branch-scoped query.
+- **Finding 15 (Kitchen role)**: Added `Trevo Kitchen` role to fixtures. Kitchen-only staff are redirected from `/pos` to `/kitchen` automatically; they no longer see the POS session-opening screen.
+- **Finding 16 (Needs attention timer)**: The 60-minute table alert was comparing `Trevo Table.latest_invoice_time` (a time-of-day field, not a datetime) against a full datetime — always fired immediately. Fixed to compare `POS Invoice.creation` directly.
+- **Finding 20 (Floor layout 403)**: `get_table_orders` used `frappe.has_permission("POS Invoice", "read")` — `Trevo Manager` has no such permission. Fixed to check Trevo roles explicitly with `ignore_permissions=True` on the already branch-scoped query.
 - **Finding 14 (Table card after transfer/merge)**: After transfer, merge, or unmerge, `refreshSummaries()` is now called so the card shows the correct amount, waiter and time immediately.
 - **Item-wise report discount**: `SUM(b.amount)` replaced with `SUM(b.amount * discount_factor)` where `discount_factor = (100 − additional_discount_percentage) / 100`. Bills with discounts no longer overstate revenue.
 - **Currency symbol (Rs)**: `getCurrencySymbol()` now checks `KNOWN_SYMBOLS` before the boot map, so NPR always shows `Rs` even when the DB has the Unicode sign `₨`.
@@ -139,7 +139,7 @@ server (`_validate_additional_discount`) re-validates independently. Tested on `
 | 12 | Kitchen "Ready" | Saved once tapped | There is an Undo delay; closing the page during it lost the change |
 | 13 | Table after food is ready | "Food ready" mark | Card still shows only "Occupied" |
 | 14 | Table after transfer or merge | Amount and guests | Card shows "Running" and a dash |
-| 15 | Kitchen staff | Own role, lands in kitchen | No "URY Kitchen" role exists though code checks for it; `/pos` shows session opening. `/kitchen` works |
+| 15 | Kitchen staff | Own role, lands in kitchen | No "Trevo Kitchen" role exists though code checks for it; `/pos` shows session opening. `/kitchen` works |
 | 16 | Manager dashboard "Needs attention" | True items | "occupied for over 60 minutes" for an order a few minutes old |
 | 17 | POS, every load | No errors | `get_production_units_for_branch` does not exist (417) |
 | 18 | Tables | Room counts load | 417: `count(name)` string not allowed (`pos/src/lib/table-api.ts:77`) |

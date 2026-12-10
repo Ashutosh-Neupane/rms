@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { formatCurrency, getCurrencySymbol, parseFrappeError } from '@ury/core';
-import { Button, Input, SegmentedControl, Switch, showToast } from '@ury/ui';
+import { formatCurrency, getCurrencySymbol, parseFrappeError } from '@trevo/core';
+import { Button, Input, SegmentedControl, Switch, showToast } from '@trevo/ui';
 import SideDrawer from '../layout/SideDrawer';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { BIG_UNIT, UNIT_SIZE, stockService, type StockData } from '../../services/stock';

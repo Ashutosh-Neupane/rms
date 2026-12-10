@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { Button, Card, CardContent, CardHeader, CardTitle, StatCard } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { Button, Card, CardContent, CardHeader, CardTitle, StatCard } from '@trevo/ui';
 import { Wallet, TrendingUp, TrendingDown, Percent, AlertTriangle, ChevronDown } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
@@ -155,7 +155,7 @@ export function DailyPnl() {
 
   useEffect(() => {
     if (!branch) return;
-    call<{ message: string[] }>('ury.ury.report_api.financial.get_daily_pnl_dates', { branch })
+    call<{ message: string[] }>('trevo.trevo.report_api.financial.get_daily_pnl_dates', { branch })
       .then((res) => {
         const dates = res.message ?? (res as unknown as string[]) ?? [];
         setAvailableDates(dates);
@@ -172,7 +172,7 @@ export function DailyPnl() {
     setIsLoading(true);
     try {
       setError(null);
-      const res = await call<{ message: DailyPnlData }>('ury.ury.report_api.financial.get_daily_pnl', {
+      const res = await call<{ message: DailyPnlData }>('trevo.trevo.report_api.financial.get_daily_pnl', {
         branch,
         date,
       });

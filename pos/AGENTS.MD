@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-This is the **URY POS v2** — a React 19 single-page application that serves as the primary point-of-sale interface for the URY restaurant management system. It runs as a Frappe web page served at `/pos` and communicates exclusively with the Frappe/ERPNext backend via REST API calls.
+This is the **Trevo POS v2** — a React 19 single-page application that serves as the primary point-of-sale interface for the Trevo restaurant management system. It runs as a Frappe web page served at `/pos` and communicates exclusively with the Frappe/ERPNext backend via REST API calls.
 
 **Responsibilities:**
 - Taking and managing restaurant orders (Dine-In, Takeaway, Delivery/Aggregator)
@@ -25,14 +25,14 @@ This is the **URY POS v2** — a React 19 single-page application that serves as
 | State management | Zustand 5.0.6 |
 | Routing | React Router DOM 6.30.1 |
 | Styling | Tailwind CSS 3.4.17 |
-| Backend API | frappe-js-sdk 1.10.0 (via `@ury/core`) |
-| Shared packages | `@ury/ui` (components, theme, Tailwind preset) + `@ury/core` (frappe client, auth/roles, storage, format, QZ transport) — workspace packages in `../packages/`; see `../packages/core/AGENTS.MD` |
+| Backend API | frappe-js-sdk 1.10.0 (via `@trevo/core`) |
+| Shared packages | `@trevo/ui` (components, theme, Tailwind preset) + `@trevo/core` (frappe client, auth/roles, storage, format, QZ transport) — workspace packages in `../packages/`; see `../packages/core/AGENTS.MD` |
 | Notifications | react-toastify 11.0.5 |
 | Thermal printing | qz-tray 2.2.5 |
 | Icons | lucide-react |
 | Accessible UI primitives | @radix-ui/react-select |
 
-Build output is written to `../ury/public/pos/` and the HTML entry point is `../ury/www/pos.html`.
+Build output is written to `../trevo/public/pos/` and the HTML entry point is `../trevo/www/pos.html`.
 
 ---
 
@@ -52,7 +52,7 @@ pos/
 │   │
 │   ├── components/           # All UI components
 │   │   │                     # (primitive components — Button, Input, Dialog… — come from
-│   │   │                     #  the shared @ury/ui workspace package, ../packages/ui)
+│   │   │                     #  the shared @trevo/ui workspace package, ../packages/ui)
 │   │   ├── Header.tsx        # Top bar: logo, search, user menu
 │   │   ├── Sidebar.tsx       # Left nav: menu categories / courses
 │   │   ├── MenuList.tsx      # Grid of MenuCard items
@@ -81,7 +81,7 @@ pos/
 │   │       ├── config-slice.ts
 │   │       └── orders-slice.ts
 │   │
-│   ├── lib/                  # Domain API wrappers (generic utilities live in @ury/core;
+│   ├── lib/                  # Domain API wrappers (generic utilities live in @trevo/core;
 │   │   │                     #  see ../packages/core/AGENTS.MD)
 │   │   ├── menu-api.ts       # getRestaurantMenu, getAggregatorMenu
 │   │   ├── order-api.ts      # syncOrder, cancelOrder, getTableOrder
@@ -165,9 +165,9 @@ UI renders
 
 ## 6. API Integration
 
-**SDK access** — `call`, `db`, and `auth` come from the shared `@ury/core` package (see `../packages/core/AGENTS.MD`):
+**SDK access** — `call`, `db`, and `auth` come from the shared `@trevo/core` package (see `../packages/core/AGENTS.MD`):
 ```typescript
-import { call, db, auth } from '@ury/core';
+import { call, db, auth } from '@trevo/core';
 // call: RPC-style POST/GET · db: CRUD · auth: login/logout/getLoggedInUser
 // Base URL: VITE_FRAPPE_BASE_URL env (dev) or same-origin (production)
 ```
@@ -175,10 +175,10 @@ import { call, db, auth } from '@ury/core';
 **Calling a whitelisted Python method:**
 ```typescript
 // GET
-call.get('ury.ury_pos.api.getRestaurantMenu', { pos_profile, room })
+call.get('trevo.trevo_pos.api.getRestaurantMenu', { pos_profile, room })
 
 // POST
-call.post('ury.ury.doctype.ury_order.ury_order.sync_order', orderData)
+call.post('trevo.trevo.doctype.trevo_order.trevo_order.sync_order', orderData)
 ```
 
 **Error handling pattern:**
@@ -212,7 +212,7 @@ initI18n().then(() => ReactDOM.createRoot(...).render(...));
 
 `initI18n()` calls `resolveLanguage()` which checks (in priority order):
 1. `window.frappe.boot.lang` — Frappe/ERPNext system language
-2. `localStorage.getItem('ury_language')` — manual override
+2. `localStorage.getItem('trevo_language')` — manual override
 3. `'en'` — default fallback
 
 ### File locations
@@ -263,10 +263,10 @@ src/i18n/
 - Zustand stores: `use<Name>Store` hooks, state slices in `store/slices/`.
 - API wrappers: `lib/<domain>-api.ts`, exported as named functions (`getX`, `createX`, `syncX`).
 - Constants: SCREAMING_SNAKE_CASE in `data/` files.
-- CSS: Tailwind utility classes only; no custom CSS except in `index.css`. Theme tokens and the Tailwind preset come from `@ury/ui` (`@import '@ury/ui/styles/theme.css'`, `presets` in `tailwind.config.js`).
+- CSS: Tailwind utility classes only; no custom CSS except in `index.css`. Theme tokens and the Tailwind preset come from `@trevo/ui` (`@import '@trevo/ui/styles/theme.css'`, `presets` in `tailwind.config.js`).
 
 **Component boundaries:**
-- Components do not import from other components' subdirectories — they import siblings from `../components/<Name>` and primitives from `@ury/ui`.
+- Components do not import from other components' subdirectories — they import siblings from `../components/<Name>` and primitives from `@trevo/ui`.
 - Store slices are combined in `root-store.ts` — add new slices there, not as separate stores.
 
 **State handling rules:**
@@ -294,7 +294,7 @@ src/i18n/
 5. No need to modify `main.tsx`, `App.tsx`, or `vite.config.ts` for typical features.
 
 ### What NOT to break
-- **`@ury/core` exports (`call`, `db`, `auth`, …)** — every API file depends on them; do not rename or re-wrap. Shared-package changes affect `frontend/` too (see `../packages/core/AGENTS.MD`).
+- **`@trevo/core` exports (`call`, `db`, `auth`, …)** — every API file depends on them; do not rename or re-wrap. Shared-package changes affect `frontend/` too (see `../packages/core/AGENTS.MD`).
 - **`main.tsx` `initPrinting({ signKey: privateKey })`** — must run before any QZ print; the signing key stays in `pos/privateKey`, never in `packages/`.
 - **`pos-store.ts` `resetOrderState()`** — called after every successful order submit/payment; must reset all transient order fields.
 - **`main.tsx` init sequence** — `initI18n()` must resolve before `ReactDOM.render()`.
@@ -306,5 +306,5 @@ src/i18n/
 ### Common pitfalls
 - Frappe API errors come in `error._server_messages` (double-encoded JSON), not `error.message`. Use the existing error parsing pattern in `OrderPanel.tsx`.
 - `posProfile` can be `null` during initialisation. Always null-check before reading `.name`, `.cashier`, etc.
-- QZ Tray printing requires `qz_print === 1` on the POS profile. Check `posProfile.qz_print` before calling `printWithQz` (from `@ury/core`).
-- Do not add dependencies to `package.json` without confirming the build still outputs to `../ury/public/pos/`.
+- QZ Tray printing requires `qz_print === 1` on the POS profile. Check `posProfile.qz_print` before calling `printWithQz` (from `@trevo/core`).
+- Do not add dependencies to `package.json` without confirming the build still outputs to `../trevo/public/pos/`.

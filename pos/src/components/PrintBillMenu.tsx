@@ -5,7 +5,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@ury/ui';
+} from '@trevo/ui';
 import type { PrintKind } from '../lib/print';
 import { t } from '../i18n';
 

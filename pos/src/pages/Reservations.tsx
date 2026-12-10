@@ -24,11 +24,11 @@ import {
   SegmentedControl,
   Button,
   showToast,
-} from '@ury/ui';
+} from '@trevo/ui';
 import { useNavigate } from 'react-router-dom';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
-import { derivePOSCapabilities } from '@ury/core';
+import { derivePOSCapabilities } from '@trevo/core';
 import {
   getActiveReservations,
   getBranchReservationSettings,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ReportFilters } from '../../components/reports/ReportBar';
-import { call, formatCurrency } from '@ury/core';
-import { EmptyState, StatCard, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { EmptyState, StatCard, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@trevo/ui';
 import { BarChart3, Wallet, Receipt, TrendingUp, Trophy } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
@@ -56,7 +56,7 @@ export function TimeWiseSales() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: TimeWiseSalesData }>('ury.ury.report_api.sales.get_time_wise_sales', {
+      const res = await call<{ message: TimeWiseSalesData }>('trevo.trevo.report_api.sales.get_time_wise_sales', {
         branch,
         date,
         bucket_size_hours: bucketSize,

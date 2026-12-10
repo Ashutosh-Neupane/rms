@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Grid, Plus, Users, Square, List, Edit2, LayoutTemplate } from 'lucide-react';
-import { Card, Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
+import { Card, Button, Badge, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { Switch } from '../../components/ui/switch';
 import { dashboardService } from '../../services/dashboard';
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 import TableLayoutView from './TableLayoutView';
 
-interface UryTableRecord {
+interface TrevoTableRecord {
   name: string;
   table_name?: string;
   no_of_seats?: number;
@@ -24,16 +24,16 @@ interface UryTableRecord {
 
 export const TablePage: React.FC = () => {
   const { activeBranchId, isMultiBranch } = useBranchContext();
-  const [tables, setTables] = useState<UryTableRecord[]>([]);
+  const [tables, setTables] = useState<TrevoTableRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'layout'>('list');
-  const [editingTable, setEditingTable] = useState<UryTableRecord | null>(null);
+  const [editingTable, setEditingTable] = useState<TrevoTableRecord | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
 
   // Branch options from Branch doctype
   const [branches, setBranches] = useState<{ name: string }[]>([]);
-  // Room options from URY Room doctype
+  // Room options from Trevo Room doctype
   const [rooms, setRooms] = useState<{ name: string; room_name?: string }[]>([]);
 
   const [newTable, setNewTable] = useState({
@@ -57,7 +57,7 @@ export const TablePage: React.FC = () => {
 
   const fetchRooms = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
-      const res = await dashboardService.getModuleRecords<{ name: string; room_name?: string }>('URY Room', activeBranchId);
+      const res = await dashboardService.getModuleRecords<{ name: string; room_name?: string }>('Trevo Room', activeBranchId);
       if (isCurrent()) setRooms(res || []);
     } catch {
       if (isCurrent()) setRooms([]);
@@ -67,7 +67,7 @@ export const TablePage: React.FC = () => {
   const fetchTables = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
-      const records = await dashboardService.getModuleRecords<UryTableRecord>('URY Table', activeBranchId);
+      const records = await dashboardService.getModuleRecords<TrevoTableRecord>('Trevo Table', activeBranchId);
       if (isCurrent()) {
         setTables(records);
       }
@@ -104,7 +104,7 @@ export const TablePage: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
-  const openEditDrawer = (table: UryTableRecord) => {
+  const openEditDrawer = (table: TrevoTableRecord) => {
     setEditingTable(table);
     setNewTable({
       table_name: table.table_name || table.name || '',
@@ -159,7 +159,7 @@ export const TablePage: React.FC = () => {
         const uniqueTableName = `${newTable.table_name} - ${branchName}`;
         if (uniqueTableName !== editingTable.name) {
           await call('frappe.client.rename_doc', {
-            doctype: 'URY Table',
+            doctype: 'Trevo Table',
             old_name: editingTable.name,
             new_name: uniqueTableName,
           });
@@ -167,7 +167,7 @@ export const TablePage: React.FC = () => {
         }
 
         await call('frappe.client.set_value', {
-          doctype: 'URY Table',
+          doctype: 'Trevo Table',
           name: currentName,
           fieldname: {
             table_name: newTable.table_name,
@@ -184,7 +184,7 @@ export const TablePage: React.FC = () => {
         if (newTable.branch) {
           try {
             const resList = await call<{ name: string }[] | { message?: { name: string }[] }>('frappe.client.get_list', {
-              doctype: 'URY Restaurant',
+              doctype: 'Trevo Restaurant',
               filters: [['branch', '=', newTable.branch]],
               fields: ['name'],
               limit: 1
@@ -205,7 +205,7 @@ export const TablePage: React.FC = () => {
 
         await call('frappe.client.insert', {
           doc: {
-            doctype: 'URY Table',
+            doctype: 'Trevo Table',
             name: uniqueTableName,
             table_name: newTable.table_name,
             restaurant: restaurantName,
@@ -222,7 +222,7 @@ export const TablePage: React.FC = () => {
       fetchTables();
       setIsDrawerOpen(false);
     } catch (err) {
-      console.error('Failed to save URY Table', err);
+      console.error('Failed to save Trevo Table', err);
       showToast.error(`Failed to save table: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setSaving(false);
@@ -447,7 +447,7 @@ export const TablePage: React.FC = () => {
               />
             </div>}
 
-            {/* Room — Select from URY Room docs */}
+            {/* Room — Select from Trevo Room docs */}
             <div>
               <label htmlFor="restaurant_room" className="block text-sm font-semibold text-gray-700 mb-1">Room</label>
               <SearchableSelect

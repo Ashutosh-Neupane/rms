@@ -1,5 +1,5 @@
 import { DOCTYPES } from '../data/doctypes';
-import { call, db } from '@ury/core';
+import { call, db } from '@trevo/core';
 
 // Limited fields response
 export interface PosProfileLimited {
@@ -103,7 +103,7 @@ export interface PosProfileFullResponse {
 }
 
 export async function getPosProfileLimitedFields(): Promise<PosProfileLimited> {
-  const res = await call.get<PosProfileLimitedResponse>('ury.ury_pos.api.getPosProfile');
+  const res = await call.get<PosProfileLimitedResponse>('trevo.trevo_pos.api.getPosProfile');
   return res.message;
 }
 

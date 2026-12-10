@@ -3,16 +3,16 @@
 *.egg-info
 *.swp
 tags
-ury/docs/current
+trevo/docs/current
 node_modules/
 
-ury/public/pos
-ury/www/pos.html
-ury/public/ury
-ury/www/ury.html
-ury/public/order
-ury/www/order.html
-ury/public/node_modules
+trevo/public/pos
+trevo/www/pos.html
+trevo/public/trevo
+trevo/www/trevo.html
+trevo/public/order
+trevo/www/order.html
+trevo/public/node_modules
 build
 
 *.lock

@@ -1,11 +1,11 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { CreditCard as Edit3, Save, Users, Move, X, Grid3x3 as Grid3X3, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
-import { cn } from '@ury/ui';
-import { formatInvoiceTime } from '@ury/core';
+import { cn } from '@trevo/ui';
+import { formatInvoiceTime } from '@trevo/core';
 import { Table, updateTableLayout } from '../lib/table-api';
 import { getTableOrder, POSInvoice } from '../lib/order-api';
 import { getCombinedOrderTotals } from '../lib/invoice-api';
-import { Button, Input, Select, SelectItem } from '@ury/ui';
+import { Button, Input, Select, SelectItem } from '@trevo/ui';
 import { t } from '../i18n';
 import { TABLE_STATE_STYLES } from './TableCard';
 

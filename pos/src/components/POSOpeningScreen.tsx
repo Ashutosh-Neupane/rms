@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Store, RefreshCw, AlertTriangle, Lock } from 'lucide-react';
-import { Button, Badge, Select, SelectItem, Spinner, showToast } from '@ury/ui';
-import { formatCurrency, parseFrappeError } from '@ury/core';
+import { Button, Badge, Select, SelectItem, Spinner, showToast } from '@trevo/ui';
+import { formatCurrency, parseFrappeError } from '@trevo/core';
 import { useRootStore } from '../store/root-store';
 import {
   createPOSOpening,

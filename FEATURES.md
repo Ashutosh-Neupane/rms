@@ -1,6 +1,6 @@
-# Features of URY App
+# Features of Trevo App
 
-It's important to note that if no POS Opening entry is created for the day, URY will not allow table selection, ensuring accurate tracking of operations.
+It's important to note that if no POS Opening entry is created for the day, Trevo will not allow table selection, ensuring accurate tracking of operations.
 A POS Closing Entry must be created at the end of each day to complete the daily operations.
 
 > :information_source: **Note**  
@@ -20,7 +20,7 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 
 - **Table Selection for Dine-In Orders**
 	- Tables are displayed using shapes and colors.
-	- Shapes are configurable via the URY Table Doctype.
+	- Shapes are configurable via the Trevo Table Doctype.
 
 - **Menu Item Interactions**
 	- Double Click: Opens detailed product page for customizations.
@@ -46,7 +46,7 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 
 - **Table Selection**
 
-	- URY POS table order taking workflow begins with table selection.
+	- Trevo POS table order taking workflow begins with table selection.
 	- Tables are visually represented as cards, providing flexibility in the selection process
 	- On the top left side of table have badges that indicated table status:
 		- Attention(Red): Indicates the table occupied for more than Table Attention time in POS Profile.
@@ -76,7 +76,7 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 	- Option to create a customer using the customer's name and mobile number. You can also add the Customer Group and Territory if needed.
 	- Option to search for an existing customer using the name or mobile number.
 	- Option to enter number of pax.
-	- For returning customers, URY POS displays their top three ordered items in Favourite item section.
+	- For returning customers, Trevo POS displays their top three ordered items in Favourite item section.
 
 - **Cart**
 
@@ -107,7 +107,7 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 
 - **Order Printing**
 
-	- URY facilitates room-wise printing and offers three distinct methods for executing printing.
+	- Trevo facilitates room-wise printing and offers three distinct methods for executing printing.
 		- QZ printing
 			- You may need first install [QZ Tray](https://qz.io/download/) if is not already on your system
 			- To setup [QZ](https://qz.io/docs/print-server) , 
@@ -121,7 +121,7 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 			- At the table, tsetting for the printer name is provided with the checkbox 'Bill' set to true.
 			- The printer name correspond to printer configured in [Network Printer Settings](https://docs.erpnext.com/docs/user/manual/en/print-settings#3-network-printer-print-server) in ERPnext.
 		- Websocket Printing
-			- If Either of QZ and Network Printing are not configured , URY will call  websocket printing.
+			- If Either of QZ and Network Printing are not configured , Trevo will call  websocket printing.
 			- Page can be accessed in `/app/websocket-print` in your browser
 
 
@@ -148,7 +148,7 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 	- Each production unit has its own dedicated web-based interface, displaying specific items.
 	- Printers can be configured separately for each production unit.
 	- KDS displays are organised by these units , access KDS via 
-		`/mosaic/<URY_Production_Unit>`   
+		`/mosaic/<TREVO_Production_Unit>`   
     
 - **KOT Display**
 	- KDS make easy to monitor kitchen orders (KOTs) on a screen..
@@ -198,7 +198,7 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 
 - **Daily P and L Calculation:**
 
-	***Once you've set up the necessary data in the Daily Profit and Loss section of URY Report Settings, the system can calculate your daily profit and loss, including the following components:***
+	***Once you've set up the necessary data in the Daily Profit and Loss section of Trevo Report Settings, the system can calculate your daily profit and loss, including the following components:***
 
 	- Gross Sales: The total sales for the day..
 	- Direct Expenses: The sum of consumables and other direct fixed expenses.
@@ -230,4 +230,4 @@ A POS Closing Entry must be created at the end of each day to complete the daily
 	14. Time Wise Sales
   
 - **Customizable Branch Timings:**
-	- URY allows you to set varying branch timings in the URY Report settings, including extended hours. This feature ensures that your reports accurately reflect the operational hours of your restaurant.
+	- Trevo allows you to set varying branch timings in the Trevo Report settings, including extended hours. This feature ensures that your reports accurately reflect the operational hours of your restaurant.

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Spinner } from '@ury/ui';
-import { getLoggedUser, getUserRoles } from '@ury/core';
+import { Card, Spinner } from '@trevo/ui';
+import { getLoggedUser, getUserRoles } from '@trevo/core';
 
 interface RoleGuardProps {
   children: React.ReactNode;
@@ -27,7 +27,7 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({ children }) => {
         }
 
         const roles = await getUserRoles(userId);
-        setHasRole(roles.roles.includes('URY Manager'));
+        setHasRole(roles.roles.includes('Trevo Manager'));
       } catch (e) {
         console.error('Failed to check user role', e);
         setHasRole(false);

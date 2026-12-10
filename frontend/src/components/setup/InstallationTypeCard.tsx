@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Info } from 'lucide-react';
-import { Card, CardContent } from '@ury/ui';
+import { Card, CardContent } from '@trevo/ui';
 
 interface InstallationTypeCardProps {
   type: {

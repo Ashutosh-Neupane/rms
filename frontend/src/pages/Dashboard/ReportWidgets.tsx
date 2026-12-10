@@ -1,6 +1,6 @@
 import React from 'react';
-import { formatCurrency } from '@ury/core';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription, Badge, EmptyState, SkeletonRows } from '@ury/ui';
+import { formatCurrency } from '@trevo/core';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, Badge, EmptyState, SkeletonRows } from '@trevo/ui';
 import { Receipt } from 'lucide-react';
 import { format, isValid, parseISO } from 'date-fns';
 import { TransactionRecord } from '../../services/dashboard';

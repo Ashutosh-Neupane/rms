@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, ShoppingBag, Trash2 } from 'lucide-react';
-import { formatCurrency, parseFrappeError } from '@ury/core';
-import { Button, SkeletonRows, cn, showToast } from '@ury/ui';
+import { formatCurrency, parseFrappeError } from '@trevo/core';
+import { Button, SkeletonRows, cn, showToast } from '@trevo/ui';
 import SideDrawer from '../layout/SideDrawer';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { SMALL_UNIT, stockService, type DishRecipe, type Ingredient, type StockUnit } from '../../services/stock';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AlertTriangle, Clock, WifiOff } from 'lucide-react';
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { usePOSStore } from '../store/pos-store';
 import { getVacantTablesForBranch } from '../lib/table-api';
 import { useConnectionState } from '../lib/useConnectionState';

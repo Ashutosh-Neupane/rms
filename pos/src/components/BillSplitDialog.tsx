@@ -1,4 +1,4 @@
-import { Switch } from '@ury/ui';
+import { Switch } from '@trevo/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import {
@@ -8,10 +8,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@ury/ui';
-import { Button } from '@ury/ui';
-import { cn } from '@ury/ui';
-import { formatCurrency } from '@ury/core';
+} from '@trevo/ui';
+import { Button } from '@trevo/ui';
+import { cn } from '@trevo/ui';
+import { formatCurrency } from '@trevo/core';
 import { t } from '../i18n';
 import { CustomerPicker } from './CustomerPicker';
 import type { Customer } from '../store/pos-store';

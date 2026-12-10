@@ -1,5 +1,5 @@
 import { useState, useRef, DragEvent, ChangeEvent } from 'react';
-import { Button, Input } from '@ury/ui';
+import { Button, Input } from '@trevo/ui';
 import { Upload, FileText, X, Download } from 'lucide-react';
 import { parseMenuCsv, ParsedMenuRow } from '../../utils/csvParser';
 
@@ -92,7 +92,7 @@ export function MenuBulkUpload({
           {subtitle && <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>}
         </div>
         <a 
-          href="/assets/ury/files/menu_template.csv" 
+          href="/assets/trevo/files/menu_template.csv" 
           download 
           className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
         >

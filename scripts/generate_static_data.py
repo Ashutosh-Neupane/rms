@@ -7,8 +7,8 @@ import pytz
 import calendar
 
 def execute():
-    # This is designed to be run from `bench execute ury.scripts.generate_static_data.execute`
-    base_dir = os.path.join(frappe.get_app_path("ury"), "frontend", "src", "data", "static")
+    # This is designed to be run from `bench execute trevo.scripts.generate_static_data.execute`
+    base_dir = os.path.join(frappe.get_app_path("trevo"), "frontend", "src", "data", "static")
     os.makedirs(base_dir, exist_ok=True)
     
     # languages
@@ -55,7 +55,7 @@ def execute():
     print(f"Generated static data in {base_dir}")
 
 def generate():
-    frappe.init(site="ury.local")
+    frappe.init(site="trevo.local")
     frappe.connect()
     execute()
 

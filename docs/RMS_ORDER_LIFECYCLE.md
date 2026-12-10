@@ -1,29 +1,29 @@
-# RMS Order Lifecycle: audit of the current URY / Trevo Restaurant implementation
+# RMS Order Lifecycle: audit of the current Trevo / Trevo Restaurant implementation
 
-Scope: research only. Nothing in the code was changed. Verified against the repo (branch `trevo-restaurant`) and the live site `ury.localhost` (read-only queries). Line numbers refer to the current tree.
+Scope: research only. Nothing in the code was changed. Verified against the repo (branch `trevo-restaurant`) and the live site `trevo.localhost` (read-only queries). Line numbers refer to the current tree.
 
 Short names used below:
-- `ORD` = `ury/ury/doctype/ury_order/ury_order.py`
-- `KGEN` = `ury/ury/api/ury_kot_generate.py`
-- `KDISP` = `ury/ury/api/ury_kot_display.py`
-- `INVH` = `ury/ury/hooks/ury_pos_invoice.py`
+- `ORD` = `trevo/trevo/doctype/trevo_order/trevo_order.py`
+- `KGEN` = `trevo/trevo/api/trevo_kot_generate.py`
+- `KDISP` = `trevo/trevo/api/trevo_kot_display.py`
+- `INVH` = `trevo/trevo/hooks/trevo_pos_invoice.py`
 - `STORE` = `pos/src/store/pos-store.ts`
 
 ## 1. The eight concepts: what exists and as what
 
 | Concept | Exists? | Implemented as | Where |
 |---|---|---|---|
-| Table | Yes | `URY Table` (`occupied`, `latest_invoice_time`, `merged_with` CSV, `restaurant_room`, layout fields, `track_changes=1`). Rooms are `URY Room`. | `ury/ury/doctype/ury_table/`, `ury_room/` |
-| Table session | Implicit only | There is no staff-side session doc. The "session" is the open draft POS Invoice on the table (`docstatus=0`, `invoice_printed=0`) plus the `URY Table.occupied` flag. Self-ordering has its own `URY Ordering Session`, but that is guest-only. | `ORD:714-760` (lookup), `ury/ury/doctype/ury_ordering_session/` |
-| Order | Yes | A **draft `POS Invoice`** (`docstatus=0`). `URY Order` is a legacy *Single* doctype used only as a host module for the controller functions (`issingle=1`, items table `URY Order Item` is unused by the React apps). | `ORD:17-19`, `ORD:1301` |
-| Order item | Yes | `POS Invoice Item` + custom fields `comment` (per-item note) and `custom_course`. | `ury/fixtures/custom_field.json` |
-| Kitchen ticket | Yes | `URY KOT` (submittable, naming series from POS Profile). One KOT per production unit per `sync_order` call. | `KGEN:31-96` |
-| Kitchen ticket item | Yes | `URY KOT Items` (`item`, `quantity`, `cancelled_qty`, `comments`, `course`). No link back to the invoice row. | `ury/ury/doctype/ury_kot_items/` |
-| Bill | Yes, same doc | The same `POS Invoice`; `invoice_printed=1` marks "billed". Split bill = sibling draft invoices linked by `custom_split_from` / `custom_split_group`. "Merge bill" = two drafts cross-linked by `custom_merged_pos_invoice`. | `ORD:545-687`, `ury_pos/api.py:1480` |
-| Payment | Yes | `POS Invoice Payment` rows written at settlement by `make_invoice` then `submit()`; also `Trevo Fonepay Payment`, `URY Payment Terminal Transaction`. A dummy payment row is added at first sync (`ORD:1531`). | `ORD:2048-2156` |
+| Table | Yes | `Trevo Table` (`occupied`, `latest_invoice_time`, `merged_with` CSV, `restaurant_room`, layout fields, `track_changes=1`). Rooms are `Trevo Room`. | `trevo/trevo/doctype/trevo_table/`, `trevo_room/` |
+| Table session | Implicit only | There is no staff-side session doc. The "session" is the open draft POS Invoice on the table (`docstatus=0`, `invoice_printed=0`) plus the `Trevo Table.occupied` flag. Self-ordering has its own `Trevo Ordering Session`, but that is guest-only. | `ORD:714-760` (lookup), `trevo/trevo/doctype/trevo_ordering_session/` |
+| Order | Yes | A **draft `POS Invoice`** (`docstatus=0`). `Trevo Order` is a legacy *Single* doctype used only as a host module for the controller functions (`issingle=1`, items table `Trevo Order Item` is unused by the React apps). | `ORD:17-19`, `ORD:1301` |
+| Order item | Yes | `POS Invoice Item` + custom fields `comment` (per-item note) and `custom_course`. | `trevo/fixtures/custom_field.json` |
+| Kitchen ticket | Yes | `Trevo KOT` (submittable, naming series from POS Profile). One KOT per production unit per `sync_order` call. | `KGEN:31-96` |
+| Kitchen ticket item | Yes | `Trevo KOT Items` (`item`, `quantity`, `cancelled_qty`, `comments`, `course`). No link back to the invoice row. | `trevo/trevo/doctype/trevo_kot_items/` |
+| Bill | Yes, same doc | The same `POS Invoice`; `invoice_printed=1` marks "billed". Split bill = sibling draft invoices linked by `custom_split_from` / `custom_split_group`. "Merge bill" = two drafts cross-linked by `custom_merged_pos_invoice`. | `ORD:545-687`, `trevo_pos/api.py:1480` |
+| Payment | Yes | `POS Invoice Payment` rows written at settlement by `make_invoice` then `submit()`; also `Trevo Fonepay Payment`, `Trevo Payment Terminal Transaction`. A dummy payment row is added at first sync (`ORD:1531`). | `ORD:2048-2156` |
 
 Variants and add-ons:
-- A dish with variants (Momo) is a normal `Item`. Each variant is its own `Item` and has a `URY Menu Item` row with `custom_variant_of = <dish>` (`ury_pos/api.py:83,98`; `ury/ury/api/trevo_variants.py`). The dish lists them in `Item.custom_pos_item_variants` (child `POS Item Variants`; consumed in `pos/src/components/ProductDialog.tsx:104-110`, `ury/hooks/ury_item.py:20`). The cart refuses to sell the parent dish itself (`STORE:505-508`).
+- A dish with variants (Momo) is a normal `Item`. Each variant is its own `Item` and has a `Trevo Menu Item` row with `custom_variant_of = <dish>` (`trevo_pos/api.py:83,98`; `trevo/trevo/api/trevo_variants.py`). The dish lists them in `Item.custom_pos_item_variants` (child `POS Item Variants`; consumed in `pos/src/components/ProductDialog.tsx:104-110`, `trevo/hooks/trevo_item.py:20`). The cart refuses to sell the parent dish itself (`STORE:505-508`).
 - Add-ons are also plain items. `ProductDialog` appends each add-on as a **separate cart line**, not linked to the parent line (`ProductDialog.tsx:~265-300`). The kitchen sees them as independent items.
 
 Live data sanity (read-only): 11 POS Invoices (1 draft, 5 submitted, 2 cancelled in the sampled statuses), 13 KOTs, 28 `Version` rows for `POS Invoice`, 0 delay `Notification Log` rows.
@@ -36,8 +36,8 @@ Live data sanity (read-only): 11 POS Invoices (1 draft, 5 submitted, 2 cancelled
 2. Server loads the existing draft for the table or builds a new one (`_resolve_or_create_pos_invoice`, `ORD:690-846`).
 3. Snapshot of current rows as `past_item` (item_code, qty, **`comments: ""` hard-coded**) (`ORD:1551-1559`).
 4. `invoice.items = []` then re-append every row from the payload (`ORD:1596-1600`). Child row names are regenerated on every save, so there is no stable line identity.
-5. `invoice.save()` (`ORD:1605`), then `kot_execute(invoice, customer, table, items, past_item, comments)` (`ORD:1611`). Any exception from KOT creation is **swallowed** and only logged as "KOT Error" (`ORD:1613-1617`): the order is saved while the kitchen never receives it. The only safety net is the 1-minute cron `kotValidationThread` (`ury_kot_validation.py:12-96`), which creates a full-invoice `Duplicate` KOT only if the invoice has no KOT at all within 1-5 minutes of creation.
-6. `URY Table.occupied/latest_invoice_time` are set with `frappe.db.set_value` (`ORD:1620-1630`).
+5. `invoice.save()` (`ORD:1605`), then `kot_execute(invoice, customer, table, items, past_item, comments)` (`ORD:1611`). Any exception from KOT creation is **swallowed** and only logged as "KOT Error" (`ORD:1613-1617`): the order is saved while the kitchen never receives it. The only safety net is the 1-minute cron `kotValidationThread` (`trevo_kot_validation.py:12-96`), which creates a full-invoice `Duplicate` KOT only if the invoice has no KOT at all within 1-5 minutes of creation.
+6. `Trevo Table.occupied/latest_invoice_time` are set with `frappe.db.set_value` (`ORD:1620-1630`).
 
 ### KOT delta: is only the delta sent?
 
@@ -59,12 +59,12 @@ The matching key is **`item_code` (+ qty) only; notes are ignored**. I replayed 
 
 Consequence: the "same item, different notes" requirement works on the very first send, but breaks on every later add to the same table.
 
-Also: `create_cancel_kot_doc` finds the "original KOT" by `item_code` only (`KGEN:250-262`); the waiter slip aggregation in `ury_waiter_print.py` keys on `(item, comments)` (a different rule from the diff, so slip and kitchen ticket can disagree). Items whose item group is in no production unit are only `msgprint`-warned and never sent (`KGEN:136-144`).
+Also: `create_cancel_kot_doc` finds the "original KOT" by `item_code` only (`KGEN:250-262`); the waiter slip aggregation in `trevo_waiter_print.py` keys on `(item, comments)` (a different rule from the diff, so slip and kitchen ticket can disagree). Items whose item group is in no production unit are only `msgprint`-warned and never sent (`KGEN:136-144`).
 
 ### Per-item notes
 
-- Item-level note: `ProductDialog` -> `OrderItem.comment` -> `POS Invoice Item.comment` -> `URY KOT Items.comments`. The cart key is `id-variant-addons-comment` (`STORE:219-224`), so the same item with a different note is a **separate cart line** and a separate `POS Invoice Item` row.
-- `CommentDialog` is **order-level only** (`OrderPanel.tsx:74-76,388` -> `setOrderComment` -> `POS Invoice.custom_comments`, and `URY KOT.comments`). It is not an item note dialog.
+- Item-level note: `ProductDialog` -> `OrderItem.comment` -> `POS Invoice Item.comment` -> `Trevo KOT Items.comments`. The cart key is `id-variant-addons-comment` (`STORE:219-224`), so the same item with a different note is a **separate cart line** and a separate `POS Invoice Item` row.
+- `CommentDialog` is **order-level only** (`OrderPanel.tsx:74-76,388` -> `setOrderComment` -> `POS Invoice.custom_comments`, and `Trevo KOT.comments`). It is not an item note dialog.
 - Captain can edit a note on an already-sent line (`CaptainOrder.tsx:164-167` -> `updateItemComment`), but the diff ignores note-only changes, so the kitchen is never told.
 
 ## 3. Lifecycle of an order
@@ -98,9 +98,9 @@ stateDiagram-v2
 |---|---|---|---|
 | POS Invoice | `docstatus`, `status` | 0 Draft, 1 Paid/Consolidated, 2 Cancelled | ERPNext + `cancel_order` (`ORD:1985-1991`, raw `db.set_value` for drafts) |
 | POS Invoice | `invoice_printed` | 0/1 | print bill; locks edits (`ORD:1442-1448`, `INVH:30-70`) |
-| URY KOT | `order_status` (Data, not Select) | `Ready For Prepare` -> `Served` | `serve_kot` (`KDISP:9-27`), `recall_kot` (`KDISP:32`) via `db.set_value` |
-| URY KOT | `verified`, `verified_by` | cancel-type tickets | `confirm_cancel_kot` (`KDISP:50-87`) |
-| URY KOT | `start_time_prep` | defined, **never written** anywhere | the dashboard metric `avg_ticket_minutes` reads it and is therefore always empty (`ury_dashboard.py:196-204`) |
+| Trevo KOT | `order_status` (Data, not Select) | `Ready For Prepare` -> `Served` | `serve_kot` (`KDISP:9-27`), `recall_kot` (`KDISP:32`) via `db.set_value` |
+| Trevo KOT | `verified`, `verified_by` | cancel-type tickets | `confirm_cancel_kot` (`KDISP:50-87`) |
+| Trevo KOT | `start_time_prep` | defined, **never written** anywhere | the dashboard metric `avg_ticket_minutes` reads it and is therefore always empty (`trevo_dashboard.py:196-204`) |
 
 There is no `Preparing` or `Ready` status, and no per-item status.
 
@@ -111,7 +111,7 @@ Details are in `RMS_TABLE_MANAGEMENT.md`.
 | Capability | API | Notes |
 |---|---|---|
 | Merge tables | `merge_tables_batch` (`ORD:27-139`), `unmerge_tables` (`ORD:462-492`) | same room only, targets must be free, cannot merge two tables with separate active orders |
-| Merge orders | `merge_bills` (`ury_pos/api.py:1480-1609`) | only links two drafts and mirrors a display table; items are **not combined** |
+| Merge orders | `merge_bills` (`trevo_pos/api.py:1480-1609`) | only links two drafts and mirrors a display table; items are **not combined** |
 | Table transfer | `table_transfer` (`ORD:1754-1826`) | whole order only, not allowed for merged tables, target must be free |
 | Captain transfer | `captain_transfer` (`ORD:1829-1901`) | changes `POS Invoice.waiter` only |
 | Bill split | `split_bill` (`ORD:545-687`) | moves rows/qty to a sibling draft on the **same table**; no KOT effect |
@@ -136,17 +136,17 @@ Realtime (`frappe.publish_realtime`) producers:
 
 | Event / channel | Producer | Consumer |
 |---|---|---|
-| `kot_update_{branch}_{production}` with `{kot, audio_file, last_kot_time}` | `URYKOT.kotDisplayRealtime` on submit (`ury_kot.py:87-110`) | Kitchen board only (`pos/src/kitchen/KitchenBoard.tsx:113-139`) |
+| `kot_update_{branch}_{production}` with `{kot, audio_file, last_kot_time}` | `TrevoKOT.kotDisplayRealtime` on submit (`trevo_kot.py:87-110`) | Kitchen board only (`pos/src/kitchen/KitchenBoard.tsx:113-139`) |
 | `kot_update_...` with **no payload** | `change_table_in_kot` (`ORD:2226-2229`) | same listener; `onUpdate` dereferences `doc.kot.type` and throws a `TypeError` on an empty message, so the board does not refresh after a table transfer |
-| `kot_error_{branch}_{production}` | `create_kot_log` (`ury_kot_validation.py:~140-160`) | `KotAlertListener.tsx`, KitchenBoard |
+| `kot_error_{branch}_{production}` | `create_kot_log` (`trevo_kot_validation.py:~140-160`) | `KotAlertListener.tsx`, KitchenBoard |
 | `reload_ro` | `INVH:159-160` on submit | no listener in `pos/src` (legacy desk) |
 | `pos_invoice_updated` | `sync_merged_invoice` (`INVH:326`) | no listener in `pos/src` |
-| `ury_configure_progress` | `api/minimal/business_setup.py` | setup wizard |
+| `trevo_configure_progress` | `api/minimal/business_setup.py` | setup wizard |
 
 All of these are broadcast site-wide (no `user=`/room). The POS and Captain order screens do not subscribe to any order or KOT event; the pos socket helper is `pos/src/lib/realtime.ts`.
 
 Notifications:
-- `ury_kot_notification.order_delay_notification` (`ury_kot_notification.py:21-68`) is called by the kitchen board when a ticket exceeds `custom_kot_warning_time` (`KitchenBoard.tsx:168-175`). It inserts a `Notification Log` (type `Alert`) for users holding roles listed in `POS Profile.custom_recipients` (`URY Notification Recipient`). De-dupe: same subject within 5 minutes (`create_system_notification`, `:71-93`). Defects: it filters child items with `parenttype: "KOT"` instead of `"URY KOT"` (`:38`; the message ends up without items), and it ignores `custom_notify_kot_delay`.
+- `trevo_kot_notification.order_delay_notification` (`trevo_kot_notification.py:21-68`) is called by the kitchen board when a ticket exceeds `custom_kot_warning_time` (`KitchenBoard.tsx:168-175`). It inserts a `Notification Log` (type `Alert`) for users holding roles listed in `POS Profile.custom_recipients` (`Trevo Notification Recipient`). De-dupe: same subject within 5 minutes (`create_system_notification`, `:71-93`). Defects: it filters child items with `parenttype: "KOT"` instead of `"Trevo KOT"` (`:38`; the message ends up without items), and it ignores `custom_notify_kot_delay`.
 - Nothing notifies the **order's waiter** when a KOT is served (see `RMS_KITCHEN_WORKFLOW.md`).
 - The cashier dashboard "Recent Notifications" reads `Notification Log` for the session user (`pos/src/pages/Dashboard.tsx:198-216`), so anything inserted for a waiter appears there. Frappe's `Notification Log.after_insert` already publishes the built-in `notification` realtime event to `for_user` (`frappe/desk/doctype/notification_log/notification_log.py`).
 
@@ -155,11 +155,11 @@ Audit trail:
 | Item | State |
 |---|---|
 | `POS Invoice` `track_changes` | 1 (28 `Version` rows exist), so field and child-row changes are versioned, but because `sync_order` rebuilds all rows every save, every save looks like "all rows removed and added". |
-| `URY KOT` `track_changes` | 0; status changes use `db.set_value`, no Version |
-| `URY Table` `track_changes` | 1, but occupancy is written with `db.set_value` (not versioned) |
-| Bypassed history | `update_modified=False` (merge flags), `merge_bills` saves with `ignore_version=True` (`ury_pos/api.py:~1540-1555`), draft cancel writes `docstatus=2` through raw SQL (`ORD:1976-1991`) |
+| `Trevo KOT` `track_changes` | 0; status changes use `db.set_value`, no Version |
+| `Trevo Table` `track_changes` | 1, but occupancy is written with `db.set_value` (not versioned) |
+| Bypassed history | `update_modified=False` (merge flags), `merge_bills` saves with `ignore_version=True` (`trevo_pos/api.py:~1540-1555`), draft cancel writes `docstatus=2` through raw SQL (`ORD:1976-1991`) |
 | Comments (`add_comment`) | never used for order events |
-| Who/what | `waiter` is set once on first sync (`ORD:1524`); `URY KOT.user` stores the owner's full name (`ury_kot.py:~113-116`). No log of who added which item, transfers, or merges. |
+| Who/what | `waiter` is set once on first sync (`ORD:1524`); `Trevo KOT.user` stores the owner's full name (`trevo_kot.py:~113-116`). No log of who added which item, transfers, or merges. |
 
 ## 7. Gaps against the desired behaviour
 
@@ -201,11 +201,11 @@ if (isUpdatingOrder && posProfile?.edit_order_type && isCurrentTypeToggleable &&
 }
 ```
 
-plus, in `loadTableOrder`'s else-branch (`:781`), use `activeOrders: get().activeOrders` (keep the unsent cart) when the table has no saved items. Menus are per order type (`order_type_wise_menu`, `ury_pos/api.py:19-110`), and the server reprices from the invoice price list (`price_items_for_invoice`, `ORD:859-898`), so after `fetchMenuItems()` it is advisable to refresh cart prices/availability by item id (follow-up, not required for the minimal fix).
+plus, in `loadTableOrder`'s else-branch (`:781`), use `activeOrders: get().activeOrders` (keep the unsent cart) when the table has no saved items. Menus are per order type (`order_type_wise_menu`, `trevo_pos/api.py:19-110`), and the server reprices from the invoice price list (`price_items_for_invoice`, `ORD:859-898`), so after `fetchMenuItems()` it is advisable to refresh cart prices/availability by item id (follow-up, not required for the minimal fix).
 
 ## 9. Proposed architecture (no duplicate DocTypes)
 
-Principle: keep **POS Invoice = Order**, **URY KOT = ticket**, **URY Table = table**. Do not introduce `Restaurant Order`, `Table Session`, `Kitchen Ticket` doctypes. Close the gaps with fields, row identity and a few APIs.
+Principle: keep **POS Invoice = Order**, **Trevo KOT = ticket**, **Trevo Table = table**. Do not introduce `Restaurant Order`, `Table Session`, `Kitchen Ticket` doctypes. Close the gaps with fields, row identity and a few APIs.
 
 ```mermaid
 flowchart LR
@@ -215,7 +215,7 @@ flowchart LR
   C -->|sync_order lines[] + idempotency_key + expected_modified| S[sync_order]
   S -->|lock invoice, in-place row upsert| INV[(POS Invoice + Items\nkot_sent_qty / kot_sent_comment)]
   S -->|delta = qty - kot_sent_qty per row| K[KOT builder]
-  K --> KOT[(URY KOT + Items\npos_invoice_item)]
+  K --> KOT[(Trevo KOT + Items\npos_invoice_item)]
   KOT -->|publish_realtime kot_update_*| KDS[Kitchen board]
   KDS -->|serve_kot / ready| N[Notify waiter]
   N --> NL[(Notification Log)]
@@ -229,9 +229,9 @@ Core idea: sync rows **in place** (keep the child row `name`), and track what ha
 | DocType | Change | Purpose |
 |---|---|---|
 | POS Invoice Item | `custom_line_id` (Data, client uuid, unique per invoice), `custom_kot_sent_qty` (Float, default 0), `custom_kot_sent_comment` (Small Text), `custom_added_by` (Link User), `custom_added_at` (Datetime) | stable identity, delta basis, per-item audit |
-| URY KOT Items | `pos_invoice_item` (Data, row name or `custom_line_id`), optional `item_status` (Select Queued/Ready/Served) | trace ticket line to order line, per-line serve later |
-| URY KOT | `waiter` (Link User, denormalised from invoice), `ready_time` (Time); keep `order_status` as Data but document values `Ready For Prepare` (queued), `Preparing`, `Ready`, `Served`; `type` option `Table Changed`/`Transfer` for item transfers | waiter targeting, lifecycle, real `start_time_prep` |
-| URY Table | `current_invoice` (Link POS Invoice) | removes `LIKE %table%` and `limit=1` ambiguity; one cheap lookup for floor/attention |
+| Trevo KOT Items | `pos_invoice_item` (Data, row name or `custom_line_id`), optional `item_status` (Select Queued/Ready/Served) | trace ticket line to order line, per-line serve later |
+| Trevo KOT | `waiter` (Link User, denormalised from invoice), `ready_time` (Time); keep `order_status` as Data but document values `Ready For Prepare` (queued), `Preparing`, `Ready`, `Served`; `type` option `Table Changed`/`Transfer` for item transfers | waiter targeting, lifecycle, real `start_time_prep` |
+| Trevo Table | `current_invoice` (Link POS Invoice) | removes `LIKE %table%` and `limit=1` ambiguity; one cheap lookup for floor/attention |
 | POS Profile | `custom_notify_waiter_on_kot` (Check), `table_attention_time` already exists and is unused in UI | notification toggle, attention threshold |
 
 ### API changes
@@ -244,16 +244,16 @@ Core idea: sync rows **in place** (keep the child row `name`), and track what ha
 | `transfer_items(source, rows[{line_id, qty}], target_table or target_invoice)` (new) | partial transfer; split rows, keep `kot_sent_qty`, send an informational ticket to affected production units (`Table Changed`) |
 | `table_transfer` | publish a proper `kot_update` payload (fix empty-message crash), add a Comment, allow transferring a merged cluster as a unit |
 | `serve_kot` / new `mark_kot_ready` | on status change insert a `Notification Log` for the order's waiter and `frappe.publish_realtime(..., user=waiter, after_commit=True)` |
-| `get_table_order_context` | replace LIKE lookup with `URY Table.current_invoice` |
+| `get_table_order_context` | replace LIKE lookup with `Trevo Table.current_invoice` |
 | Realtime | `trevo_order_updated` (user=other waiters on the table/room) so the second waiter's screen refreshes instead of failing on save |
 
 ### Permissions and migration
 
-- Reuse POS Profile `transfer_role_permissions` / `role_allowed_for_billing` for the new transfer/merge APIs (pattern: `_has_role`, `ORD:901-905`). `URY Captain` has read-only on `URY Table` (`ury_table.json`) and read/write/create on `URY KOT` (`ury_kot.json`); new server code that writes tables must use `db.set_value`/`ignore_permissions` inside the whitelisted function, as the current code already does.
-- `get_needs_attention` / `get_floor_load` (`ury_dashboard.py:79,285`) are whitelisted with no role or branch check; add `frappe.only_for` / `getBranch()` scoping.
-- Patch `ury/patches/v2_0/`: (1) create the custom fields above in `setup.py add_custom_fields()` / patch (not by editing the fixture file); (2) backfill `custom_kot_sent_qty` for open drafts from submitted, non-cancelled KOTs (sum `quantity - cancelled_qty` per invoice and item code, assigned to rows in order); (3) backfill `URY Table.current_invoice` from open drafts; (4) assign `custom_line_id` to existing rows. All idempotent, listed in `patches.txt` under `[post_model_sync]`.
+- Reuse POS Profile `transfer_role_permissions` / `role_allowed_for_billing` for the new transfer/merge APIs (pattern: `_has_role`, `ORD:901-905`). `Trevo Captain` has read-only on `Trevo Table` (`trevo_table.json`) and read/write/create on `Trevo KOT` (`trevo_kot.json`); new server code that writes tables must use `db.set_value`/`ignore_permissions` inside the whitelisted function, as the current code already does.
+- `get_needs_attention` / `get_floor_load` (`trevo_dashboard.py:79,285`) are whitelisted with no role or branch check; add `frappe.only_for` / `getBranch()` scoping.
+- Patch `trevo/patches/v2_0/`: (1) create the custom fields above in `setup.py add_custom_fields()` / patch (not by editing the fixture file); (2) backfill `custom_kot_sent_qty` for open drafts from submitted, non-cancelled KOTs (sum `quantity - cancelled_qty` per invoice and item code, assigned to rows in order); (3) backfill `Trevo Table.current_invoice` from open drafts; (4) assign `custom_line_id` to existing rows. All idempotent, listed in `patches.txt` under `[post_model_sync]`.
 - Compatibility: keep accepting the old payload (no `line_id`) for the legacy Vue POS and self-ordering flows for one release, generating ids server-side.
-- Enable `track_changes` on `URY KOT`, and replace raw `db.set_value`/SQL status writes with `doc.db_set(..., commit=False)` plus `add_comment`, or log explicit events to the invoice's timeline.
+- Enable `track_changes` on `Trevo KOT`, and replace raw `db.set_value`/SQL status writes with `doc.db_set(..., commit=False)` plus `add_comment`, or log explicit events to the invoice's timeline.
 
 ## 10. Priority list (see the end-of-task summary)
 

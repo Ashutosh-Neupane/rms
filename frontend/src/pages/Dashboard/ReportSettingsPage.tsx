@@ -10,9 +10,9 @@ import {
   Calculator,
   FileSpreadsheet
 } from 'lucide-react';
-import { Button, Input, Switch, Select, SelectItem, Card, Spinner, showToast } from '@ury/ui';
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { Button, Input, Switch, Select, SelectItem, Card, Spinner, showToast } from '@trevo/ui';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import { useBranchContext } from '../../context/BranchContext';
 
 interface FixedExpenseItem {
@@ -97,7 +97,7 @@ interface ReportSettingsChildDoc {
 }
 
 interface ReportSettingsSaveDoc extends ReportSettingsData {
-  doctype: 'URY Report Settings';
+  doctype: 'Trevo Report Settings';
   direct_fixed_expenses: ReportSettingsChildDoc[];
   indirect_fixed_expenses: ReportSettingsChildDoc[];
   percentage_expenses: ReportSettingsChildDoc[];
@@ -160,9 +160,9 @@ export const ReportSettingsPage: React.FC = () => {
 
     setLoading(true);
     try {
-      // Fetch URY Report Settings for this branch
+      // Fetch Trevo Report Settings for this branch
       const settingsList = await call<FrappeResponse<ReportSettingsData[]>>('frappe.client.get_list', {
-        doctype: 'URY Report Settings',
+        doctype: 'Trevo Report Settings',
         filters: [['branch', '=', branchToFetch]],
         fields: ['name'],
         limit: 1,
@@ -173,7 +173,7 @@ export const ReportSettingsPage: React.FC = () => {
       if (list && list.length > 0) {
         // Fetch the full doc
         const settingsRes = await call<FrappeResponse<ReportSettingsData>>('frappe.client.get', {
-          doctype: 'URY Report Settings',
+          doctype: 'Trevo Report Settings',
           name: list[0].name,
         });
         if (!isCurrent()) return;
@@ -396,7 +396,7 @@ export const ReportSettingsPage: React.FC = () => {
         // missing any of these, and whitelisting them one at a time chases each
         // check in turn instead of fixing the actual problem.
         ...(settingsData || {}),
-        doctype: 'URY Report Settings',
+        doctype: 'Trevo Report Settings',
         branch: branchToFetch,
         extended_hours: extendedHours,
         hours: hoursOffset,
@@ -405,38 +405,38 @@ export const ReportSettingsPage: React.FC = () => {
         electricity_charges: electricityCharges,
         direct_fixed_expenses: directFixedExpenses.map((item) => ({
           name: item.id.startsWith('df-') ? undefined : item.id,
-          doctype: 'URY Fixed Expenses',
+          doctype: 'Trevo Fixed Expenses',
           expense: item.expense,
           amount: item.amount,
         })),
         indirect_fixed_expenses: indirectFixedExpenses.map((item) => ({
           name: item.id.startsWith('if-') ? undefined : item.id,
-          doctype: 'URY Fixed Expenses',
+          doctype: 'Trevo Fixed Expenses',
           expense: item.expense,
           amount: item.amount,
         })),
         percentage_expenses: percentageExpenses.map((item) => ({
           name: item.id.startsWith('pe-') ? undefined : item.id,
-          doctype: 'URY Variable Expenses',
+          doctype: 'Trevo Variable Expenses',
           expense: item.expense,
           percent: item.percent,
           percentage_type: item.percentage_type,
         })),
         employee_costs: employeeCosts.map((item) => ({
           name: item.id.startsWith('ec-') ? undefined : item.id,
-          doctype: 'URY Fixed Expenses',
+          doctype: 'Trevo Fixed Expenses',
           expense: item.expense,
           amount: item.amount,
         })),
         monthly_fixed_expenses: monthlyFixedExpenses.map((item) => ({
           name: item.id.startsWith('mf-') ? undefined : item.id,
-          doctype: 'URY Fixed Expenses',
+          doctype: 'Trevo Fixed Expenses',
           expense: item.expense,
           amount: item.amount,
         })),
         consumables: consumables.map((item) => ({
           name: item.id.startsWith('c-') ? undefined : item.id,
-          doctype: 'URY Materials',
+          doctype: 'Trevo Materials',
           material: item.material,
           cost_per_unit: item.cost_per_unit,
         })),

@@ -81,7 +81,7 @@ export interface POSCapabilities {
   /**
    * Best-effort UX hint from role only — not a security boundary. All POS
    * roles (Captain, Cashier, Manager) currently hold POS Invoice `print`
-   * permission at the DocType level (`ury/patches/v2_0/default_permissions.py`),
+   * permission at the DocType level (`trevo/patches/v2_0/default_permissions.py`),
    * so this resolves `true` for any recognized POS user today; it is
    * modeled as its own field so it stops tracking `canSettlePayment` if
    * that permission mapping ever diverges.
@@ -120,8 +120,8 @@ export const derivePOSCapabilities = (
 };
 
 /**
- * A role as staff should read it: "URY Cashier" -> "Cashier". Role names are data
+ * A role as staff should read it: "Trevo Cashier" -> "Cashier". Role names are data
  * keys (permissions, user assignments) and stay as they are; only the label changes.
  */
 export const roleLabel = (role: string | null | undefined): string =>
-  (role ?? '').replace(/^URY\s+/, '').trim();
+  (role ?? '').replace(/^Trevo\s+/, '').trim();

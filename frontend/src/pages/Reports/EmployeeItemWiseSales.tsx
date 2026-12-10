@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { Button, Input, StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { Button, Input, StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
 import { Package, Wallet, Search } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -53,7 +53,7 @@ export function EmployeeItemWiseSales() {
     }
     const timeout = setTimeout(async () => {
       try {
-        const res = await call<{ message: EmployeeSuggestion[] }>('ury.ury.report_api.employees.search_employees', {
+        const res = await call<{ message: EmployeeSuggestion[] }>('trevo.trevo.report_api.employees.search_employees', {
           query,
         });
         setSuggestions(res.message ?? (res as unknown as EmployeeSuggestion[]) ?? []);
@@ -71,7 +71,7 @@ export function EmployeeItemWiseSales() {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
       const res = await call<{ message: EmployeeItemWiseSalesData }>(
-        'ury.ury.report_api.employees.get_employee_item_wise_sales',
+        'trevo.trevo.report_api.employees.get_employee_item_wise_sales',
         { employee: selectedEmployee, branch, start_date: toApiDate(range.from), end_date: toApiDate(range.to) },
       );
       setData(res.message ?? (res as unknown as EmployeeItemWiseSalesData));

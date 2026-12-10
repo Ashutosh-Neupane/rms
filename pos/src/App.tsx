@@ -10,7 +10,7 @@ import AuthGuard from './components/AuthGuard';
 import POSOpeningProvider from './components/POSOpeningProvider';
 import KotAlertListener from './components/KotAlertListener';
 import KotReadyListener from './components/KotReadyListener';
-import { ToastProvider } from '@ury/ui';
+import { ToastProvider } from '@trevo/ui';
 import { usePOSStore } from './store/pos-store';
 import { useRootStore } from './store/root-store';
 import { useEffect } from 'react';
@@ -18,11 +18,11 @@ import { getActiveLanguage } from './i18n';
 
 // Everyone carries built-in roles such as All and Guest, so "kitchen only" means:
 // has the kitchen role and none of the roles that work at the counter.
-const KITCHEN_ROLE = 'URY Kitchen';
-const WORKS_AT_COUNTER_ROLES = new Set(['URY Captain', 'URY Cashier', 'URY Manager', 'URY Admin', 'System Manager', 'Administrator']);
+const KITCHEN_ROLE = 'Trevo Kitchen';
+const WORKS_AT_COUNTER_ROLES = new Set(['Trevo Captain', 'Trevo Cashier', 'Trevo Manager', 'Trevo Admin', 'System Manager', 'Administrator']);
 
 function KitchenRedirect() {
-  // A user whose only URY role is URY Kitchen has no business in the POS —
+  // A user whose only Trevo role is Trevo Kitchen has no business in the POS —
   // send them to the kitchen display URL so the page reloads as KitchenApp.
   useEffect(() => {
     window.location.href = '/kitchen/';

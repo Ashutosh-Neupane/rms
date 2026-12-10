@@ -1,4 +1,4 @@
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { useState, useEffect, useRef } from 'react';
 import { t } from '../i18n';
 import { Link, useLocation } from 'react-router-dom';
@@ -14,13 +14,13 @@ import {
 import {
   Input, Avatar, AvatarFallback, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
-} from '@ury/ui';
+} from '@trevo/ui';
 import { useRootStore } from '../store/root-store';
 import { usePOSStore } from '../store/pos-store';
 import type { RootState } from '../store/root-store';
-import { derivePOSCapabilities, logout } from '@ury/core';
-import { TrevoLogo } from '@ury/ui';
-import { showToast } from '@ury/ui';
+import { derivePOSCapabilities, logout } from '@trevo/core';
+import { TrevoLogo } from '@trevo/ui';
+import { showToast } from '@trevo/ui';
 import NotificationsBell from './NotificationsBell';
 
 const Header = () => {
@@ -159,7 +159,7 @@ const Header = () => {
                   {t('header.close_shift')}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onSelect={() => (window.location.href = '/ury/dashboard')}>
+              <DropdownMenuItem onSelect={() => (window.location.href = '/trevo/dashboard')}>
                 <Monitor />
                 Switch to Dashboard
               </DropdownMenuItem>

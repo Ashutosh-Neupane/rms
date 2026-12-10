@@ -1,4 +1,4 @@
-import preset from '@ury/ui/tailwind-preset'
+import preset from '@trevo/ui/tailwind-preset'
 
 /** @type {import('tailwindcss').Config} */
 export default {

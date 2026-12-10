@@ -6,7 +6,7 @@ import ProductDialog from '../components/ProductDialog';
 import MenuList from '../components/MenuList';
 import { usePOSStore, type MenuItem } from '../store/pos-store';
 import { useIsDesktop } from '../lib/useMediaQuery';
-import { Button, Spinner } from '@ury/ui';
+import { Button, Spinner } from '@trevo/ui';
 import InitialLoader from '../components/InitialLoader';
 
 export default function POS() {

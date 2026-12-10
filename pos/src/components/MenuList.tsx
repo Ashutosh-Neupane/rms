@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { usePOSStore, type MenuItem } from '../store/pos-store';
 import MenuCard from './MenuCard';
-import { Spinner } from '@ury/ui';
-import { cn } from '@ury/ui';
+import { Spinner } from '@trevo/ui';
+import { cn } from '@trevo/ui';
 import { t } from '../i18n';
 
 interface MenuListProps {

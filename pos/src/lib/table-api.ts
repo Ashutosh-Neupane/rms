@@ -1,6 +1,6 @@
 import { DOCTYPES } from '../data/doctypes';
-import { db, call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { db, call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import type { MenuItem as POSMenuItem } from './menu-api';
 
 export interface Room {
@@ -56,12 +56,12 @@ export async function getRestaurantMenu(posProfile: string, room?: string | null
   if (room) {
     params.room = room;
   }
-  const res = await call.get<FrappeResponse<{ items: POSMenuItem[] }>>('ury.ury_pos.api.getRestaurantMenu', params);
+  const res = await call.get<FrappeResponse<{ items: POSMenuItem[] }>>('trevo.trevo_pos.api.getRestaurantMenu', params);
   return res.message;
 }
 
 export async function getRooms(branch: string): Promise<Room[]> {
-  const rooms = await db.getDocList(DOCTYPES.URY_ROOM, {
+  const rooms = await db.getDocList(DOCTYPES.TREVO_ROOM, {
     fields: ['name', 'branch'],
     filters: [['branch', 'like', branch]],
     limit: 0,
@@ -73,10 +73,10 @@ export async function getRooms(branch: string): Promise<Room[]> {
 export async function getTableCount(room: string, branch?: string): Promise<number> {
   const filters: Array<[string, '=', string]> = [['restaurant_room', '=', room]];
   if (branch) filters.push(['branch', '=', branch]);
-  return db.getCount(DOCTYPES.URY_TABLE, filters);
+  return db.getCount(DOCTYPES.TREVO_TABLE, filters);
 }
 export async function getTables(room: string): Promise<Table[]> {
-  const tables = await db.getDocList(DOCTYPES.URY_TABLE, {
+  const tables = await db.getDocList(DOCTYPES.TREVO_TABLE, {
     fields: [
       'name',
       'occupied',
@@ -121,7 +121,7 @@ export async function getVacantTablesForBranch(
     ['occupied', '=', 0],
   ];
 
-  const tables = await db.getDocList(DOCTYPES.URY_TABLE, {
+  const tables = await db.getDocList(DOCTYPES.TREVO_TABLE, {
     fields: [...TABLE_LIST_FIELDS],
     filters,
     orderBy: { field: 'restaurant_room', order: 'asc' },
@@ -140,27 +140,27 @@ export async function getVacantTablesForBranch(
 
 
 export async function updateTableLayout(name: string, data: Partial<Table>) {
-  return db.updateDoc(DOCTYPES.URY_TABLE, name, data);
+  return db.updateDoc(DOCTYPES.TREVO_TABLE, name, data);
 }
 
 export async function mergeTablesBatch(anchor: string, tables: string[]) {
-  return call.post('ury.ury.doctype.ury_order.ury_order.merge_tables_batch', {
+  return call.post('trevo.trevo.doctype.trevo_order.trevo_order.merge_tables_batch', {
     anchor_table: anchor,
     tables,
   });
 }
 
 export async function unmergeTables(table: string) {
-  return call.post('ury.ury.doctype.ury_order.ury_order.unmerge_tables', {
+  return call.post('trevo.trevo.doctype.trevo_order.trevo_order.unmerge_tables', {
     table,
   });
 }
 
 export async function getBranchReservationSettings(branch: string): Promise<BranchReservationSettings> {
-  const { call } = await import('@ury/core');
+  const { call } = await import('@trevo/core');
 
   const response = await call.get<FrappeResponse<BranchReservationSettings>>(
-    'ury.ury.api.table_reservation.get_branch_reservation_settings',
+    'trevo.trevo.api.table_reservation.get_branch_reservation_settings',
     { branch }
   );
 
@@ -175,10 +175,10 @@ export async function getBranchReservationSettings(branch: string): Promise<Bran
 }
 
 export async function checkTableReservation(table: string): Promise<TableReservation | null> {
-  const { call } = await import('@ury/core');
+  const { call } = await import('@trevo/core');
 
   const response = await call.get<FrappeResponse<TableReservation | null>>(
-    'ury.ury.api.table_reservation.check_table_reservation',
+    'trevo.trevo.api.table_reservation.check_table_reservation',
     { table }
   );
 
@@ -195,10 +195,10 @@ export async function createTableReservation(data: {
   notes?: string;
   branch?: string;
 }) {
-  const { call } = await import('@ury/core');
+  const { call } = await import('@trevo/core');
 
   const response = await call.post<FrappeResponse<{ status: string; name: string }>>(
-    'ury.ury.api.table_reservation.create_table_reservation',
+    'trevo.trevo.api.table_reservation.create_table_reservation',
     {
       table: data.table,
       customer: data.customer,
@@ -225,10 +225,10 @@ export async function updateTableReservation(data: {
   notes?: string;
   branch?: string;
 }) {
-  const { call } = await import('@ury/core');
+  const { call } = await import('@trevo/core');
 
   const response = await call.post<FrappeResponse<{ status: string }>>(
-    'ury.ury.api.table_reservation.update_table_reservation',
+    'trevo.trevo.api.table_reservation.update_table_reservation',
     data
   );
 
@@ -236,10 +236,10 @@ export async function updateTableReservation(data: {
 }
 
 export async function updateTableReservationStatus(reservationName: string, status: string, posInvoice?: string) {
-  const { call } = await import('@ury/core');
+  const { call } = await import('@trevo/core');
   
   const response = await call.post<FrappeResponse<{ status: string }>>(
-    'ury.ury.api.table_reservation.update_reservation_status',
+    'trevo.trevo.api.table_reservation.update_reservation_status',
     {
       reservation_name: reservationName,
       status,
@@ -251,9 +251,9 @@ export async function updateTableReservationStatus(reservationName: string, stat
 }
 
 export async function getActiveReservations(branch?: string, date?: string): Promise<TableReservation[]> {
-  const { call } = await import('@ury/core');
+  const { call } = await import('@trevo/core');
   
-  const response = await call.get<FrappeResponse<TableReservation[]>>('ury.ury.api.table_reservation.get_active_reservations', {
+  const response = await call.get<FrappeResponse<TableReservation[]>>('trevo.trevo.api.table_reservation.get_active_reservations', {
     branch: branch || undefined,
     date: date || undefined,
   });
@@ -265,10 +265,10 @@ export async function getAvailableTablesForReservation(
   reservedAt: string,
   excludeReservation?: string
 ): Promise<Table[]> {
-  const { call } = await import('@ury/core');
+  const { call } = await import('@trevo/core');
 
   const response = await call.get<FrappeResponse<Table[]>>(
-    'ury.ury.api.table_reservation.get_available_tables_for_reservation',
+    'trevo.trevo.api.table_reservation.get_available_tables_for_reservation',
     {
       branch,
       reserved_at: reservedAt,

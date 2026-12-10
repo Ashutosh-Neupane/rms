@@ -1,8 +1,8 @@
-# URY — Root Agent Documentation
+# Trevo — Root Agent Documentation
 
 ## 1. App Overview
 
-**URY** is a complete restaurant order management system built as a Frappe/ERPNext custom app.
+**Trevo** is a complete restaurant order management system built as a Frappe/ERPNext custom app.
 
 - **Publisher:** Tridz Technologies Pvt. Ltd
 - **Requires:** ERPNext (must be installed in the Frappe bench)
@@ -11,20 +11,20 @@
 
 The system covers the full restaurant workflow: menu management, table management, order taking (POS), kitchen display (KOT), payments (integrated with ERPNext POS), P&L reporting, and multi-branch support.
 
-**POS frontend is located in `/pos` and has its own `AGENTS.MD` with detailed documentation. The shared `@ury/core` utility package is documented in `packages/core/AGENTS.MD`.**
+**POS frontend is located in `/pos` and has its own `AGENTS.MD` with detailed documentation. The shared `@trevo/core` utility package is documented in `packages/core/AGENTS.MD`.**
 
 ---
 
 ## 2. Repository Structure
 
 ```
-ury/                          ← repo root
-├── ury/                      ← Frappe app Python package (main backend)
+trevo/                          ← repo root
+├── trevo/                      ← Frappe app Python package (main backend)
 ├── packages/                 ← Shared frontend packages (yarn workspaces)
-│   ├── core/                 ← @ury/core: framework-agnostic utils (frappe client, auth/roles, storage, formatting, QZ print transport)
-│   └── ui/                   ← @ury/ui: shared React components + theme.css + Tailwind preset
-├── pos/                      ← React 19 POS frontend (v2, current) — consumes @ury/ui + @ury/core
-├── frontend/                 ← React 19 URY management frontend (served at /ury) — consumes @ury/ui + @ury/core
+│   ├── core/                 ← @trevo/core: framework-agnostic utils (frappe client, auth/roles, storage, formatting, QZ print transport)
+│   └── ui/                   ← @trevo/ui: shared React components + theme.css + Tailwind preset
+├── pos/                      ← React 19 POS frontend (v2, current) — consumes @trevo/ui + @trevo/core
+├── frontend/                 ← React 19 Trevo management frontend (served at /trevo) — consumes @trevo/ui + @trevo/core
 ├── DEMO/                     ← Demo screenshots / assets
 ├── requirements.txt          ← Python dependencies
 ├── setup.py                  ← Python package setup
@@ -36,10 +36,10 @@ Root `package.json` defines yarn classic **workspaces** for `packages/*`, `pos`,
 
 ---
 
-## 3. Frappe Backend Structure (`ury/`)
+## 3. Frappe Backend Structure (`trevo/`)
 
 ```
-ury/
+trevo/
 ├── hooks.py              ← App registration, doc_events, scheduler, fixtures
 ├── patches.txt           ← Migration patch list
 ├── setup.py              ← Custom field creation (add_custom_fields)
@@ -47,27 +47,27 @@ ury/
 ├── install.py            ← Post-install setup
 ├── permission.py         ← check_app_permission for app screen
 │
-├── ury_pos/
+├── trevo_pos/
 │   └── api.py            ← Primary REST API for POS frontend (722 lines)
 │                           Whitelisted methods: getRestaurantMenu, getBranch,
 │                           getModeOfPayment, getPosProfile, getAggregatorItem,
 │                           createPaymentEntry, getInvoiceForCashier, etc.
 │
-├── ury/
+├── trevo/
 │   ├── doctype/          ← 35 custom Frappe doctypes (see §4)
 │   ├── hooks/            ← Document event handlers
-│   │   ├── ury_pos_invoice.py        ← before_insert, validate, before_submit, on_cancel
-│   │   ├── ury_pos_profile.py        ← validate
-│   │   ├── ury_sales_invoice.py      ← before_insert, on_update
-│   │   ├── ury_item.py               ← validate
-│   │   ├── ury_pos_opening_entry.py  ← set_cashier_room, before_save
-│   │   └── ury_pos_closing_entry.py  ← before_save, validate
+│   │   ├── trevo_pos_invoice.py        ← before_insert, validate, before_submit, on_cancel
+│   │   ├── trevo_pos_profile.py        ← validate
+│   │   ├── trevo_sales_invoice.py      ← before_insert, on_update
+│   │   ├── trevo_item.py               ← validate
+│   │   ├── trevo_pos_opening_entry.py  ← set_cashier_room, before_save
+│   │   └── trevo_pos_closing_entry.py  ← before_save, validate
 │   ├── api/              ← Modular API handlers
-│   │   ├── ury_kot_display.py        ← KOT list, serve/confirm KOT
-│   │   ├── ury_kot_order_number.py   ← Daily order number logic
-│   │   ├── ury_kot_validation.py     ← Scheduled KOT validation (every minute)
-│   │   ├── ury_kot_notification.py   ← Order delay notifications
-│   │   └── ury_menu_course_validation.py ← Course priority validation
+│   │   ├── trevo_kot_display.py        ← KOT list, serve/confirm KOT
+│   │   ├── trevo_kot_order_number.py   ← Daily order number logic
+│   │   ├── trevo_kot_validation.py     ← Scheduled KOT validation (every minute)
+│   │   ├── trevo_kot_notification.py   ← Order delay notifications
+│   │   └── trevo_menu_course_validation.py ← Course priority validation
 │   └── page/
 │       └── websocket_print/          ← Real-time print via websocket
 │
@@ -81,13 +81,13 @@ ury/
 │   │   ├── pos_print.js              ← Standard POS print customisation
 │   │   ├── pos_extend.js             ← Injected on /point-of-sale page
 │   │   ├── restrict_qty_edit_pos.js  ← Prevents qty edit in legacy POS
-│   │   ├── ury_pos_kot.js            ← KOT related JS
+│   │   ├── trevo_pos_kot.js            ← KOT related JS
 │   │   └── sign-message.js / jsrsasign-all-min.js  ← QZ Tray signing
 │   ├── pos/              ← Built React POS assets (output of `cd pos && yarn build`)
 │
 ├── fixtures/             ← Data fixtures exported via `bench export-fixtures`
 │   ├── custom_field.json         ← All custom fields definitions
-│   ├── role.json                 ← URY Roles (URY Admin, URY Cashier…)
+│   ├── role.json                 ← Trevo Roles (Trevo Admin, Trevo Cashier…)
 │   ├── property_setter.json      ← Field label overrides
 │   ├── custom_html_block.json
 │   └── client_script.json
@@ -106,30 +106,30 @@ ury/
 
 | Doctype | Purpose |
 |---|---|
-| `URY Order` | Core order document. Created/updated by POS. Linked to POS Invoice on payment. |
-| `URY Order Item` | Line items for URY Order. |
-| `URY KOT` | Kitchen Order Ticket generated when an order is placed/modified. |
-| `URY KOT Items` | Line items for a KOT. |
-| `URY Menu` | Menu definition linked to a Restaurant and Price List. |
-| `URY Menu Item` | Individual item in a menu with rate and image. |
-| `URY Menu Course` | Course grouping (starter, main, dessert) with serve priority. |
-| `URY Restaurant` | Restaurant master record. |
-| `URY Table` | Table in a restaurant room. |
-| `URY Room` | Section/room within a restaurant. |
-| `URY Printer Settings` | Thermal printer configuration (IP, port, format). |
-| `URY User` | Waiter/cashier assignment to a branch. |
+| `Trevo Order` | Core order document. Created/updated by POS. Linked to POS Invoice on payment. |
+| `Trevo Order Item` | Line items for Trevo Order. |
+| `Trevo KOT` | Kitchen Order Ticket generated when an order is placed/modified. |
+| `Trevo KOT Items` | Line items for a KOT. |
+| `Trevo Menu` | Menu definition linked to a Restaurant and Price List. |
+| `Trevo Menu Item` | Individual item in a menu with rate and image. |
+| `Trevo Menu Course` | Course grouping (starter, main, dessert) with serve priority. |
+| `Trevo Restaurant` | Restaurant master record. |
+| `Trevo Table` | Table in a restaurant room. |
+| `Trevo Room` | Section/room within a restaurant. |
+| `Trevo Printer Settings` | Thermal printer configuration (IP, port, format). |
+| `Trevo User` | Waiter/cashier assignment to a branch. |
 | `Aggregator Settings` | Delivery platform (Zomato, Swiggy) configuration. |
 | `Item Add On` | Modifier/add-on for a menu item. |
 | `POS Item Variants` | Size/variant options for a menu item. |
-| `URY Daily P and L` | Daily P&L report. |
-| `URY Cost of Goods` | COGS tracking doctype. |
+| `Trevo Daily P and L` | Daily P&L report. |
+| `Trevo Cost of Goods` | COGS tracking doctype. |
 | `Sub POS Closing` | POS closing record per cashier. |
 
 **Custom fields added to standard ERPNext doctypes** (via `setup.py` + `fixtures/custom_field.json`):
-- `POS Invoice` / `Sales Invoice`: `order_type`, `waiter`, `no_of_pax`, `cashier`, `restaurant`, `branch`, `restaurant_table`, `invoice_printed`, `cancel_reason`, `custom_comments`, `custom_ury_order_number`
+- `POS Invoice` / `Sales Invoice`: `order_type`, `waiter`, `no_of_pax`, `cashier`, `restaurant`, `branch`, `restaurant_table`, `invoice_printed`, `cancel_reason`, `custom_comments`, `custom_trevo_order_number`
 - `POS Profile`: `restaurant`, `branch`, `printer_settings`, `qz_print`, `qz_host`, `enable_discount`, `enable_multiple_cashier`, `reset_order_number_daily`
 - `POS Opening Entry`: `restaurant`, `branch`, `custom_room`, `custom_rooms`
-- `Branch`: `user` (URY User table), `custom_aggregators`
+- `Branch`: `user` (Trevo User table), `custom_aggregators`
 - `Customer`: `mobile_number`
 - `Price List`: `restaurant_menu`
 
@@ -152,14 +152,14 @@ ury/
 | `POS Opening Entry` | `before_insert` | Set last invoice reference |
 | `POS Closing Entry` | `before_save`, `validate` | Closing validation |
 
-**Scheduler:** `ury.ury.api.ury_kot_validation.kotValidationThread` runs every minute to validate KOT state.
+**Scheduler:** `trevo.trevo.api.trevo_kot_validation.kotValidationThread` runs every minute to validate KOT state.
 
 ---
 
 ## 6. Integration Points
 
 ### ERPNext Integration
-- URY orders ultimately create **POS Invoices** (and **Sales Invoices** on consolidation) in ERPNext.
+- Trevo orders ultimately create **POS Invoices** (and **Sales Invoices** on consolidation) in ERPNext.
 - Payment is processed via `make_invoice` which calls ERPNext's POS payment flow.
 - Price Lists, Customers, Payment Modes, and Tax Templates are all standard ERPNext objects.
 
@@ -189,25 +189,25 @@ All frontends are served as Frappe web pages. Route rules in `hooks.py` (`websit
 
 | App | Source | Build output | URL |
 |---|---|---|---|
-| POS v2 (React) | `pos/src/` | `ury/public/pos/` | `/pos` |
-| URY management (React) | `frontend/src/` | `ury/public/ury/` | `/ury` |
-| Kitchen display (React) | `pos/src/kitchen/` | `ury/public/pos/` | `/kitchen/<unit>` |
+| POS v2 (React) | `pos/src/` | `trevo/public/pos/` | `/pos` |
+| Trevo management (React) | `frontend/src/` | `trevo/public/trevo/` | `/trevo` |
+| Kitchen display (React) | `pos/src/kitchen/` | `trevo/public/pos/` | `/kitchen/<unit>` |
 
 Shared code for the React apps lives in `packages/`:
-- `@ury/ui` — components (`import { Button, Dialog, ... } from '@ury/ui'`), theme tokens (`@import '@ury/ui/styles/theme.css'`), Tailwind preset (`presets: [preset]` from `@ury/ui/tailwind-preset`). Consumer Tailwind configs must include `"../packages/ui/src/**/*.{ts,tsx}"` in `content`.
-- `@ury/core` — frappe client (`call`/`db`/`auth`), auth/role helpers, `storage`, formatting, QZ print transport. Printing requires `initPrinting({ signKey })` at app startup; the signing key stays in the consuming app (never in `packages/`).
+- `@trevo/ui` — components (`import { Button, Dialog, ... } from '@trevo/ui'`), theme tokens (`@import '@trevo/ui/styles/theme.css'`), Tailwind preset (`presets: [preset]` from `@trevo/ui/tailwind-preset`). Consumer Tailwind configs must include `"../packages/ui/src/**/*.{ts,tsx}"` in `content`.
+- `@trevo/core` — frappe client (`call`/`db`/`auth`), auth/role helpers, `storage`, formatting, QZ print transport. Printing requires `initPrinting({ signKey })` at app startup; the signing key stays in the consuming app (never in `packages/`).
 
 Build commands:
 ```bash
 yarn install               # at repo root: installs workspaces + Vue apps (postinstall)
 yarn build                 # at repo root: builds all frontends (this is what `bench build` runs)
-yarn workspace @ury/core typecheck
-yarn workspace @ury/ui typecheck
+yarn workspace @trevo/core typecheck
+yarn workspace @trevo/ui typecheck
 cd pos && yarn build       # single app
 cd frontend && yarn build  # single app
 ```
 
-After building, run `bench build --app ury` to copy assets to the Frappe public directory.
+After building, run `bench build --app trevo` to copy assets to the Frappe public directory.
 
 ---
 
@@ -226,26 +226,26 @@ After building, run `bench build --app ury` to copy assets to the Frappe public 
 → Work in `pos/src/kitchen/` (entry chosen in `pos/src/main.tsx` by URL).
 
 **To add or modify a Frappe API endpoint:**
-→ Edit `ury/ury_pos/api.py` (main POS API) or `ury/ury/api/<module>.py`.
+→ Edit `trevo/trevo_pos/api.py` (main POS API) or `trevo/trevo/api/<module>.py`.
 → Decorate with `@frappe.whitelist()`. No router config needed.
 
 **To add a new doctype:**
-→ Use `bench new-doctype` or create JSON in `ury/ury/doctype/<name>/`.
-→ Export fixtures after changes: `bench export-fixtures --app ury`.
+→ Use `bench new-doctype` or create JSON in `trevo/trevo/doctype/<name>/`.
+→ Export fixtures after changes: `bench export-fixtures --app trevo`.
 
 **To add a custom field to a standard doctype:**
-→ Add via Frappe desk, then export with `bench export-fixtures --app ury`.
-→ OR add programmatically in `ury/setup.py` `add_custom_fields()`.
+→ Add via Frappe desk, then export with `bench export-fixtures --app trevo`.
+→ OR add programmatically in `trevo/setup.py` `add_custom_fields()`.
 
 **To add a migration patch:**
-→ Create file in `ury/patches/v<major>_<minor>/`.
-→ Add path to `ury/patches.txt` under `[post_model_sync]`.
+→ Create file in `trevo/patches/v<major>_<minor>/`.
+→ Add path to `trevo/patches.txt` under `[post_model_sync]`.
 
 **To change document event behaviour:**
-→ Edit the relevant file in `ury/ury/hooks/`.
+→ Edit the relevant file in `trevo/trevo/hooks/`.
 → Hook registration is in `hooks.py` `doc_events`.
 
 **Never:**
-- Modify `ury/public/pos/`, or `ury/public/ury/` directly — these are build output, not source.
+- Modify `trevo/public/pos/`, or `trevo/public/trevo/` directly — these are build output, not source.
 - Edit `fixtures/custom_field.json` directly — export from Frappe desk instead.
 - Add business logic to `www/pos.py` — it should only return boot context data.

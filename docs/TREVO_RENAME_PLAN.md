@@ -1,26 +1,26 @@
-# Removing the "ury" name everywhere (plan)
+# Removing the "trevo" name everywhere (plan)
 
 Owner's choice (10 Dec 2026): everything, with a migration. Nothing here has been run on the real site.
 
 ## What carries the name (measured 10 Dec 2026, excluding node_modules and built files)
 | Where | Count |
 |---|---|
-| Files whose text mentions ury | about 508 |
-| Python paths `ury.ury.` | 608 |
-| Python paths `ury.ury_pos` | 135 |
-| Record names `"URY ..."` (DocTypes, Links) | 888 |
-| Role names (URY Manager, Cashier, Captain, Kitchen, Admin) | 308 uses, 5 roles |
-| Field and file names `ury_...` | 873 |
-| Web routes `/ury` | 124 |
-| Shared package `@ury/core`, `@ury/ui` | 424 |
-| Table names `tabURY ...` | 47 |
-| Folders and files named ury | 202 |
-| Live database | 49 DocTypes in module URY, 5 roles, 15 reports, 1 workspace, 1 print format, the Module Def, the installed-app entry |
-`trevo_compliance` and `trevo_whitelabel` do not mention ury, so they need no change.
+| Files whose text mentions trevo | about 508 |
+| Python paths `trevo.trevo.` | 608 |
+| Python paths `trevo.trevo_pos` | 135 |
+| Record names `"Trevo ..."` (DocTypes, Links) | 888 |
+| Role names (Trevo Manager, Cashier, Captain, Kitchen, Admin) | 308 uses, 5 roles |
+| Field and file names `trevo_...` | 873 |
+| Web routes `/trevo` | 124 |
+| Shared package `@trevo/core`, `@trevo/ui` | 424 |
+| Table names `tabTrevo ...` | 47 |
+| Folders and files named trevo | 202 |
+| Live database | 49 DocTypes in module Trevo, 5 roles, 15 reports, 1 workspace, 1 print format, the Module Def, the installed-app entry |
+`trevo_compliance` and `trevo_whitelabel` do not mention trevo, so they need no change.
 
 ## New names
 App and Python package `trevo`, module `Trevo`, records `Trevo Order` and so on, roles `Trevo Manager` and
-so on, packages `@trevo/core` and `@trevo/ui`, web route `/trevo` (with `/ury` kept as a redirect for old
+so on, packages `@trevo/core` and `@trevo/ui`, web route `/trevo` (with `/trevo` kept as a redirect for old
 bookmarks and printed QR codes), kitchen and POS routes unchanged.
 
 ## Why this is risky
@@ -38,7 +38,7 @@ table. A mistake in the middle can leave billing unable to start.
    (it moves the table and updates every link), rename the 5 roles, the module definition, reports,
    workspace and print format, change the patch-log and installed-app entries, and move custom fields
    and property setters. Safe to run twice.
-5. **Compatibility:** old API paths `ury.ury.*` stay as thin forwards for one release, so an open tablet
+5. **Compatibility:** old API paths `trevo.trevo.*` stay as thin forwards for one release, so an open tablet
    or a saved bookmark does not fail on the day of the update.
 6. **Test on the copy:** every journey (order, kitchen, pay, split, merge, refund, close, day end, staff,
    reports, QR menu, print), the stock tests and the refund tests, then compare row counts of every table
@@ -50,18 +50,18 @@ table. A mistake in the middle can leave billing unable to start.
 ## Needs the owner
 - The new name ("Trevo" assumed) and whether the repo folder and Docker mount may be renamed too.
 - A quiet hour for step 8 and a copy of the backup somewhere off this computer.
-- Whether the old `/ury` address must keep working (recommended: yes, as a redirect).
+- Whether the old `/trevo` address must keep working (recommended: yes, as a redirect).
 
 ## What the bench setup means for the rename (checked 10 Dec 2026)
-- The repo folder is mounted into the bench as `apps/ury` and installed as an editable Python package named `ury`
-  (so `import ury`, `ury.ury.api...` and the `apps.txt` entry all use the old name). The real site `ury.localhost`
-  has `ury` in its installed-apps list.
+- The repo folder is mounted into the bench as `apps/trevo` and installed as an editable Python package named `trevo`
+  (so `import trevo`, `trevo.trevo.api...` and the `apps.txt` entry all use the old name). The real site `trevo.localhost`
+  has `trevo` in its installed-apps list.
 - Renaming the folder, package and paths in place would break the live site in the middle of the change, because the
   running server and every saved API path use the old name. So the rename must NOT be done in place.
 - **Safe way:** build the renamed app as a second folder `apps/trevo` (a copy of the repo with the script applied), add it
   as an extra mount, `pip install -e` it, and install it on a COPY of the real site together with a migration patch that
-  renames records, roles and settings. The old `apps/ury` and the real site stay untouched until the copy passes every
+  renames records, roles and settings. The old `apps/trevo` and the real site stay untouched until the copy passes every
   test. Only then the real site is switched in a quiet hour with a backup in hand.
-- Custom fields that `ury` adds to other doctypes (for example on POS Invoice) have database columns named after
+- Custom fields that `trevo` adds to other doctypes (for example on POS Invoice) have database columns named after
   the old prefix. Renaming a column on a live table needs one `rename_field` per field and a backup; the migration patch lists
   them all and the copy proves counts before and after.

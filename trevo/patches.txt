@@ -1,0 +1,21 @@
+[pre_model_sync]
+# Patches added in this section will be executed before doctypes are migrated
+
+[post_model_sync]
+# Patches added in this section will be executed after doctypes are migrated
+trevo.patches.v2_0.default_permissions
+trevo.patches.v2_0.fix_waiter_order_slip_print_format
+trevo.patches.v2_0.admin_permissions
+trevo.patches.v2_0.use_pos_invoice
+
+trevo.patches.v2_0.trevo_sales_invoice_timing
+trevo.patches.v2_0.trevo_public_menu
+trevo.patches.v2_0.trevo_fonepay_mode_of_payment
+trevo.patches.v2_0.trevo_report_access_defaults
+trevo.patches.v2_0.trevo_dish_variants
+trevo.patches.v2_0.trevo_remove_legacy_urypos
+trevo.patches.v2_0.trevo_website_branding
+trevo.patches.v2_0.trevo_print_formats
+trevo.patches.v2_0.trevo_kot_series_rename
+trevo.patches.v2_0.trevo_payment_first
+trevo.patches.v2_0.trevo_recipes_stock

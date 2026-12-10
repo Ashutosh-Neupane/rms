@@ -19,7 +19,7 @@ function ensureSignKey(): string {
 
 export async function loadQzPrinter(host: string): Promise<void> {
   qz.security.setCertificatePromise((resolve: (data: string) => void, reject: (err?: string) => void) => {
-    axios.get('/assets/ury/files/cert.pem')
+    axios.get('/assets/trevo/files/cert.pem')
       .then(({ data }) => resolve(data))
       .catch((err) => reject('Error fetching certificate: ' + String(err)));
   });

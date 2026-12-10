@@ -17,8 +17,8 @@ import {
 // Same keys api.ts uses internally for sessionStorage persistence. api.ts
 // doesn't expose a clear function (only get/store), so resetSession clears
 // them directly here rather than changing api.ts's exported surface.
-const SESSION_KEY = 'ury_order_session'
-const CONTEXT_KEY = 'ury_order_context'
+const SESSION_KEY = 'trevo_order_session'
+const CONTEXT_KEY = 'trevo_order_context'
 
 type Cart = Record<string, { item: MenuItem; qty: number }>
 

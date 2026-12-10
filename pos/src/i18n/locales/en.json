@@ -21,7 +21,7 @@
     "checking_pos_status": "Checking POS status...",
     "cancelling": "Cancelling...",
     "confirm_cancel": "Confirm Cancel",
-    "loading_ury_pos": "Loading Trevo POS...",
+    "loading_trevo_pos": "Loading Trevo POS...",
     "please_wait_setup": "Please wait while we set things up"
   },
   "header": {

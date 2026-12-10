@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom';
-import { TooltipProvider } from '@ury/ui';
+import { TooltipProvider } from '@trevo/ui';
 import Header from './Header';
 import Footer, { NavRail } from './Footer';
 import OfflineBanner from './OfflineBanner';

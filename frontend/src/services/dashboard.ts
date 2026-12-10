@@ -1,5 +1,5 @@
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import { subDays } from 'date-fns';
 import { toApiDate } from '../lib/reportDate';
 
@@ -95,7 +95,7 @@ export interface TopItemToday {
 export const dashboardService = {
   async getSummary(branch?: string): Promise<DashboardSummary> {
     try {
-      const res = await call<FrappeResponse<DashboardSummary>>('ury.ury.api.dashboard.get_dashboard_summary', { branch });
+      const res = await call<FrappeResponse<DashboardSummary>>('trevo.trevo.api.dashboard.get_dashboard_summary', { branch });
       const summary = res.message;
       return summary || {
         today_sales: 0,
@@ -123,7 +123,7 @@ export const dashboardService = {
 
   async getCharts(branch?: string): Promise<DashboardChartsData> {
     try {
-      const res = await call<FrappeResponse<DashboardChartsData>>('ury.ury.api.dashboard.get_dashboard_charts', { branch });
+      const res = await call<FrappeResponse<DashboardChartsData>>('trevo.trevo.api.dashboard.get_dashboard_charts', { branch });
       return res.message || {
         sales_trend: [],
         hourly_sales: [],
@@ -148,7 +148,7 @@ export const dashboardService = {
 
   async getRecentTransactions(branch?: string, limit: number = 10): Promise<TransactionRecord[]> {
     try {
-      const res = await call<FrappeResponse<TransactionRecord[]>>('ury.ury.api.dashboard.get_recent_transactions', { branch, limit });
+      const res = await call<FrappeResponse<TransactionRecord[]>>('trevo.trevo.api.dashboard.get_recent_transactions', { branch, limit });
       return res.message || [];
     } catch {
       return [];
@@ -157,7 +157,7 @@ export const dashboardService = {
 
   async getModuleRecords<T = unknown>(doctype: string, branch?: string): Promise<T[]> {
     try {
-      const res = await call<FrappeResponse<T[]>>('ury.ury.api.dashboard.get_module_records', { doctype, branch });
+      const res = await call<FrappeResponse<T[]>>('trevo.trevo.api.dashboard.get_module_records', { doctype, branch });
       return res.message || [];
     } catch {
       return [];
@@ -170,7 +170,7 @@ export const dashboardService = {
     const now = new Date();
     const fetchDay = async (date: Date): Promise<number[]> => {
       const res = await call<TimeWiseResponse | { message: TimeWiseResponse }>(
-        'ury.ury.report_api.sales.get_time_wise_sales',
+        'trevo.trevo.report_api.sales.get_time_wise_sales',
         { branch: b, date: toApiDate(date), bucket_size_hours: 1 }
       );
       const data = 'message' in res ? res.message : res;
@@ -200,7 +200,7 @@ export const dashboardService = {
     const today = toApiDate(new Date());
     try {
       const res = await call<{ items: TopItemToday[] } | { message: { items: TopItemToday[] } }>(
-        'ury.ury.report_api.items.get_item_wise_sales',
+        'trevo.trevo.report_api.items.get_item_wise_sales',
         { branch: b, start_date: today, end_date: today, page: 1, page_size: limit }
       );
       const data = 'message' in res ? res.message : res;

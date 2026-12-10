@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MessageSquare, X } from 'lucide-react';
-import { Button, Textarea } from '@ury/ui';
+import { Button, Textarea } from '@trevo/ui';
 import { t } from '../i18n';
 
 interface CommentDialogProps {

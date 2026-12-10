@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Save, Plus, X, Eye, Edit2, ArrowLeft, Building2, UtensilsCrossed, Map, CalendarClock } from 'lucide-react';
-import { Card, Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
+import { Card, Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
 import { Switch } from '../../components/ui/switch';
 import SideDrawer from '../../components/layout/SideDrawer';
-import { call, getLoggedUser, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call, getLoggedUser, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import { dashboardService } from '../../services/dashboard';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { useStableRowKey } from '../../hooks/useStableRowKey';
 
-const DETAILS_API = 'ury.ury.api.trevo_restaurant_details';
+const DETAILS_API = 'trevo.trevo.api.trevo_restaurant_details';
 
 interface BillDetails {
   address: string;
@@ -37,16 +37,16 @@ interface BranchData {
 interface RoomMenuRecord {
   name?: string;
   room?: string;
-  ury_room?: string;
+  trevo_room?: string;
   menu?: string;
-  ury_menu?: string;
+  trevo_menu?: string;
 }
 
 interface OrderTypeMenuRecord {
   name?: string;
   order_type: string;
   menu?: string;
-  ury_menu?: string;
+  trevo_menu?: string;
 }
 
 interface RestaurantData {
@@ -180,7 +180,7 @@ export const BranchPage: React.FC = () => {
         console.error('Failed to load branch list', e);
         if (!isCurrent()) return;
         try {
-          const fallbackRes = await call<FrappeResponse<BranchFallbackRecord[]>>('ury.ury.api.minimal.business_setup.get_branches');
+          const fallbackRes = await call<FrappeResponse<BranchFallbackRecord[]>>('trevo.trevo.api.minimal.business_setup.get_branches');
           if (!isCurrent()) return;
           const fallbackList = fallbackRes.message || [];
           list = fallbackList.flatMap((branch) => {
@@ -201,7 +201,7 @@ export const BranchPage: React.FC = () => {
       if (list.length > 0) {
         try {
           const restRes = await call<FrappeResponse<Array<{ branch?: string; active_menu?: string }>>>('frappe.client.get_list', {
-            doctype: 'URY Restaurant',
+            doctype: 'Trevo Restaurant',
             fields: ['branch', 'active_menu'],
             limit_page_length: 100
           });
@@ -230,8 +230,8 @@ export const BranchPage: React.FC = () => {
   const fetchLinkedData = useCallback(async (isCurrent: () => boolean = () => true) => {
     try {
       const [menuRes, roomRes] = await Promise.all([
-        dashboardService.getModuleRecords<{ name: string; menu_name?: string }>('URY Menu', 'all'),
-        dashboardService.getModuleRecords<{ name: string; room_name?: string }>('URY Room', 'all'),
+        dashboardService.getModuleRecords<{ name: string; menu_name?: string }>('Trevo Menu', 'all'),
+        dashboardService.getModuleRecords<{ name: string; room_name?: string }>('Trevo Room', 'all'),
       ]);
       if (isCurrent()) {
         setMenus(menuRes || []);
@@ -278,10 +278,10 @@ export const BranchPage: React.FC = () => {
         custom_avg_table_time_last_week: branch.custom_avg_table_time_last_week ?? '',
       });
 
-      // Try fetch URY Restaurant linked to this branch
+      // Try fetch Trevo Restaurant linked to this branch
       try {
         const restaurantList = await call<FrappeResponse<RestaurantData[]>>('frappe.client.get_list', {
-          doctype: 'URY Restaurant',
+          doctype: 'Trevo Restaurant',
           filters: [['branch', '=', branchName]],
           fields: ['name', 'company', 'invoice_series_prefix', 'aggregator_series_prefix',
             'address', 'active_menu', 'default_room', 'room_wise_menu',
@@ -292,7 +292,7 @@ export const BranchPage: React.FC = () => {
         if (list.length > 0) {
           // Fetch the full doc for child tables
           const restaurantRes = await call<FrappeResponse<RestaurantData>>('frappe.client.get', {
-            doctype: 'URY Restaurant',
+            doctype: 'Trevo Restaurant',
             name: list[0].name,
           });
           const restaurant = restaurantRes.message;
@@ -385,7 +385,7 @@ export const BranchPage: React.FC = () => {
       const roomName = `Main Dining - ${addForm.branchName}`;
       await call('frappe.client.insert', {
         doc: {
-          doctype: 'URY Room',
+          doctype: 'Trevo Room',
           name: roomName,
           room_name: 'Main Dining',
           branch: addForm.branchName
@@ -393,7 +393,7 @@ export const BranchPage: React.FC = () => {
       });
       await call('frappe.client.insert', {
         doc: {
-          doctype: 'URY Restaurant',
+          doctype: 'Trevo Restaurant',
           name: addForm.branchName + ' Restaurant',
           company: addForm.company,
           branch: addForm.branchName,
@@ -445,16 +445,16 @@ export const BranchPage: React.FC = () => {
       default_room: restaurantData?.default_room || '',
       room_wise_menu: restaurantData?.room_wise_menu ? 1 : 0,
       menu_for_room: (restaurantData?.menu_for_room || []).map((row) => ({
-        room: row.room || row.ury_room || '',
-        ury_room: row.room || row.ury_room || '',
-        menu: row.menu || row.ury_menu || '',
-        ury_menu: row.menu || row.ury_menu || '',
+        room: row.room || row.trevo_room || '',
+        trevo_room: row.room || row.trevo_room || '',
+        menu: row.menu || row.trevo_menu || '',
+        trevo_menu: row.menu || row.trevo_menu || '',
       })),
       order_type_wise_menu: restaurantData?.order_type_wise_menu ? 1 : 0,
       order_type_menu: (restaurantData?.order_type_menu || []).map((row) => ({
         order_type: row.order_type || '',
-        menu: row.menu || row.ury_menu || '',
-        ury_menu: row.menu || row.ury_menu || '',
+        menu: row.menu || row.trevo_menu || '',
+        trevo_menu: row.menu || row.trevo_menu || '',
       })),
       default_tax_template: (restaurantData?.default_tax_template || '').trim(),
     };
@@ -475,16 +475,16 @@ export const BranchPage: React.FC = () => {
       default_room: restaurantForm.default_room || '',
       room_wise_menu: restaurantForm.room_wise_menu ? 1 : 0,
       menu_for_room: restaurantForm.menu_for_room.map((row) => ({
-        room: row.room || row.ury_room || '',
-        ury_room: row.room || row.ury_room || '',
-        menu: row.menu || row.ury_menu || '',
-        ury_menu: row.menu || row.ury_menu || '',
+        room: row.room || row.trevo_room || '',
+        trevo_room: row.room || row.trevo_room || '',
+        menu: row.menu || row.trevo_menu || '',
+        trevo_menu: row.menu || row.trevo_menu || '',
       })),
       order_type_wise_menu: restaurantForm.order_type_wise_menu ? 1 : 0,
       order_type_menu: restaurantForm.order_type_menu.map((row) => ({
         order_type: row.order_type || '',
-        menu: row.menu || row.ury_menu || '',
-        ury_menu: row.menu || row.ury_menu || '',
+        menu: row.menu || row.trevo_menu || '',
+        trevo_menu: row.menu || row.trevo_menu || '',
       })),
       default_tax_template: (restaurantForm.default_tax_template || '').trim(),
     };
@@ -520,7 +520,7 @@ export const BranchPage: React.FC = () => {
         },
       });
 
-      // Save URY Restaurant fields if it exists
+      // Save Trevo Restaurant fields if it exists
       if (restaurantData) {
         const updatedDoc = {
           ...restaurantData,
@@ -758,11 +758,11 @@ export const BranchPage: React.FC = () => {
                               <td className="px-4 py-2">
                                 <SearchableSelect
                                   id={`room_${idx}`}
-                                  value={row.room || row.ury_room || ''}
+                                  value={row.room || row.trevo_room || ''}
                                   onChange={(_, val) => {
                                     const newRows = [...restaurantForm.menu_for_room];
                                     newRows[idx].room = val;
-                                    newRows[idx].ury_room = val;
+                                    newRows[idx].trevo_room = val;
                                     setRestaurantForm({ ...restaurantForm, menu_for_room: newRows });
                                   }}
                                   options={[
@@ -777,11 +777,11 @@ export const BranchPage: React.FC = () => {
                                 <div className="flex-1">
                                   <SearchableSelect
                                     id={`menu_${idx}`}
-                                    value={row.menu || row.ury_menu || ''}
+                                    value={row.menu || row.trevo_menu || ''}
                                     onChange={(_, val) => {
                                       const newRows = [...restaurantForm.menu_for_room];
                                       newRows[idx].menu = val;
-                                      newRows[idx].ury_menu = val;
+                                      newRows[idx].trevo_menu = val;
                                       setRestaurantForm({ ...restaurantForm, menu_for_room: newRows });
                                     }}
                                     options={[
@@ -896,11 +896,11 @@ export const BranchPage: React.FC = () => {
                                 <div className="flex-1">
                                   <SearchableSelect
                                     id={`order_type_menu_${idx}`}
-                                    value={row.menu || row.ury_menu || ''}
+                                    value={row.menu || row.trevo_menu || ''}
                                     onChange={(_, val) => {
                                       const newRows = [...restaurantForm.order_type_menu];
                                       newRows[idx].menu = val;
-                                      newRows[idx].ury_menu = val;
+                                      newRows[idx].trevo_menu = val;
                                       setRestaurantForm({ ...restaurantForm, order_type_menu: newRows });
                                     }}
                                     options={[

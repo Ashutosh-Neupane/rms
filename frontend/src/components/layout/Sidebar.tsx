@@ -1,7 +1,7 @@
 import React from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
 import { ArrowLeft, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
-import { Button, cn, Sheet, SheetContent, SheetHeader, SheetTitle, TrevoLogo } from '@ury/ui';
+import { Button, cn, Sheet, SheetContent, SheetHeader, SheetTitle, TrevoLogo } from '@trevo/ui';
 import { useAuth } from '../../store/useAuth';
 import { groupReports, reportsFor } from '../../pages/Reports/reportsRegistry';
 import { useReportAccess } from '../../store/useReportAccess';

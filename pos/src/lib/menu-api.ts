@@ -1,4 +1,4 @@
-import { call, parseFrappeError } from '@ury/core';
+import { call, parseFrappeError } from '@trevo/core';
 
 export interface MenuItem {
   item: string;
@@ -30,7 +30,7 @@ export interface GetAggregatorMenuResponse {
 export const getRestaurantMenu = async (posProfile: string, room: string | null, order_type: string | null) => {
   try {
     const response = await call.get<GetMenuResponse>(
-      'ury.ury_pos.api.getRestaurantMenu',
+      'trevo.trevo_pos.api.getRestaurantMenu',
       {
         pos_profile: posProfile,
         room: room,
@@ -46,7 +46,7 @@ export const getRestaurantMenu = async (posProfile: string, room: string | null,
 export const getAggregatorMenu = async (aggregator: string) => {
   try {
     const response = await call.get<GetAggregatorMenuResponse>(
-      'ury.ury_pos.api.getAggregatorItem',
+      'trevo.trevo_pos.api.getAggregatorItem',
       {
         aggregator
       }

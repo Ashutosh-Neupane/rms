@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, BellRing, Check } from 'lucide-react';
-import { Button, cn } from '@ury/ui';
+import { Button, cn } from '@trevo/ui';
 import {
   clearAlerts,
   clearReadyTable,

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getLoggedUser, getUserRoles } from '@ury/core';
+import { getLoggedUser, getUserRoles } from '@trevo/core';
 
 interface AuthState {
   user: string | null;
@@ -63,7 +63,7 @@ export function useAuth(): AuthState {
 
   const isManager = useMemo(
     () =>
-      roles.includes('URY Manager') ||
+      roles.includes('Trevo Manager') ||
       roles.includes('Administrator') ||
       roles.includes('System Manager'),
     [roles]

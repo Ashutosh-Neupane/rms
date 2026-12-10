@@ -1,6 +1,6 @@
 import React from 'react';
 import { useConfigure } from '../../../context/ConfigureContext';
-import { Input, Button } from '@ury/ui';
+import { Input, Button } from '@trevo/ui';
 import { Plus, Trash2 } from 'lucide-react';
 import { SearchableSelect } from '../../common/SearchableSelect';
 import { Switch } from '../../ui/switch';

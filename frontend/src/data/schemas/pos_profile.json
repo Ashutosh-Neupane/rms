@@ -16,7 +16,7 @@
     "restaurant": {
       "type": "string",
       "title": "Restaurant",
-      "default": "URY Fine Dining"
+      "default": "Trevo Fine Dining"
     },
     "operations": {
       "type": "object",

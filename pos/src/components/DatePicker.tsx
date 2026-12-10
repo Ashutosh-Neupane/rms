@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, cn, popupContainer } from '@ury/ui';
+import { Button, cn, popupContainer } from '@trevo/ui';
 
 interface DatePickerProps {
   id?: string;

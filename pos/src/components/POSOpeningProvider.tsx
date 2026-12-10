@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { parseFrappeError } from '@ury/core';
+import { parseFrappeError } from '@trevo/core';
 import {
   checkPOSOpening,
   getDayStart,

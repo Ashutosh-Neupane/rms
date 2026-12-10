@@ -25,7 +25,7 @@
       "title": "Roles",
       "items": {
         "type": "string",
-        "enum": ["URY Cashier", "URY Waiter", "URY Manager"]
+        "enum": ["Trevo Cashier", "Trevo Waiter", "Trevo Manager"]
       }
     },
     "assigned_room": {

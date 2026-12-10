@@ -5,10 +5,10 @@ import {
     DialogTitle,
     DialogDescription,
     DialogFooter,
-} from "@ury/ui";
+} from "@trevo/ui";
 
-import { Button } from "@ury/ui";
-import { Badge } from "@ury/ui";
+import { Button } from "@trevo/ui";
+import { Badge } from "@trevo/ui";
 import { CalendarClock, Phone, User, Users } from "lucide-react";
 import type { TableReservation } from '../lib/table-api';
 

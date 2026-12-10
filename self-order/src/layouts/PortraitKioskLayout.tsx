@@ -1,7 +1,7 @@
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { useMemo, useRef, useState } from 'react'
-import { formatCurrency } from '@ury/core'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@ury/ui'
+import { formatCurrency } from '@trevo/core'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@trevo/ui'
 import { useIdleReset } from '../hooks/useIdleReset'
 import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { MenuItem, OrderingContext } from '../lib/api'

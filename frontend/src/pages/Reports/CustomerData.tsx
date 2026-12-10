@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { Button, Input, StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { Button, Input, StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
 import { Receipt, Wallet, TrendingUp, Search } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -57,7 +57,7 @@ export function CustomerData() {
     }
     const timeout = setTimeout(async () => {
       try {
-        const res = await call<{ message: CustomerSuggestion[] }>('ury.ury.report_api.customers.search_customers', {
+        const res = await call<{ message: CustomerSuggestion[] }>('trevo.trevo.report_api.customers.search_customers', {
           query,
         });
         setSuggestions(res.message ?? (res as unknown as CustomerSuggestion[]) ?? []);
@@ -74,7 +74,7 @@ export function CustomerData() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: CustomerDataResult }>('ury.ury.report_api.customers.get_customer_data', {
+      const res = await call<{ message: CustomerDataResult }>('trevo.trevo.report_api.customers.get_customer_data', {
         customer: selectedCustomer,
         branch,
         start_date: toApiDate(range.from),

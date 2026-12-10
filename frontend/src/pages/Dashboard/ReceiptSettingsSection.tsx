@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Receipt } from 'lucide-react';
-import { SegmentedControl } from '@ury/ui';
-import { call } from '@ury/core';
+import { SegmentedControl } from '@trevo/ui';
+import { call } from '@trevo/core';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
 export type ReceiptField = 'print_format' | 'custom_estimate_print_format' | 'custom_kot_print_format';
@@ -26,12 +26,12 @@ const FIELDS: Array<{
   field: ReceiptField;
   label: string;
   hint: string;
-  doctype: 'POS Invoice' | 'URY KOT';
+  doctype: 'POS Invoice' | 'Trevo KOT';
   preview: PreviewKind;
 }> = [
   { field: 'print_format', label: 'Bill format', hint: 'Printed for the final bill (80 mm thermal).', doctype: 'POS Invoice', preview: 'bill' },
   { field: 'custom_estimate_print_format', label: 'Estimate format', hint: 'Provisional slip, not a tax invoice.', doctype: 'POS Invoice', preview: 'estimate' },
-  { field: 'custom_kot_print_format', label: 'KOT format', hint: 'Default kitchen ticket; a printer can override it.', doctype: 'URY KOT', preview: 'kot' },
+  { field: 'custom_kot_print_format', label: 'KOT format', hint: 'Default kitchen ticket; a printer can override it.', doctype: 'Trevo KOT', preview: 'kot' },
 ];
 
 type PreviewKind = 'bill' | 'estimate' | 'kot';
@@ -85,9 +85,9 @@ export const ReceiptSettingsSection: React.FC<ReceiptSettingsSectionProps> = ({ 
       try {
         const [invFormats, kFormats, invoices, kots] = await Promise.all([
           listNames('Print Format', [['doc_type', '=', 'POS Invoice'], ['disabled', '=', 0]], 'name asc'),
-          listNames('Print Format', [['doc_type', '=', 'URY KOT'], ['disabled', '=', 0]], 'name asc'),
+          listNames('Print Format', [['doc_type', '=', 'Trevo KOT'], ['disabled', '=', 0]], 'name asc'),
           listNames('POS Invoice', [['docstatus', '<', 2]], 'creation desc', 1),
-          listNames('URY KOT', [['docstatus', '<', 2]], 'creation desc', 1),
+          listNames('Trevo KOT', [['docstatus', '<', 2]], 'creation desc', 1),
         ]);
         if (!active) return;
         setInvoiceFormats(invFormats);
@@ -107,7 +107,7 @@ export const ReceiptSettingsSection: React.FC<ReceiptSettingsSectionProps> = ({ 
   const previewSrc = useMemo(() => {
     if (preview === 'kot') {
       const format = values.custom_kot_print_format || 'Trevo KOT';
-      return latestKot ? printViewUrl('URY KOT', latestKot, format) : null;
+      return latestKot ? printViewUrl('Trevo KOT', latestKot, format) : null;
     }
     const format =
       preview === 'estimate'
@@ -127,7 +127,7 @@ export const ReceiptSettingsSection: React.FC<ReceiptSettingsSectionProps> = ({ 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         <div className="space-y-4">
           {FIELDS.map(({ field, label, hint, doctype }) => {
-            const names = doctype === 'URY KOT' ? kotFormats : invoiceFormats;
+            const names = doctype === 'Trevo KOT' ? kotFormats : invoiceFormats;
             const current = values[field];
             const listed = current && !names.includes(current) ? [current, ...names] : names;
             const options = [{ value: '', label: 'Use default' }, ...listed.map((n) => ({ value: n, label: n }))];

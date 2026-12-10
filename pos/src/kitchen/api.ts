@@ -1,4 +1,4 @@
-import { call, parseFrappeError } from '@ury/core';
+import { call, parseFrappeError } from '@trevo/core';
 
 export type KotType = 'New Order' | 'Order Modified' | 'Duplicate' | 'Cancelled' | 'Partially cancelled';
 
@@ -54,16 +54,16 @@ export interface ProductionUnit {
 const unwrap = <T>(res: unknown): T => ((res as { message?: unknown } | null)?.message ?? res) as T;
 
 export async function fetchActiveKots(): Promise<KotBoard> {
-  return unwrap<KotBoard>(await call.get('ury.ury.api.ury_kot_display.kot_list', {}));
+  return unwrap<KotBoard>(await call.get('trevo.trevo.api.trevo_kot_display.kot_list', {}));
 }
 
 export async function fetchServedKots(): Promise<KotBoard> {
-  return unwrap<KotBoard>(await call.get('ury.ury.api.ury_kot_display.served_kot_list', {}));
+  return unwrap<KotBoard>(await call.get('trevo.trevo.api.trevo_kot_display.served_kot_list', {}));
 }
 
 export async function fetchProductionUnits(): Promise<ProductionUnit[]> {
   const res = await call.get('frappe.client.get_list', {
-    doctype: 'URY Production Unit',
+    doctype: 'Trevo Production Unit',
     fields: ['name', 'disable', 'branch'],
     order_by: 'name asc',
     limit_page_length: 0,
@@ -72,21 +72,21 @@ export async function fetchProductionUnits(): Promise<ProductionUnit[]> {
 }
 
 export const serveKot = (name: string) =>
-  call.post('ury.ury.api.ury_kot_display.serve_kot', { name });
+  call.post('trevo.trevo.api.trevo_kot_display.serve_kot', { name });
 
 export const startKot = (name: string) =>
-  call.post('ury.ury.api.ury_kot_display.start_kot', { name });
+  call.post('trevo.trevo.api.trevo_kot_display.start_kot', { name });
 
 export const recallKot = (name: string) =>
-  call.post('ury.ury.api.ury_kot_display.recall_kot', { name });
+  call.post('trevo.trevo.api.trevo_kot_display.recall_kot', { name });
 
 export const confirmCancelledKot = (name: string) =>
-  call.post('ury.ury.api.ury_kot_display.confirm_cancel_kot', { name });
+  call.post('trevo.trevo.api.trevo_kot_display.confirm_cancel_kot', { name });
 
 /** Same as serve / confirm, but the browser finishes the request even if the page is going away. */
 export const finishKotOnExit = (name: string, cancelled: boolean) => {
   const method = cancelled ? 'confirm_cancel_kot' : 'serve_kot';
-  void fetch(`/api/method/ury.ury.api.ury_kot_display.${method}`, {
+  void fetch(`/api/method/trevo.trevo.api.trevo_kot_display.${method}`, {
     method: 'POST',
     keepalive: true,
     credentials: 'same-origin',
@@ -96,7 +96,7 @@ export const finishKotOnExit = (name: string, cancelled: boolean) => {
 };
 
 export const notifyDelay = (id: string) =>
-  call.post('ury.ury.api.ury_kot_notification.order_delay_notification', { id });
+  call.post('trevo.trevo.api.trevo_kot_notification.order_delay_notification', { id });
 
 export function errorText(err: unknown, fallback: string): string {
   return parseFrappeError(err, fallback);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { StatCard, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { StatCard, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@trevo/ui';
 import { Receipt, Wallet, TrendingUp, Trophy } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -65,7 +65,7 @@ export function DaywiseSales() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: DaywiseSalesData }>('ury.ury.report_api.sales.get_daywise_sales', {
+      const res = await call<{ message: DaywiseSalesData }>('trevo.trevo.report_api.sales.get_daywise_sales', {
         branch,
         start_date: toApiDate(range.from),
         end_date: toApiDate(range.to),

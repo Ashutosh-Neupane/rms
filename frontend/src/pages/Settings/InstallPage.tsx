@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Button, Card } from '@ury/ui';
+import { Button, Card } from '@trevo/ui';
 import { Download, Share, SquarePlus } from 'lucide-react';
 import { SettingsHeader } from './SettingsHome';
 
@@ -13,7 +13,7 @@ interface InstallPromptEvent extends Event {
 const APPS = [
   { name: 'Waiter and cashier', path: '/pos/', hint: 'Tables, orders, bills. Put this on every waiter phone.' },
   { name: 'Kitchen screen', path: '/kitchen/', hint: 'Tickets for the kitchen tablet or phone.' },
-  { name: 'Manager', path: '/ury/', hint: 'Reports, menu and settings.' },
+  { name: 'Manager', path: '/trevo/', hint: 'Reports, menu and settings.' },
 ];
 
 type Device = 'iphone' | 'mac-safari' | 'other';

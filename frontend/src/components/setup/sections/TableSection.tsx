@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useConfigure, RoomData, TableData } from '../../../context/ConfigureContext';
-import { Input, Button } from '@ury/ui';
+import { Input, Button } from '@trevo/ui';
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 
 /** Below this total, there's no real "many tables" problem yet , leave every group open. */

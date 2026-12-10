@@ -1,0 +1,144 @@
+"""Recipes and kitchen stock. Everything is rolled back, so it can run on a live-like site:
+
+cd sites && ../env/bin/python -m trevo.trevo.api.test_trevo_stock <site>
+"""
+
+import sys
+import unittest
+from unittest.mock import patch
+
+import frappe
+from frappe.utils import flt, now, today
+
+from trevo.trevo.api import trevo_stock as ts
+
+
+class TestTrevoStock(unittest.TestCase):
+	def setUp(self):
+		self.commit, frappe.db.commit = frappe.db.commit, lambda *a, **k: None
+		frappe.set_user("Administrator")
+		self.counter = ts._counter()
+		frappe.db.savepoint("t")
+		self.chicken = ts.save_ingredient("T Chicken", "kg", opening_qty=5000, cost=0.45, low_level=1000)
+		self.salt = ts.save_ingredient("T Salt", "kg", opening_qty=1000, cost=0.025)
+		self.lemon = ts.save_ingredient("T Lemon", "piece", opening_qty=10, cost=10)
+		self.dish = self._dish("T Momo")
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+		frappe.db.commit = self.commit
+		frappe.clear_cache()
+
+	def _dish(self, name):
+		return frappe.get_doc(
+			{"doctype": "Item", "item_code": name, "item_group": "All Item Groups", "stock_uom": "Nos", "is_stock_item": 0}
+		).insert().name
+
+	def qty(self, item):
+		return flt(frappe.db.get_value("Bin", {"item_code": item, "warehouse": self.counter.warehouse}, "actual_qty"))
+
+	def sell(self, rows):
+		"""A paid bill, without the parts of a POS Invoice that stock does not read."""
+		bill = frappe.get_doc({"doctype": "POS Invoice", "pos_profile": self.counter.name, "company": self.counter.company})
+		bill.name = frappe.generate_hash(length=10)
+		bill.docstatus = 1
+		bill.posting_date, bill.posting_time = today(), now().split(" ")[1]
+		for item, qty in rows:
+			row = bill.append("items", {"item_code": item, "qty": qty, "stock_qty": qty, "item_name": item})
+			row.docstatus = 1
+		bill.db_insert()
+		for row in bill.items:
+			row.parent = bill.name
+			row.name = frappe.generate_hash(length=10)
+			row.db_insert()
+		ts._use_ingredients(bill.name)
+		return bill
+
+	def test_sale_takes_ingredients_once_and_cancel_returns_them(self):
+		ts.save_recipe(self.dish, [{"item": self.chicken, "qty": 150}, {"item": self.salt, "qty": 2}, {"item": self.lemon, "qty": 0.5}])
+		bill = self.sell([(self.dish, 2)])
+		self.assertEqual((self.qty(self.chicken), self.qty(self.salt), self.qty(self.lemon)), (4700, 996, 9))
+		ts._use_ingredients(bill.name)
+		self.assertEqual(self.qty(self.chicken), 4700)
+		entry = frappe.get_doc("Stock Entry", {"custom_pos_invoice": bill.name})
+		self.assertAlmostEqual(entry.total_outgoing_value, 300 * 0.45 + 4 * 0.025 + 10, places=2)
+		cogs = frappe.get_all("GL Entry", {"voucher_no": entry.name, "account": self.counter.expense_account}, pluck="debit")
+		self.assertAlmostEqual(sum(cogs), 145.1, places=2)
+		ts.on_pos_invoice_cancel(bill)
+		self.assertEqual(self.qty(self.chicken), 5000)
+
+	def test_made_in_kitchen_is_broken_down(self):
+		achar = ts.save_ingredient("T Achar", "litre", made=1)
+		ts.save_recipe(achar, [{"item": self.salt, "qty": 20}, {"item": self.lemon, "qty": 2}], makes=1000)
+		ts.save_recipe(self.dish, [{"item": achar, "qty": 50}], makes=1)
+		self.sell([(self.dish, 10)])
+		self.assertEqual((self.qty(self.salt), self.qty(self.lemon)), (990, 9))
+		with self.assertRaises(frappe.ValidationError):
+			ts.save_recipe(achar, [{"item": achar, "qty": 1}])
+
+	def test_editing_recipe_keeps_one_active(self):
+		ts.save_recipe(self.dish, [{"item": self.chicken, "qty": 100}])
+		ts.save_recipe(self.dish, [{"item": self.chicken, "qty": 120}], makes=2)
+		self.assertEqual(frappe.db.count("BOM", {"item": self.dish, "is_active": 1}), 1)
+		self.assertEqual(ts.get_recipe(self.dish), {"makes": 2, "lines": [{"item": self.chicken, "qty": 120}]})
+		with self.assertRaises(frappe.ValidationError):
+			ts.remove_ingredient(self.chicken)
+		ts.save_recipe(self.dish, [])
+		self.assertEqual(ts.get_recipe(self.dish)["lines"], [])
+		ts.remove_ingredient(self.chicken)
+
+	def test_sale_never_blocked_by_empty_stock(self):
+		saffron = ts.save_ingredient("T Saffron", "kg")  # no stock, no cost
+		ts.save_recipe(self.dish, [{"item": saffron, "qty": 1}, {"item": self.lemon, "qty": 20}])
+		self.sell([(self.dish, 1)])
+		self.assertEqual((self.qty(saffron), self.qty(self.lemon)), (-1, -10))
+		self.assertIn("T Saffron", ts.low_stock(None))
+
+	def test_used_ingredient_at_zero_is_low(self):
+		ts.count_stock([{"item": self.lemon, "qty": 0}])
+		self.assertNotIn("T Lemon", ts.low_stock(None))
+		ts.save_recipe(self.dish, [{"item": self.lemon, "qty": 1}])
+		self.assertIn("T Lemon", ts.low_stock(None))
+
+	def test_buying_with_and_without_vat(self):
+		name = ts.add_purchase([{"item": self.chicken, "qty": 5, "price": 550}], supplier="T Shop", bill_no="7")
+		doc = frappe.get_doc("Purchase Invoice", name)
+		self.assertEqual((self.qty(self.chicken), doc.grand_total, doc.outstanding_amount), (10000, 2750, 0))
+		self.assertAlmostEqual(ts._costs(self.counter.warehouse, [self.chicken])[self.chicken], 0.5, places=4)
+		ts.undo_movement(name)
+		self.assertEqual(self.qty(self.chicken), 5000)
+		if ts._vat(self.counter.company):
+			doc = frappe.get_doc("Purchase Invoice", ts.add_purchase([{"item": self.salt, "qty": 2, "price": 100}], with_vat=1, paid=0))
+			self.assertAlmostEqual(doc.grand_total, 200 + doc.total_taxes_and_charges)
+			self.assertGreater(doc.total_taxes_and_charges, 0)
+			self.assertEqual(doc.outstanding_amount, doc.grand_total)
+
+	def test_waste_count_and_report_add_up(self):
+		ts.save_recipe(self.dish, [{"item": self.chicken, "qty": 100}])
+		self.sell([(self.dish, 3)])
+		ts.remove_stock(self.chicken, 200, "Wasted", note="burnt")
+		ts.count_stock([{"item": self.chicken, "qty": 4400}, {"item": self.salt, "qty": 1000}])
+		self.assertEqual(self.qty(self.chicken), 4400)
+		row = next(r for r in ts.get_usage(today(), today()) if r["item"] == self.chicken)
+		self.assertEqual(
+			[row[k] for k in ("start", "bought", "sold", "wasted", "counted", "end")], [5000, 0, 300, 200, -100, 4400]
+		)
+		self.assertAlmostEqual(row["counted_value"], -45, places=2)
+		self.assertEqual([m["reason"] for m in ts.get_movements(self.chicken)], ["Count", "Wasted", "Sold", "Opening"])
+
+	def test_dish_and_ingredient_may_share_a_name(self):
+		self.assertEqual(ts.save_ingredient("T Momo", "piece"), "T Momo (ingredient)")
+
+	def test_only_managers(self):
+		frappe.set_user("Guest")
+		for fn in (ts.get_stock, ts.get_recipes, lambda: ts.get_recipe("x"), lambda: ts.save_ingredient("x")):
+			with self.assertRaises(frappe.PermissionError):
+				fn()
+
+
+if __name__ == "__main__":
+	frappe.init(sys.argv.pop(1))
+	frappe.connect()
+	with patch("frappe.publish_realtime"), patch("frappe.enqueue"):
+		unittest.main(verbosity=2)

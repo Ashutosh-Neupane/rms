@@ -1,6 +1,6 @@
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 
-const API = 'ury.ury.report_api.ird';
+const API = 'trevo.trevo.report_api.ird';
 
 export type IrdReportKey = 'sales' | 'sales_return' | 'cancellation' | 'materialized' | 'vat_summary';
 

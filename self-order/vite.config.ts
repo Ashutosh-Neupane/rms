@@ -13,7 +13,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       scope: '/order/',
-      base: '/assets/ury/order/',
+      base: '/assets/trevo/order/',
       // Include the offline fallback page in the precache manifest.
       includeAssets: ['offline.html'],
       manifest: {
@@ -30,7 +30,7 @@ export default defineConfig({
         categories: ['food'],
         icons: [
           {
-            src: '/assets/ury/trevo/icon-512.png',
+            src: '/assets/trevo/brand/icon-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any maskable',
@@ -40,15 +40,15 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         // Kiosk tablets must show something when the network drops briefly.
-        navigateFallback: '/assets/ury/order/offline.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/assets\/ury\/(?!order)/],
+        navigateFallback: '/assets/trevo/order/offline.html',
+        navigateFallbackDenylist: [/^\/api\//, /^\/assets\/trevo\/(?!order)/],
         runtimeCaching: [
           {
             // Menu items and images — cache first so the menu loads instantly.
-            urlPattern: /^\/api\/method\/ury\.ury\.api\.self_ordering\./,
+            urlPattern: /^\/api\/method\/trevo\.trevo\.api\.self_ordering\./,
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'ury-menu-cache',
+              cacheName: 'trevo-menu-cache',
               expiration: { maxEntries: 100, maxAgeSeconds: 60 * 5 },
             },
           },
@@ -57,7 +57,7 @@ export default defineConfig({
             urlPattern: /^\/files\//,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'ury-images',
+              cacheName: 'trevo-images',
               expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 },
             },
           },
@@ -85,7 +85,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "../ury/public/order",
+    outDir: "../trevo/public/order",
     emptyOutDir: true,
   },
 })

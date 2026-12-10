@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { call, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { Button, Card, Input, Select, SelectItem, SkeletonCard, showToast } from '@ury/ui';
+import { call, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { Button, Card, Input, Select, SelectItem, SkeletonCard, showToast } from '@trevo/ui';
 import { SettingsHeader } from './SettingsHome';
 
-const API = 'ury.ury.api.trevo_tax';
+const API = 'trevo.trevo.api.trevo_tax';
 type Mode = 'off' | 'included' | 'added';
 interface TaxSettings {
   mode: Mode;

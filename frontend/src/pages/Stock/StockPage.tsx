@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { endOfDay, startOfMonth } from 'date-fns';
 import { AlertTriangle, ChefHat, ClipboardCheck, Package, Plus, Search, ShoppingCart } from 'lucide-react';
-import { formatCurrency, parseFrappeError } from '@ury/core';
+import { formatCurrency, parseFrappeError } from '@trevo/core';
 import {
   Badge, Button, DataTable, EmptyState, Input, ItemThumb, PageHeader, SkeletonRows, StatCard, Tabs, TabsContent, TabsList, TabsTrigger, cn, showToast,
   type DataTableColumn,
-} from '@ury/ui';
+} from '@trevo/ui';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';

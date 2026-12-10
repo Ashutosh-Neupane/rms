@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { StatCard } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { StatCard } from '@trevo/ui';
 import { Receipt, Wallet, Percent, Sigma, Equal, BadgePercent } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
@@ -34,7 +34,7 @@ export function TodaysSales() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: TodaySalesData }>('ury.ury.report_api.sales.get_today_sales', {
+      const res = await call<{ message: TodaySalesData }>('trevo.trevo.report_api.sales.get_today_sales', {
         branch,
         date,
       });

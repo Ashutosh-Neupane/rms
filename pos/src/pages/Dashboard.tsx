@@ -15,8 +15,8 @@ import {
   CheckCircle2,
   Lock,
 } from 'lucide-react';
-import { Button, cn, Skeleton } from '@ury/ui';
-import { formatCurrency, call } from '@ury/core';
+import { Button, cn, Skeleton } from '@trevo/ui';
+import { formatCurrency, call } from '@trevo/core';
 import POSClosingDialog from '../components/POSClosingDialog';
 import { usePOSStore } from '../store/pos-store';
 
@@ -189,18 +189,18 @@ export default function Dashboard() {
     const params = { branch };
     const list = <T,>(res: ApiRes<T>, fallback: T): T => (Array.isArray(fallback) && !Array.isArray(res.message) ? fallback : res.message);
 
-    void run(setStats, null, async () => (await call.get('ury.ury.api.ury_dashboard.get_dashboard_stats', params) as ApiRes<DashboardStats>).message);
-    void run(setServiceLine, [], async () => list(await call.get('ury.ury.api.ury_service_line.get_service_line', params) as ApiRes<ServiceLineRow[]>, []));
+    void run(setStats, null, async () => (await call.get('trevo.trevo.api.trevo_dashboard.get_dashboard_stats', params) as ApiRes<DashboardStats>).message);
+    void run(setServiceLine, [], async () => list(await call.get('trevo.trevo.api.trevo_service_line.get_service_line', params) as ApiRes<ServiceLineRow[]>, []));
     void run(setMetrics, null, async () => {
       const [shift, baseline] = await Promise.all([
-        call.get('ury.ury.api.ury_dashboard.get_shift_metrics', params) as Promise<ApiRes<ShiftMetrics>>,
-        call.get('ury.ury.api.ury_dashboard.get_baseline', params) as Promise<ApiRes<Baseline>>,
+        call.get('trevo.trevo.api.trevo_dashboard.get_shift_metrics', params) as Promise<ApiRes<ShiftMetrics>>,
+        call.get('trevo.trevo.api.trevo_dashboard.get_baseline', params) as Promise<ApiRes<Baseline>>,
       ]);
       return { shift: shift.message, baseline: baseline.message };
     });
-    void run(setFloorLoad, [], async () => list(await call.get('ury.ury.api.ury_dashboard.get_floor_load', params) as ApiRes<FloorLoadRow[]>, []));
-    void run(setRunningLow, [], async () => list(await call.get('ury.ury.api.ury_service_line.get_running_low', params) as ApiRes<RunningLowItem[]>, []));
-    void run(setAttention, [], async () => list(await call.get('ury.ury.api.ury_dashboard.get_needs_attention', params) as ApiRes<AttentionItem[]>, []));
+    void run(setFloorLoad, [], async () => list(await call.get('trevo.trevo.api.trevo_dashboard.get_floor_load', params) as ApiRes<FloorLoadRow[]>, []));
+    void run(setRunningLow, [], async () => list(await call.get('trevo.trevo.api.trevo_service_line.get_running_low', params) as ApiRes<RunningLowItem[]>, []));
+    void run(setAttention, [], async () => list(await call.get('trevo.trevo.api.trevo_dashboard.get_needs_attention', params) as ApiRes<AttentionItem[]>, []));
     void run(setNotifications, [], async () => {
       const res = (await call.get('frappe.client.get_list', {
         doctype: 'Notification Log',

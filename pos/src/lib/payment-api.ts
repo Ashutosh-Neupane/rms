@@ -1,4 +1,4 @@
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 
 interface PaymentMode {
   mode_of_payment: string;
@@ -17,7 +17,7 @@ export const getPaymentModes = async (): Promise<string[]> => {
   }
 
   try {
-    const response = await call.get<PaymentModeResponse>("ury.ury_pos.api.getModeOfPayment");
+    const response = await call.get<PaymentModeResponse>("trevo.trevo_pos.api.getModeOfPayment");
 
     const paymentModes = response.message.map((mode:PaymentMode) => mode.mode_of_payment);
     
@@ -33,7 +33,7 @@ export const getPaymentModes = async (): Promise<string[]> => {
 /** Payment methods that are real cash: only these can give change. */
 export const getCashModes = async (): Promise<string[]> => {
   const response = await call.get<{ message: { mode_of_payment: string; type?: string }[] }>(
-    "ury.ury_pos.api.getModeOfPayment"
+    "trevo.trevo_pos.api.getModeOfPayment"
   );
   return response.message.filter((mode) => mode.type === "Cash").map((mode) => mode.mode_of_payment);
 };

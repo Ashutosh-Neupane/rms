@@ -1,5 +1,5 @@
-import { Button, Input, cn } from '@ury/ui';
-import { formatCurrency } from '@ury/core';
+import { Button, Input, cn } from '@trevo/ui';
+import { formatCurrency } from '@trevo/core';
 import { t } from '../i18n';
 import type { ClosingPayment } from '../lib/pos-closing-api';
 

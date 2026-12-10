@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import BottomSheet from './BottomSheet';
 
 interface PaxPromptSheetProps {

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link2 } from 'lucide-react';
-import { formatCurrency } from '@ury/core';
+import { formatCurrency } from '@trevo/core';
 import { getPOSInvoiceItems, type POSInvoice, type POSInvoiceItem } from '../lib/invoice-api';
 import { t } from '../i18n';
-import { Spinner } from '@ury/ui';
-import { Button } from '@ury/ui';
+import { Spinner } from '@trevo/ui';
+import { Button } from '@trevo/ui';
 
 interface MergedBillPanelProps {
   order: Pick<POSInvoice, 'name' | 'custom_merged_pos_invoice' | 'custom_merged_total' | 'rounded_total'>;

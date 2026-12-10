@@ -1,7 +1,7 @@
 import { type MouseEvent } from 'react';
 import { BellRing, CalendarClock, Eye, Loader2, Printer, Receipt, Users } from 'lucide-react';
-import { Badge, Button, cn } from '@ury/ui';
-import { formatCurrency } from '@ury/core';
+import { Badge, Button, cn } from '@trevo/ui';
+import { formatCurrency } from '@trevo/core';
 import type { Table, TableReservation } from '../lib/table-api';
 import { TableShapeIcon } from './TableShapeIcon';
 import TableActionsMenu from './TableActionsMenu';

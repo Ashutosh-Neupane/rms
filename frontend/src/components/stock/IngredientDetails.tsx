@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { ChefHat, ShoppingCart, Undo2 } from 'lucide-react';
-import { formatCurrency, parseFrappeError } from '@ury/core';
-import { Button, Input, SegmentedControl, SkeletonRows, cn, showToast } from '@ury/ui';
+import { formatCurrency, parseFrappeError } from '@trevo/core';
+import { Button, Input, SegmentedControl, SkeletonRows, cn, showToast } from '@trevo/ui';
 import SideDrawer from '../layout/SideDrawer';
 import { BIG_UNIT, SMALL_UNIT, UNIT_SIZE, formatQty, stockService, type Ingredient, type Movement } from '../../services/stock';
 import { Field, NumberField } from './fields';

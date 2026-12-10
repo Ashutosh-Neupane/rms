@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useConfigure, TableData } from '../../../context/ConfigureContext';
-import { Input, Button } from '@ury/ui';
+import { Input, Button } from '@trevo/ui';
 import { Plus, Trash2 } from 'lucide-react';
 
 interface PendingShrink {

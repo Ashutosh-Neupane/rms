@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Input, Select, SelectItem } from '@ury/ui';
+import { Input, Select, SelectItem } from '@trevo/ui';
 import type { IrdPeriods } from './irdApi';
 
 export interface IrdPeriodValue {

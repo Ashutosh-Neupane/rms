@@ -10,7 +10,7 @@ import {
   ArrowRight,
   Lock,
 } from 'lucide-react';
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { t } from '../i18n';
 import type { OpeningBlockingState } from './POSOpeningProvider';
 import type { POSOpeningEntryRef } from '../lib/pos-opening-api';

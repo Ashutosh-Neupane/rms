@@ -1,0 +1,145 @@
+{
+ "doctype": "DocType",
+ "name": "Trevo Fonepay Payment",
+ "module": "Trevo",
+ "engine": "InnoDB",
+ "creation": "2026-12-04 10:00:00.000000",
+ "modified": "2026-12-04 10:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "autoname": "field:prn",
+ "naming_rule": "By fieldname",
+ "description": "One Fonepay dynamic QR shown for a bill, and whether it was paid.",
+ "field_order": [
+  "prn",
+  "pos_invoice",
+  "amount",
+  "status",
+  "column_break_a",
+  "trace_id",
+  "initiated_at",
+  "expires_on",
+  "paid_at",
+  "details_section",
+  "qr_message",
+  "ws_url",
+  "response"
+ ],
+ "fields": [
+  {
+   "fieldname": "prn",
+   "fieldtype": "Data",
+   "label": "PRN",
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pos_invoice",
+   "fieldtype": "Link",
+   "label": "POS Invoice",
+   "options": "POS Invoice",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Pending\nPaid\nFailed\nExpired\nCancelled",
+   "default": "Pending",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "trace_id",
+   "fieldtype": "Data",
+   "label": "Fonepay Trace ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "initiated_at",
+   "fieldtype": "Datetime",
+   "label": "Shown At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "expires_on",
+   "fieldtype": "Datetime",
+   "label": "Expires On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "paid_at",
+   "fieldtype": "Datetime",
+   "label": "Paid At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Details",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "qr_message",
+   "fieldtype": "Small Text",
+   "label": "QR Message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ws_url",
+   "fieldtype": "Small Text",
+   "label": "Status WebSocket URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "response",
+   "fieldtype": "Code",
+   "label": "Last Fonepay Response",
+   "options": "JSON",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "export": 1,
+   "report": 1
+  },
+  {
+   "role": "Trevo Admin",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Trevo Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Trevo Cashier",
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "title_field": "pos_invoice",
+ "track_changes": 0,
+ "in_create": 1
+}

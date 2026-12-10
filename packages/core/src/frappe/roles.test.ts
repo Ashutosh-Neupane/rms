@@ -40,7 +40,7 @@ const baseProfile: PosProfileCombined = {
   restaurant: '',
   branch: '',
   currency: '',
-  role_allowed_for_billing: [rolePermission('URY Cashier'), rolePermission('URY Manager')],
+  role_allowed_for_billing: [rolePermission('Trevo Cashier'), rolePermission('Trevo Manager')],
   role_restricted_for_table_order: [],
   transfer_role_permissions: [],
   waiter: '',
@@ -59,9 +59,9 @@ const baseProfile: PosProfileCombined = {
   custom_enable_kot_reprint: 1,
 };
 
-const captainUser: User = { name: 'captain@ury.test', roles: ['URY Captain'] };
-const cashierUser: User = { name: 'cashier@ury.test', roles: ['URY Cashier'] };
-const managerUser: User = { name: 'manager@ury.test', roles: ['URY Manager'] };
+const captainUser: User = { name: 'captain@trevo.test', roles: ['Trevo Captain'] };
+const cashierUser: User = { name: 'cashier@trevo.test', roles: ['Trevo Cashier'] };
+const managerUser: User = { name: 'manager@trevo.test', roles: ['Trevo Manager'] };
 
 interface Case {
   label: string;
@@ -136,7 +136,7 @@ const cases: Case[] = [
     run: () => {
       const restrictedProfile: PosProfileCombined = {
         ...baseProfile,
-        role_restricted_for_table_order: [rolePermission('URY Captain')],
+        role_restricted_for_table_order: [rolePermission('Trevo Captain')],
       };
       const caps = derivePOSCapabilities(captainUser, restrictedProfile);
       return (
@@ -152,7 +152,7 @@ const cases: Case[] = [
     run: () => {
       const transferProfile: PosProfileCombined = {
         ...baseProfile,
-        transfer_role_permissions: [rolePermission('URY Captain')],
+        transfer_role_permissions: [rolePermission('Trevo Captain')],
       };
       const caps = derivePOSCapabilities(captainUser, transferProfile);
       return caps.canTransferCaptain === canCaptainTransfer(captainUser, transferProfile);

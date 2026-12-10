@@ -1,7 +1,7 @@
 # One-tap install on iPhone and Mac (findings, 10 Dec 2026)
 
 Trevo is already an installable web app (PWA): the waiter/cashier app (`/pos/`), the kitchen (`/kitchen/`), the
-manager app (`/ury/`) and the guest menu (`/order/`) each have a manifest, icons, a service worker and the
+manager app (`/trevo/`) and the guest menu (`/order/`) each have a manifest, icons, a service worker and the
 Apple home-screen tags. This is the same approach Frappe HR uses on phones. No App Store is needed.
 
 ## What each device can do

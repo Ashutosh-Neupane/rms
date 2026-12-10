@@ -1,4 +1,4 @@
-import { Input } from '@ury/ui';
+import { Input } from '@trevo/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Link2 } from 'lucide-react';
 import {
@@ -8,11 +8,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@ury/ui';
-import { Button } from '@ury/ui';
-import { Badge } from '@ury/ui';
+} from '@trevo/ui';
+import { Button } from '@trevo/ui';
+import { Badge } from '@trevo/ui';
 import { TableShapeIcon } from './TableShapeIcon';
-import { cn } from '@ury/ui';
+import { cn } from '@trevo/ui';
 import { t } from '../i18n';
 import type { Table } from '../lib/table-api';
 

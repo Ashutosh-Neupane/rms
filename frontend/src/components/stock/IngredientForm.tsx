@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { getCurrencySymbol, parseFrappeError } from '@ury/core';
-import { Button, Input, SegmentedControl, showToast } from '@ury/ui';
+import { getCurrencySymbol, parseFrappeError } from '@trevo/core';
+import { Button, Input, SegmentedControl, showToast } from '@trevo/ui';
 import SideDrawer from '../layout/SideDrawer';
 import { BIG_UNIT, UNIT_SIZE, stockService, type StockUnit } from '../../services/stock';
 import { Field, NumberField } from './fields';

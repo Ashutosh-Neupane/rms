@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { parseFrappeError } from '@ury/core';
-import { Button, showToast } from '@ury/ui';
+import { parseFrappeError } from '@trevo/core';
+import { Button, showToast } from '@trevo/ui';
 import SideDrawer from '../layout/SideDrawer';
 import { BIG_UNIT, UNIT_SIZE, formatQty, stockService, type Ingredient } from '../../services/stock';
 import { NumberField } from './fields';

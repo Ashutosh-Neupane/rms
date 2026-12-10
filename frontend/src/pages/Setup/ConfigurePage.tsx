@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { WizardLayout } from '../../components/setup/WizardLayout';
 import { ConfigureSidebar } from '../../components/setup/ConfigureSidebar';
 import { SectionShell } from '../../components/setup/SectionShell';
@@ -18,7 +18,7 @@ import { MenuSection } from '../../components/setup/sections/MenuSection';
 import { PaymentSection } from '../../components/setup/sections/PaymentSection';
 import { UserSection } from '../../components/setup/sections/UserSection';
 import { setupService } from '../../services/setup';
-import { call, parseFrappeError } from '@ury/core';
+import { call, parseFrappeError } from '@trevo/core';
 import { CONFIGURE_PROGRESS_STEPS } from '../../components/setup/constants';
 import { ProgressModal } from '../../components/setup/ProgressModal';
 
@@ -161,7 +161,7 @@ function ConfigurePageContent() {
 
       // Setup is complete — the in-progress wizard snapshot must not
       // survive to a later setup attempt in the same tab/session.
-      sessionStorage.removeItem('ury.setup.configureState');
+      sessionStorage.removeItem('trevo.setup.configureState');
 
       // Mark setup as complete in System Settings.
       await call('frappe.client.set_value', {
@@ -175,7 +175,7 @@ function ConfigurePageContent() {
       setActiveIndex(CONFIGURE_PROGRESS_STEPS.length);
 
       setTimeout(() => {
-        window.location.href = '/ury/dashboard';
+        window.location.href = '/trevo/dashboard';
       }, 800);
     } catch (err: unknown) {
       console.error('Failed to finish configure setup', err);
@@ -193,7 +193,7 @@ function ConfigurePageContent() {
         setActiveIndex(CONFIGURE_PROGRESS_STEPS.length);
 
         setTimeout(() => {
-          window.location.href = '/ury/dashboard';
+          window.location.href = '/trevo/dashboard';
         }, 800);
 
         return;
@@ -332,7 +332,7 @@ function ConfigurePageContent() {
           activeIndex={activeIndex}
           error={error}
           steps={CONFIGURE_PROGRESS_STEPS}
-          eventName="ury_configure_progress"
+          eventName="trevo_configure_progress"
           onStepChange={setActiveIndex}
           onReady={doConfigureApiCall}
         />

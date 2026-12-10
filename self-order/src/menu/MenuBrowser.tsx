@@ -1,7 +1,7 @@
-import { Button, Dialog, DialogContent, DialogTitle, Input, SegmentedControl } from '@ury/ui'
+import { Button, Dialog, DialogContent, DialogTitle, Input, SegmentedControl } from '@trevo/ui'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { formatCurrency } from '@ury/core'
-import { CourseIcon, ItemThumb } from '@ury/ui'
+import { formatCurrency } from '@trevo/core'
+import { CourseIcon, ItemThumb } from '@trevo/ui'
 import { Clock, Search, Star, X } from 'lucide-react'
 
 /**
@@ -70,7 +70,7 @@ interface Props {
   dishes: Dish[]
   /** Course order; courses not listed come last in first-seen order. */
   courses?: string[]
-  /** Icon name per course (URY Menu Course.icon); missing ones are guessed from the name. */
+  /** Icon name per course (Trevo Menu Course.icon); missing ones are guessed from the name. */
   courseIcons?: Record<string, string | null | undefined>
   /** Add/quantity control shown on each dish and in the dish sheet. */
   renderAction?: (dish: Dish) => ReactNode

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Spinner } from '@ury/ui';
+import { Spinner } from '@trevo/ui';
 import { useAuth } from '../store/useAuth';
 
 interface AuthGuardProps {

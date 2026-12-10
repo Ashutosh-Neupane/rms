@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react';
-import { call, formatCurrency, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { Button, Dialog, DialogContent } from '@ury/ui';
+import { call, formatCurrency, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { Button, Dialog, DialogContent } from '@trevo/ui';
 
-const API = 'ury.ury.api.trevo_fonepay';
+const API = 'trevo.trevo.api.trevo_fonepay';
 const POLL_MS = 3000;
 
 export interface FonepayConfig {

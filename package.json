@@ -7,11 +7,11 @@
     "self-order"
   ],
   "scripts": {
-    "ury-posv2-install": "cd pos && yarn install --check-files",
-    "ury-posv2-build": "cd pos && yarn build",
-    "ury-frontend-build": "cd frontend && yarn build",
-    "ury-self-order-build": "cd self-order && yarn build",
-    "build": "yarn ury-posv2-build && yarn ury-frontend-build && yarn ury-self-order-build"
+    "trevo-posv2-install": "cd pos && yarn install --check-files",
+    "trevo-posv2-build": "cd pos && yarn build",
+    "trevo-frontend-build": "cd frontend && yarn build",
+    "trevo-self-order-build": "cd self-order && yarn build",
+    "build": "yarn trevo-posv2-build && yarn trevo-frontend-build && yarn trevo-self-order-build"
   },
   "devDependencies": {
     "@types/qz-tray": "^2.2.2"

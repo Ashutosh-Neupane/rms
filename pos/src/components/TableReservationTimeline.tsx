@@ -1,6 +1,6 @@
 import { useMemo, useRef, useEffect, useState } from 'react';
 import { Clock, User, Phone, BookLock } from 'lucide-react';
-import { Badge } from '@ury/ui';
+import { Badge } from '@trevo/ui';
 import type { Table, TableReservation } from '../lib/table-api';
 
 interface TableReservationTimelineProps {

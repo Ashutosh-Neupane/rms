@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, Dialog, DialogContent, DialogTitle } from '@ury/ui';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, Dialog, DialogContent, DialogTitle } from '@trevo/ui';
 import { useAuth } from '../../store/useAuth';
 import { useBranchContext } from '../../context/BranchContext';
 import { useReportAccess } from '../../store/useReportAccess';

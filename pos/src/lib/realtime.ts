@@ -9,7 +9,7 @@ let globalSiteName = '';
 
 async function fetchSiteName(): Promise<string> {
   try {
-    const response = await fetch('/api/method/ury.ury.api.ury_kot_display.get_site_name', {
+    const response = await fetch('/api/method/trevo.trevo.api.trevo_kot_display.get_site_name', {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',

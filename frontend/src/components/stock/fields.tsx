@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Input, cn } from '@ury/ui';
+import { Input, cn } from '@trevo/ui';
 
 export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor?: string; hint?: string; children: ReactNode }) {
   return (

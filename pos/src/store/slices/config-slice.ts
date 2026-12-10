@@ -26,23 +26,23 @@ export interface ConfigState {
 }
 
 /**
- * The app's fixed POS role vocabulary, defined by `ury/fixtures/role.json`.
- * These are always allowed to enter the app. URY Kitchen is included so
+ * The app's fixed POS role vocabulary, defined by `trevo/fixtures/role.json`.
+ * These are always allowed to enter the app. Trevo Kitchen is included so
  * kitchen staff can reach /kitchen/* (same JS bundle) without hitting the
  * "Permission Required" gate that shows when they accidentally open /pos.
  */
-const URY_POS_ROLES = ['URY Captain', 'URY Cashier', 'URY Manager', 'URY Kitchen'];
+const TREVO_POS_ROLES = ['Trevo Captain', 'Trevo Cashier', 'Trevo Manager', 'Trevo Kitchen'];
 
 /**
- * Allowed-to-enter-the-app role set: the fixed URY POS role vocabulary
+ * Allowed-to-enter-the-app role set: the fixed Trevo POS role vocabulary
  * (above) unioned with every role the POS Profile additionally references
  * across its role-permission child tables — not just `role_allowed_for_billing`
  * (billing/cashier capability, which remains the separate, actual billing
- * check used elsewhere, e.g. in `@ury/core`'s `derivePOSCapabilities`).
+ * check used elsewhere, e.g. in `@trevo/core`'s `derivePOSCapabilities`).
  *
  * Fixes a real bug: `AuthGuard` previously derived `allowedRoles` solely
  * from `role_allowed_for_billing`, and the shipped default POS Profile
- * setup (`ury/ury/api/minimal/business_setup.py`) only puts "URY Cashier"
+ * setup (`trevo/trevo/api/minimal/business_setup.py`) only puts "Trevo Cashier"
  * there — so a pure Captain role was locked out of the entire app, not
  * just billing actions, out of the box. This is a strict superset of the
  * previous role set, so no existing Cashier/Manager access changes.
@@ -59,7 +59,7 @@ const deriveAllowedRoles = (
     profile.role_restricted_for_table_order,
   ];
   const configuredRoles = roleSets.flatMap((rows) => rows?.map((row: RolePermission) => row.role) || []);
-  return Array.from(new Set([...URY_POS_ROLES, ...configuredRoles]));
+  return Array.from(new Set([...TREVO_POS_ROLES, ...configuredRoles]));
 };
 
 export interface ConfigActions {

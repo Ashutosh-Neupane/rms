@@ -1,10 +1,10 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { ArrowLeft, Pencil as Edit3, Save, Users, Move, X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
-import { cn } from '@ury/ui';
-import { formatCurrency, formatInvoiceTime } from '@ury/core';
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { Badge, Button, Input, showToast } from '@ury/ui';
+import { cn } from '@trevo/ui';
+import { formatCurrency, formatInvoiceTime } from '@trevo/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { Badge, Button, Input, showToast } from '@trevo/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
 export interface Table {
@@ -125,7 +125,7 @@ const updateTableLayout = async (
   updates: Record<string, string | number | undefined>,
 ): Promise<void> => {
   await call('frappe.client.set_value', {
-    doctype: 'URY Table',
+    doctype: 'Trevo Table',
     name,
     fieldname: updates
   });
@@ -142,7 +142,7 @@ interface TableOrderSummary {
 
 async function getTableOrders(branch?: string): Promise<Record<string, TableOrderSummary>> {
   const response = await call<FrappeResponse<Record<string, TableOrderSummary>>>(
-    'ury.ury.api.ury_dashboard.get_table_orders',
+    'trevo.trevo.api.trevo_dashboard.get_table_orders',
     { branch },
   );
   return response.message;

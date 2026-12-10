@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { StatCard, DataTable, type DataTableColumn, Button } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { StatCard, DataTable, type DataTableColumn, Button } from '@trevo/ui';
 import { Ban, Wallet, Users, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -43,7 +43,7 @@ export function CancelledInvoices() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: CancelledInvoicesData }>('ury.ury.report_api.sales.get_cancelled_invoices', {
+      const res = await call<{ message: CancelledInvoicesData }>('trevo.trevo.report_api.sales.get_cancelled_invoices', {
         branch,
         start_date: toApiDate(range.from),
         end_date: toApiDate(range.to),

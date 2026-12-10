@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { GitMerge, MoreVertical, SplitSquareHorizontal } from 'lucide-react';
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { t } from '../i18n';
 
 interface OrderActionsMenuProps {

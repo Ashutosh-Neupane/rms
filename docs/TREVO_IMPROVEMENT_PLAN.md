@@ -57,5 +57,5 @@ Row-based KOT diff (notes reach the kitchen), locking + idempotency for two wait
 merge orders / transfer selected items, audit comments.
 
 ## Phase 9 — Code quality, ongoing
-TanStack Query on top of `@ury/core` `call` (start with Tables and Kitchen), remove `any`,
+TanStack Query on top of `@trevo/core` `call` (start with Tables and Kitchen), remove `any`,
 shared Button/Input/Dialog everywhere, React Doctor warnings down.

@@ -1,5 +1,5 @@
-import { Button } from '@ury/ui';
-import { formatCurrency } from '@ury/core'
+import { Button } from '@trevo/ui';
+import { formatCurrency } from '@trevo/core'
 import type { CustomerOrder, MenuItem, OrderingContext } from '../../lib/api'
 
 type CartEntry = { item: MenuItem; qty: number }

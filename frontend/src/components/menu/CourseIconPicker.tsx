@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Search, Sparkles } from 'lucide-react';
-import { COURSE_ICONS, COURSE_ICON_NAMES, CourseIcon, courseIconLabel, fuzzyMatchIcon, Input, Button, cn } from '@ury/ui';
+import { COURSE_ICONS, COURSE_ICON_NAMES, CourseIcon, courseIconLabel, fuzzyMatchIcon, Input, Button, cn } from '@trevo/ui';
 
 interface Props {
   /** Lucide icon name; '' means "pick for me from the course name". */

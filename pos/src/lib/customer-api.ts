@@ -1,5 +1,5 @@
 import { DOCTYPES } from '../data/doctypes';
-import { db, call } from '@ury/core';
+import { db, call } from '@trevo/core';
 
 export interface Customer {
   name: string;
@@ -87,7 +87,7 @@ export async function addCustomer(
   customerData: CreateCustomerData
 ): Promise<CreateCustomerResponse> {
   try {
-    const response = await call.post<{ message: CreateCustomerApiMessage }>('ury.ury_pos.api.create_customer', customerData);
+    const response = await call.post<{ message: CreateCustomerApiMessage }>('trevo.trevo_pos.api.create_customer', customerData);
     const msg = response.message;
     if (!msg || msg.status !== "success") {
       throw new Error("Failed to create Customer,API Response error");

@@ -36,7 +36,7 @@ The manager does not sign in and the staff member stays signed in.
   Fonepay to send money back. A QR refund still needs to be completed separately in Fonepay.
 - **Kitchen cancellation:** cancelling an order already sent to the kitchen remains a separate action
   and does not ask for this PIN.
-- **IRD:** the credit note reaches IRD only through `trevo_compliance` (step 3). No IRD code in ury.
+- **IRD:** the credit note reaches IRD only through `trevo_compliance` (step 3). No IRD code in trevo.
 
 ## To test on a copy before it ships
 Full and part return; returning twice; wrong PIN and lock; a non-manager's PIN; expired bill; cash and

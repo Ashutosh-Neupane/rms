@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { call, parseFrappeError } from '@ury/core';
-import { showToast } from '@ury/ui';
+import { call, parseFrappeError } from '@trevo/core';
+import { showToast } from '@trevo/ui';
 import { syncOrder, type SyncOrderRequest } from './order-api';
 
 /**
@@ -119,7 +119,7 @@ export async function flush(): Promise<void> {
       try {
         const res =
           entry.kind === 'append' && entry.append
-            ? ((await call.post('ury.ury.api.trevo_order_requests.add_items_to_order', {
+            ? ((await call.post('trevo.trevo.api.trevo_order_requests.add_items_to_order', {
                 invoice: entry.append.invoice,
                 items: JSON.stringify(entry.append.items),
                 client_request_id: entry.id,

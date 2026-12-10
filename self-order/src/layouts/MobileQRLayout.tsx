@@ -1,6 +1,6 @@
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { useMemo, useState } from 'react'
-import { formatCurrency } from '@ury/core'
+import { formatCurrency } from '@trevo/core'
 import { ChevronUp, Minus, Plus, Receipt, RotateCcw, ShoppingBag, X } from 'lucide-react'
 import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { MenuItem, OrderingContext } from '../lib/api'

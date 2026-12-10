@@ -1,11 +1,11 @@
 /**
  * Closing a till session.
  *
- * Main / single cashier: `ury.ury.api.trevo_closing` works out what should be in the till
+ * Main / single cashier: `trevo.trevo.api.trevo_closing` works out what should be in the till
  * and creates the POS Closing Entry. Sub-cashier (several cashiers on one till): the
  * Sub POS Closing document.
  */
-import { call, db } from '@ury/core';
+import { call, db } from '@trevo/core';
 
 export interface OpenPosOpeningEntry {
   name: string;
@@ -50,14 +50,14 @@ interface SubCashierInvoice {
 
 export async function getOpenPosOpeningEntries(posProfile: string): Promise<OpenPosOpeningEntry[]> {
   const response = await call.get<{ message: OpenPosOpeningEntry[] }>(
-    'ury.ury_pos.api.get_open_pos_opening_entries',
+    'trevo.trevo_pos.api.get_open_pos_opening_entries',
     { pos_profile: posProfile }
   );
   return response.message;
 }
 
 export async function getClosingSummary(openingEntry: string): Promise<ClosingSummary> {
-  const response = await call.get<{ message: ClosingSummary }>('ury.ury.api.trevo_closing.get_closing_summary', {
+  const response = await call.get<{ message: ClosingSummary }>('trevo.trevo.api.trevo_closing.get_closing_summary', {
     pos_opening_entry: openingEntry,
   });
   return response.message;
@@ -68,7 +68,7 @@ export async function closeSession(
   counted: Record<string, number>,
   bills: number
 ): Promise<ClosingStatus> {
-  const response = await call.post<{ message: ClosingStatus }>('ury.ury.api.trevo_closing.close_session', {
+  const response = await call.post<{ message: ClosingStatus }>('trevo.trevo.api.trevo_closing.close_session', {
     pos_opening_entry: openingEntry,
     counted,
     bills,
@@ -81,7 +81,7 @@ export async function waitForPosting(closing: ClosingStatus): Promise<ClosingSta
   let current = closing;
   for (let i = 0; i < 60 && current.status === 'Queued'; i++) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
-    const response = await call.get<{ message: ClosingStatus }>('ury.ury.api.trevo_closing.get_closing_status', {
+    const response = await call.get<{ message: ClosingStatus }>('trevo.trevo.api.trevo_closing.get_closing_status', {
       name: closing.name,
     });
     current = response.message;
@@ -92,7 +92,7 @@ export async function waitForPosting(closing: ClosingStatus): Promise<ClosingSta
 /** The sub-cashier's own bills and what should be in their drawer. */
 export async function getSubCashierSummary(entry: OpenPosOpeningEntry, end: string): Promise<ClosingSummary> {
   const [response, opening] = await Promise.all([
-    call.get<{ message: SubCashierInvoice[] }>('ury.ury.doctype.sub_pos_closing.sub_pos_closing.get_pos_invoices', {
+    call.get<{ message: SubCashierInvoice[] }>('trevo.trevo.doctype.sub_pos_closing.sub_pos_closing.get_pos_invoices', {
       start: entry.period_start_date,
       end,
       pos_profile: entry.pos_profile,

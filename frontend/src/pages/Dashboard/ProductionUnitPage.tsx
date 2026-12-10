@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Factory, Plus, Trash2, Edit2 } from 'lucide-react';
-import { Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
+import { Button, Input, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { dashboardService } from '../../services/dashboard';
-import { call, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 
 interface ItemGroupRecord {
@@ -85,7 +85,7 @@ export const ProductionUnitPage: React.FC = () => {
   const fetchUnits = useCallback(async (isCurrent: () => boolean = () => true) => {
     setLoading(true);
     try {
-      const records = await dashboardService.getModuleRecords<ProductionUnitRecord>('URY Production Unit', activeBranchId);
+      const records = await dashboardService.getModuleRecords<ProductionUnitRecord>('Trevo Production Unit', activeBranchId);
       if (isCurrent()) {
         setUnits(records || []);
       }
@@ -122,7 +122,7 @@ export const ProductionUnitPage: React.FC = () => {
     setEditingUnit(unit);
     try {
       const doc = await call<FrappeResponse<ProductionUnitRecord>>('frappe.client.get', {
-        doctype: 'URY Production Unit',
+        doctype: 'Trevo Production Unit',
         name: unit.name
       });
       const data = doc.message;
@@ -215,7 +215,7 @@ export const ProductionUnitPage: React.FC = () => {
     setSaving(true);
     try {
       const childTableData = selectedGroups.map(group => ({
-        doctype: 'URY Production Item Groups',
+        doctype: 'Trevo Production Item Groups',
         item_group: group
       }));
 
@@ -227,14 +227,14 @@ export const ProductionUnitPage: React.FC = () => {
 
       if (editingUnit) {
         await call('frappe.client.set_value', {
-          doctype: 'URY Production Unit',
+          doctype: 'Trevo Production Unit',
           name: editingUnit.name,
           fieldname: payload,
         });
       } else {
         await call('frappe.client.insert', {
           doc: {
-            doctype: 'URY Production Unit',
+            doctype: 'Trevo Production Unit',
             ...payload
           },
         });

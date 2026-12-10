@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@ury/ui';
+} from '@trevo/ui';
 import { t } from '../i18n';
 import { isMergedTable } from '../lib/table-utils';
 import type { Table } from '../lib/table-api';

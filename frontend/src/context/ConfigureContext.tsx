@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, ReactNode, useCallback, useEffect, useMemo } from 'react';
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import { nextId } from '../utils/id';
 import { uniqueShortCode, generateTableNames, isAutoTableName } from '../utils/shortCode';
 
@@ -24,7 +24,7 @@ export interface TableData {
   id: string;
   name: string;
   seats: number;
-  /** Room name (matches URY Room.name / URY Table.restaurant_room on the backend). */
+  /** Room name (matches Trevo Room.name / Trevo Table.restaurant_room on the backend). */
   room: string;
   /** True while the table's name still matches its room's auto-generated pattern (e.g. "EG-03"). */
   auto: boolean;
@@ -138,7 +138,7 @@ export interface ConfigureContextType extends ConfigureState {
 
 const ConfigureContext = createContext<ConfigureContextType | undefined>(undefined);
 
-const SESSION_STORAGE_KEY = 'ury.setup.configureState';
+const SESSION_STORAGE_KEY = 'trevo.setup.configureState';
 
 function loadPersisted(): Partial<ConfigureState> | null {
   try {
@@ -211,7 +211,7 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
         email: 'cashier@example.com',
         name: 'Cashier',
         passwordPlaceholder: generateRandomPassword(),
-        role: 'URY Cashier',
+        role: 'Trevo Cashier',
       },
     ]
   );
@@ -222,7 +222,7 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
         const res = await call<FrappeResponse<{
           company?: string;
           data?: { company?: string };
-        }>>('ury.ury.api.minimal.business_setup.get_business_setup');
+        }>>('trevo.trevo.api.minimal.business_setup.get_business_setup');
         const companyName = res.message.company || res.message.data?.company;
         if (companyName && !persisted?.branch?.branchName) {
           setBranch((prev) => ({ ...prev, branchName: companyName }));

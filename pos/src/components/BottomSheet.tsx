@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, cn } from '@ury/ui';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, cn } from '@trevo/ui';
 
 interface BottomSheetProps {
   open: boolean;

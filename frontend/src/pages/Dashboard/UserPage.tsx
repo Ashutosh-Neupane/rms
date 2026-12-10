@@ -15,11 +15,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@ury/ui';
+} from '@trevo/ui';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { dashboardService } from '../../services/dashboard';
-import { call, parseFrappeError, roleLabel } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call, parseFrappeError, roleLabel } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 
 interface UserRecord {
@@ -35,10 +35,10 @@ interface UserRecord {
 
 // The only roles a manager hands out; the server enforces the same list.
 const STAFF_ROLES = [
-  { value: 'URY Cashier', label: 'Cashier' },
-  { value: 'URY Captain', label: 'Waiter' },
-  { value: 'URY Kitchen', label: 'Kitchen' },
-  { value: 'URY Manager', label: 'Manager' },
+  { value: 'Trevo Cashier', label: 'Cashier' },
+  { value: 'Trevo Captain', label: 'Waiter' },
+  { value: 'Trevo Kitchen', label: 'Kitchen' },
+  { value: 'Trevo Manager', label: 'Manager' },
 ];
 
 const staffRole = (roles?: Array<{ role: string }>) =>
@@ -73,7 +73,7 @@ export const UserPage: React.FC = () => {
     first_name: '',
     last_name: '',
     email: '',
-    role: 'URY Cashier',
+    role: 'Trevo Cashier',
     password: '',
     enabled: true,
   });
@@ -107,7 +107,7 @@ export const UserPage: React.FC = () => {
 
   const openAddDrawer = () => {
     setEditingUser(null);
-    setNewUser({ first_name: '', last_name: '', email: '', role: 'URY Cashier', password: '', enabled: true });
+    setNewUser({ first_name: '', last_name: '', email: '', role: 'Trevo Cashier', password: '', enabled: true });
     setIsDrawerOpen(true);
   };
 
@@ -127,7 +127,7 @@ export const UserPage: React.FC = () => {
 
     setSavingPin(true);
     try {
-      await call.post('ury.ury.api.trevo_refunds.set_manager_pin', {
+      await call.post('trevo.trevo.api.trevo_refunds.set_manager_pin', {
         branch: activeBranchId,
         manager: pinTarget.name,
         pin: managerPin,
@@ -146,7 +146,7 @@ export const UserPage: React.FC = () => {
 
   const openEditDrawer = async (user: UserRecord) => {
     setEditingUser(user);
-    let userRole = 'URY Cashier';
+    let userRole = 'Trevo Cashier';
 
     try {
       const fullUserRes = await call<FrappeResponse<FrappeUserRecord>>('frappe.client.get', {
@@ -199,7 +199,7 @@ export const UserPage: React.FC = () => {
 
     setSaving(true);
     try {
-      await call.post('ury.ury.api.trevo_staff.save_staff', {
+      await call.post('trevo.trevo.api.trevo_staff.save_staff', {
         email: editingUser ? editingUser.name : newUser.email,
         first_name: newUser.first_name,
         last_name: newUser.last_name,
@@ -290,7 +290,7 @@ export const UserPage: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 text-right" data-label="Actions">
                     <div className="flex justify-end gap-1">
-                      {staffRole(user.roles) === 'URY Manager' && (
+                      {staffRole(user.roles) === 'Trevo Manager' && (
                         <Button
                           variant="ghost"
                           size="sm"

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
 import { X, Plus, Minus } from 'lucide-react';
 import { OrderItem, usePOSStore } from '../store/pos-store';
-import { cn } from '@ury/ui';
-import { formatCurrency } from '@ury/core';
-import { Button, Dialog, DialogContent, Input, ItemThumb } from '@ury/ui';
-import { db } from '@ury/core';
+import { cn } from '@trevo/ui';
+import { formatCurrency } from '@trevo/core';
+import { Button, Dialog, DialogContent, Input, ItemThumb } from '@trevo/ui';
+import { db } from '@trevo/core';
 import { t } from '../i18n';
 
 interface Variant {

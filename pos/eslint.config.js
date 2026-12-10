@@ -32,7 +32,7 @@ export default tseslint.config(
         {
           selector: 'JSXOpeningElement[name.name=/^(button|input|textarea|select)$/]',
           message:
-            'Use the @ury/ui Button/Input/Textarea/Select component instead of the raw HTML element, so styling stays on the design system.',
+            'Use the @trevo/ui Button/Input/Textarea/Select component instead of the raw HTML element, so styling stays on the design system.',
         },
         {
           selector: 'JSXAttribute[name.name="className"] Literal[value=/-\\[#[0-9a-fA-F]{3,8}\\]/]',

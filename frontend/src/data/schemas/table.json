@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "URY Table Schema",
-  "description": "Form and data schema for URY Restaurant Table management",
+  "title": "Trevo Table Schema",
+  "description": "Form and data schema for Trevo Restaurant Table management",
   "type": "object",
   "properties": {
     "table_name": {

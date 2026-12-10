@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "URY Room Schema",
-  "description": "Form and data schema for URY Restaurant Room management",
+  "title": "Trevo Room Schema",
+  "description": "Form and data schema for Trevo Restaurant Room management",
   "type": "object",
   "properties": {
     "room_name": {

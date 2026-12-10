@@ -1,4 +1,4 @@
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 
 interface ProductionUnitsResponse {
   production_units: string[];
@@ -13,7 +13,7 @@ interface ProductionUnitsResponse {
 export async function getProductionUnitsForBranch(): Promise<string[]> {
   try {
     const response = await call.get<{ message?: ProductionUnitsResponse }>(
-      'ury.ury_pos.api.get_production_units_for_branch'
+      'trevo.trevo_pos.api.get_production_units_for_branch'
     );
     return response.message?.production_units ?? [];
   } catch (error) {

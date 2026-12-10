@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useKotErrorChannels } from '../lib/realtime';
-import { showToast } from '@ury/ui';
+import { showToast } from '@trevo/ui';
 import { usePOSStore } from '../store/pos-store';
 import { getProductionUnitsForBranch } from '../lib/production-api';
 

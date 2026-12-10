@@ -1,6 +1,6 @@
 import React from 'react';
 import { useConfigure } from '../../../context/ConfigureContext';
-import { Input } from '@ury/ui';
+import { Input } from '@trevo/ui';
 import { Switch } from '../../ui/switch';
 
 export function BranchSection() {

@@ -1,6 +1,6 @@
 import React from 'react';
-import { formatCurrency } from '@ury/core';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, SkeletonRows } from '@ury/ui';
+import { formatCurrency } from '@trevo/core';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, SkeletonRows } from '@trevo/ui';
 import { UtensilsCrossed } from 'lucide-react';
 import type { TopItemToday } from '../../services/dashboard';
 

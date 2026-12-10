@@ -11,13 +11,13 @@ import {
   Button,
   Input,
   Textarea,
-} from '@ury/ui';
+} from '@trevo/ui';
 
 import { TableShapeIcon } from './TableShapeIcon';
 import { CustomerPicker } from './CustomerPicker';
 import { DatePicker } from './DatePicker';
 
-import { parseFrappeError } from '@ury/core';
+import { parseFrappeError } from '@trevo/core';
 import { type Table } from '../lib/table-api';
 import type { Customer } from '../store/pos-store';
 

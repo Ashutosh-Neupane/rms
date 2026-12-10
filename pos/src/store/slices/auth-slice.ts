@@ -1,5 +1,5 @@
 import { StateCreator } from 'zustand';
-import { getLoggedUser, getUserRoles } from '@ury/core';
+import { getLoggedUser, getUserRoles } from '@trevo/core';
 
 export interface User {
   name: string; // This stores the user ID

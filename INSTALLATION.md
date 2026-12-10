@@ -1,9 +1,9 @@
-# URY Installation
+# Trevo Installation
 
-While URY may work on existing ERPNext instance, it is recommended that you setup URY on a new  frappe site created for URY.
+While Trevo may work on existing ERPNext instance, it is recommended that you setup Trevo on a new  frappe site created for Trevo.
 
 <div align="center">
-	<a href="https://frappecloud.com/dashboard/signup?product=ury" target="_blank">
+	<a href="https://frappecloud.com/dashboard/signup?product=trevo" target="_blank">
 		<picture>
 			<source media="(prefers-color-scheme: dark)" srcset="https://frappe.io/files/try-on-fc-white.png">
 			<img src="https://frappe.io/files/try-on-fc-black.png" alt="Try on Frappe Cloud" height="28" />
@@ -26,16 +26,16 @@ While URY may work on existing ERPNext instance, it is recommended that you setu
 ```
 **To Install Frappe HR to your bench:**
 
-Frappe HR is a dependency for employee management reports in URY
+Frappe HR is a dependency for employee management reports in Trevo
 
 ```sh
 	bench get-app --branch hrms https://github.com/frappe/hrms.git
 ```
 
-**Install the URY app to your bench:**
+**Install the Trevo app to your bench:**
 
 ```sh
-	bench get-app ury https://github.com/ury-erp/ury.git
+	bench get-app trevo https://github.com/trevo-erp/trevo.git
 ```
 **Create New site :**
 
@@ -53,10 +53,10 @@ Frappe HR is a dependency for employee management reports in URY
 	bench --site sitename install-app hrms
 ```
 
-**Install URY app to the site :**
+**Install Trevo app to the site :**
 
 ```sh
-	bench --site sitename install-app ury
+	bench --site sitename install-app trevo
 ```
 
 **Build the site :**

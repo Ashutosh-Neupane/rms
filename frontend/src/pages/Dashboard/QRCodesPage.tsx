@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { call, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { Button, Card, EmptyState, Input, PageHeader, Skeleton, SkeletonCard, showToast } from '@ury/ui';
+import { call, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { Button, Card, EmptyState, Input, PageHeader, Skeleton, SkeletonCard, showToast } from '@trevo/ui';
 import { Download, ExternalLink, Printer, QrCode, ShieldCheck, Utensils } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Switch } from '../../components/ui/switch';
 
-const API = 'ury.ury.api.trevo_menu';
+const API = 'trevo.trevo.api.trevo_menu';
 
 interface TableQR {
   name: string;

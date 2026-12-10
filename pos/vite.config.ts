@@ -12,10 +12,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      // SW is injected into the built output; Frappe serves it from /assets/ury/pos/
+      // SW is injected into the built output; Frappe serves it from /assets/trevo/pos/
       // The scope must match the basename the app runs under.
       scope: '/pos/',
-      base: '/assets/ury/pos/',
+      base: '/assets/trevo/pos/',
       manifest: {
         name: 'Trevo POS',
         short_name: 'Trevo POS',
@@ -28,9 +28,9 @@ export default defineConfig({
         theme_color: '#059669',
         categories: ['business', 'food'],
         icons: [
-          { src: '/assets/ury/trevo/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/assets/ury/trevo/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/assets/ury/trevo/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/assets/trevo/brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/assets/trevo/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/assets/trevo/brand/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
@@ -96,7 +96,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "../ury/public/pos",
+    outDir: "../trevo/public/pos",
     emptyOutDir: true,
   },
 })

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useBranchContext } from '../../context/BranchContext';
-import { logout, call, getLoggedUser, getUserRoles } from '@ury/core';
+import { logout, call, getLoggedUser, getUserRoles } from '@trevo/core';
 import {
   TrevoLogo,
   Avatar,
@@ -17,7 +17,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from '@ury/ui';
+} from '@trevo/ui';
 import { CommandPalette } from './CommandPalette';
 import { crumbsFor } from './nav';
 import { reportsRegistry } from '../../pages/Reports/reportsRegistry';

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
 import { Users, Wallet, Receipt } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -45,7 +45,7 @@ export function EmployeeSales() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: EmployeeSalesData }>('ury.ury.report_api.employees.get_employee_sales', {
+      const res = await call<{ message: EmployeeSalesData }>('trevo.trevo.report_api.employees.get_employee_sales', {
         branch,
         start_date: toApiDate(range.from),
         end_date: toApiDate(range.to),

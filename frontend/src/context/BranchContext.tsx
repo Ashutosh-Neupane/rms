@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 
 export interface Branch {
   id: string;
@@ -58,7 +58,7 @@ const BranchContext = createContext<BranchContextType | undefined>(undefined);
 
 export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeBranchId, setActiveBranchIdState] = useState<string>(() => {
-    return localStorage.getItem('ury_active_branch_id') || 'all';
+    return localStorage.getItem('trevo_active_branch_id') || 'all';
   });
   const [branches, setBranches] = useState<Branch[]>([]);
   // Cached copy avoids a one-frame flash of branch controls on single-branch sites.
@@ -70,7 +70,7 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const setActiveBranchId = useCallback((id: string) => {
     setActiveBranchIdState(id);
-    localStorage.setItem('ury_active_branch_id', id);
+    localStorage.setItem('trevo_active_branch_id', id);
   }, []);
 
   const refreshDashboard = useCallback(() => {
@@ -79,7 +79,7 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     call
-      .get<FrappeResponse<SiteShape>>('ury.ury.api.trevo_setup.get_site_shape')
+      .get<FrappeResponse<SiteShape>>('trevo.trevo.api.trevo_setup.get_site_shape')
       .then((res) => {
         const next = res.message;
         if (next && typeof next.multi_branch === 'boolean') {
@@ -94,7 +94,7 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const fetchBranches = async () => {
       setIsLoading(true);
       try {
-        const res = await call<FrappeResponse<Branch[]>>('ury.ury.api.minimal.business_setup.get_branches');
+        const res = await call<FrappeResponse<Branch[]>>('trevo.trevo.api.minimal.business_setup.get_branches');
         setBranches(res.message || []);
       } catch {
         // Handle error without fallback

@@ -1,7 +1,7 @@
 /**
- * Frappe realtime client for the URY frontend SPA.
+ * Frappe realtime client for the Trevo frontend SPA.
  *
- * The /ury SPA is a standalone Vite bundle that does NOT load Frappe's own
+ * The /trevo SPA is a standalone Vite bundle that does NOT load Frappe's own
  * socketio_client.js, so `window.frappe.realtime` is never initialised here.
  * Instead we create a Socket.IO connection directly to the Frappe realtime
  * server, mirroring Frappe desk's get_host() (including the dedicated
@@ -13,7 +13,7 @@
  */
 
 import { io, type Socket } from 'socket.io-client';
-import type { FrappeBoot } from '@ury/core';
+import type { FrappeBoot } from '@trevo/core';
 
 let socket: Socket | null = null;
 let connectPromise: Promise<Socket> | null = null;
@@ -77,7 +77,7 @@ export function getSetupSocket(): Promise<Socket> {
       });
 
       s.on('connect_error', (err) => {
-        console.error('[URY realtime] Socket connect error:', err.message);
+        console.error('[Trevo realtime] Socket connect error:', err.message);
         connectPromise = null; // allow retry on next call
         reject(err);
       });
@@ -85,7 +85,7 @@ export function getSetupSocket(): Promise<Socket> {
       // If no connect event in 10 s, reject so callers don't hang forever
       const timeout = setTimeout(() => {
         connectPromise = null;
-        reject(new Error('[URY realtime] Socket connection timed out'));
+        reject(new Error('[Trevo realtime] Socket connection timed out'));
       }, 10_000);
 
       s.once('connect', () => clearTimeout(timeout));
@@ -122,7 +122,7 @@ export function subscribeRealtimeEvent(
       onSubscribed?.();
     })
     .catch((err) => {
-      console.error(`[URY realtime] Failed to subscribe to "${eventName}":`, err);
+      console.error(`[Trevo realtime] Failed to subscribe to "${eventName}":`, err);
       // Even on socket error, call onSubscribed so the API call is not blocked
       // forever — the progress UI will stay static but setup still completes.
       if (!cancelled) onSubscribed?.();

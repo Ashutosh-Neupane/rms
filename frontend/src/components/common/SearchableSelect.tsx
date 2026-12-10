@@ -1,1 +1,1 @@
-export { SearchableSelect, type Option, type SearchableSelectProps } from '@ury/ui';
+export { SearchableSelect, type Option, type SearchableSelectProps } from '@trevo/ui';

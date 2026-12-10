@@ -1,4 +1,4 @@
-import { Card, CardContent } from '@ury/ui';
+import { Card, CardContent } from '@trevo/ui';
 
 export default function Settings() {
   return (

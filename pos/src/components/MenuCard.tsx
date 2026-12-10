@@ -1,7 +1,7 @@
 import { FC } from 'react';
-import { Button, cn, ItemThumb } from '@ury/ui';
+import { Button, cn, ItemThumb } from '@trevo/ui';
 import { Plus } from 'lucide-react';
-import { formatCurrency } from '@ury/core';
+import { formatCurrency } from '@trevo/core';
 
 interface MenuCardProps {
   id: string;

@@ -3,7 +3,7 @@ import { Spinner } from './spinner';
 
 /**
  * @deprecated Use `Spinner` directly. Kept as a thin wrapper so existing
- * `import Loader from '@ury/ui'` call sites keep working with one visual
+ * `import Loader from '@trevo/ui'` call sites keep working with one visual
  * implementation instead of two divergent loading indicators.
  */
 const Loader: React.FC<{ message?: string }> = ({ message }) => {

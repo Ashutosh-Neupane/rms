@@ -1,4 +1,4 @@
-import { printWithQz } from '@ury/core';
+import { printWithQz } from '@trevo/core';
 import {
   getInvoicePrintHtml,
   networkPrint,

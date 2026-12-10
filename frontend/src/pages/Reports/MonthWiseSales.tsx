@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, formatCurrency } from '@ury/core';
-import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { call, formatCurrency } from '@trevo/core';
+import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
 import { Wallet, TrendingUp, Trophy, TrendingDown } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
@@ -58,7 +58,7 @@ export function MonthWiseSales() {
     try {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
-      const res = await call<{ message: MonthWiseSalesData }>('ury.ury.report_api.sales.get_month_wise_sales', {
+      const res = await call<{ message: MonthWiseSalesData }>('trevo.trevo.report_api.sales.get_month_wise_sales', {
         branch,
         months_back: monthsBack,
       });

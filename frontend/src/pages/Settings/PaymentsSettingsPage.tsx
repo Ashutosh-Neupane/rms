@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { call, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { Button, Card, Input, Skeleton, SkeletonCard, showToast } from '@ury/ui';
+import { call, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { Button, Card, Input, Skeleton, SkeletonCard, showToast } from '@trevo/ui';
 import { CheckCircle2, QrCode, ShieldCheck } from 'lucide-react';
 import { Switch } from '../../components/ui/switch';
 import { SettingsHeader } from './SettingsHome';
 
-const API = 'ury.ury.api.trevo_fonepay';
+const API = 'trevo.trevo.api.trevo_fonepay';
 
 interface FonepaySettings {
   enabled: number;

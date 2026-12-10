@@ -1,4 +1,4 @@
-import { Input } from '@ury/ui';
+import { Input } from '@trevo/ui';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Dialog,
@@ -7,11 +7,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@ury/ui';
-import { Button } from '@ury/ui';
-import { cn } from '@ury/ui';
+} from '@trevo/ui';
+import { Button } from '@trevo/ui';
+import { cn } from '@trevo/ui';
 import { t } from '../i18n';
-import { Spinner } from '@ury/ui';
+import { Spinner } from '@trevo/ui';
 import { TableShapeIcon } from './TableShapeIcon';
 import type { Table } from '../lib/table-api';
 

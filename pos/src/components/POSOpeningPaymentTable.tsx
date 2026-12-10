@@ -1,5 +1,5 @@
-import { Input } from '@ury/ui';
-import { formatCurrency } from '@ury/core';
+import { Input } from '@trevo/ui';
+import { formatCurrency } from '@trevo/core';
 import { t } from '../i18n';
 import type { POSOpeningPayment } from '../lib/pos-opening-api';
 

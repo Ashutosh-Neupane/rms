@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Printer, Shield, Settings2, Plus, X, ArrowLeft, Edit2, Eye, Layers, Save } from 'lucide-react';
-import { Card, Button, Badge, Input, SegmentedControl, showToast, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
+import { Card, Button, Badge, Input, SegmentedControl, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
 import { Switch } from '../../components/ui/switch';
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { useStableRowKey } from '../../hooks/useStableRowKey';
@@ -93,7 +93,7 @@ type PosProfileFlagKey =
   | 'custom_edit_order_type'
   | 'custom_reset_order_number_daily';
 
-/** POS Profile.custom_sales_invoice_timing — see ury/ury/api/trevo_invoicing.py */
+/** POS Profile.custom_sales_invoice_timing — see trevo/trevo/api/trevo_invoicing.py */
 const INVOICE_TIMINGS = [
   {
     value: 'Right after payment',

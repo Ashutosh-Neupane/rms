@@ -8,7 +8,7 @@ import {
   endOfMonth,
   format,
 } from 'date-fns';
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 
 export interface DateRangeValue {
   from: Date;
@@ -370,13 +370,13 @@ export function DatePicker({
   );
 }
 
-export interface UryDateRangePickerProps {
+export interface TrevoDateRangePickerProps {
   value: DateRangeValue;
   onChange: (range: DateRangeValue) => void;
   className?: string;
 }
 
-export function UryDateRangePicker({ value, onChange, className }: UryDateRangePickerProps) {
+export function TrevoDateRangePicker({ value, onChange, className }: TrevoDateRangePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [rangeSelection, setRangeSelection] = useState<{ from: Date | null; to: Date | null }>({
     from: null,

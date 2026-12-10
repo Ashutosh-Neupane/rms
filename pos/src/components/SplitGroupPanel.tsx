@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Link2 } from 'lucide-react';
-import { cn } from '@ury/ui';
-import { formatCurrency } from '@ury/core';
+import { cn } from '@trevo/ui';
+import { formatCurrency } from '@trevo/core';
 import { getSplitGroup, type SplitGroupInvoice } from '../lib/invoice-api';
 import { t } from '../i18n';
-import { Spinner } from '@ury/ui';
-import { Button } from '@ury/ui';
+import { Spinner } from '@trevo/ui';
+import { Button } from '@trevo/ui';
 
 interface SplitGroupPanelProps {
   invoiceName: string;

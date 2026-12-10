@@ -3,11 +3,11 @@ from setuptools import setup, find_packages
 with open("requirements.txt") as f:
 	install_requires = f.read().strip().split("\n")
 
-# get version from __version__ variable in ury/__init__.py
-from ury import __version__ as version
+# get version from __version__ variable in trevo/__init__.py
+from trevo import __version__ as version
 
 setup(
-	name="ury",
+	name="trevo",
 	version=version,
 	description="A Complete Restaurant Order Taking Software",
 	author="Tridz Technologies ",

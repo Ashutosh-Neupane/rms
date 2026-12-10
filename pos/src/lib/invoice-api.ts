@@ -1,6 +1,6 @@
 import { DOCTYPES } from '../data/doctypes';
-import { call, db } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call, db } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import { OrderStatusType, OrderType } from '../data/order-types';
 import type { Filter } from 'frappe-js-sdk/lib/db/types';
 
@@ -89,7 +89,7 @@ export async function getPOSInvoices({
     const actualLimit = status === 'Recently Paid' && paid_limit ? paid_limit : limit;
 
     const response = await call.get<GetPOSInvoicesResponse>(
-      'ury.ury_pos.api.getPosInvoice',
+      'trevo.trevo_pos.api.getPosInvoice',
       {
         status,
         limit: actualLimit,
@@ -110,7 +110,7 @@ export async function getPOSInvoices({
 export async function getPOSInvoiceItems(invoiceId: string) {
   try {
     const response = await call.get<GetPOSInvoiceItemsResponse>(
-      'ury.ury_pos.api.getPosInvoiceItems',
+      'trevo.trevo_pos.api.getPosInvoiceItems',
       {
         invoice: invoiceId
       }
@@ -131,7 +131,7 @@ export async function updateInvoiceStatus(
   status: POSInvoice['status']
 ) {
   try {
-    await call.post('ury.ury_pos.api.updatePosInvoiceStatus', {
+    await call.post('trevo.trevo_pos.api.updatePosInvoiceStatus', {
       invoice,
       status,
     });
@@ -146,7 +146,7 @@ export async function searchPosInvoice(
   status: string,
 ): Promise<{ data: POSInvoice[]; next: boolean }> {
   try {
-    const response = await call.get<FrappeResponse<{ data: POSInvoice[]; next: boolean }>>('ury.ury_pos.api.searchPosInvoice', {
+    const response = await call.get<FrappeResponse<{ data: POSInvoice[]; next: boolean }>>('trevo.trevo_pos.api.searchPosInvoice', {
       query,
       status,
     });
@@ -159,7 +159,7 @@ export async function searchPosInvoice(
 
 export async function getSplitGroup(invoiceId: string): Promise<SplitGroupResponse> {
   const response = await call.get<{ message: SplitGroupResponse }>(
-    'ury.ury_pos.api.get_split_group',
+    'trevo.trevo_pos.api.get_split_group',
     { invoice: invoiceId }
   );
   return response.message;
@@ -230,7 +230,7 @@ export async function getInvoicePrintHtml(invoiceId: string, printFormat: string
 }
 
 export async function networkPrint(orderId: string, printer: string, printFormat: string) {
-  await call.post('ury.ury.api.ury_print.network_printing', {
+  await call.post('trevo.trevo.api.trevo_print.network_printing', {
     doctype: 'POS Invoice',
     name: orderId,
     printer_setting: printer,
@@ -239,7 +239,7 @@ export async function networkPrint(orderId: string, printer: string, printFormat
 }
 
 export async function selectNetworkPrinter(orderId: string, posProfile: string, printFormat?: string | null) {
-  await call.post('ury.ury.api.ury_print.select_network_printer', {
+  await call.post('trevo.trevo.api.trevo_print.select_network_printer', {
     invoice_id: orderId,
     pos_profile: posProfile,
     print_format: printFormat,
@@ -248,7 +248,7 @@ export async function selectNetworkPrinter(orderId: string, posProfile: string, 
 
 
 export async function updatePrintStatus(orderId: string) {
-  await call.post('ury.ury.api.ury_print.qz_print_update', { invoice: orderId });
+  await call.post('trevo.trevo.api.trevo_print.qz_print_update', { invoice: orderId });
 }
 
 export const MERGED_POS_INVOICE_PRINT_FORMAT = 'Merged POS Invoice Format';
@@ -418,7 +418,7 @@ export async function mergeBills(
   secondaryInvoice: string
 ): Promise<MergeBillsResponse> {
   const response = await call.post<{ message: MergeBillsResponse }>(
-    'ury.ury_pos.api.merge_bills',
+    'trevo.trevo_pos.api.merge_bills',
     {
       primary_invoice: primaryInvoice,
       secondary_invoice: secondaryInvoice,

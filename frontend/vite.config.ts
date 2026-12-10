@@ -12,23 +12,23 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      scope: '/ury/',
-      base: '/assets/ury/ury/',
+      scope: '/trevo/',
+      base: '/assets/trevo/trevo/',
       manifest: {
         name: 'Trevo Restaurant',
         short_name: 'Trevo',
         description: 'Restaurant management — reports, menu, tables, staff.',
-        start_url: '/ury/',
-        scope: '/ury/',
+        start_url: '/trevo/',
+        scope: '/trevo/',
         display: 'standalone',
         orientation: 'any',
         background_color: '#ffffff',
         theme_color: '#059669',
         categories: ['business', 'food'],
         icons: [
-          { src: '/assets/ury/trevo/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/assets/ury/trevo/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/assets/ury/trevo/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/assets/trevo/brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/assets/trevo/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/assets/trevo/brand/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
@@ -39,7 +39,7 @@ export default defineConfig({
             urlPattern: /^\/api\//,
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'ury-api-cache',
+              cacheName: 'trevo-api-cache',
               networkTimeoutSeconds: 10,
               expiration: { maxEntries: 50, maxAgeSeconds: 300 },
             },
@@ -68,7 +68,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "../ury/public/ury",
+    outDir: "../trevo/public/trevo",
     emptyOutDir: true,
   },
 })

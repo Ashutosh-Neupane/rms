@@ -8,12 +8,12 @@
 | `erpnext` | Accounting, stock, POS profiles, invoices, customers | Sales/POS Invoice, items, taxes, stock |
 | `hrms` | Staff, attendance, shifts, payroll | Employee, Attendance, Shift, Salary |
 | `trevo_compliance` | Nepal IRD layer | IRD reports (sales/purchase registers, returns, cancellation, materialized view, VAT return), CBMS sync, print count, return-reason check, BS dates, audit logs |
-| `ury` (Trevo Restaurant) | Restaurant workflow + all React UIs | Orders, tables, KOT/kitchen, menu, QR menu, POS / dashboard / kitchen screens |
+| `trevo` (Trevo Restaurant) | Restaurant workflow + all React UIs | Orders, tables, KOT/kitchen, menu, QR menu, POS / dashboard / kitchen screens |
 
 Rule: **one owner per concern**. Trevo Restaurant does not re-implement anything that
 `trevo_compliance` or `hrms` already provides. It shows it in its own React screens.
 
-`ury/hooks.py`:
+`trevo/hooks.py`:
 
 ```python
 required_apps = ["erpnext", "hrms", "trevo_compliance"]
@@ -35,7 +35,7 @@ required_apps = ["erpnext", "hrms", "trevo_compliance"]
 
 trevo_compliance hooks and reports work on **Sales Invoice**. Trevo Restaurant bills with
 **POS Invoice** and turns them into Sales Invoices depending on the billing counter's
-"Create Sales Invoice" setting (`ury/ury/api/trevo_invoicing.py`):
+"Create Sales Invoice" setting (`trevo/trevo/api/trevo_invoicing.py`):
 
 - **Right after payment** (default): each paid bill gets its own Sales Invoice within
   seconds, so ledger, stock and CBMS work per bill. Checked: INV-00012 became
@@ -49,7 +49,7 @@ on the Sales Invoice only. One number must be used everywhere before going live 
 **Owner decision (2026-12-07): payment first, then the bill.**
 
 - Before payment only an **estimate** can be printed. The server refuses a bill print for an
-  unpaid order (`check_paid_before_bill` in `ury/ury/api/ury_print.py`).
+  unpaid order (`check_paid_before_bill` in `trevo/trevo/api/trevo_print.py`).
 - After payment the cashier gets "Print bill"; paid bills stay reprintable under
   Orders → Recently Paid.
 - Payment frees the table. Printing never does.
@@ -60,7 +60,7 @@ should also wait for the print is not settled.
 
 **Earlier owner decision (2026-12-04): the Sales Invoice is created only when the bill is printed.**
 
-- While the table is open, the order lives as a URY Order / draft (no IRD bill, no number).
+- While the table is open, the order lives as a Trevo Order / draft (no IRD bill, no number).
 - At "Print bill" the cashier picks:
   - **Tax invoice** → a Sales Invoice (is_pos = 1) is created and submitted, gets the IRD
     number, goes to CBMS, print copy counted by trevo_compliance.
@@ -75,8 +75,8 @@ Sales Invoice`). Plan (recommended): switch Trevo Restaurant billing to **Sales 
 (is_pos = 1)** so every restaurant bill is an IRD bill and all trevo_compliance features
 apply unchanged. Work involved:
 
-- ury order/billing code paths that create, update, cancel or return `POS Invoice`
-  (`ury/ury/api/*`, `ury/ury/hooks/ury_pos_invoice.py`, `ury_order`, closing dialog,
+- trevo order/billing code paths that create, update, cancel or return `POS Invoice`
+  (`trevo/trevo/api/*`, `trevo/trevo/hooks/trevo_pos_invoice.py`, `trevo_order`, closing dialog,
   reports that read POS Invoice) → support Sales Invoice; keep POS Invoice read support
   for old data.
 - draft orders: today an open table order is a draft POS Invoice; same pattern works with a
@@ -91,7 +91,7 @@ every report and hook there and still leaves the consolidated invoice problem.
 
 ## Stock and recipes
 
-`ury/ury/api/trevo_stock.py`, screens under `/ury/stock` and in the dish form. ERPNext does the
+`trevo/trevo/api/trevo_stock.py`, screens under `/trevo/stock` and in the dish form. ERPNext does the
 bookkeeping: recipe = BOM, purchase = Purchase Invoice (updates stock), waste / count = Stock
 Entry. A paid bill creates one Material Issue in the background, posted to cost of goods sold.
 
@@ -100,19 +100,19 @@ Entry. A paid bill creates one Material Issue in the background, posted to cost 
 - Stock may go below zero; it never blocks a sale. Failed deductions are retried hourly for 7 days.
 - Cancelling a bill puts its ingredients back. A return does not: the food was cooked.
 - Stock lives in the warehouse of the branch's billing counter.
-- Tests (rolled back): `cd sites && ../env/bin/python -m ury.ury.api.test_trevo_stock <site>`.
+- Tests (rolled back): `cd sites && ../env/bin/python -m trevo.trevo.api.test_trevo_stock <site>`.
 
 ## Closing a session
 
-`ury/ury/api/trevo_closing.py` builds and submits the POS Closing Entry in one request. It lists
+`trevo/trevo/api/trevo_closing.py` builds and submits the POS Closing Entry in one request. It lists
 every unposted bill of the till, whoever created it (ERPNext refuses a closing that misses one).
 Ten or more unposted bills are posted by the background worker; the POS waits for it. ERPNext
 blocks orders while a session from an earlier day is open, so the POS asks to close it first.
 
 ### Clean-up of the interrupted IRD work in this repo
 
-The stopped "IRD reports" work started copying IRD logic into `ury`
-(`ury/ury/report_api/ird.py`, `ury/ury/api/trevo_ird.py`, `ury/ury/utils/nepali_date.py`,
+The stopped "IRD reports" work started copying IRD logic into `trevo`
+(`trevo/trevo/report_api/ird.py`, `trevo/trevo/api/trevo_ird.py`, `trevo/trevo/utils/nepali_date.py`,
 patch `trevo_ird_fields`). Under this architecture those are replaced by the adapter over
 trevo_compliance; only the React report screens in `frontend/src/pages/Reports/ird/`
 and the buyer-PAN capture in the payment dialog are kept.
@@ -120,7 +120,7 @@ and the buyer-PAN capture in the payment dialog are kept.
 ## HR (hrms)
 
 Staff screens in the React dashboard read hrms doctypes (Employee, Attendance, Shift
-Assignment) instead of URY-specific staff records: waiter/cashier linked to Employee,
+Assignment) instead of Trevo-specific staff records: waiter/cashier linked to Employee,
 attendance check-in, shift-wise sales. Payroll stays in Desk.
 
 ## Phases

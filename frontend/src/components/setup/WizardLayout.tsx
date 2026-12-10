@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
-import { TrevoLogo } from '@ury/ui';
-import { Button } from '@ury/ui';
+import { TrevoLogo } from '@trevo/ui';
+import { Button } from '@trevo/ui';
 import { Check } from 'lucide-react';
 
 interface WizardLayoutProps {
@@ -27,7 +27,7 @@ export function WizardLayout({
   isNextLoading,
   secondaryAction,
 }: WizardLayoutProps) {
-  const version = window.frappe?.boot?.versions?.ury || 'v3.2.0';
+  const version = window.frappe?.boot?.versions?.trevo || 'v3.2.0';
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-background">

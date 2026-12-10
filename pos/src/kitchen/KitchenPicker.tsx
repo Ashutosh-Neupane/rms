@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { cn, showToast, TrevoLogo } from '@ury/ui';
+import { cn, showToast, TrevoLogo } from '@trevo/ui';
 import { ChefHat, ChevronRight } from 'lucide-react';
 import { PREF_KEYS, readPref } from './kitchenUtils';
 import KitchenBoard from './KitchenBoard';

@@ -13,9 +13,9 @@ import {
   chartColor,
   SkeletonChart,
   type ChartConfig,
-} from "@ury/ui";
+} from "@trevo/ui";
 import { useIsPhone } from "../useIsPhone";
-import { formatCompactCurrency, formatCurrency } from "@ury/core";
+import { formatCompactCurrency, formatCurrency } from "@trevo/core";
 
 export interface LineChartCardProps {
   title: string;

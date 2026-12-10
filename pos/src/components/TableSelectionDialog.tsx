@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Square, AlertTriangle } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
-import { Dialog, DialogContent, Button, Badge, Spinner, showToast, cn } from '@ury/ui';
+import { Dialog, DialogContent, Button, Badge, Spinner, showToast, cn } from '@trevo/ui';
 import { getRooms, getTables, getActiveReservations, checkTableReservation, Room, Table, TableReservation } from '../lib/table-api';
 import { getTableOrder } from '../lib/order-api';
 import { TableShapeIcon } from './TableShapeIcon';
@@ -63,7 +63,7 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
       setError(null);
 
       try {
-        const sessionKey = `ury_rooms_${posProfile.branch}`;
+        const sessionKey = `trevo_rooms_${posProfile.branch}`;
         const cachedRooms = sessionStorage.getItem(sessionKey);
         
         if (cachedRooms) {

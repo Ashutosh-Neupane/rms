@@ -1,10 +1,10 @@
 import { Plus, X, FilePlus2 as FilePlusCorner, FilePenLine } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
-import { cn, Button } from '@ury/ui';
+import { cn, Button } from '@trevo/ui';
 import { useRef, useEffect } from 'react';
 import { useState } from 'react';
 import { generateCartHash } from '../store/pos-store';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@ury/ui';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@trevo/ui';
 import { t } from '../i18n';
 
 

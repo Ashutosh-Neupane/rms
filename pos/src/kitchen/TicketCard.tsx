@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Button, cn } from '@ury/ui';
+import { Button, cn } from '@trevo/ui';
 import { Check, Flame, MessageSquareWarning, ShieldCheck } from 'lucide-react';
 import { isCancelType, isTakeaway, itemQty, orderNumber, tableLabel, type Kot } from './api';
 import { formatClock, splitNote, type Density } from './kitchenUtils';

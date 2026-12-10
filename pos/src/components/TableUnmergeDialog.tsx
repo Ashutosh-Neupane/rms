@@ -6,8 +6,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@ury/ui';
-import { Button } from '@ury/ui';
+} from '@trevo/ui';
+import { Button } from '@trevo/ui';
 import { t } from '../i18n';
 import type { Table } from '../lib/table-api';
 

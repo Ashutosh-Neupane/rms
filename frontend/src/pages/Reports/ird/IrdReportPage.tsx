@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ReportBarItem, ReportFilters } from '../../../components/reports/ReportBar';
-import { formatCurrency, parseFrappeError } from '@ury/core';
+import { formatCurrency, parseFrappeError } from '@trevo/core';
 import { AlertTriangle, Download, PlugZap } from 'lucide-react';
-import { Badge, buttonVariants, DataTable, EmptyState, PageHeader, Skeleton, StatCard, type DataTableColumn } from '@ury/ui';
+import { Badge, buttonVariants, DataTable, EmptyState, PageHeader, Skeleton, StatCard, type DataTableColumn } from '@trevo/ui';
 import { useBranchContext } from '../../../context/BranchContext';
 import {
   excelUrl,

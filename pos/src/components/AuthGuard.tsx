@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRootStore } from '../store/root-store';
-import { Button } from '@ury/ui';
-import { Spinner } from '@ury/ui';
+import { Button } from '@trevo/ui';
+import { Spinner } from '@trevo/ui';
 import { RefreshCw } from 'lucide-react';
 import { t } from '../i18n'
 

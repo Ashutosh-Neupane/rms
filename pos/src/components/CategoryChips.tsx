@@ -1,5 +1,5 @@
 import { Star, LayoutGrid } from 'lucide-react';
-import { Button, cn } from '@ury/ui';
+import { Button, cn } from '@trevo/ui';
 import { CategoryIcon } from '../lib/category-icons';
 import { usePOSStore } from '../store/pos-store';
 import { t } from '../i18n';

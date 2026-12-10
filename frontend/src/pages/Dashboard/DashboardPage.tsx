@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { PageHeader, SkeletonChart, buttonVariants, cn } from '@ury/ui';
+import { PageHeader, SkeletonChart, buttonVariants, cn } from '@trevo/ui';
 import { ChefHat, MonitorSmartphone } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import KPIGrid from './KPIGrid';

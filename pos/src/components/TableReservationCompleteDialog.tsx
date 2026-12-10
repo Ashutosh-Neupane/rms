@@ -8,7 +8,7 @@ import {
   DialogFooter,
   Button,
   Badge,
-} from '@ury/ui';
+} from '@trevo/ui';
 import { CalendarClock, Phone, User, Users, CheckCircle2 } from 'lucide-react';
 import type { TableReservation } from '../lib/table-api';
 

@@ -1,5 +1,5 @@
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 
 export interface RefundItemOption {
   name: string;
@@ -35,7 +35,7 @@ export interface CreateRefundResponse {
 
 export async function getRefundOptions(invoice: string): Promise<RefundOptions> {
   const response = await call.get<FrappeResponse<RefundOptions>>(
-    'ury.ury.api.trevo_refunds.get_refund_options',
+    'trevo.trevo.api.trevo_refunds.get_refund_options',
     { invoice },
   );
   return response.message;
@@ -46,7 +46,7 @@ export async function previewRefund(
   items: RefundItemSelection[],
 ): Promise<RefundPreview> {
   const response = await call.post<FrappeResponse<RefundPreview>>(
-    'ury.ury.api.trevo_refunds.preview_refund',
+    'trevo.trevo.api.trevo_refunds.preview_refund',
     { invoice, items },
   );
   return response.message;
@@ -61,7 +61,7 @@ export async function createRefund(payload: {
   pin: string;
 }): Promise<CreateRefundResponse> {
   const response = await call.post<FrappeResponse<CreateRefundResponse>>(
-    'ury.ury.api.trevo_refunds.create_refund',
+    'trevo.trevo.api.trevo_refunds.create_refund',
     payload,
   );
   return response.message;

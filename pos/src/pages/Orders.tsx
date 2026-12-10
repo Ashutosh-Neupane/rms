@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Clock, User, UserCheck, Receipt, Printer, Pencil, X, GitBranch, GitMerge, ChefHat, Utensils, ShoppingBag, RotateCcw } from 'lucide-react';
-import { Badge, Button, Sheet, SheetContent, SheetTitle, cn } from '@ury/ui';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@ury/ui';
-import { showToast } from '@ury/ui';
+import { Badge, Button, Sheet, SheetContent, SheetTitle, cn } from '@trevo/ui';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@trevo/ui';
+import { showToast } from '@trevo/ui';
 import OrderStatusSidebar from '../components/OrderStatusSidebar';
 import { useRootStore } from '../store/root-store';
-import { formatCurrency, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { Spinner } from '@ury/ui';
-import { Textarea } from '@ury/ui';
+import { formatCurrency, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { Spinner } from '@trevo/ui';
+import { Textarea } from '@trevo/ui';
 import { usePOSStore } from '../store/pos-store';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import PaymentDialog from '../components/PaymentDialog';
@@ -18,7 +18,7 @@ import OrderActionsMenu from '../components/OrderActionsMenu';
 import SplitGroupPanel from '../components/SplitGroupPanel';
 import MergedBillPanel from '../components/MergedBillPanel';
 import { DEFAULT_BILL_PRINT_FORMAT, printOrder, type PrintKind } from '../lib/print';
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 import { splitBill } from '../lib/order-api';
 import {
   getOrdersTabForInvoice,
@@ -126,7 +126,7 @@ export default function Orders() {
     let live = true;
     call
       .get<FrappeResponse<KotStatus[]>>('frappe.client.get_list', {
-        doctype: 'URY KOT',
+        doctype: 'Trevo KOT',
         filters: { invoice: selectedOrder.name },
         fields: ['name', 'type', 'production', 'start_time_prep', 'start_time_serv', 'order_status'],
         order_by: 'creation asc',
@@ -259,7 +259,7 @@ export default function Orders() {
     }
     setCancelLoading(true);
     try {
-      await call.post('ury.ury.doctype.ury_order.ury_order.cancel_order', {
+      await call.post('trevo.trevo.doctype.trevo_order.trevo_order.cancel_order', {
         invoice_id: selectedOrder.name,
         reason: cancelReason
       })

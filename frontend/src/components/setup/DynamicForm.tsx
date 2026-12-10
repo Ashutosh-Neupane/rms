@@ -4,10 +4,10 @@ import type { Spec } from '@json-render/core';
 import { schema } from '@json-render/react/schema';
 import { defineRegistry, Renderer, JSONUIProvider, useStateBinding, createStateStore } from '@json-render/react';
 import { z } from 'zod';
-import { Input } from '@ury/ui';
+import { Input } from '@trevo/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { DatePicker } from './DatePicker';
-import { validateFieldValue } from '@ury/core';
+import { validateFieldValue } from '@trevo/core';
 import type { SetupPayload } from '../../services/setup';
 import validationMessages from '../../data/validations.json';
 

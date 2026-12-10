@@ -1,4 +1,4 @@
-import { Input } from '@ury/ui';
+import { Input } from '@trevo/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Dialog,
@@ -7,13 +7,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@ury/ui';
-import { Button } from '@ury/ui';
-import { cn } from '@ury/ui';
-import { formatCurrency } from '@ury/core';
+} from '@trevo/ui';
+import { Button } from '@trevo/ui';
+import { cn } from '@trevo/ui';
+import { formatCurrency } from '@trevo/core';
 import { t } from '../i18n';
-import { showToast } from '@ury/ui';
-import { Spinner } from '@ury/ui';
+import { showToast } from '@trevo/ui';
+import { Spinner } from '@trevo/ui';
 import { formatMergedTableLabel } from '../lib/table-utils';
 import {
   getLinkedMergeSecondaries,

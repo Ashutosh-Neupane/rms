@@ -6,8 +6,8 @@ import { bootstrapDevice, type OrderingContext } from '../lib/api'
 // `enroll_device` in the backend, a staff-only endpoint) and persisted
 // across sessions so the device can self-bootstrap on every load without a
 // QR scan.
-const DEVICE_ID_KEY = 'ury_device_id'
-const DEVICE_CREDENTIAL_KEY = 'ury_device_credential'
+const DEVICE_ID_KEY = 'trevo_device_id'
+const DEVICE_CREDENTIAL_KEY = 'trevo_device_credential'
 
 /**
  * On mount, checks localStorage for a stored device_id/device_credential

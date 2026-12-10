@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { SlidersHorizontal } from 'lucide-react';
-import { Button, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@ury/ui';
+import { Button, Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@trevo/ui';
 import { useIsPhone } from './useIsPhone';
 
 const SlotContext = createContext<HTMLElement | null>(null);

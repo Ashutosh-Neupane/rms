@@ -1,4 +1,4 @@
-import { parseFrappeError } from '@ury/core';
+import { parseFrappeError } from '@trevo/core';
 import { useEffect, useState } from 'react';
 import { Clock, Phone, Users } from 'lucide-react';
 
@@ -13,7 +13,7 @@ import {
   Input,
   Textarea,
   SearchableSelect,
-} from '@ury/ui';
+} from '@trevo/ui';
 
 import { TableShapeIcon } from './TableShapeIcon';
 import { CustomerPicker } from './CustomerPicker';
@@ -260,7 +260,7 @@ const TableReservationEditDialog = ({
           )}
 
           <div className="rounded-xl border border-gray-200 bg-gray-50 p-6 space-y-5">
-            {/* Table Selection - Using Standard URY @ury/ui Select Dropdown */}
+            {/* Table Selection - Using Standard Trevo @trevo/ui Select Dropdown */}
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700">
                 Table <span className="text-red-500">*</span>

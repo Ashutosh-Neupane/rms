@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, Printer, X, Percent, Coins, QrCode } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
-import { formatCurrency, call, parseFrappeError } from '@ury/core';
-import { Button, Input, Dialog, DialogContent, showToast } from '@ury/ui';
+import { formatCurrency, call, parseFrappeError } from '@trevo/core';
+import { Button, Input, Dialog, DialogContent, showToast } from '@trevo/ui';
 import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
 import { printOrder } from '../lib/print';
@@ -187,7 +187,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     setIsProcessing(true);
     setError(null);
     try {
-      await call.post('ury.ury.doctype.ury_order.ury_order.make_invoice', {
+      await call.post('trevo.trevo.doctype.trevo_order.trevo_order.make_invoice', {
         // The server expects a percentage, not the discount amount.
         additionalDiscount: appliedDiscount > 0 && baseTotal > 0 ? (appliedDiscount / baseTotal) * 100 : null,
         cashier,

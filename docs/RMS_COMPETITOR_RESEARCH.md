@@ -49,12 +49,12 @@ Take-away for the owner: in Nepal, Trevo competes with local apps on price and I
 - Pattern: nobody forces one flow. A few switches add or remove a step, and permissions control who can do it.
 
 ### Trevo today (from code)
-- Kitchen "Ready" = `serve_kot` in `ury/ury/api/ury_kot_display.py` sets `order_status = "Served"` and calls `notify_waiter_kot_ready`.
-- Waiter pickup/deliver = `get_waiting_delivery` and `mark_delivered` in `ury/ury/api/trevo_kot_events.py` set `delivered_at`, `delivered_by`. UI in `pos/src/lib/kot-delivery.ts`. This step is currently optional and never blocks anything.
+- Kitchen "Ready" = `serve_kot` in `trevo/trevo/api/trevo_kot_display.py` sets `order_status = "Served"` and calls `notify_waiter_kot_ready`.
+- Waiter pickup/deliver = `get_waiting_delivery` and `mark_delivered` in `trevo/trevo/api/trevo_kot_events.py` set `delivered_at`, `delivered_by`. UI in `pos/src/lib/kot-delivery.ts`. This step is currently optional and never blocks anything.
 - Kitchen accept = `start_kot` (only records `start_time_prep`, never blocks).
-- Cancel = `cancel_order` (`ury_order.py:1944`) and `confirm_cancel_kot` (manager confirms cancel KOTs).
-- Discount = `_validate_additional_discount` (`ury_order.py:2004`).
-- Pay = `make_invoice` (`ury_order.py:2052`); bill printing sets `invoice_printed` (memory note: bill prints only after payment, estimate before).
+- Cancel = `cancel_order` (`trevo_order.py:1944`) and `confirm_cancel_kot` (manager confirms cancel KOTs).
+- Discount = `_validate_additional_discount` (`trevo_order.py:2004`).
+- Pay = `make_invoice` (`trevo_order.py:2052`); bill printing sets `invoice_printed` (memory note: bill prints only after payment, estimate before).
 
 ### The settings page: "Workflow" (per branch)
 One doctype: **Trevo Workflow Settings**, one record per branch, in the manager web app under Settings. Top of page: a Preset dropdown. Choosing a preset fills the switches. Owner can then change single switches ("Custom" is shown if they differ).
@@ -66,7 +66,7 @@ Fields (11 switches):
 | `branch` | Link (unique) | Which branch | all |
 | `preset` | Select: Simple cafe / Restaurant / Hotel strict / Custom | Shows current preset | UI only |
 | `kitchen_accept_required` | Check | Kitchen must tap Accept before cooking; ticket shows "New" until then | `start_kot` becomes mandatory; `serve_kot` throws if `start_time_prep` empty; `pos/src/kitchen/TicketCard.tsx` button |
-| `waiter_pickup_required` | Check | Waiter must confirm "Picked up" after Ready | new field `picked_up_at` on URY KOT; new `mark_picked_up` next to `mark_delivered`; `kot-delivery.ts` |
+| `waiter_pickup_required` | Check | Waiter must confirm "Picked up" after Ready | new field `picked_up_at` on Trevo KOT; new `mark_picked_up` next to `mark_delivered`; `kot-delivery.ts` |
 | `waiter_served_required` | Check | Waiter must confirm "Served at table" | existing `mark_delivered` (rename in UI to "Served"); `get_waiting_delivery` filter |
 | `bill_only_after_served` | Check | Cashier cannot print bill/take payment until every KOT is served at table | check inside `make_invoice` and bill-print API: count KOTs with `delivered_at` empty |
 | `cashier_confirm_before_payment` | Check | Waiter requests bill; cashier confirms the amount before payment | new invoice field `bill_requested_at`; `make_invoice` refuses if missing |
@@ -136,7 +136,7 @@ Recipes (about 12): Veg Momo (flour, cabbage, onion...), Masala Tea (milk, tea l
 | 1 | Offline order taking on the waiter phone (queue and sync, KOT print when back) | L | Power and internet cuts are common; Petpooja, Lightspeed, Square already do it. A lost order is the worst failure. |
 | 2 | Workflow settings page with 3 presets (section 2) | M | Same app fits cafe and hotel; stops owner asking for custom builds. |
 | 3 | Day-end report that matches cash drawer, Fonepay and IRD sync, one page | M | Owner trust: "did I earn what the app says". Builds on existing closing. |
-| 4 | Reliable kitchen delivery: do not swallow KOT errors; retry and show a red banner to the waiter | S | `ury_order.py` swallows KOT errors (see RMS_ORDER_LIFECYCLE). Missing a kitchen ticket loses customers. |
+| 4 | Reliable kitchen delivery: do not swallow KOT errors; retry and show a red banner to the waiter | S | `trevo_order.py` swallows KOT errors (see RMS_ORDER_LIFECYCLE). Missing a kitchen ticket loses customers. |
 | 5 | Fix "same item, different note" KOT diff (line identity) | M | Documented bug in RMS_ORDER_LIFECYCLE; wrong notes reach the kitchen. |
 | 6 | Sample restaurant loader with remove button (section 3) | M | First-day setup is the biggest barrier for a small owner. |
 | 7 | Nepali language UI and Nepali (BS) date on bills and reports | M | Staff comfort; IRD bills use BS dates. (Check current i18n coverage first.) |

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChefHat } from 'lucide-react';
-import { formatCurrency } from '@ury/core';
-import { Button } from '@ury/ui';
+import { formatCurrency } from '@trevo/core';
+import { Button } from '@trevo/ui';
 import { stockService, type DishRecipe } from '../../services/stock';
 
 interface Props {

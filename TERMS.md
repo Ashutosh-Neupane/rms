@@ -1,6 +1,6 @@
-# Terms and Conditions – URY
+# Terms and Conditions – Trevo
 
-By using **URY** (“the App”), you agree to the following:
+By using **Trevo** (“the App”), you agree to the following:
 
 1. **Usage**
 
@@ -9,7 +9,7 @@ By using **URY** (“the App”), you agree to the following:
 
 2. **Open Source**
 
-   * URY is built on **Frappe/ERPNext**, which are open-source frameworks.
+   * Trevo is built on **Frappe/ERPNext**, which are open-source frameworks.
    * Your use of the App and its open-source components is subject to their respective licenses.
 
 3. **No Warranty**

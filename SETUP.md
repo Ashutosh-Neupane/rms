@@ -1,6 +1,6 @@
-## URY Setup 
+## Trevo Setup 
 
-This guide takes you step-by-step through setting up URY on top of ERPNext
+This guide takes you step-by-step through setting up Trevo on top of ERPNext
 
 ### Step 1 : Company
 
@@ -13,28 +13,28 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 	
 ### Step 2 : Users and Roles
 
-- To manage restaurant operations in URY, you’ll need to set up specific user roles in the ERPNext/Frappe system. Use the [Frappe/ERPNext interface](https://docs.erpnext.com/docs/user/manual/en/adding-users) to create a new user. 
+- To manage restaurant operations in Trevo, you’ll need to set up specific user roles in the ERPNext/Frappe system. Use the [Frappe/ERPNext interface](https://docs.erpnext.com/docs/user/manual/en/adding-users) to create a new user. 
 
-- Assign one of the three URY roles to users:
-	- URY Manager - Responsible for overseeing and managing all restaurant operations.
-	- URY Captain - Responsible for managing customer orders and table service.
-	- URY Cashier - Responsible for managing customer orders, table service, and handling payments and POS operations.
+- Assign one of the three Trevo roles to users:
+	- Trevo Manager - Responsible for overseeing and managing all restaurant operations.
+	- Trevo Captain - Responsible for managing customer orders and table service.
+	- Trevo Cashier - Responsible for managing customer orders, table service, and handling payments and POS operations.
 
-- Below are the recommended DocType permissions for URY roles. These permissions cover only the basic restaurant operations needed for URY (such as table service, billing, and order handling). You can extend or modify them later based on your restaurant’s workflow and access needs.
+- Below are the recommended DocType permissions for Trevo roles. These permissions cover only the basic restaurant operations needed for Trevo (such as table service, billing, and order handling). You can extend or modify them later based on your restaurant’s workflow and access needs.
 	<details>
 	  <summary>View Role Permissions</summary>
 	
 	| Role | Doctype | Perm | Select | Read | Write | Create | Delete | Submit | Cancel | Amend | Print | Email | Report | Import | Export | Share |
 	| :---- | :---- | :---- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-	| **URY Captian** | Company | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
+	| **Trevo Captian** | Company | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
 	| | Currency | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
 	| | Customer | 0 | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - |
 	| | Item Price | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
 	| | POS Invoice | 0 | ✓ | ✓ | ✓ | ✓ | - | - | - | - | ✓ | - | - | - | - | - |
 	| | POS Opening | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
-	| | URY KOT | 0 | ✓ | ✓ | ✓ | ✓ | - | ✓ | ✓ | - | - | - | - | - | - | - |
-	| | URY KOT Error Log | 0 | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - |
-	| **URY Cashier** | Company | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
+	| | Trevo KOT | 0 | ✓ | ✓ | ✓ | ✓ | - | ✓ | ✓ | - | - | - | - | - | - | - |
+	| | Trevo KOT Error Log | 0 | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - |
+	| **Trevo Cashier** | Company | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
 	| | Currency | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
 	| | Customer | 0 | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - |
 	| | Item Price | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
@@ -45,8 +45,8 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 	| | Sales Invoice | 0 | ✓ | ✓ | ✓ | ✓ | - | ✓ | - | - | - | - | - | - | - | - |
 	| | User | 0 | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - | - |
 	| | User | 1 | - | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - | - |
-	| | URY KOT | 0 | ✓ | ✓ | ✓ | ✓ | - | ✓ | ✓ | - | - | - | - | - | - | - |
-	| | URY KOT Error Log | 0 | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - |
+	| | Trevo KOT | 0 | ✓ | ✓ | ✓ | ✓ | - | ✓ | ✓ | - | - | - | - | - | - | - |
+	| | Trevo KOT Error Log | 0 | ✓ | ✓ | ✓ | ✓ | - | - | - | - | - | - | - | - | - | - |
 	
 	</details>
 
@@ -57,7 +57,7 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 	Branch setup manage users, POS access, and aggregator configurations for delivery platforms, ensuring smooth operations.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/ury-erp/ury/refs/heads/develop/DEMO/Branch.png" style="margin: 2rem 2rem;" alt="Branch">
+		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Branch.png" style="margin: 2rem 2rem;" alt="Branch">
 	</div>
 
 - Specify branch users in the table; note that only these users can access the  POS of that branch.
@@ -69,14 +69,14 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 	- **Create Invoice without Tax** : Check this box if you want the aggregator's invoice to be created without tax. This applies to both Sales Invoice and POS Invoice.
 
 
-### Step 4 : URY Restaurant
+### Step 4 : Trevo Restaurant
 
-- Go to the "URY Restaurant List" and create a new restaurant with the following details:
+- Go to the "Trevo Restaurant List" and create a new restaurant with the following details:
 
 	The restaurant setup links your company, branch, and menu together, defining details like tax templates, invoice series, and menu configurations for rooms and order types.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/ury-erp/ury/develop/DEMO/URY%20Restaurant.png" style="margin: 2rem 2rem;" alt="URY Restaurant">
+		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/Trevo%20Restaurant.png" style="margin: 2rem 2rem;" alt="Trevo Restaurant">
 	</div>
 
 	- **Name** : Restaurant name
@@ -92,14 +92,14 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 	- **Order Type Wise Menu** : To enable order type wise menu for cashier.
 	- **Menu For Order Type** : Add restaurant menu against each order type to handle order type wise price list.
 
-### Step 5 : URY Room
+### Step 5 : Trevo Room
 
 - Next is to Create Restaurant Room with the following details :
 
-	Rooms help organize your restaurant layout—such as indoor, outdoor, or VIP areas and define where orders and print actions (like bills or KOTs) are directed. Each room can have its own printer setup to manage room-wise printing. Make sure to add the room to the corresponding URY Restaurant.
+	Rooms help organize your restaurant layout—such as indoor, outdoor, or VIP areas and define where orders and print actions (like bills or KOTs) are directed. Each room can have its own printer setup to manage room-wise printing. Make sure to add the room to the corresponding Trevo Restaurant.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/ury-erp/ury/refs/heads/develop/DEMO/URY%20Room.png" style="margin: 2rem 2rem;" alt="URY Room">
+		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Trevo%20Room.png" style="margin: 2rem 2rem;" alt="Trevo Room">
 	</div>
 
 	- **Name** : Specify a unique name to the room.
@@ -110,21 +110,21 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 
 ### Step 6 : Item
 
-- Create [Item](https://docs.erpnext.com/docs/user/manual/en/item) to be included in the URY Menu.
+- Create [Item](https://docs.erpnext.com/docs/user/manual/en/item) to be included in the Trevo Menu.
 - If an item is sold in a bundle, consider using the [Product Bundle](https://docs.erpnext.com/docs/user/manual/en/product-bundle) feature.
 
 
-### Step 7 : URY Menu
+### Step 7 : Trevo Menu
 
-- Create Restaurant Menu From "URY Menu List" with the following details:
+- Create Restaurant Menu From "Trevo Menu List" with the following details:
 
 	Menu define the list of items available for order, their prices, and how they’re displayed in the POS.
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/ury-erp/ury/develop/DEMO/URY%20Menu.png" style="margin: 2rem 2rem;" alt="URY Menu">
+		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/Trevo%20Menu.png" style="margin: 2rem 2rem;" alt="Trevo Menu">
 	</div>
 
 	- **Name** : Specify a unique name to the menu .
-	- **Restaurant** : Linked to URY Restaurant to select restaurant .
+	- **Restaurant** : Linked to Trevo Restaurant to select restaurant .
 	- **Branch** : This field will be automatically populated when you select a restaurant.
 	- **Enabled** : Activate the checkbox to enable the menu.
 	- **Items** : List the items included in the menu and their respective rates.
@@ -134,20 +134,20 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 
 	Example:
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/ury-erp/ury/develop/DEMO/URY%20Menu%20Course.png" style="margin: 2rem 2rem;" alt="URY Menu Course">
+		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/Trevo%20Menu%20Course.png" style="margin: 2rem 2rem;" alt="Trevo Menu Course">
 	</div>
 
-### Step 8 : URY Table
+### Step 8 : Trevo Table
 
-- Create tables for the restaurant in the "URY Table List" with the following details:
+- Create tables for the restaurant in the "Trevo Table List" with the following details:
 
 	Tables define the seating layout, their availability and are visually displayed on the POS for easy selection.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/ury-erp/ury/refs/heads/develop/DEMO/URY%20Table.png" style="margin: 2rem 2rem;" alt="URY Table">
+		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Trevo%20Table.png" style="margin: 2rem 2rem;" alt="Trevo Table">
 	</div>
 
-	- **Name** : Specify the table name that will be listed in URY Order.
+	- **Name** : Specify the table name that will be listed in Trevo Order.
 	- **Restaurant** : Select the associated restaurant.
 	- **Restaurant Room** : Specify a room to which the table belong ( if no room in restaurant , create a default room and select it for all)
 	- **Branch** : This field will be auto-populated when the restaurant is selected.
@@ -168,41 +168,41 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
    
 	 <p>
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/ury-erp/ury/develop/DEMO/POS%20Profile%20Network%20Printer.png" style="margin: 2rem 2rem;" alt="POS Profile QZ">
+			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/POS%20Profile%20Network%20Printer.png" style="margin: 2rem 2rem;" alt="POS Profile QZ">
 		</div>
 	</p>
 	
-	- **Printer Settings** : Select a printer, enable Bill for invoice printing and KOT Print for KOT printing. For multiple rooms with separate printers, configure the printer settings in the corresponding URY Room for room-wise printing.
+	- **Printer Settings** : Select a printer, enable Bill for invoice printing and KOT Print for KOT printing. For multiple rooms with separate printers, configure the printer settings in the corresponding Trevo Room for room-wise printing.
 
 	 <p>
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/ury-erp/ury/develop/DEMO/POS%20Profile%20QZ.png" style="margin: 2rem 2rem;" alt="POS Profile QZ">
+			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/POS%20Profile%20QZ.png" style="margin: 2rem 2rem;" alt="POS Profile QZ">
 		</div>
 	</p>
 	
 	- **QZ Print** : Check this box to enable QZ printing.
 	- **QZ Host** : Enter the Network IP for QZ printing.	
 
-- **URY POS Restrictions**
+- **Trevo POS Restrictions**
 
 	- Set role-based permissions, cashier access, table order restrictions, and operational settings such as attention time, discount, daily POS closing, and visibility of paid invoices.
 
 	<p>
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/ury-erp/ury/refs/heads/develop/DEMO/POS%20Profile%20Restrictions.png" style="margin: 2rem 2rem;" alt="POS Profile Restrictions">
+			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/POS%20Profile%20Restrictions.png" style="margin: 2rem 2rem;" alt="POS Profile Restrictions">
 		</div>
 	</p>
 
 	- **Captain Transfer Role Permissions** : Roles added to this field will have permission for 'Captain Transfer'. Users with this role will also have access to all tables.
-	- **Role Allowed For Billing** : Users assigned this role will function as cashiers in URY POS, responsible for managing billing transactions.
+	- **Role Allowed For Billing** : Users assigned this role will function as cashiers in Trevo POS, responsible for managing billing transactions.
 	- **Role Restricted For Table Order** : Users with this role have restricted access to table order functions.
-	- **Table Attention Time** : To indicate "Attention" status in the table of URY POS.
+	- **Table Attention Time** : To indicate "Attention" status in the table of Trevo POS.
 	- **Show Limited Paid Invoices** : Set a limit for the cashier to view a restricted number of recently paid invoices.
 	- **Allow Cashier To View All Status** : Enables Cashiers to view all statuses (Paid, Consolidated, Return Invoices) in the recent order.
 	- **Allow Cashier To Edit And Remove Table Order Items** : To permit cashier to edit and remove table orders.	
-	- **Show Item Image In URY POS** : To show image in URY POS.
+	- **Show Item Image In Trevo POS** : To show image in Trevo POS.
 	- **Require Daily POS Closing** : Validate that the previous day’s POS is closed before opening a new one.
-	- **Enable Discount** : Enable discount feature in URY POS.
+	- **Enable Discount** : Enable discount feature in Trevo POS.
 	- **Enable Order Type Edit** : Use this option to change the order type of an existing invoice.
 			
 - **Multiple Cashier Configuration**
@@ -214,11 +214,11 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
  
 	<p>
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/ury-erp/ury/refs/heads/develop/DEMO/POS%20Profile%20KOT%20Settings.png" style="margin: 2rem 2rem;" alt="POS Profile KOT Settings">
+			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/POS%20Profile%20KOT%20Settings.png" style="margin: 2rem 2rem;" alt="POS Profile KOT Settings">
 		</div>
 	</p>
 	
-	- **URY KOT Naming Series** : Add a naming series for KOT. A KOT will be created only if a naming series is set.
+	- **Trevo KOT Naming Series** : Add a naming series for KOT. A KOT will be created only if a naming series is set.
 	- **KOT Warning Time** : Timer against KOT are set in this field to trigger a warning when it's exceeded in KDS.
 	- **Enable KOT Reprint** : Use this option if you need the reprint feature for KOT prints. Make sure to add the appropriate printers and print format.
 	- **Enable KOT Audio Alert** : Can enable to play a sound when a KOT is displayed. You can add an audio alert in the `KOT alert sound` attachment field.
@@ -228,15 +228,15 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 	
 > **Note:** Update the Price List in Accounting to restaurant menu price list.
 
-### Step 10: URY Production Unit
+### Step 10: Trevo Production Unit
 
-- **URY Production Unit**
- 	Create Production Unit From "URY Production Unit" with the following details:
+- **Trevo Production Unit**
+ 	Create Production Unit From "Trevo Production Unit" with the following details:
 
 	Production Units manage multiple kitchens, each with its own web-based interface for displaying KOTs in the Kitchen Display System (KDS). Printers can also be configured per unit for physical KOTs if needed.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/ury-erp/ury/refs/heads/develop/DEMO/URY%20Production%20Unit.png" style="margin: 2rem 2rem;" alt="URY Production Unit">
+		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Trevo%20Production%20Unit.png" style="margin: 2rem 2rem;" alt="Trevo Production Unit">
 	</div>
 
   - **Production** : Enter the name for your Production Unit.
@@ -253,7 +253,7 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
     - **Enable order type wise display on mosaic** : Enable this checkbox to filter KOTs displayed on the Kitchen Display System (KDS) based on specific order types.
     - **Order Type** : List the allowed order types (e.g., Dine In, Take Away) in the child table. Only orders matching these types will be displayed in the KDS for this production unit.
 
-> **Note:** To access KDS follow the site url with `/mosaic/Production%20Unit%20Name`. eg: [https://ury.xxxx.com/mosaic/Kitchen](https://ury.xxx.com/mosaic/Kitchen)
+> **Note:** To access KDS follow the site url with `/mosaic/Production%20Unit%20Name`. eg: [https://trevo.xxxx.com/mosaic/Kitchen](https://trevo.xxx.com/mosaic/Kitchen)
 
 ### Step 11 : User Permissions
 
@@ -264,15 +264,15 @@ This guide takes you step-by-step through setting up URY on top of ERPNext
 ### Step 12 : Printer Setup
 
 - QZ Printer
-	-  Add your certificate file is at `ury/public/files/cert.pem`.
+	-  Add your certificate file is at `trevo/public/files/cert.pem`.
 	- Update `pos/privateKey.js`.
 - Network Printer
 	- Set up CUPS (Common Unix Printing System) for network printing.
-	- In Network Printer Settings, add your printers and note their and enter the corresponding printer in the URY Room for invoice printing from POS.
+	- In Network Printer Settings, add your printers and note their and enter the corresponding printer in the Trevo Room for invoice printing from POS.
 
 <p>
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/ury-erp/ury/refs/heads/develop/DEMO/Network%20Printer%20Settings.png" style="margin: 2rem 2rem;" alt="Network Printer Settings">
+		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Network%20Printer%20Settings.png" style="margin: 2rem 2rem;" alt="Network Printer Settings">
 	</div>
 </p>
 
@@ -292,9 +292,9 @@ bench --site site-name rebuild-global-search
 
 ### Step 14: Multiple Cashier Configuration
 	
-- Follow the steps below to set up and manage multiple cashier operations in URY, allowing multiple cashiers to handle billing under one POS profile with individual transaction control.
-- **Create Cashier User** : Create user with the URY Cashier role.
-- **Assign Rooms** : Assign URY Rooms to users. Users can only access POS for the rooms they are assigned to.
+- Follow the steps below to set up and manage multiple cashier operations in Trevo, allowing multiple cashiers to handle billing under one POS profile with individual transaction control.
+- **Create Cashier User** : Create user with the Trevo Cashier role.
+- **Assign Rooms** : Assign Trevo Rooms to users. Users can only access POS for the rooms they are assigned to.
 - **Configure POS Profile** : 
 	- In the Applicable for Users table of the POS Profile, add all cashiers for the POS and enable Main Cashier for the head cashier.
 	- Enable Multiple Cashier in the Multiple Cashier Configuration.
@@ -306,18 +306,18 @@ bench --site site-name rebuild-global-search
 	- Sub POS Closing
 
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/ury-erp/ury/refs/heads/develop/DEMO/Sub%20POS%20Closing.png" style="margin: 2rem 2rem;" alt="Sub POS Closing">
+			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Sub%20POS%20Closing.png" style="margin: 2rem 2rem;" alt="Sub POS Closing">
 		</div>
 
 		- Sub cashier creates a Sub POS Closing Entry.
-		- Sub POS Closing Entry is an URY Doctype to reconcile sub cashier transactions separately.
+		- Sub POS Closing Entry is an Trevo Doctype to reconcile sub cashier transactions separately.
 	- POS Closing
 		- Main cashier creates a POS Closing Entry
 
-### Step 15: URY Report Setting
+### Step 15: Trevo Report Setting
 
-- Navigate to **URY Report Settings** in  your site. 
-- Click on **Add URY Report Settings**.
+- Navigate to **Trevo Report Settings** in  your site. 
+- Click on **Add Trevo Report Settings**.
 - Under the **Details** tab:
 	- **Extended Hours** : Enable this if the branch operates after 12 AM.
 	- **No of Hours** : Enter the number of hours, if extended hours is enabled. 
@@ -365,7 +365,7 @@ Follow the [Attendance documentation](https://frappehr.com/docs/v14/en/attendanc
 
 ### Step 16: Table Merge, Bill Merge & Bill Split (POS v2)
 
-URY POS v2 provides intuitive interfaces to handle complex table grouping and split payments:
+Trevo POS v2 provides intuitive interfaces to handle complex table grouping and split payments:
 - **Table Merge** : Combine multiple tables into a single order group. Access this by selecting an occupied table, opening the **Table Actions** menu, and choosing **Table Merge** to link it with occupied or free tables.
 - **Bill Merge** : Consolidate separate draft invoices for a dining group. Open the **Order Actions** menu on the Orders page, select the draft invoices, and choose **Bill Merge**.
 - **Bill Split** : Split items from a single order across different customer accounts or separate bills. Open the **Order Actions** menu for an order, select **Bill Split**, choose the items to split, and assign them to the target customers or new invoices.
@@ -373,10 +373,10 @@ URY POS v2 provides intuitive interfaces to handle complex table grouping and sp
 ### Step 17: Visual Table Layout Management
 
 Configure and customize dining floor layouts interactively on the POS screen:
-- **Configure Table Shapes** : In the **URY Table** DocType settings, configure table seating capacity, shapes (e.g., Circle, Square, Rectangle), and default positions.
+- **Configure Table Shapes** : In the **Trevo Table** DocType settings, configure table seating capacity, shapes (e.g., Circle, Square, Rectangle), and default positions.
 - **Edit Table Layouts** : Open the POS Table screen. Click **Edit Layout** on the room header to enter layout edit mode. You can drag and drop tables to position them, scale them individually, and adjust shape orientations. Click **Save** to persist the seating layout.
 
-### Step 18: URY Order Type Customization
+### Step 18: Trevo Order Type Customization
 
 Restaurant order types are fully dynamic:
-- **Add Order Types** : Navigate to the **URY Order Type** list in your site. Add, modify, or disable order types (e.g., Dine In, Take Away, Delivery, Aggregators). These dynamic entries will automatically populate the order type select controls across the POS and KDS screens.
+- **Add Order Types** : Navigate to the **Trevo Order Type** list in your site. Add, modify, or disable order types (e.g., Dine In, Take Away, Delivery, Aggregators). These dynamic entries will automatically populate the order type select controls across the POS and KDS screens.

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { showToast } from '@ury/ui';
+import { showToast } from '@trevo/ui';
 import { subscribeToChannels } from './realtime';
 import { pushKotReady, type KotReadyPayload } from './kot-alerts';
 import { refreshWaiting } from './kot-delivery';

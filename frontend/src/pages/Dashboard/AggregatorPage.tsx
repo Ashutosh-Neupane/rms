@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Plus, Store, Edit2 } from 'lucide-react';
-import { Button, Input, showToast, Dialog, DialogContent, DialogHeader, DialogTitle, PageHeader, EmptyState, SkeletonRows } from '@ury/ui';
-import { call, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { Button, Input, showToast, Dialog, DialogContent, DialogHeader, DialogTitle, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
+import { call, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
 interface AggregatorSetting {

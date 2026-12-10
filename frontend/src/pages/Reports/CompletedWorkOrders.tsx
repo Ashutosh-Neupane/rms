@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call } from '@ury/core';
-import { StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { call } from '@trevo/core';
+import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
 import { Factory, Package } from 'lucide-react';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
@@ -46,7 +46,7 @@ export function CompletedWorkOrders() {
     try {
       setError(null);
       const res = await call<{ message: CompletedWorkOrdersData }>(
-        'ury.ury.report_api.operations.get_completed_work_orders',
+        'trevo.trevo.report_api.operations.get_completed_work_orders',
         { start_date: toApiDate(range.from), end_date: toApiDate(range.to) },
       );
       setData(res.message ?? (res as unknown as CompletedWorkOrdersData));

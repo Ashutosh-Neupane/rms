@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 
 export interface ReportAccess {
   sales: boolean;
@@ -14,7 +14,7 @@ export function useReportAccess(): ReportAccess | null {
   const [access, setAccess] = useState<ReportAccess | null>(null);
   useEffect(() => {
     cached ??= call
-      .get<FrappeResponse<ReportAccess>>('ury.ury.api.trevo_access.get_my_report_access')
+      .get<FrappeResponse<ReportAccess>>('trevo.trevo.api.trevo_access.get_my_report_access')
       .then((r) => r.message)
       .catch(() => {
         cached = null;

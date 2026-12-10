@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Lock, Pin, PinOff, Search } from 'lucide-react';
-import { Button, EmptyState, Input, PageHeader, Skeleton, cn } from '@ury/ui';
+import { Button, EmptyState, Input, PageHeader, Skeleton, cn } from '@trevo/ui';
 import { groupReports, reportsFor, type ReportEntry } from './reportsRegistry';
 import { useReportAccess } from '../../store/useReportAccess';
 

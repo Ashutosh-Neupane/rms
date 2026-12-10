@@ -1,4 +1,4 @@
-import { Button, cn } from '@ury/ui';
+import { Button, cn } from '@trevo/ui';
 import { getOrderStatusTypes, OrderStatusType } from '../data/order-types';
 import { usePOSStore } from '../store/pos-store';
 import { t } from '../i18n';

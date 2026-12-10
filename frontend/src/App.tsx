@@ -1,8 +1,8 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { SkeletonRows } from '@ury/ui';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { SkeletonRows } from '@trevo/ui';
 import DashboardLayout from './components/layout/DashboardLayout';
 import { DashboardPage } from './pages/Dashboard/DashboardPage';
 import { MenuPage } from './pages/Dashboard/MenuPage';
@@ -71,7 +71,7 @@ function SetupGuard() {
     (async () => {
       try {
         const res = await call<FrappeResponse<WizardStatus>>(
-          'ury.ury.api.minimal.setup_organization.get_wizard_status'
+          'trevo.trevo.api.minimal.setup_organization.get_wizard_status'
         );
         const wizardStatus = res.message;
 
@@ -107,7 +107,7 @@ function SetupGuard() {
   }
 
   const isSetupRoute = window.location.pathname.startsWith(
-    '/ury/setup-wizard/'
+    '/trevo/setup-wizard/'
   );
 
   if (!status.step2_complete && !isSetupRoute) {

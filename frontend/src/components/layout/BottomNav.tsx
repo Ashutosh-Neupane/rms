@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Button, cn } from '@ury/ui';
+import { Button, cn } from '@trevo/ui';
 import { BarChart3, Grid3X3, LayoutDashboard, Menu as MenuIcon, UtensilsCrossed } from 'lucide-react';
 import { useAuth } from '../../store/useAuth';
 

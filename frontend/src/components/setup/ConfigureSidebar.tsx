@@ -1,4 +1,4 @@
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { useConfigure, SectionId } from '../../context/ConfigureContext';
 import { Building2, Map, Grid3X3, UtensilsCrossed, CreditCard, Users, Check } from 'lucide-react';
 

@@ -37,7 +37,7 @@ export function parseCsvLine(line: string): string[] {
 }
 
 /**
- * Parses the menu CSV template (matches ury/public/files/menu_template.csv):
+ * Parses the menu CSV template (matches trevo/public/files/menu_template.csv):
  *   "Bulk Edit Items"
  *   "Item","Item Name","Rate","Special Dish","Disabled","Course Icon","Course"
  *   "item","item_name","rate","special_dish","disabled","course_icon","course"

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, cn, Input, Spinner, Switch } from '@ury/ui';
-import { parseFrappeError } from '@ury/core';
+import { Button, cn, Input, Spinner, Switch } from '@trevo/ui';
+import { parseFrappeError } from '@trevo/core';
 import { t } from '../i18n';
 import {
   getChecklist,

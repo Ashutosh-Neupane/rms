@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button, Textarea, showToast } from '@ury/ui';
-import { parseFrappeError } from '@ury/core';
+import { Button, Textarea, showToast } from '@trevo/ui';
+import { parseFrappeError } from '@trevo/core';
 import BottomSheet from './BottomSheet';
 import { cancelOrderWithReason } from '../lib/order-api';
 

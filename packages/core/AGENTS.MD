@@ -1,21 +1,21 @@
-# @ury/core — Agent Documentation
+# @trevo/core — Agent Documentation
 
 ## 1. Overview
 
-`@ury/core` is the **framework-agnostic shared utility package** for URY's React frontends (`pos/`, `frontend/`). It contains no React code — only TypeScript utilities for talking to the Frappe backend, session/role handling, local storage, formatting, and QZ-Tray thermal-print transport.
+`@trevo/core` is the **framework-agnostic shared utility package** for Trevo's React frontends (`pos/`, `frontend/`). It contains no React code — only TypeScript utilities for talking to the Frappe backend, session/role handling, local storage, formatting, and QZ-Tray thermal-print transport.
 
-- **Workspace package** (yarn classic workspaces, declared at repo root). Consumed as `"@ury/core": "*"`.
+- **Workspace package** (yarn classic workspaces, declared at repo root). Consumed as `"@trevo/core": "*"`.
 - **Source-linked**: `package.json` `exports` points directly at `./src/index.ts`. There is no build step — the consuming app's Vite/TypeScript (`moduleResolution: "bundler"`) compiles the package source. Edits are picked up instantly by `vite dev`.
 - **Peer dependencies**: `frappe-js-sdk`, `axios`, `qz-tray`, `jsrsasign` — the consuming app must declare them (see §4).
-- Typecheck standalone with `yarn workspace @ury/core typecheck`.
+- Typecheck standalone with `yarn workspace @trevo/core typecheck`.
 
-The React component counterpart is `@ury/ui` (`packages/ui/`): components, theme tokens, Tailwind preset. `@ury/ui` does **not** depend on `@ury/core`.
+The React component counterpart is `@trevo/ui` (`packages/ui/`): components, theme tokens, Tailwind preset. `@trevo/ui` does **not** depend on `@trevo/core`.
 
 ## 2. Module map
 
 ```
 packages/core/src/
-├── index.ts            ← public barrel — import ONLY from '@ury/core'
+├── index.ts            ← public barrel — import ONLY from '@trevo/core'
 ├── types.ts            ← User, PosProfileCombined (shared doctype shapes)
 ├── frappe/
 │   ├── client.ts       ← createFrappeClient() factory + call/db/auth singletons
@@ -34,8 +34,8 @@ packages/core/src/
 - Module-level singletons for the default client: `call` (RPC to whitelisted methods), `db` (doc CRUD), `auth` (session).
 
 ```ts
-import { call, db } from '@ury/core';
-const menu = await call.get('ury.ury_pos.api.getRestaurantMenu', params);
+import { call, db } from '@trevo/core';
+const menu = await call.get('trevo.trevo_pos.api.getRestaurantMenu', params);
 const profile = await db.getDoc('POS Profile', name);
 ```
 
@@ -67,20 +67,20 @@ Transport + signing mechanics only; domain print orchestration (e.g. pos's `prin
 
 - `initPrinting({ signKey })` — **must be called once at app startup before any print**. The RSA signing key is injected; it lives in the consuming app (e.g. `pos/privateKey.ts`) and must NEVER be moved into `packages/`. `printWithQz` throws a clear error if used uninitialized.
 - `printWithQz(host, html)` — signs (SHA512withRSA via jsrsasign), connects if needed, prints HTML to the default printer.
-- `loadQzPrinter(host)` / `disconnectQzPrinter()` — explicit websocket lifecycle. The certificate is fetched from `/assets/ury/files/cert.pem`.
+- `loadQzPrinter(host)` / `disconnectQzPrinter()` — explicit websocket lifecycle. The certificate is fetched from `/assets/trevo/files/cert.pem`.
 
 ```ts
 // main.tsx
-import { initPrinting } from '@ury/core';
+import { initPrinting } from '@trevo/core';
 import { privateKey } from '../privateKey';
 initPrinting({ signKey: privateKey });
 ```
 
 ## 4. Rules for agents
 
-- **Import only from the barrel** `'@ury/core'`, never deep paths into `src/`.
+- **Import only from the barrel** `'@trevo/core'`, never deep paths into `src/`.
 - **Keep it framework-agnostic**: no React, no JSX, no app state, no domain API wrappers (order/table/invoice APIs belong in the app, e.g. `pos/src/lib/`).
-- **Peer deps**: anything imported at module level here must be a `peerDependency` (with a matching `devDependency` for standalone typecheck), and every consuming app must declare it — the barrel pulls all modules, so even a non-printing app currently needs `qz-tray`/`jsrsasign`/`axios` at build time. If that becomes painful, split subpath exports (e.g. `@ury/core/print`) rather than dropping the peers.
+- **Peer deps**: anything imported at module level here must be a `peerDependency` (with a matching `devDependency` for standalone typecheck), and every consuming app must declare it — the barrel pulls all modules, so even a non-printing app currently needs `qz-tray`/`jsrsasign`/`axios` at build time. If that becomes painful, split subpath exports (e.g. `@trevo/core/print`) rather than dropping the peers.
 - **No secrets**: keys, certs, and credentials stay in consuming apps and are injected (the `initPrinting` pattern).
-- **Don't rename exports** without updating all consumers (`pos/`, `frontend/`) in the same change; run `yarn workspace @ury/core typecheck` plus each app's `tsc -b` and `yarn build`.
+- **Don't rename exports** without updating all consumers (`pos/`, `frontend/`) in the same change; run `yarn workspace @trevo/core typecheck` plus each app's `tsc -b` and `yarn build`.
 - `import.meta.env` usage is confined to `frappe/client.ts` — keep it that way (it ties the file to Vite consumers; the factory's explicit `baseUrl` parameter is the escape hatch).

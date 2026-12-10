@@ -1,5 +1,5 @@
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 
 export interface POSInvoiceItem {
   name: string;
@@ -56,7 +56,7 @@ export interface TableOrder {
  */
 export async function getTableOrder(table_no: string): Promise<TableOrder> {
   try {
-    const res = await call.get('ury.ury.doctype.ury_order.ury_order.get_order_invoice', { 
+    const res = await call.get('trevo.trevo.doctype.trevo_order.trevo_order.get_order_invoice', { 
       table: table_no
     });
     return res as TableOrder;
@@ -101,7 +101,7 @@ export interface SyncOrderRequest {
 export type SyncOrderResponse = POSInvoice | { status: 'Failure' };
 
 export const syncOrder = async (data: SyncOrderRequest) => {
-  return call.post('ury.ury.doctype.ury_order.ury_order.sync_order', data) as Promise<{ message: SyncOrderResponse }>;
+  return call.post('trevo.trevo.doctype.trevo_order.trevo_order.sync_order', data) as Promise<{ message: SyncOrderResponse }>;
 };
 
 export interface SplitBillItemMove {
@@ -119,7 +119,7 @@ export async function splitBill(
   itemsToMove: SplitBillItemMove[],
   customer?: string | null
 ): Promise<SplitBillResponse> {
-  const res = await call.post<FrappeResponse<SplitBillResponse>>('ury.ury.doctype.ury_order.ury_order.split_bill', {
+  const res = await call.post<FrappeResponse<SplitBillResponse>>('trevo.trevo.doctype.trevo_order.trevo_order.split_bill', {
     source_invoice: sourceInvoice,
     items_to_move: itemsToMove,
     customer: customer || undefined,
@@ -132,7 +132,7 @@ export async function tableTransfer(
   newTable: string,
   invoice: string
 ): Promise<void> {
-  await call.post('ury.ury.doctype.ury_order.ury_order.table_transfer', {
+  await call.post('trevo.trevo.doctype.trevo_order.trevo_order.table_transfer', {
     table,
     newTable,
     invoice,
@@ -144,7 +144,7 @@ export async function captainTransfer(
   newCaptain: string,
   invoice: string
 ): Promise<void> {
-  await call.post('ury.ury.doctype.ury_order.ury_order.captain_transfer', {
+  await call.post('trevo.trevo.doctype.trevo_order.trevo_order.captain_transfer', {
     currentCaptain,
     newCaptain,
     invoice,
@@ -153,19 +153,19 @@ export async function captainTransfer(
 
 /**
  * Reprints the KOT for an invoice via the hardened `reprint_kot` endpoint
- * (`ury/ury/api/ury_kot_reprint.py`), which already enforces branch and
+ * (`trevo/trevo/api/trevo_kot_reprint.py`), which already enforces branch and
  * Captain-ownership/elevated-access authorization server-side — this is a
  * thin wrapper only, no reprint logic lives on the frontend.
  */
 export async function reprintKot(invoiceNumber: string): Promise<void> {
-  await call.post('ury.ury.api.ury_kot_reprint.reprint_kot', {
+  await call.post('trevo.trevo.api.trevo_kot_reprint.reprint_kot', {
     invoice_number: invoiceNumber,
   });
 }
 
 /** Cancels an unpaid order. Server enforces permission, branch scope and the reason. */
 export async function cancelOrderWithReason(invoice: string, reason: string): Promise<void> {
-  await call.post('ury.ury.doctype.ury_order.ury_order.cancel_order', {
+  await call.post('trevo.trevo.doctype.trevo_order.trevo_order.cancel_order', {
     invoice_id: invoice,
     reason,
   });

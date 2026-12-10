@@ -1,6 +1,6 @@
 import React from 'react';
-import { formatCurrency } from '@ury/core';
-import { SkeletonCard, cn } from '@ury/ui';
+import { formatCurrency } from '@trevo/core';
+import { SkeletonCard, cn } from '@trevo/ui';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import type { DashboardSummary, HourlyComparison } from '../../services/dashboard';
 

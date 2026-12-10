@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Layout, Square } from 'lucide-react';
-import { Button, cn, SegmentedControl } from '@ury/ui';
+import { Button, cn, SegmentedControl } from '@trevo/ui';
 import { markDelivered, useWaitingDelivery } from '../lib/kot-delivery';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
@@ -24,13 +24,13 @@ import {
   type BranchReservationSettings,
 } from '../lib/table-api';
 import { getMergeGroupMembers, formatMergedTableLabelFromGroup, getTableRenderGroups, sortTablesByMergeGroups, formatReservationTime, isReservationLockWindowActive } from '../lib/table-utils';
-import { Spinner } from '@ury/ui';
+import { Spinner } from '@trevo/ui';
 import { DINE_IN } from '../data/order-types';
 import { captainTransfer, getTableOrder, tableTransfer } from '../lib/order-api';
 import { printOrder } from '../lib/print';
-import { call, canCaptainTransfer, isUserRestrictedFromTableOrders } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { showToast } from '@ury/ui';
+import { call, canCaptainTransfer, isUserRestrictedFromTableOrders } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { showToast } from '@trevo/ui';
 import { t } from '../i18n';
 import LayoutView from '../components/LayoutView';
 import TableMergeDialog from '../components/TableMergeDialog';
@@ -97,7 +97,7 @@ const TableView = () => {
 
   const persistRoomCounts = useCallback((counts: Record<string, number>) => {
     if (!branch) return;
-    sessionStorage.setItem(`ury_room_counts_${branch}`, JSON.stringify(counts));
+    sessionStorage.setItem(`trevo_room_counts_${branch}`, JSON.stringify(counts));
   }, [branch]);
 
   // Load branch reservation settings safely
@@ -126,7 +126,7 @@ const TableView = () => {
       setError(null);
 
       try {
-        const sessionKey = `ury_rooms_${branch}`;
+        const sessionKey = `trevo_rooms_${branch}`;
         const cachedRooms = sessionStorage.getItem(sessionKey);
 
         if (cachedRooms) {
@@ -153,7 +153,7 @@ const TableView = () => {
   // Fetch room table counts
   useEffect(() => {
     if (!branch || rooms.length === 0) return;
-    const cacheKey = `ury_room_counts_${branch}`;
+    const cacheKey = `trevo_room_counts_${branch}`;
     const cachedCounts = sessionStorage.getItem(cacheKey);
     let shouldFetch = true;
 
@@ -244,7 +244,7 @@ const TableView = () => {
   const refreshSummaries = useCallback(() => {
     if (!branch) return;
     call
-      .get<FrappeResponse<Record<string, TableOrderSummary>>>('ury.ury.api.ury_dashboard.get_table_orders', { branch })
+      .get<FrappeResponse<Record<string, TableOrderSummary>>>('trevo.trevo.api.trevo_dashboard.get_table_orders', { branch })
       .then((res) => setOrderSummaries(res.message ?? {}))
       .catch(() => undefined);
   }, [branch]);
@@ -692,7 +692,7 @@ const TableView = () => {
     if (!first) return;
     let live = true;
     call
-      .get<FrappeResponse<{ restaurant_room?: string }>>('frappe.client.get_value', { doctype: 'URY Table', filters: { name: first }, fieldname: 'restaurant_room' })
+      .get<FrappeResponse<{ restaurant_room?: string }>>('frappe.client.get_value', { doctype: 'Trevo Table', filters: { name: first }, fieldname: 'restaurant_room' })
       .then((res) => {
         const room = res.message?.restaurant_room;
         if (live && room) setSelectedRoom(room);

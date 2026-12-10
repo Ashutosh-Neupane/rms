@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { call, parseFrappeError } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
-import { Card, Select, SelectItem, SkeletonCard, showToast } from '@ury/ui';
+import { call, parseFrappeError } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
+import { Card, Select, SelectItem, SkeletonCard, showToast } from '@trevo/ui';
 import { SettingsHeader } from './SettingsHome';
 
-const API = 'ury.ury.api.trevo_business_day';
+const API = 'trevo.trevo.api.trevo_business_day';
 const HOURS = [0, 1, 2, 3, 4, 5, 6];
 const MAX_AM_HOUR = 6;
 const label = (hour: number) => {

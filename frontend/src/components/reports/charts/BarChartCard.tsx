@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ury/ui";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@trevo/ui";
 import {
   ChartContainer,
   ChartLegend,
@@ -9,8 +9,8 @@ import {
   chartColor,
   SkeletonChart,
   type ChartConfig,
-} from "@ury/ui";
-import { formatCompactCurrency, formatCurrency } from "@ury/core";
+} from "@trevo/ui";
+import { formatCompactCurrency, formatCurrency } from "@trevo/core";
 import { useIsPhone } from "../useIsPhone";
 
 export interface BarChartCardProps {

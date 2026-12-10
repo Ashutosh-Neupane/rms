@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatCompactCurrency, formatCurrency } from '@ury/core';
+import { formatCompactCurrency, formatCurrency } from '@trevo/core';
 import {
   Card,
   CardContent,
@@ -14,7 +14,7 @@ import {
   EmptyState,
   SkeletonChart,
   type ChartConfig,
-} from '@ury/ui';
+} from '@trevo/ui';
 import { BarChart3 } from 'lucide-react';
 import { Area, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from 'recharts';
 import type { HourlyComparison } from '../../services/dashboard';

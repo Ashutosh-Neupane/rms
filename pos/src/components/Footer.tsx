@@ -9,7 +9,7 @@ import {
   ChefHat,
   type LucideIcon,
 } from 'lucide-react';
-import { cn, TrevoLogo, Tooltip, TooltipContent, TooltipTrigger } from '@ury/ui';
+import { cn, TrevoLogo, Tooltip, TooltipContent, TooltipTrigger } from '@trevo/ui';
 import { t } from '../i18n';
 import { usePOSStore } from '../store/pos-store';
 import { getBranchReservationSettings } from '../lib/table-api';

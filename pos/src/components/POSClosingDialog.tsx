@@ -8,8 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
   Spinner,
-} from '@ury/ui';
-import { call, formatCurrency, parseFrappeError } from '@ury/core';
+} from '@trevo/ui';
+import { call, formatCurrency, parseFrappeError } from '@trevo/core';
 import { t } from '../i18n';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
@@ -93,7 +93,7 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
     let isSubCashier = false;
     if (posProfile.multiple_cashier === 1 && entry.user === user.name) {
       const profile = await call.get<{ message: { owner: string; multiple_cashier: number } }>(
-        'ury.ury_pos.api.getPosProfile'
+        'trevo.trevo_pos.api.getPosProfile'
       );
       isSubCashier = profile.message.multiple_cashier === 1 && profile.message.owner !== user.name;
     }

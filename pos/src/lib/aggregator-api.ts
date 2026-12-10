@@ -1,4 +1,4 @@
-import { call, parseFrappeError } from '@ury/core';
+import { call, parseFrappeError } from '@trevo/core';
 
 export interface Aggregator {
   customer: string;
@@ -11,7 +11,7 @@ export interface GetAggregatorsResponse {
 export async function getAggregators(): Promise<Aggregator[]> {
   try {
     const response = await call.get<GetAggregatorsResponse>(
-      'ury.ury_pos.api.getAggregator'
+      'trevo.trevo_pos.api.getAggregator'
     );
     return response.message;
   } catch (error) {

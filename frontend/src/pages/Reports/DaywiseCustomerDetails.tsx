@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call } from '@ury/core';
-import { Button, StatCard, DataTable, type DataTableColumn } from '@ury/ui';
+import { call } from '@trevo/core';
+import { Button, StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
 import { Users } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -45,7 +45,7 @@ export function DaywiseCustomerDetails() {
       setError(null);
       const branch = activeBranchId === 'all' ? undefined : activeBranchId;
       const res = await call<{ message: DaywiseCustomerDetailsData }>(
-        'ury.ury.report_api.customers.get_daywise_customer_details',
+        'trevo.trevo.report_api.customers.get_daywise_customer_details',
         { branch, start_date: toApiDate(range.from), end_date: toApiDate(range.to) },
       );
       setData(res.message ?? (res as unknown as DaywiseCustomerDetailsData));

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useConfigure } from '../../../context/ConfigureContext';
-import { call } from '@ury/core';
-import type { FrappeResponse } from '@ury/core';
+import { call } from '@trevo/core';
+import type { FrappeResponse } from '@trevo/core';
 import { SearchableSelect, Option } from '../../common/SearchableSelect';
-import { Button } from '@ury/ui';
+import { Button } from '@trevo/ui';
 import { Plus, Trash2 } from 'lucide-react';
 
 const DEFAULTS = ['Cash', 'Card', 'UPI'];

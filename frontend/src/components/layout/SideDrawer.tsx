@@ -1,6 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ury/ui';
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@trevo/ui';
 
 interface SideDrawerProps {
   isOpen: boolean;

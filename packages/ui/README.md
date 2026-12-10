@@ -1,6 +1,6 @@
-# @ury/ui — design tokens and shared components
+# @trevo/ui — design tokens and shared components
 
-Source-linked (no build). Import from `@ury/ui`; the Tailwind preset is `@ury/ui/tailwind-preset`, CSS variables are in `src/styles/theme.css`.
+Source-linked (no build). Import from `@trevo/ui`; the Tailwind preset is `@trevo/ui/tailwind-preset`, CSS variables are in `src/styles/theme.css`.
 
 ## Tokens
 - **Font:** Inter everywhere (`font-sans`; `font-display` is an alias). Apps load it in their `index.html`.

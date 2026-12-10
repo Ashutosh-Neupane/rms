@@ -1,6 +1,6 @@
-import { call } from '@ury/core';
+import { call } from '@trevo/core';
 
-const API = 'ury.ury.api.trevo_stock';
+const API = 'trevo.trevo.api.trevo_stock';
 
 export type StockUnit = 'kg' | 'litre' | 'piece';
 

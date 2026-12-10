@@ -1,1 +1,1 @@
-export { Switch } from '@ury/ui';
+export { Switch } from '@trevo/ui';

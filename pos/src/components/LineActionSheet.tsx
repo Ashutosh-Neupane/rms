@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { Button, Textarea, showToast } from '@ury/ui';
+import { Button, Textarea, showToast } from '@trevo/ui';
 import BottomSheet from './BottomSheet';
 import type { SentOrderLine } from '../lib/useSentOrderLines';
 
