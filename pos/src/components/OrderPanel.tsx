@@ -348,9 +348,13 @@ const OrderPanel = () => {
           })),
           total,
           money: formatCurrency,
+          qzHost: posProfile.print_type === 'qz' ? posProfile.qz_host : null,
         });
+        if (posProfile.print_type === 'network') {
+          showToast.info('Your shop printer connects through the server, so this printed from the phone. Connect again to use it.');
+        }
       } catch {
-        showToast.error('Could not print the estimate.');
+        showToast.error('Could not print the estimate. Check the printer connection.');
       }
       return;
     }

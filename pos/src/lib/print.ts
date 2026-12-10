@@ -123,6 +123,8 @@ export function printOfflineEstimate(opts: {
   lines: OfflineEstimateLine[];
   total: number;
   money: (n: number) => string;
+  /** QZ Tray address from the POS profile. QZ runs next to the printer, so it works with no internet. */
+  qzHost?: string | null;
 }): Promise<void> {
   const rows = opts.lines
     .map(
@@ -141,6 +143,7 @@ export function printOfflineEstimate(opts: {
     <p><strong>ESTIMATE - NOT A TAX INVOICE</strong></p>
     <p>Printed without a connection. The tax invoice is given after payment.</p>
   </body></html>`;
+  if (opts.qzHost) return printWithQz(opts.qzHost, html);
   return new Promise((resolve, reject) => {
     const frame = document.createElement('iframe');
     frame.setAttribute('aria-hidden', 'true');
