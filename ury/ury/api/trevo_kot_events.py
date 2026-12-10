@@ -169,3 +169,63 @@ def mark_delivered(kot):
     frappe.db.set_value(
         "URY KOT", kot, {"delivered_at": frappe.utils.now_datetime(), "delivered_by": frappe.session.user}
     )
+
+
+# ------------------------------------------------------ retry a lost kitchen ticket
+
+KOT_FAILED_EVENT = "trevo_kot_failed"
+KOT_RETRY_DELAYS = (20, 60, 180)  # seconds before attempts 1, 2, 3
+
+
+def count_kots(invoice):
+	return frappe.db.count("URY KOT", {"invoice": invoice})
+
+
+def retry_kot_later(invoice, customer, table, items, past_item, comments, kots_before, attempt=0):
+	"""Queue another try. Only retried while no new ticket exists: if some were made before the failure
+	(for example the printer failed afterwards) retrying would make duplicates, so it stops and warns."""
+	try:
+		frappe.enqueue(
+			"ury.ury.api.trevo_kot_events.run_kot_retry",
+			queue="short",
+			enqueue_after_commit=True,
+			job_id=f"trevo-kot-{invoice}-{attempt}",
+			deduplicate=True,
+			invoice=invoice,
+			customer=customer,
+			table=table,
+			items=items,
+			past_item=past_item,
+			comments=comments,
+			kots_before=kots_before,
+			attempt=attempt,
+			waiter=frappe.session.user,
+		)
+	except Exception:
+		frappe.log_error(title="Trevo: could not queue kitchen ticket retry", message=frappe.get_traceback())
+
+
+def run_kot_retry(invoice, customer, table, items, past_item, comments, kots_before, attempt, waiter):
+	"""Background job."""
+	import time
+
+	from ury.ury.api.ury_kot_generate import kot_execute
+
+	time.sleep(KOT_RETRY_DELAYS[min(attempt, len(KOT_RETRY_DELAYS) - 1)])
+	if count_kots(invoice) > kots_before:
+		# A ticket exists now (made late, or before the failure). Do not make another.
+		return
+	try:
+		kot_execute(invoice, customer, table, items, past_item, comments)
+		frappe.db.commit()
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title=f"Trevo: kitchen ticket retry {attempt + 1} failed", message=frappe.get_traceback())
+		if attempt + 1 < len(KOT_RETRY_DELAYS):
+			retry_kot_later(invoice, customer, table, items, past_item, comments, kots_before, attempt + 1)
+			return
+		frappe.publish_realtime(
+			KOT_FAILED_EVENT,
+			{"invoice": invoice, "table": table},
+			user=waiter,
+		)

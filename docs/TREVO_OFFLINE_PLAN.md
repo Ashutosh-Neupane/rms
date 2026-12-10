@@ -1,6 +1,12 @@
 # Offline order taking (plan)
 
-Owner said yes on 10 Dec 2026. Plan only so far; nothing built.
+Owner said yes on 10 Dec 2026.
+
+**Status (10 Dec 2026, tested on a throwaway copy):** steps 1, 2 and 3 are built and tested: duplicate-safe sending,
+saved outbox with the "waiting to send" banner and the red conflict banner, and the app opening offline with the last
+tables, rooms and menu (the second visit saves them). Payment, Fonepay and the final bill are blocked offline; an
+estimate slip prints from the phone. Steps 4 (add dishes to a sent order offline) and 5 (choose another table) are not
+built. A failed kitchen ticket is now retried in the Redis queue (3 tries) and the waiter is warned.
 
 ## What "offline" means here
 The waiter's phone cannot reach the Trevo server (Wi-Fi dropped, internet cut, server busy). The app keeps working

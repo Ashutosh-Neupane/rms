@@ -1622,13 +1622,17 @@ def sync_order(
         frappe.throw(f"Error while updating order: {e}")   
 
 
+    from ury.ury.api.trevo_kot_events import count_kots, retry_kot_later
+
+    kot_problem = False
+    kots_before = count_kots(invoice.name)
     try:
         kot_execute(invoice.name, customer, table, items, past_item, comments)
-
     except Exception as e:
-        # If an exception occurs (e.g., "kot" app not found), it will be caught here without affect the code execution.
-        error_msg = f"KOT Creation Failes {str(e)}"            
-        frappe.log_error(error_msg, "KOT Error")
+        # The order is saved. Do not lose the kitchen ticket silently: log it, tell the waiter, retry in the queue.
+        kot_problem = True
+        frappe.log_error(f"KOT Creation Failes {str(e)}", "KOT Error")
+        retry_kot_later(invoice.name, customer, table, items, past_item, comments, kots_before)
 
     # table status
     if invoice.invoice_printed == 0:
@@ -1641,7 +1645,10 @@ def sync_order(
                     "URY Table", merged_table.strip(), {"occupied": 1, "latest_invoice_time": invoice.creation}
                 )
 
-    return invoice.as_dict()
+    result = invoice.as_dict()
+    if kot_problem:
+        result["kot_problem"] = True
+    return result
 
 
 @frappe.whitelist()

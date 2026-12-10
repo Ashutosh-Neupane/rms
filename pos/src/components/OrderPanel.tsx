@@ -286,6 +286,9 @@ const OrderPanel = () => {
       resetOrderState();
       setSheetOpen(false);
       showToast.success(isUpdatingOrder ? t('success.order_updated') : t('success.order_created'));
+      if (result?.message && typeof result.message === 'object' && 'kot_problem' in result.message) {
+        showToast.error('The order is saved, but the kitchen ticket did not go through. We are trying again. Tell the kitchen if it does not appear.');
+      }
     } catch (error) {
       console.error('Failed to sync order:', error);
       setSendError('Could not send the order. Your cart is kept. Tap Retry.');

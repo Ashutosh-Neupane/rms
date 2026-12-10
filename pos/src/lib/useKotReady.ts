@@ -6,6 +6,8 @@ import { refreshWaiting } from './kot-delivery';
 
 /** Realtime event published by the backend to the order's waiter (user room). */
 export const KOT_READY_EVENT = 'trevo_kot_ready';
+/** The server gave up making a kitchen ticket after retrying. */
+export const KOT_FAILED_EVENT = 'trevo_kot_failed';
 
 let audioCtx: AudioContext | null = null;
 
@@ -57,6 +59,15 @@ export function useKotReady(): void {
     const timer = window.setInterval(() => void refreshWaiting(), 30000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(
+    () =>
+      subscribeToChannels<{ table?: string | null; invoice?: string }>([KOT_FAILED_EVENT], (p) => {
+        showToast.error(`${p?.table ? `Table ${p.table}` : 'An order'}: the kitchen did NOT get the ticket. Tell the kitchen now.`);
+        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate([400, 150, 400]);
+      }),
+    [],
+  );
 
   useEffect(() => {
     return subscribeToChannels<KotReadyPayload>([KOT_READY_EVENT], (payload) => {
