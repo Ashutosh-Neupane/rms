@@ -23,6 +23,8 @@ export interface ClosingPayment {
 
 export interface ClosingSummary {
   bills: number;
+  /** How many of `bills` are refunds (credit notes). */
+  refunds?: number;
   grand_total: number;
   net_total: number;
   total_qty?: number;

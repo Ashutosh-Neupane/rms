@@ -200,6 +200,7 @@
     "open_since": "Open since {{date}}",
     "sales": "Sales",
     "paid_bills": "Paid bills",
+    "refunds": "Refunds",
     "unpaid_one": "1 order ({{total}}) is not paid yet. It stays open for the next session.",
     "unpaid_many": "{{count}} orders ({{total}}) are not paid yet. They stay open for the next session.",
     "expected": "Expected",

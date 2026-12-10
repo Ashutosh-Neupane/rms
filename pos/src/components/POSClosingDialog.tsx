@@ -225,8 +225,14 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
                 <div className="text-sm text-gray-600 sm:text-right">
                   <p>
                     {t('pos_closing.paid_bills')}:{' '}
-                    <span className="font-medium tabular-nums text-gray-900">{summary.bills}</span>
+                    <span className="font-medium tabular-nums text-gray-900">{summary.bills - (summary.refunds ?? 0)}</span>
                   </p>
+                  {!!summary.refunds && (
+                    <p>
+                      {t('pos_closing.refunds')}:{' '}
+                      <span className="font-medium tabular-nums text-gray-900">{summary.refunds}</span>
+                    </p>
+                  )}
                   <p>{t('pos_closing.open_since', { date: formatStart(session.entry.period_start_date) })}</p>
                 </div>
               </div>

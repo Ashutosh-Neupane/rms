@@ -95,7 +95,7 @@ def _get_session_bills(opening, end):
 	if frappe.db.get_value("POS Profile", opening.pos_profile, "custom_enable_multiple_cashier"):
 		conditions = "AND cashier = %(cashier)s"
 	return frappe.db.sql(
-		f"""SELECT name, 'POS Invoice' AS doctype, grand_total, net_total, total_qty,
+		f"""SELECT name, 'POS Invoice' AS doctype, is_return, grand_total, net_total, total_qty,
 			total_taxes_and_charges, change_amount, account_for_change_amount
 		FROM `tabPOS Invoice`
 		WHERE pos_profile = %(profile)s AND docstatus = 1
@@ -143,6 +143,7 @@ def get_closing_summary(pos_opening_entry: str):
 		"started": opening.period_start_date,
 		"user": opening.user,
 		"bills": len(bills),
+		"refunds": sum(1 for b in bills if b.is_return),
 		"grand_total": sum(flt(b.grand_total) for b in bills),
 		"net_total": sum(flt(b.net_total) for b in bills),
 		"unpaid_orders": len(unpaid),
