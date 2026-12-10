@@ -34,6 +34,58 @@ def new_patch(p):
 	return re.sub(r"(?<![A-Za-z])ury_", "trevo_", p)
 
 
+# (table, column) pairs that hold a DocType name
+DOCTYPE_NAME_COLUMNS = [
+	("DocField", "parent"), ("DocPerm", "parent"), ("Custom DocPerm", "parent"),
+	("DocType Link", "parent"), ("DocType Action", "parent"), ("DocType State", "parent"),
+	("Custom Field", "dt"), ("Property Setter", "doc_type"), ("Singles", "doctype"),
+	("Version", "ref_doctype"), ("Comment", "reference_doctype"), ("File", "attached_to_doctype"),
+	("ToDo", "reference_type"), ("Communication", "reference_doctype"), ("Activity Log", "reference_doctype"),
+	("DocShare", "share_doctype"), ("User Permission", "allow"), ("Report", "ref_doctype"),
+	("Print Format", "doc_type"), ("Client Script", "dt"), ("Server Script", "reference_doctype"),
+	("Deleted Document", "deleted_doctype"), ("Email Queue", "reference_doctype"),
+	("Dynamic Link", "link_doctype"), ("Notification Log", "document_type"), ("Workflow", "document_type"),
+	("Number Card", "document_type"), ("Dashboard Chart", "document_type"),
+]
+
+
+def rename_doctype(old, new):
+	"""Plain SQL rename. Frappe's own rename re-validates the DocType and refuses some of ours."""
+	frappe.db.sql_ddl(f"rename table `tab{old}` to `tab{new}`") if frappe.db.table_exists(old) else None
+	frappe.db.sql("update tabDocType set name=%s where name=%s", (new, old))
+	for table, col in DOCTYPE_NAME_COLUMNS:
+		if frappe.db.table_exists(table) and frappe.db.has_column(table, col):
+			frappe.db.sql(f"update `tab{table}` set `{col}`=%s where `{col}`=%s", (new, old))
+	# fields that point at it
+	for table in ("DocField", "Custom Field"):
+		frappe.db.sql(
+			f"update `tab{table}` set options=%s where options=%s and fieldtype in ('Link','Table','Table MultiSelect')",
+			(new, old),
+		)
+	frappe.db.sql("update `tabProperty Setter` set value=replace(value,%s,%s), name=replace(name,%s,%s) where doc_type=%s or name like %s",
+		(old, new, old, new, new, f"{old}-%"))
+
+
+def text_fix(s):
+	"""Same wording rules as the code rename, for text kept in the database."""
+	if not s:
+		return s
+	for pat, rep in (
+		(r"/assets/ury/trevo/", "/assets/trevo/brand/"),
+		(r"/assets/ury/", "/assets/trevo/"),
+		(r"\bury\.ury_pos\b", "trevo.trevo_pos"),
+		(r"\bury\.ury\b", "trevo.trevo"),
+		(r"\bURY(?=[A-Z])", "Trevo"),
+		(r"\bURY\b", "Trevo"),
+		(r"\bury(?=_)", "trevo"),
+		(r"(?<=_)ury(?=_)", "trevo"),
+		(r"(?<=_)ury\b", "trevo"),
+		(r"\bury\b", "trevo"),
+	):
+		s = re.sub(pat, rep, s)
+	return s
+
+
 def run():
 	frappe.flags.in_patch = True
 	frappe.local.conf.developer_mode = 1  # DocType rename refuses otherwise; in-process only, not saved
@@ -45,7 +97,9 @@ def run():
 	if frappe.db.exists("Module Def", OLD_MODULE):
 		if frappe.db.exists("Module Def", NEW_MODULE):
 			frappe.delete_doc("Module Def", NEW_MODULE, force=True)
+		frappe.db.set_value("Module Def", OLD_MODULE, "custom", 1)  # Frappe only renames custom modules
 		rename_doc("Module Def", OLD_MODULE, NEW_MODULE, force=True)
+		frappe.db.set_value("Module Def", NEW_MODULE, "custom", 0)
 	if frappe.db.exists("Module Def", NEW_MODULE):
 		frappe.db.set_value("Module Def", NEW_MODULE, "app_name", "trevo")
 	say("module done")
@@ -64,7 +118,7 @@ def run():
 		if frappe.db.exists("DocType", n):
 			say("SKIP exists:", n)
 			continue
-		rename_doc("DocType", d, n, force=True)
+		rename_doctype(d, n)
 		say("doctype", d, "->", n)
 	frappe.db.commit()
 
@@ -89,6 +143,33 @@ def run():
 		frappe.db.sql("update `tabCustom Field` set name=%s, fieldname=%s where name=%s", (f"{dt}-{nf}", nf, cf))
 		frappe.db.sql("update `tabProperty Setter` set field_name=%s, name=replace(name,%s,%s) where doc_type=%s and field_name=%s", (nf, fn, nf, dt, fn))
 		say("custom field", dt, fn, "->", nf)
+
+	# 5b. things that point at the old names: child-row parent types, field hints, sequences
+	for (tbl,) in frappe.db.sql("select table_name from information_schema.columns where table_schema=database() and column_name='parenttype'"):
+		for (pt,) in frappe.db.sql(f"select distinct parenttype from `{tbl}` where parenttype like 'URY %%'"):
+			frappe.db.sql(f"update `{tbl}` set parenttype=%s where parenttype=%s", (new_name(pt), pt))
+	for (cf,) in frappe.db.sql("select name from `tabCustom Field` where name like 'URY %%'"):
+		frappe.db.sql("update `tabCustom Field` set name=%s where name=%s", (new_name(cf), cf))
+	for col in ("insert_after", "depends_on", "mandatory_depends_on", "read_only_depends_on", "default"):
+		for (nm, v) in frappe.db.sql(f"select name, `{col}` from `tabCustom Field` where `{col}` like '%%ury%%' or `{col}` like '%%URY%%'"):
+			frappe.db.sql(f"update `tabCustom Field` set `{col}`=%s where name=%s", (text_fix(v), nm))
+	for (seq,) in frappe.db.sql("show tables like 'ury\\_%%\\_id\\_seq'"):
+		frappe.db.sql_ddl(f"rename table `{seq}` to `trevo_{seq[4:]}`")
+	for (nm, m) in frappe.db.sql("select name, method from `tabScheduled Job Type` where method like 'ury.%%'"):
+		frappe.db.sql("update `tabScheduled Job Type` set method=%s where name=%s", (text_fix(m), nm))
+	for tbl, col, key in (
+		("Custom HTML Block", "html", "name"), ("Custom HTML Block", "style", "name"),
+		("Client Script", "script", "name"), ("Print Format", "html", "name"),
+		("Web Form Field", "options", "name"), ("Report", "query", "name"),
+	):
+		if not frappe.db.table_exists(tbl):
+			continue
+		for (nm, v) in frappe.db.sql(f"select `{key}`, `{col}` from `tab{tbl}` where binary `{col}` like '%%URY%%' or `{col}` like '%%ury.%%' or `{col}` like '%%/ury%%'"):
+			frappe.db.sql(f"update `tab{tbl}` set `{col}`=%s where `{key}`=%s", (text_fix(v), nm))
+	for (f, v) in frappe.db.sql("select field, value from tabSingles where doctype in ('Website Settings','Navbar Settings','System Settings') and (value like '%%/assets/ury/%%' or value like '%%URY%%')"):
+		frappe.db.sql("update tabSingles set value=%s where field=%s and value=%s and doctype in ('Website Settings','Navbar Settings','System Settings')", (text_fix(v), f, v))
+	frappe.db.sql("delete from `__global_search` where doctype like 'URY %'")
+	frappe.db.sql("delete from `__UserSettings` where doctype like 'URY %'")
 
 	# 6. naming series counters keep counting
 	for (nm,) in frappe.db.sql("select name from tabSeries where name like 'URY%%'"):
