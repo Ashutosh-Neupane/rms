@@ -77,3 +77,31 @@ Work needed: a one-page setup guide, a backup job, and IRD sync retry (already h
 - Confirm: "like before" means the day should run the same offline as online (assumed above). If you meant something else, say so.
 - Where does the Trevo server run: in the restaurant (LAN) or in the cloud? A local server survives an internet cut;
   a cloud server does not. This changes what "offline" will cover in daily life.
+
+## Several devices: one main device holds all the data (plan, 10 Dec 2026)
+Goal: when the internet is gone, every waiter phone, the cashier and the kitchen screen still see the same orders,
+because one main device keeps all the data.
+
+**Why not "one phone is the main device":** a browser or phone app cannot act as a server for other phones, and
+keeping several phones' copies equal without a server causes lost and doubled orders. Frappe also has no built-in
+two-way sync between databases. So the main device must be a small computer running Trevo.
+
+**Design: a restaurant server (the main device) plus the cloud as backup**
+1. A small always-on computer in the restaurant (mini PC or an old laptop, wired to the router) runs Trevo. All
+   phones, the kitchen screen and printers connect to it over the restaurant Wi-Fi. It does not need the internet.
+2. It has a fixed name with https (needed for install and offline), for example `trevo.restaurant.example`, pointing
+   at its Wi-Fi address.
+3. It copies its data to the cloud whenever the internet is up (database backup every hour, files nightly). The cloud
+   copy is for safety and head-office reports. It is one-way: the restaurant server is the single truth, so two
+   copies can never disagree.
+4. IRD sync and Fonepay confirmation wait for the internet and retry by themselves; everything else keeps working.
+5. If the main device dies: restore the last cloud backup on any other computer and point the name at it. Written
+   steps, and a drill that proves it works, are part of the work.
+6. Each phone still keeps its own outbox (steps 1 to 5 above) for the moments the phone loses Wi-Fi to the main device.
+
+**Steps:** (a) one-page setup guide and a script that installs Trevo on the main device; (b) https with a local name;
+(c) hourly backup to the cloud with a restore test; (d) a "main device status" line in Settings (last backup, free
+disk, number of phones connected); (e) test: pull the internet cable during service and run a full day.
+
+**Needs the owner:** which computer will be the main device, and who will look after it (power, a UPS for short
+power cuts is strongly advised).
