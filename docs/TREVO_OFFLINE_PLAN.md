@@ -46,6 +46,28 @@ for the one job that must never be lost: **taking an order**. Everything that ne
 6. Playwright tests with the browser switched offline: take order, reload, come back online, one ticket reaches the
    kitchen, no duplicates; conflict case; two phones case.
 
+## Goal set by the owner (10 Dec 2026): offline should feel like online
+The working day should not change when the connection drops. This is how far each job can go, and what makes it possible.
+
+| Job | Offline level | How |
+|---|---|---|
+| Open the app, see menu, tables, rooms | Full | App files and last menu/tables saved on the phone (steps 3). |
+| Take a new order | Full | Outbox with request id (steps 1, 2). |
+| Add dishes to an existing order | Full | Saved "add these dishes" request, applied on arrival (step 4). |
+| See what is on a table | Last known | Last loaded order per table saved; shown with "as of 14:32". |
+| Kitchen sees the order | Only if the phone and kitchen screen reach the server | See "Server in the restaurant" below. |
+| Take payment | Cash only, saved | Payment goes into the outbox as "paid in hand". The slip printed offline says ESTIMATE / PAID, NOT A TAX BILL. The real bill and IRD number are created when it syncs. We never invent a bill number on the phone. |
+| Fonepay / QR payment | No | Needs the bank to confirm; blocked with a plain message. |
+| Discounts, cancel, split, merge, move, refund, close day | Online only | They change money or other people's orders; they would conflict. |
+
+## The best protection: server in the restaurant
+Phone-only offline fixes short drops. For a real internet cut, run the Trevo server on a small computer in the
+restaurant (same Wi-Fi), with a nightly copy to the cloud. Then phones, the kitchen screen and printers keep
+working exactly as normal with no internet, and the only things that wait are IRD sync (it retries by itself)
+and online payments. This is how the "like before" experience is kept for kitchen and billing too.
+Work needed: a one-page setup guide, a backup job, and IRD sync retry (already hourly) checked under a cut.
+
 ## Needs the owner
+- Confirm: "like before" means the day should run the same offline as online (assumed above). If you meant something else, say so.
 - Where does the Trevo server run: in the restaurant (LAN) or in the cloud? A local server survives an internet cut;
   a cloud server does not. This changes what "offline" will cover in daily life.
