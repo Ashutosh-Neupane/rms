@@ -18,6 +18,7 @@ import { QRCodesPage } from './pages/Dashboard/QRCodesPage';
 import { SettingsHome } from './pages/Settings/SettingsHome';
 import { PaymentsSettingsPage } from './pages/Settings/PaymentsSettingsPage';
 import { DayEndPage } from './pages/Settings/DayEndPage';
+import { InstallPage } from './pages/Settings/InstallPage';
 import { ReportAccessPage } from './pages/Settings/ReportAccessPage';
 import { RoleGuard } from './components/RoleGuard';
 import { AuthGuard } from './components/AuthGuard';
@@ -153,6 +154,7 @@ function App() {
           <Route path="qr-codes" element={<QRCodesPage />} />
           <Route path="settings" element={<SettingsHome />} />
           <Route path="settings/day-end" element={<DayEndPage />} />
+          <Route path="settings/install" element={<InstallPage />} />
           <Route path="settings/payments" element={<PaymentsSettingsPage />} />
           <Route path="settings/report-access" element={<ReportAccessPage />} />
 
