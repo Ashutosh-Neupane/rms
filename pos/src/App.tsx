@@ -16,7 +16,10 @@ import { useRootStore } from './store/root-store';
 import { useEffect } from 'react';
 import { getActiveLanguage } from './i18n';
 
-const KITCHEN_ONLY_ROLES = new Set(['URY Kitchen']);
+// Everyone carries built-in roles such as All and Guest, so "kitchen only" means:
+// has the kitchen role and none of the roles that work at the counter.
+const KITCHEN_ROLE = 'URY Kitchen';
+const WORKS_AT_COUNTER_ROLES = new Set(['URY Captain', 'URY Cashier', 'URY Manager', 'URY Admin', 'System Manager', 'Administrator']);
 
 function KitchenRedirect() {
   // A user whose only URY role is URY Kitchen has no business in the POS —
@@ -44,8 +47,8 @@ function App() {
 
   // Kitchen-only staff should not see the POS session screen at all.
   const isKitchenOnly =
-    !!user?.roles?.length &&
-    user.roles.every((r) => KITCHEN_ONLY_ROLES.has(r) || r === 'Guest');
+    !!user?.roles?.some((r) => KITCHEN_ROLE === r) &&
+    !user.roles.some((r) => WORKS_AT_COUNTER_ROLES.has(r));
   if (isKitchenOnly) return <KitchenRedirect />;
 
   return (
