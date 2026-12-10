@@ -32,8 +32,14 @@ def serve_kot(name, time=None):
         frappe.db.set_value("URY KOT", name, "start_time_prep", server_time_str)
     frappe.db.set_value("URY KOT", name, "order_status", "Served")
 
+    from ury.ury.api.trevo_workflow import get_switches
+
+    switches = get_switches()
+    if not switches["track_delivery"] and not kot_doc.get("delivered_at"):
+        # Simple flow: nobody has to confirm the food reached the table.
+        frappe.db.set_value("URY KOT", name, {"delivered_at": get_datetime(), "delivered_by": frappe.session.user})
     # Told once only: a recalled and re-served ticket must not ring the waiter again.
-    if not kot_doc.get("ready_notified"):
+    if switches["notify_waiter"] and not kot_doc.get("ready_notified"):
         notify_waiter_kot_ready(kot_doc)
 
 

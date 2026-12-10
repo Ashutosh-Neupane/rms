@@ -15,6 +15,7 @@ import {
   QrCode,
   CreditCard,
   Moon,
+  ChefHat,
   Download,
   Percent,
   ShieldCheck,
@@ -62,6 +63,7 @@ export const SETTINGS_PAGES: NavEntry[] = [
   { label: 'Payments', path: '/settings/payments', icon: CreditCard },
   { label: 'Report access', path: '/settings/report-access', icon: ShieldCheck },
   { label: 'Day end', path: '/settings/day-end', icon: Moon },
+  { label: 'Kitchen to table', path: '/settings/workflow', icon: ChefHat },
   { label: 'Tax (VAT)', path: '/settings/tax', icon: Percent },
   { label: 'Install the app', path: '/settings/install', icon: Download },
 ];
