@@ -57,8 +57,19 @@ export const getUserRoles = async (email: string): Promise<{ roles: string[]; fu
   }
 };
 
+/** Forget saved answers on this phone so the next person to log in never sees the last one's data. */
+async function clearSavedApiData(): Promise<void> {
+  try {
+    const names = await caches.keys();
+    await Promise.all(names.filter((n) => n.endsWith('api-cache') || n === 'trevo-pages').map((n) => caches.delete(n)));
+  } catch {
+    // no Cache API (old browser): nothing to clear
+  }
+}
+
 export const logout = async () => {
   try {
+    await clearSavedApiData();
     return auth.logout();
   }catch(e){
     console.error('Error logging out:', e);

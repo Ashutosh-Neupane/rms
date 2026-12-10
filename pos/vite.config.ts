@@ -34,18 +34,41 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Cache the app shell and static assets; never cache Frappe API calls.
+        // Cache the app shell and static assets so the app opens with no connection.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // No fixed fallback page: the page file is a template the server fills in. The real page is kept below.
         navigateFallback: null,
         runtimeCaching: [
           {
-            // Frappe API — network first, fall back to cache for GET reads.
-            urlPattern: /^\/api\//,
+            // The page the server last gave for /pos/... or /kitchen/..., reused for every page of that app
+            // when there is no connection (the app itself then draws the screen from its saved data).
+            urlPattern: ({ request, url }: { request: Request; url: URL }) =>
+              request.mode === 'navigate' && (url.pathname.startsWith('/pos/') || url.pathname.startsWith('/kitchen/')),
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'ury-api-cache',
-              networkTimeoutSeconds: 10,
-              expiration: { maxEntries: 50, maxAgeSeconds: 300 },
+              cacheName: 'trevo-pages',
+              networkTimeoutSeconds: 4,
+              plugins: [
+                {
+                  cacheKeyWillBeUsed: async ({ request }: { request: Request }) => {
+                    const u = new URL(request.url);
+                    return new URL('/' + u.pathname.split('/')[1] + '/', u.origin).href;
+                  },
+                },
+              ],
+            },
+          },
+          {
+            // Frappe API reads: network first; with no connection (or a very slow one) the last
+            // answer is used, so menu, tables and profile are there offline. Cleared on logout.
+            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
+              request.method === 'GET' && url.pathname.startsWith('/api/'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'trevo-api-cache',
+              networkTimeoutSeconds: 5,
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 7 },
             },
           },
           {
