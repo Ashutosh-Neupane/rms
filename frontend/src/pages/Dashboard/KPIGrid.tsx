@@ -34,7 +34,7 @@ const DELTA_STYLE = {
 
 function Figure({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('px-4 py-3.5 sm:px-5', className)}>
+    <div className={cn('bg-card px-4 py-3.5 sm:px-5', className)}>
       <dt className="text-caption text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-heading tabular-nums text-foreground">{value}</dd>
     </div>
@@ -70,7 +70,7 @@ export const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }
           </p>
         ) : null}
       </div>
-      <dl className="grid grid-cols-2 divide-border max-lg:divide-y sm:grid-cols-4 sm:max-lg:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse">
+      <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
         <Figure label="Orders" value={summary?.today_orders ?? 0} />
         <Figure label="Average bill" value={formatCurrency(summary?.avg_order_value ?? 0)} />
         <Figure label="Tables in use" value={`${summary?.occupied_tables ?? 0} of ${totalTables}`} />
