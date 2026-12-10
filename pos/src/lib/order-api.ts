@@ -67,6 +67,8 @@ export async function getTableOrder(table_no: string): Promise<TableOrder> {
 } 
 
 export interface SyncOrderRequest {
+  /** Made on the phone for each send; a repeat of the same id never makes a second order. */
+  client_request_id?: string;
   table?: string;
   customer?: string;
   items: Array<{

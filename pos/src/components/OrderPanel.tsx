@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { enqueue, isNetworkFailure } from '../lib/outbox';
 import { useNavigate } from 'react-router-dom';
 import {
   Trash2,
@@ -33,7 +34,7 @@ import MoveTableSheet from './MoveTableSheet';
 import { Button } from '@ury/ui';
 import { Spinner } from '@ury/ui';
 import { reprintKot, syncOrder, tableTransfer } from '../lib/order-api';
-import { printOrder, type PrintKind } from '../lib/print';
+import { printOfflineEstimate, printOrder, type PrintKind } from '../lib/print';
 import { PrintBillMenu } from './PrintBillMenu';
 import { getVacantTablesForBranch, type Table } from '../lib/table-api';
 import { useRootStore } from '../store/root-store';
@@ -89,6 +90,11 @@ const OrderPanel = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPrintingBill, setIsPrintingBill] = useState(false);
   const [showCommentDialog, setShowCommentDialog] = useState(false);
+  // One id per send. Kept across retries of the same cart, dropped when the cart changes.
+  const requestIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    requestIdRef.current = null;
+  }, [activeOrders, orderComment, selectedTable, noOfPax]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -202,15 +208,17 @@ const OrderPanel = () => {
         return;
       }
 
-      if (connection === 'offline') {
-        setSendError("You're offline. Your cart is kept. Retry when you're back online.");
+      if (connection === 'offline' && isUpdatingOrder) {
+        setSendError("You're offline. Dishes can be added to a sent order once you're back online.");
         return;
       }
 
       setSendError(null);
       setIsSubmitting(true);
 
+      requestIdRef.current ??= crypto.randomUUID();
       const orderData = {
+        client_request_id: requestIdRef.current,
         items: activeOrders.map((item) => ({
           item: item.id,
           item_name: item.name,
@@ -236,7 +244,32 @@ const OrderPanel = () => {
         comments: orderComment || undefined,
       };
 
-      const result = await syncOrder(orderData);
+      const label = selectedTable ? `Table ${selectedTable}` : selectedOrderType;
+      // Offline: keep a new order on the phone and send it when the connection returns.
+      if (connection === 'offline') {
+        enqueue(orderData, label);
+        requestIdRef.current = null;
+        resetOrderState();
+        setSheetOpen(false);
+        showToast.success(`${label} saved. It will be sent when you're back online.`);
+        return;
+      }
+
+      let result: Awaited<ReturnType<typeof syncOrder>>;
+      try {
+        result = await syncOrder(orderData);
+      } catch (err) {
+        // The reply never came. The same request id makes a later send safe.
+        if (!isUpdatingOrder && isNetworkFailure(err)) {
+          enqueue(orderData, label);
+          requestIdRef.current = null;
+          resetOrderState();
+          setSheetOpen(false);
+          showToast.success(`${label} saved. It will be sent when the connection returns.`);
+          return;
+        }
+        throw err;
+      }
 
       // sync_order returns { status: 'Failure' } instead of throwing when the
       // write is rejected (stale last_modified_time, table already occupied,
@@ -249,6 +282,7 @@ const OrderPanel = () => {
       }
 
       // Reset all states after successful order submission
+      requestIdRef.current = null;
       resetOrderState();
       setSheetOpen(false);
       showToast.success(isUpdatingOrder ? t('success.order_updated') : t('success.order_created'));
@@ -263,6 +297,30 @@ const OrderPanel = () => {
 
   const handlePrintBill = async (kind: PrintKind) => {
     if (!orderId || !posProfile) return;
+    if (connection === 'offline') {
+      // No connection: only an estimate, drawn on the phone. The tax bill needs the server and a paid order.
+      if (kind !== 'estimate') {
+        showToast.error('The final bill can only be printed when you are online, after payment.');
+        return;
+      }
+      try {
+        await printOfflineEstimate({
+          title: posProfile.name,
+          where: selectedTable ? `Table ${selectedTable}` : selectedOrderType,
+          lines: activeOrders.map((i) => ({
+            name: i.name,
+            qty: i.quantity,
+            amount: calculateItemTotal(i),
+            note: i.comment?.trim() || undefined,
+          })),
+          total,
+          money: formatCurrency,
+        });
+      } catch {
+        showToast.error('Could not print the estimate.');
+      }
+      return;
+    }
     setIsPrintingBill(true);
     try {
       await printOrder({ orderId, posProfile, kind });
@@ -351,6 +409,7 @@ const OrderPanel = () => {
             aria-label={t('order.order_actions')}
             onClick={() => setActionsOpen(true)}
             disabled={reprinting}
+            className="max-lg:h-11 max-lg:w-11"
           >
             {reprinting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreVertical className="h-4 w-4" />}
           </Button>

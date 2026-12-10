@@ -192,7 +192,10 @@ doc_events = {
 	}    
 }
 
-after_migrate = ["ury.ury.api.trevo_refunds.ensure_custom_fields"]
+after_migrate = [
+    "ury.ury.api.trevo_refunds.ensure_custom_fields",
+    "ury.ury.api.trevo_order_requests.ensure_custom_fields",
+]
 
 # Scheduled Tasks
 # ---------------

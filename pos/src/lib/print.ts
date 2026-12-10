@@ -103,3 +103,59 @@ export async function printOrder({
     return 'socket';
   }
 }
+
+export interface OfflineEstimateLine {
+  name: string;
+  qty: number;
+  amount: number;
+  note?: string;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
+
+/**
+ * Estimate slip drawn on the phone, for when there is no connection. It is never a tax bill:
+ * it says so on the paper, and the real bill can only be printed after payment, online.
+ */
+export function printOfflineEstimate(opts: {
+  title: string;
+  where: string;
+  lines: OfflineEstimateLine[];
+  total: number;
+  money: (n: number) => string;
+}): Promise<void> {
+  const rows = opts.lines
+    .map(
+      (l) =>
+        `<tr><td>${l.qty} x ${esc(l.name)}${l.note ? `<br><small>${esc(l.note)}</small>` : ''}</td><td class="r">${esc(opts.money(l.amount))}</td></tr>`,
+    )
+    .join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    @page{size:80mm auto;margin:4mm}body{font:13px/1.35 system-ui,sans-serif;width:72mm;margin:0}
+    h1{font-size:15px;text-align:center;margin:0 0 2px}p{margin:2px 0;text-align:center}
+    table{width:100%;border-collapse:collapse;margin:8px 0}td{padding:2px 0;vertical-align:top}.r{text-align:right;white-space:nowrap}
+    .t td{border-top:1px solid #000;font-weight:700;padding-top:4px}small{color:#444}
+  </style></head><body>
+    <h1>${esc(opts.title)}</h1><p>${esc(opts.where)}</p><p>${esc(new Date().toLocaleString())}</p>
+    <table>${rows}<tr class="t"><td>Total (taxes included)</td><td class="r">${esc(opts.money(opts.total))}</td></tr></table>
+    <p><strong>ESTIMATE - NOT A TAX INVOICE</strong></p>
+    <p>Printed without a connection. The tax invoice is given after payment.</p>
+  </body></html>`;
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+    frame.onload = () => {
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+        resolve();
+      } catch (e) {
+        reject(e instanceof Error ? e : new Error('Could not print'));
+      }
+      window.setTimeout(() => frame.remove(), 60_000);
+    };
+    frame.srcdoc = html;
+    document.body.appendChild(frame);
+  });
+}

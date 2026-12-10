@@ -1316,9 +1316,16 @@ def sync_order(
     order_type=None,
     aggregator_id=None,
     room=None,
-    merged_tables=None
+    merged_tables=None,
+    client_request_id=None,
 ):
-    
+    # Same request sent twice (lost reply, bad network): return the order already made.
+    from ury.ury.api.trevo_order_requests import find_invoice_by_request
+
+    already = find_invoice_by_request(client_request_id)
+    if already:
+        return frappe.get_doc("POS Invoice", already).as_dict()
+
     user_role = frappe.get_roles()
     posprofile = frappe.get_doc("POS Profile", pos_profile)
     
@@ -1605,6 +1612,9 @@ def sync_order(
     priced_items = price_items_for_invoice(items, price_list, pos_profile, invoice.branch, menu)
     for item_dict in priced_items:
         invoice.append("items", item_dict)
+
+    if client_request_id:
+        invoice.custom_client_request_id = str(client_request_id)[:64]
 
     try:
         invoice.save()
