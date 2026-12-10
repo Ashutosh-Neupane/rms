@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { t } from '../i18n';
 import CategoryChips from '../components/CategoryChips';
 import OrderPanel from '../components/OrderPanel';
@@ -22,17 +22,6 @@ export default function POS() {
   
   const isDesktop = useIsDesktop();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const clickTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const clickCountRef = useRef(0);
-
-  useEffect(() => {
-    return () => {
-      if (clickTimerRef.current) {
-        clearTimeout(clickTimerRef.current);
-      }
-    };
-  }, []);
-
   const handleItemClick = (item: MenuItem) => {
     if (isMenuInteractionDisabled()) return;
 
@@ -50,23 +39,8 @@ export default function POS() {
       return;
     }
 
-    clickCountRef.current += 1;
-    
-    if (clickTimerRef.current) {
-      clearTimeout(clickTimerRef.current);
-    }
-
-    clickTimerRef.current = setTimeout(() => {
-      if (clickCountRef.current === 1) {
-        // Single click - add to cart
-        addToOrder({ ...item, quantity: 1 });
-      } else if (clickCountRef.current >= 2) {
-        // Double click - open dialog
-        setSelectedItem(item);
-        setIsDialogOpen(true);
-      }
-      clickCountRef.current = 0;
-    }, 250); // 250ms threshold for double click
+    // Desktop: one click adds the dish. Notes and extras are set from the cart line.
+    addToOrder({ ...item, quantity: 1 });
   };
 
   const handleQuickAdd = (item: MenuItem) => {

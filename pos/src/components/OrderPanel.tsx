@@ -440,13 +440,13 @@ const OrderPanel = () => {
               <Button
                 onClick={() => handleEdit(item)}
                 variant="ghost"
-                size="icon"
+                size="sm"
                 aria-label={t('cart.edit_item')}
-                className="h-8 w-8 text-gray-500 hover:text-primary-700"
-                title={t('cart.edit_item')}
+                className="text-gray-600 hover:text-primary-700"
                 disabled={isInteractionDisabled}
               >
-                <Edit className="h-4 w-4" />
+                <Edit className="me-1 h-4 w-4" />
+                {t('cart.note_extras')}
               </Button>
             )}
             <div className="flex items-center gap-2">
