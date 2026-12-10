@@ -64,22 +64,24 @@ export const SettingsHeader: React.FC<{ title: string; subtitle?: string }> = ({
   </div>
 );
 
-function Tile({ s }: { s: SettingLink }) {
+function Row({ s }: { s: SettingLink }) {
   const Icon = s.icon;
   const body = (
     <>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-        <Icon className="h-5 w-5" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="font-medium text-gray-900">{s.title}</p>
-        <p className="truncate text-xs text-gray-500">{s.hint}</p>
-      </div>
-      {s.desk ? <ExternalLink className="h-4 w-4 text-gray-400" /> : <ChevronRight className="h-4 w-4 text-gray-400" />}
+      <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium text-foreground">{s.title}</span>
+        <span className="block truncate text-caption text-muted-foreground">{s.hint}</span>
+      </span>
+      {s.desk ? (
+        <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      ) : (
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" />
+      )}
     </>
   );
   const cls =
-    'flex min-w-0 items-center gap-3 rounded-xl border bg-white p-4 transition hover:border-primary-200 hover:shadow-sm active:bg-gray-50 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15';
+    'flex min-h-14 min-w-0 items-center gap-3.5 px-4 py-3 transition-colors hover:bg-muted/60 active:bg-muted focus-visible:outline-none focus-visible:bg-muted focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-primary/20';
   return s.desk ? (
     <a href={s.to} target="_blank" rel="noopener noreferrer" className={cls}>
       {body}
@@ -88,6 +90,16 @@ function Tile({ s }: { s: SettingLink }) {
     <Link to={s.to} className={cls}>
       {body}
     </Link>
+  );
+}
+
+function Group({ items }: { items: SettingLink[] }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs [&>*+*]:border-t [&>*+*]:border-border md:max-w-3xl">
+      {items.map((s) => (
+        <Row key={s.to} s={s} />
+      ))}
+    </div>
   );
 }
 
@@ -104,11 +116,7 @@ export const SettingsHome: React.FC = () => {
     <div className="mx-auto max-w-[1600px] space-y-6">
       <PageHeader className="mb-0" title="Settings" description="Everything about your restaurant in one place." />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {everyday.map((s) => (
-          <Tile key={s.to} s={s} />
-        ))}
-      </div>
+      <Group items={everyday} />
 
       <section>
         <Button
@@ -123,10 +131,8 @@ export const SettingsHome: React.FC = () => {
           <ChevronDown className={`ms-1.5 h-4 w-4 transition-transform ${advanced ? 'rotate-180' : ''}`} />
         </Button>
         {advanced && (
-          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {ADVANCED.filter((s) => !s.desk || roles.includes('System Manager')).map((s) => (
-              <Tile key={s.to} s={s} />
-            ))}
+          <div className="mt-2">
+            <Group items={ADVANCED.filter((s) => !s.desk || roles.includes('System Manager'))} />
           </div>
         )}
       </section>
