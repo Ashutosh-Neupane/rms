@@ -2,18 +2,20 @@ import { storage } from './storage';
 
 const KNOWN_SYMBOLS: Record<string, string> = { NPR: 'Rs', INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED' };
 
+/** Nepal writes Rs; the Unicode rupee sign (₨) stored on the Currency record looks odd on a bill or screen. */
+const plainRupee = (symbol: string): string => (symbol === '\u20A8' ? 'Rs' : symbol);
+
 /**
  * Currency symbol to show: the POS profile's (saved by the POS), else the site's
  * default currency from the Frappe boot, else Rs (Trevo's home market is Nepal).
  */
 export function getCurrencySymbol(): string {
   const saved = storage.getItem('currencySymbol');
-  if (saved) return saved;
+  if (saved) return plainRupee(saved);
   const boot = typeof window === 'undefined' ? undefined : window.frappe?.boot;
-  const code = boot?.sysdefaults?.currency;  // KNOWN_SYMBOLS takes precedence — the site DB may have a Unicode sign (₨)
-  // but we want the display symbol the user expects (Rs for NPR).
+  const code = boot?.sysdefaults?.currency;
   const fromBoot = code && (KNOWN_SYMBOLS[code] || boot?.currency_symbols?.[code]);
-  return fromBoot || 'Rs';
+  return plainRupee(fromBoot || 'Rs');
 }
 
 export function formatCurrency(amount: number): string {
