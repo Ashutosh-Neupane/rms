@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { parseFrappeError } from '@ury/core';
+import { call, parseFrappeError } from '@ury/core';
 import { showToast } from '@ury/ui';
 import { syncOrder, type SyncOrderRequest } from './order-api';
 
@@ -14,10 +14,22 @@ export interface OutboxEntry {
   createdAt: number;
   /** "Table 4" or the order type, for the waiter to recognise it. */
   label: string;
+  /** 'order' = a new order; 'append' = extra dishes for an order that is already on the server. */
+  kind?: 'order' | 'append';
   payload: SyncOrderRequest;
+  /** kind 'append' only. */
+  append?: { invoice: string; items: AppendItem[] };
   status: 'waiting' | 'conflict';
   /** Why the server refused it (conflict only). */
   reason?: string;
+}
+
+export interface AppendItem {
+  item: string;
+  item_name: string;
+  rate: number;
+  qty: number;
+  comment?: string;
 }
 
 const KEY = 'trevo.outbox.v1';
@@ -66,6 +78,14 @@ export function enqueue(payload: SyncOrderRequest, label: string): void {
   commit([...entries, { id, createdAt: Date.now(), label, payload, status: 'waiting' }]);
 }
 
+export function enqueueAppend(invoice: string, items: AppendItem[], label: string): void {
+  const id = crypto.randomUUID();
+  commit([
+    ...entries,
+    { id, createdAt: Date.now(), label, kind: 'append', payload: { client_request_id: id } as SyncOrderRequest, append: { invoice, items }, status: 'waiting' },
+  ]);
+}
+
 export function discard(id: string): void {
   commit(entries.filter((e) => e.id !== id));
 }
@@ -97,7 +117,14 @@ export async function flush(): Promise<void> {
   try {
     for (const entry of entries.filter((e) => e.status === 'waiting')) {
       try {
-        const res = await syncOrder(entry.payload);
+        const res =
+          entry.kind === 'append' && entry.append
+            ? ((await call.post('ury.ury.api.trevo_order_requests.add_items_to_order', {
+                invoice: entry.append.invoice,
+                items: JSON.stringify(entry.append.items),
+                client_request_id: entry.id,
+              })) as Awaited<ReturnType<typeof syncOrder>>)
+            : await syncOrder(entry.payload);
         const failed =
           res?.message && typeof res.message === 'object' && 'status' in res.message && res.message.status === 'Failure';
         if (failed) {

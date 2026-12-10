@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { enqueue, isNetworkFailure } from '../lib/outbox';
+import { enqueue, enqueueAppend, isNetworkFailure, type AppendItem } from '../lib/outbox';
 import { useNavigate } from 'react-router-dom';
 import {
   Trash2,
@@ -208,8 +208,38 @@ const OrderPanel = () => {
         return;
       }
 
+      // Offline, order already on the server: only added dishes can be saved. Changes to what was
+      // already sent (less, removed, other notes) need the server, so they wait for a connection.
       if (connection === 'offline' && isUpdatingOrder) {
-        setSendError("You're offline. Dishes can be added to a sent order once you're back online.");
+        if (!baseline || !orderId) {
+          setSendError("You're offline and this order was not loaded. Try again when you're back online.");
+          return;
+        }
+        const added: AppendItem[] = [];
+        for (const item of activeOrders) {
+          const sentQty = baseline.get(item.uniqueId!)?.quantity ?? 0;
+          if (item.quantity < sentQty) {
+            setSendError("You're offline. Taking dishes off a sent order needs a connection. Put the quantity back.");
+            return;
+          }
+          if (item.quantity > sentQty) {
+            added.push({
+              item: item.id,
+              item_name: item.name,
+              rate: item.selectedVariant?.price || item.price,
+              qty: item.quantity - sentQty,
+              comment: item.comment || undefined,
+            });
+          }
+        }
+        if (added.length === 0) {
+          setSendError("You're offline. There is nothing new to send.");
+          return;
+        }
+        enqueueAppend(orderId, added, selectedTable ? `Table ${selectedTable} (added dishes)` : 'Added dishes');
+        resetOrderState();
+        setSheetOpen(false);
+        showToast.success("Added dishes saved. They will be sent when you're back online.");
         return;
       }
 
