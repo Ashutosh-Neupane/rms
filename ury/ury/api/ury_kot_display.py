@@ -32,7 +32,9 @@ def serve_kot(name, time=None):
         frappe.db.set_value("URY KOT", name, "start_time_prep", server_time_str)
     frappe.db.set_value("URY KOT", name, "order_status", "Served")
 
-    notify_waiter_kot_ready(kot_doc)
+    # Told once only: a recalled and re-served ticket must not ring the waiter again.
+    if not kot_doc.get("ready_notified"):
+        notify_waiter_kot_ready(kot_doc)
 
 
 # Kitchen opened/started the ticket: records start_time_prep once (feeds the avg ticket time).

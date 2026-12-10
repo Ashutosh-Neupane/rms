@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { showToast } from '@ury/ui';
 import { subscribeToChannels } from './realtime';
 import { pushKotReady, type KotReadyPayload } from './kot-alerts';
+import { refreshWaiting } from './kot-delivery';
 
 /** Realtime event published by the backend to the order's waiter (user room). */
 export const KOT_READY_EVENT = 'trevo_kot_ready';
@@ -52,9 +53,16 @@ const describe = (p: KotReadyPayload): string => {
  */
 export function useKotReady(): void {
   useEffect(() => {
+    void refreshWaiting();
+    const timer = window.setInterval(() => void refreshWaiting(), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     return subscribeToChannels<KotReadyPayload>([KOT_READY_EVENT], (payload) => {
       const p = payload ?? {};
       pushKotReady(p);
+      void refreshWaiting();
       showToast.success(describe(p));
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         navigator.vibrate([200, 100, 200]);

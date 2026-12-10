@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type Mouse
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Layout, Square } from 'lucide-react';
 import { Button, cn, SegmentedControl } from '@ury/ui';
-import { useKotAlerts } from '../lib/kot-alerts';
+import { markDelivered, useWaitingDelivery } from '../lib/kot-delivery';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
 import {
@@ -72,7 +72,8 @@ const TableView = () => {
   const [orderSummaries, setOrderSummaries] = useState<Record<string, TableOrderSummary>>({});
   const [now, setNow] = useState(() => Date.now());
   const [statusFilter, setStatusFilter] = useState<'all' | TableStatus>('all');
-  const { readyTables } = useKotAlerts();
+  const waitingKots = useWaitingDelivery();
+  const readyTables = new Set(waitingKots.map((k) => k.table).filter((x): x is string => !!x));
   const [mergeSourceTable, setMergeSourceTable] = useState<Table | null>(null);
   const [unmergeSourceTable, setUnmergeSourceTable] = useState<Table | null>(null);
   const [transferSourceTable, setTransferSourceTable] = useState<Table | null>(null);
@@ -736,7 +737,8 @@ const TableView = () => {
         status={statusOf(table, isReservedLock)}
         order={order}
         now={now}
-        ready={table.name in readyTables}
+        ready={readyTables.has(table.name)}
+        onDelivered={() => waitingKots.filter((k) => k.table === table.name).forEach((k) => void markDelivered(k.kot))}
         longRunning={mins !== null && mins >= 60}
         highlighted={highlighted.has(table.name)}
         isReserved={isReservedLock}

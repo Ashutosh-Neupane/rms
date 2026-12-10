@@ -73,6 +73,8 @@ interface TableCardProps {
   order?: TableOrderSummary | null;
   now: number;
   ready?: boolean;
+  /** The waiter carried the ready food to this table. */
+  onDelivered?: () => void;
   longRunning?: boolean;
   highlighted?: boolean;
   isReserved?: boolean;
@@ -100,6 +102,7 @@ const TableCard = ({
   order = null,
   now,
   ready = false,
+  onDelivered,
   longRunning = false,
   highlighted = false,
   isReserved = false,
@@ -195,9 +198,18 @@ const TableCard = ({
           {style.label}
         </Badge>
         {ready && (
-          <Badge variant="outline" className="animate-pulse gap-1 border-emerald-300 bg-emerald-500 font-semibold text-white">
-            <BellRing className="h-3 w-3" /> Ready
-          </Badge>
+          <Button
+            type="button"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelivered?.();
+            }}
+            className="h-7 animate-pulse gap-1 bg-emerald-600 px-2.5 text-xs hover:bg-emerald-700"
+            aria-label="Food ready. Tap when it is on the table"
+          >
+            <BellRing className="h-3 w-3" /> Ready · tap when served
+          </Button>
         )}
         {locked && (
           <Badge variant="outline" className="gap-1 border-primary-200 bg-primary-50 text-primary-800">

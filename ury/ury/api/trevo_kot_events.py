@@ -93,6 +93,7 @@ def notify_waiter_kot_ready(kot_doc):
             }
         ).insert(ignore_permissions=True)
 
+        frappe.db.set_value("URY KOT", kot_doc.name, "ready_notified", 1)
         frappe.publish_realtime(
             KOT_READY_EVENT,
             {
@@ -108,3 +109,63 @@ def notify_waiter_kot_ready(kot_doc):
         )
     except Exception:
         frappe.log_error(title="Trevo: kitchen-ready notification failed", message=frappe.get_traceback())
+
+
+@frappe.whitelist()
+def get_waiting_delivery():
+    """Tickets the kitchen marked ready that nobody has carried to the table yet."""
+    from ury.ury_pos.api import getBranch
+
+    branch = getBranch()
+    since = frappe.utils.add_to_date(frappe.utils.now_datetime(), hours=-18)
+    kots = frappe.get_all(
+        "URY KOT",
+        filters={
+            "branch": branch,
+            "order_status": "Served",
+            "delivered_at": ["is", "not set"],
+            "type": ["not in", ["Cancelled", "Partially cancelled"]],
+            "docstatus": ["<", 2],
+            "creation": [">", since],
+        },
+        fields=["name", "restaurant_table", "invoice", "production", "start_time_serv", "modified"],
+        order_by="modified asc",
+        limit=100,
+    )
+    out = []
+    for k in kots:
+        rows = frappe.get_all(
+            "URY KOT Items", filters={"parent": k.name}, fields=["item_name", "quantity", "cancelled_qty"]
+        )
+        items = [
+            {"item_name": r.item_name, "qty": flt(r.quantity) - flt(r.cancelled_qty)}
+            for r in rows
+            if flt(r.quantity) - flt(r.cancelled_qty) > 0
+        ]
+        if not items:
+            continue
+        out.append(
+            {
+                "kot": k.name,
+                "table": k.restaurant_table or None,
+                "invoice": k.invoice,
+                "production": k.production,
+                "ready_at": str(k.modified),
+                "items": items,
+            }
+        )
+    return out
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_delivered(kot):
+    """The waiter carried the food to the table."""
+    doc = frappe.get_doc("URY KOT", kot)
+    if not frappe.has_permission("URY KOT", "read", doc=doc):
+        frappe.throw(_("Not permitted"), frappe.PermissionError)
+    check_kot_branch_access(doc)
+    if doc.get("delivered_at"):
+        return
+    frappe.db.set_value(
+        "URY KOT", kot, {"delivered_at": frappe.utils.now_datetime(), "delivered_by": frappe.session.user}
+    )

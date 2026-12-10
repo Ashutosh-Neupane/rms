@@ -24,6 +24,9 @@
   "production_time",
   "column_break_9rksu",
   "start_time_serv",
+  "ready_notified",
+  "delivered_at",
+  "delivered_by",
   "section_break_ubzfc",
   "kot_items",
   "section_break_zpwun",
@@ -252,6 +255,30 @@
    "fieldname": "production_time",
    "fieldtype": "Data",
    "label": "Total Production Time",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "ready_notified",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Waiter told it is ready",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "delivered_at",
+   "fieldtype": "Datetime",
+   "label": "Delivered to table at",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "delivered_by",
+   "fieldtype": "Link",
+   "label": "Delivered by",
+   "options": "User",
    "read_only": 1
   }
  ],
