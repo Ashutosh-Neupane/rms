@@ -290,13 +290,11 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                   value={discountValue}
                   onChange={(e) => setDiscountValue(e.target.value)}
                   placeholder={t('payment.discount_placeholder')}
-                  size="sm"
                   className="flex-1"
                 />
                 <Button
                   onClick={handleApplyDiscount}
                   variant="default"
-                  size="sm"
                 >
                   {t('common.apply')}
                 </Button>
@@ -324,7 +322,6 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                       inputMode="decimal"
                       placeholder={t('payment.amount_placeholder')}
                       className="flex-1"
-                      size="sm"
                       disabled={isProcessing}
                     />
                   </div>
