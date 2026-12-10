@@ -51,3 +51,17 @@ table. A mistake in the middle can leave billing unable to start.
 - The new name ("Trevo" assumed) and whether the repo folder and Docker mount may be renamed too.
 - A quiet hour for step 8 and a copy of the backup somewhere off this computer.
 - Whether the old `/ury` address must keep working (recommended: yes, as a redirect).
+
+## What the bench setup means for the rename (checked 10 Dec 2026)
+- The repo folder is mounted into the bench as `apps/ury` and installed as an editable Python package named `ury`
+  (so `import ury`, `ury.ury.api...` and the `apps.txt` entry all use the old name). The real site `ury.localhost`
+  has `ury` in its installed-apps list.
+- Renaming the folder, package and paths in place would break the live site in the middle of the change, because the
+  running server and every saved API path use the old name. So the rename must NOT be done in place.
+- **Safe way:** build the renamed app as a second folder `apps/trevo` (a copy of the repo with the script applied), add it
+  as an extra mount, `pip install -e` it, and install it on a COPY of the real site together with a migration patch that
+  renames records, roles and settings. The old `apps/ury` and the real site stay untouched until the copy passes every
+  test. Only then the real site is switched in a quiet hour with a backup in hand.
+- Custom fields that `ury` adds to other doctypes (for example on POS Invoice) have database columns named after
+  the old prefix. Renaming a column on a live table needs one `rename_field` per field and a backup; the migration patch lists
+  them all and the copy proves counts before and after.
