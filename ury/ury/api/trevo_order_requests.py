@@ -71,7 +71,7 @@ def add_items_to_order(invoice, items, client_request_id=None):
 			merged[key] = {"item": it.get("item"), "item_name": it.get("item_name"), "qty": flt(it.get("qty")), "rate": flt(it.get("rate")), "comment": it.get("comment") or None}
 
 	mode = doc.payments[0].mode_of_payment if doc.payments else "Cash"
-	return sync_order(
+	result = sync_order(
 		items=list(merged.values()),
 		cashier=doc.get("cashier") or frappe.session.user,
 		owner=doc.owner,
@@ -85,4 +85,8 @@ def add_items_to_order(invoice, items, client_request_id=None):
 		invoice=invoice,
 		order_type=doc.get("order_type"),
 		client_request_id=client_request_id,
+		last_modified_time=doc.modified,
 	)
+	if not isinstance(result, dict) or result.get("status") == "Failure":
+		frappe.throw(_("This order was changed by someone else. Open it again and add the dishes."))
+	return result
