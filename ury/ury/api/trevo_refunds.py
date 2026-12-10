@@ -187,7 +187,19 @@ def _parse_requested_items(invoice, items):
 	return selected
 
 
+def _has_pin(user):
+	return bool(
+		frappe.db.sql(
+			"""SELECT 1 FROM `__Auth`
+			WHERE `doctype` = %s AND `name` = %s AND `fieldname` = %s AND `encrypted` = 0
+			LIMIT 1""",
+			("User", user, PIN_FIELD),
+		)
+	)
+
+
 def _branch_managers(branch):
+	"""Managers of the branch who can approve: enabled and with a PIN set."""
 	branch_users = frappe.get_all(
 		"URY User",
 		filters={"parent": branch, "parenttype": "Branch"},
@@ -195,7 +207,7 @@ def _branch_managers(branch):
 	)
 	managers = []
 	for user in branch_users:
-		if MANAGER_ROLES.intersection(frappe.get_roles(user)):
+		if MANAGER_ROLES.intersection(frappe.get_roles(user)) and _has_pin(user):
 			record = frappe.db.get_value("User", user, ["enabled", "full_name"], as_dict=True)
 			if record and cint(record.enabled):
 				managers.append({"user": user, "full_name": record.full_name or user})
@@ -408,13 +420,7 @@ def _build_return_doc(
 
 def _verify_manager_pin(manager, pin, branch, invoice):
 	_require_manager(manager, branch)
-	pin_exists = frappe.db.sql(
-		"""SELECT 1 FROM `__Auth`
-		WHERE `doctype` = %s AND `name` = %s AND `fieldname` = %s AND `encrypted` = 0
-		LIMIT 1""",
-		("User", manager, PIN_FIELD),
-	)
-	if not pin_exists:
+	if not _has_pin(manager):
 		frappe.throw(_("This manager has not set a refund PIN. Set one in Settings > Staff."))
 	if not isinstance(pin, str) or not re.fullmatch(r"\d{4,6}", pin):
 		frappe.throw(_("Enter the manager's 4 to 6 digit PIN."), frappe.ValidationError)
