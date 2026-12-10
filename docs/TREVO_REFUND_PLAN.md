@@ -1,10 +1,14 @@
 # Return and refund with a manager PIN (plan, not built)
 
-Owner's rule (8 Dec 2026): any staff member may do a return or refund if a manager enters a PIN.
+Owner-confirmed policy:
+- Full or partial dish returns are allowed.
+- Refunds may use cash or the original payment methods.
+- Returns are allowed for seven days after the bill date.
+- Cancelling an order already sent to the kitchen does not use this refund PIN.
 
 ## What staff see
 1. Orders > Recently Paid > open the bill > **Return / refund**.
-2. Pick the dishes and how many, pick a reason, pick how the money goes back (Cash or QR).
+2. Pick dishes and quantities, enter a reason, and choose cash or the original payment methods.
 3. A box asks **Manager** (name) and **PIN**. The manager types it on the same phone or counter.
 4. The credit note is saved and a refund slip prints.
 
@@ -26,14 +30,15 @@ The manager does not sign in and the staff member stays signed in.
   return more than was sold. The app already makes the matching Sales Invoice credit note
   (`trevo_invoicing`) and does not put cooked food back into stock (`trevo_stock`).
 - **Record:** who asked, which manager approved, reason and time, kept on the return.
+- **Cash session:** a refund needs an open till session and is dated now, so the cash out is included
+  in that session's closing count.
+- **QR refunds:** Trevo records the original QR payment method on the credit note, but does not ask
+  Fonepay to send money back. A QR refund still needs to be completed separately in Fonepay.
+- **Kitchen cancellation:** cancelling an order already sent to the kitchen remains a separate action
+  and does not ask for this PIN.
 - **IRD:** the credit note reaches IRD only through `trevo_compliance` (step 3). No IRD code in ury.
 
 ## To test on a copy before it ships
-Full and part return; returning twice; wrong PIN and lock; a non-manager's PIN; closing a session that
-contains a refund (expected cash must go down); reports; stock unchanged.
-
-## Questions for the owner
-1. Part of a bill (some dishes) as well as the whole bill? Recommended: both.
-2. Money back by cash even if the guest paid by QR? Recommended: allow, and record it.
-3. Any time limit, for example only within 7 days? Recommended: no limit, the manager decides.
-4. Should the same PIN also be asked to cancel an order already sent to the kitchen?
+Full and part return; returning twice; wrong PIN and lock; a non-manager's PIN; expired bill; cash and
+original-method refunds; closing a session that contains a refund (expected cash must go down); reports;
+stock unchanged; no PIN prompt when cancelling a kitchen-sent order.
