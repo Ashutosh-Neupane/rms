@@ -205,10 +205,11 @@ const TableCard = ({
               e.stopPropagation();
               onDelivered?.();
             }}
-            className="h-7 animate-pulse gap-1 bg-emerald-600 px-2.5 text-xs hover:bg-emerald-700"
+            className="h-8 max-w-full animate-pulse gap-1 bg-emerald-600 px-2.5 text-xs hover:bg-emerald-700"
             aria-label="Food ready. Tap when it is on the table"
           >
-            <BellRing className="h-3 w-3" /> Ready · tap when served
+            <BellRing className="h-3 w-3 shrink-0" />
+            <span className="truncate">Ready<span className="max-[419px]:hidden"> · tap when served</span></span>
           </Button>
         )}
         {locked && (
@@ -234,7 +235,7 @@ const TableCard = ({
             </div>
             <p className="text-base font-bold tabular-nums text-gray-900">{order ? formatCurrency(order.amount) : ''}</p>
           </div>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-col gap-2 min-[420px]:flex-row">
             <Button size="sm"
               type="button"
               onClick={onPreview}

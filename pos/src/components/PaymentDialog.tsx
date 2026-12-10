@@ -6,6 +6,7 @@ import { Button, Input, Dialog, DialogContent, showToast } from '@ury/ui';
 import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
 import { printOrder } from '../lib/print';
+import { useConnectionState } from '../lib/useConnectionState';
 import FonepayQRDialog, { getFonepayConfig } from './FonepayQRDialog';
 import { getCashModes } from '../lib/payment-api';
 
@@ -66,6 +67,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const [cashModes, setCashModes] = useState<string[]>([]);
 
   // Fonepay: money entered against its mode is collected by a dynamic QR first.
+  const offline = useConnectionState() === 'offline';
   const [fonepayMode, setFonepayMode] = useState<string | null>(null);
   const [fonepayPaid, setFonepayPaid] = useState(0);
   const [showFonepay, setShowFonepay] = useState(false);
@@ -409,8 +411,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           {/* Payment Button */}
           <Button
             onClick={handlePayment}
-            disabled={isProcessing || cannotPay}
-            variant={isProcessing || cannotPay ? "secondary" : "default"}
+            disabled={isProcessing || cannotPay || offline}
+            variant={isProcessing || cannotPay || offline ? "secondary" : "default"}
             className="w-full"
           >
             {isProcessing ? (
@@ -423,6 +425,11 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
               t('payment.pay_button', { amount: formatCurrency(paymentsTotal > 0 ? paymentsTotal : finalTotal) })
             )}
           </Button>
+          {offline && (
+            <p role="status" className="mt-2 text-center text-sm text-amber-800">
+              You're offline. Payment, Fonepay and the final bill need a connection. You can still print an estimate from the order.
+            </p>
+          )}
           {fonepayPaid > 0 && (
             <p className="mt-2 text-center text-xs font-medium text-primary-700">Fonepay received: {formatCurrency(fonepayPaid)}</p>
           )}
