@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatCurrency } from '@ury/core';
-import { SkeletonCard, StatCard } from '@ury/ui';
-import { Receipt, Armchair, ChefHat, Wallet } from 'lucide-react';
+import { SkeletonCard, cn } from '@ury/ui';
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import type { DashboardSummary, HourlyComparison } from '../../services/dashboard';
 
 interface KPIGridProps {
@@ -26,69 +26,56 @@ function deltaVsYesterday(comparison: HourlyComparison | null) {
   };
 }
 
-/** Today's sales is the hero; orders, average bill and floor status sit beside it. */
+const DELTA_STYLE = {
+  up: { icon: ArrowUpRight, tone: 'text-primary-700' },
+  down: { icon: ArrowDownRight, tone: 'text-red-700' },
+  flat: { icon: Minus, tone: 'text-muted-foreground' },
+};
+
+function Figure({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn('px-4 py-3.5 sm:px-5', className)}>
+      <dt className="text-caption text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-heading tabular-nums text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * One panel answers "how is today going": sales on the left, the other numbers beside it.
+ * A single border and hairlines instead of five equal boxes.
+ */
 export const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }) => {
   if (loading && !summary) {
-    return (
-      <section className="grid gap-4 lg:grid-cols-3">
-        <SkeletonCard hero className="lg:col-span-2" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
-      </section>
-    );
+    return <SkeletonCard hero />;
   }
 
-  const trend = comparison?.today.slice(0, comparison.currentHour + 1) ?? [];
-  const hourlyTrend = trend.some((v) => v > 0) ? trend : undefined;
+  const delta = deltaVsYesterday(comparison);
+  const Delta = delta ? DELTA_STYLE[delta.direction].icon : null;
   const totalTables = summary?.total_tables ?? 0;
-  const occupied = summary?.occupied_tables ?? 0;
-  const pending = summary?.pending_kitchen_orders ?? 0;
-
-  // No sales yet today: a big empty hero card looks broken, so show one compact row.
-  if (!hourlyTrend) {
-    return (
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        <StatCard
-          label="Today's sales"
-          value={formatCurrency(summary?.today_sales ?? 0)}
-          delta={deltaVsYesterday(comparison)}
-          icon={<Wallet />}
-        />
-        <StatCard label="Orders" value={summary?.today_orders ?? 0} icon={<Receipt />} />
-        <StatCard label="Average bill" value={formatCurrency(summary?.avg_order_value ?? 0)} icon={<Wallet />} />
-        <StatCard label="Tables in use" value={`${occupied} of ${totalTables}`} icon={<Armchair />} />
-        <StatCard label="Waiting in kitchen" value={pending} icon={<ChefHat />} />
-      </section>
-    );
-  }
 
   return (
-    <section className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-3">
-        <StatCard
-          size="hero"
-          className="lg:col-span-2"
-          label="Today's sales"
-          value={formatCurrency(summary?.today_sales ?? 0)}
-          delta={deltaVsYesterday(comparison)}
-          icon={<Wallet />}
-          sparkline={hourlyTrend}
-        />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
-          <StatCard label="Orders" value={summary?.today_orders ?? 0} icon={<Receipt />} />
-          <StatCard label="Average bill" value={formatCurrency(summary?.avg_order_value ?? 0)} icon={<Wallet />} />
-        </div>
+    <section
+      aria-label="Today"
+      className="grid overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]"
+    >
+      <div className="border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-e">
+        <p className="text-caption text-muted-foreground">Today&apos;s sales</p>
+        <p className="mt-1 text-display tabular-nums text-foreground">{formatCurrency(summary?.today_sales ?? 0)}</p>
+        {delta && Delta ? (
+          <p className={cn('mt-1.5 flex items-center gap-1 text-caption font-medium', DELTA_STYLE[delta.direction].tone)}>
+            <Delta className="h-3.5 w-3.5" aria-hidden="true" />
+            {delta.value}
+            <span className="font-normal text-muted-foreground">{delta.hint}</span>
+          </p>
+        ) : null}
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <StatCard
-          label="Tables in use"
-          value={`${occupied} of ${totalTables}`}
-          icon={<Armchair />}
-        />
-        <StatCard label="Waiting in kitchen" value={pending} icon={<ChefHat />} />
-      </div>
+      <dl className="grid grid-cols-2 divide-border max-lg:divide-y sm:grid-cols-4 sm:max-lg:divide-y-0 sm:divide-x rtl:sm:divide-x-reverse">
+        <Figure label="Orders" value={summary?.today_orders ?? 0} />
+        <Figure label="Average bill" value={formatCurrency(summary?.avg_order_value ?? 0)} />
+        <Figure label="Tables in use" value={`${summary?.occupied_tables ?? 0} of ${totalTables}`} />
+        <Figure label="Waiting in kitchen" value={summary?.pending_kitchen_orders ?? 0} />
+      </dl>
     </section>
   );
 };
