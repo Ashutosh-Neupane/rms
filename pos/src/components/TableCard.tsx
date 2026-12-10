@@ -227,18 +227,18 @@ const TableCard = ({
               type="button"
               onClick={onPreview}
               disabled={isRestricted}
-              className="flex-1 gap-1.5 font-semibold"
+              className="min-w-0 flex-1 gap-1.5 px-2 font-semibold"
             >
-              <Eye className="h-3.5 w-3.5" /> Open
+              <Eye className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Open</span>
             </Button>
             <Button variant="outline" size="sm"
               type="button"
               onClick={onPrint}
               disabled={isPrinting}
-              className="flex-1 gap-1.5 font-semibold"
+              className="min-w-0 flex-1 gap-1.5 px-2 font-semibold"
             >
               {isPrinting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : status === 'billed' ? <Receipt className="h-3.5 w-3.5" /> : <Printer className="h-3.5 w-3.5" />}
-              {isPrinting ? 'Printing' : 'Estimate'}
+              <span className="truncate">{isPrinting ? 'Printing' : 'Estimate'}</span>
             </Button>
           </div>
         </>
