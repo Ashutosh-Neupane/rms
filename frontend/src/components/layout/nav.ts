@@ -16,6 +16,7 @@ import {
   CreditCard,
   Moon,
   Download,
+  Percent,
   ShieldCheck,
   Package,
 } from 'lucide-react';
@@ -61,6 +62,7 @@ export const SETTINGS_PAGES: NavEntry[] = [
   { label: 'Payments', path: '/settings/payments', icon: CreditCard },
   { label: 'Report access', path: '/settings/report-access', icon: ShieldCheck },
   { label: 'Day end', path: '/settings/day-end', icon: Moon },
+  { label: 'Tax (VAT)', path: '/settings/tax', icon: Percent },
   { label: 'Install the app', path: '/settings/install', icon: Download },
 ];
 
