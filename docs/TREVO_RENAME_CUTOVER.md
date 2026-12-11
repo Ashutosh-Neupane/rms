@@ -39,3 +39,16 @@ Stop the bench, restore the backup, mount the old `ury` folder again, restart. N
 ## Not done by this move
 - The site name (for example `ury.localhost`) stays. Rename it later with `bench rename-site` if you want.
 - Printed QR codes keep working because `/ury/...` redirects to `/trevo/...`.
+
+## What happened on the real switch (2026-12-11)
+- Backup first (kept in `School_saas/backups_before_trevo`, copy it to another computer too).
+- Mounted this folder as `apps/trevo` in `trevo_v16/docker-compose.yml` (the old `ury` mount stays for the other test sites).
+- Recreated the containers, then restarted the proxy (nginx keeps the old address of a recreated container).
+- Ran the data rename on the real site, then `bench migrate`. Counts matched before and after (19 kitchen tickets, 14 invoices, 6 tables).
+- Built `pos`, `frontend`, `self-order`; restarted web, worker and scheduler.
+
+Things that bit us, so they do not bite again:
+- `bench execute trevo.rename_from_ury.run` does not work before the app is installed on the site; call the function from a small Python script instead.
+- `init.sh` stopped at the last step because one unrelated site (`trevo-qa`) has a broken database login, which made the web container restart forever. That step is now non-fatal.
+- Run the web-app builds again whenever the built files are missing (they are not in git).
+- The worker and scheduler need the new app too (they install it on start).
