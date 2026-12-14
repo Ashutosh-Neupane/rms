@@ -8,31 +8,18 @@ import { Button, Dialog, DialogContent } from '@trevo/ui';
 const API = 'trevo.trevo.api.trevo_fonepay';
 const POLL_MS = 3000;
 
-export interface FonepayConfig {
-  enabled: number;
-  mode_of_payment: string | null;
-}
-
-let configPromise: Promise<FonepayConfig> | null = null;
-
-/** Fonepay on/off and its payment mode, fetched once per page load. */
-export function getFonepayConfig(): Promise<FonepayConfig> {
-  configPromise ??= call
-    .get<FrappeResponse<FonepayConfig>>(`${API}.get_config`)
-    .then((r) => r.message)
-    .catch(() => {
-      configPromise = null;
-      return { enabled: 0, mode_of_payment: null };
-    });
-  return configPromise;
-}
-
 interface QRInfo {
   prn: string;
   qr_message: string;
   ws_url: string | null;
   amount: number;
-  expires_on: string;
+  /** Seconds left. The server counts, so the device clock and time zone do not matter. */
+  expires_in: number;
+}
+
+/** Fonepay already confirmed this bill's money (for example the guest paid a QR the cashier had closed). */
+interface AlreadyPaid {
+  already_paid: 1;
 }
 
 type Status = 'loading' | 'waiting' | 'paid' | 'expired' | 'error';
@@ -46,8 +33,10 @@ interface Props {
 
 /**
  * Shows a Fonepay dynamic QR for part or all of a bill and waits for it to be
- * paid. "Paid" only ever comes from check_status, which asks Fonepay; the
- * Fonepay WebSocket is used just to check sooner.
+ * paid. "Paid" only ever comes from the server, which asks Fonepay; the
+ * Fonepay WebSocket is used just to check sooner. Closing this screen does not
+ * stop the guest paying: the server keeps asking Fonepay about a closed or
+ * expired QR, and asks again when a new QR is wanted.
  */
 const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) => {
   const [qr, setQr] = useState<QRInfo | null>(null);
@@ -55,15 +44,35 @@ const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) 
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [offline, setOffline] = useState(false);
   const checking = useRef(false);
   const finished = useRef(false);
+
+  // The parent passes a new onPaid on every render; keeping it in a ref keeps `start` stable
+  // (a changing `start` would ask Fonepay for a new QR again and again).
+  const onPaidRef = useRef(onPaid);
+  useEffect(() => {
+    onPaidRef.current = onPaid;
+  }, [onPaid]);
+
+  const markPaid = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
+    setStatus('paid');
+    setTimeout(() => onPaidRef.current(), 900);
+  }, []);
 
   const start = useCallback(async () => {
     setStatus('loading');
     setError(null);
+    setOffline(false);
     setQr(null);
     try {
-      const res = await call.post<FrappeResponse<QRInfo>>(`${API}.create_qr`, { invoice, amount });
+      const res = await call.post<FrappeResponse<QRInfo | AlreadyPaid>>(`${API}.create_qr`, { invoice, amount });
+      if ('already_paid' in res.message) {
+        markPaid();
+        return;
+      }
       const info: QRInfo = res.message;
       setQr(info);
       setImage(await QRCode.toDataURL(info.qr_message, { width: 520, margin: 1 }));
@@ -72,7 +81,7 @@ const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) 
       setError(parseFrappeError(e, 'Could not create the Fonepay QR.'));
       setStatus('error');
     }
-  }, [invoice, amount]);
+  }, [invoice, amount, markPaid]);
 
   useEffect(() => {
     start();
@@ -82,21 +91,21 @@ const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) 
     if (!qr || checking.current || finished.current) return;
     checking.current = true;
     try {
-      const res = await call.post<FrappeResponse<{ status?: string }>>(`${API}.check_status`, { prn: qr.prn });
+      const res = await call.post<FrappeResponse<{ status?: string; unverified?: number }>>(`${API}.check_status`, { prn: qr.prn });
       const s = res.message?.status ?? '';
+      setOffline(!!res.message?.unverified);
       if (s === 'Paid') {
-        finished.current = true;
-        setStatus('paid');
-        setTimeout(onPaid, 900);
-      } else if (s === 'Expired' || s === 'Cancelled') {
+        markPaid();
+      } else if (s === 'Expired' || s === 'Cancelled' || s === 'Failed') {
         setStatus('expired');
       }
     } catch {
-      // Network hiccup: the next poll tries again.
+      // Our own server did not answer: say so, the next poll tries again.
+      setOffline(true);
     } finally {
       checking.current = false;
     }
-  }, [qr, onPaid]);
+  }, [qr, markPaid]);
 
   // Poll Fonepay through the server while the QR is up.
   useEffect(() => {
@@ -121,7 +130,7 @@ const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) 
   // Countdown to expiry.
   useEffect(() => {
     if (status !== 'waiting' || !qr) return;
-    const end = new Date(qr.expires_on.replace(' ', 'T')).getTime();
+    const end = Date.now() + qr.expires_in * 1000;
     const tick = () => {
       const left = Math.max(0, Math.round((end - Date.now()) / 1000));
       setSecondsLeft(left);
@@ -167,6 +176,11 @@ const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) 
               <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-500" role="status">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Waiting for payment · expires in {mm}:{ss}
               </p>
+              {offline && (
+                <p className="mt-2 text-xs font-medium text-amber-700" role="alert">
+                  Cannot reach Fonepay right now. Still trying. If the guest has paid, the bill updates as soon as Fonepay answers.
+                </p>
+              )}
             </>
           )}
 
@@ -180,7 +194,11 @@ const FonepayQRDialog: React.FC<Props> = ({ invoice, amount, onPaid, onClose }) 
 
           {(status === 'expired' || status === 'error') && (
             <div className="flex h-64 flex-col items-center justify-center gap-3">
-              <p className="text-sm text-gray-700">{status === 'expired' ? 'This QR has expired.' : error}</p>
+              <p className="text-sm text-gray-700">
+                {status === 'expired'
+                  ? 'This QR has run out. If the guest paid just now, tap New QR: Trevo asks Fonepay first and will not charge twice.'
+                  : error}
+              </p>
               <Button onClick={start}>
                 <RefreshCw className="mr-2 h-4 w-4" /> New QR
               </Button>

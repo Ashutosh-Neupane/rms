@@ -7,7 +7,8 @@ import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
 import { printOrder } from '../lib/print';
 import { useConnectionState } from '../lib/useConnectionState';
-import FonepayQRDialog, { getFonepayConfig } from './FonepayQRDialog';
+import FonepayQRDialog from './FonepayQRDialog';
+import { getFonepayConfig } from '../lib/fonepayConfig';
 import { getCashModes } from '../lib/payment-api';
 
 
