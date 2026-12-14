@@ -48,6 +48,7 @@ const EVERYDAY: SettingLink[] = [
   { title: 'Install the app', hint: 'Put Trevo on a phone or computer', to: '/settings/install', icon: Download },
   { title: 'Day end', hint: 'For late nights: when your business day finishes', to: '/settings/day-end', icon: Moon },
   { title: 'QR menu', hint: 'Menu QR and table cards', to: '/qr-codes', icon: QrCode },
+  { title: 'Sample restaurant', hint: 'Try Trevo with a starter menu, remove it any time', to: '/settings/sample', icon: UtensilsCrossed },
 ];
 
 /** Rarely needed; kept out of the way so the page stays simple. */

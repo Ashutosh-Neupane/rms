@@ -1,0 +1,198 @@
+"""Load / remove a starter Nepali restaurant (dishes, tables, recipes).
+
+Only adds what is missing and never changes existing data. Everything it creates is listed in
+"Trevo Sample Record", so Remove takes out exactly that: used dishes are only hidden.
+"""
+
+import frappe
+from frappe import _
+from frappe.utils import cint
+
+from trevo.trevo.api import trevo_stock as stock
+from trevo.trevo.api.trevo_setup import check_branch
+from trevo.trevo.sample_menu import DISHES, INGREDIENTS, RECIPES, TABLES
+
+RECORD = "Trevo Sample Record"
+
+
+def _check_manager():
+	if frappe.session.user != "Administrator" and not (stock.MANAGER_ROLES & set(frappe.get_roles())):
+		frappe.throw(_("Only managers can do this."), frappe.PermissionError)
+
+
+def _restaurant(branch):
+	branches = check_branch(None if branch in (None, "", "all") else branch)
+	if not branch or branch == "all":
+		if branches is None or len(branches) != 1:
+			frappe.throw(_("Pick a branch first."))
+		branch = branches[0]
+	row = frappe.db.get_value(
+		"Trevo Restaurant", {"branch": branch}, ["name", "active_menu", "default_room"], as_dict=True
+	)
+	if not row:
+		frappe.throw(_("Finish the restaurant setup for this branch first."))
+	if not row.active_menu:
+		frappe.throw(_("This branch has no menu yet. Create a menu first, then load the sample."))
+	return branch, row
+
+
+def _remember(doctype, name, branch):
+	frappe.get_doc({"doctype": RECORD, "ref_doctype": doctype, "ref_name": name, "branch": branch}).insert(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_status(branch=None):
+	_check_manager()
+	counts = {}
+	for kind in frappe.get_all(RECORD, pluck="ref_doctype"):
+		counts[kind] = counts.get(kind, 0) + 1
+	return {
+		"loaded": bool(counts),
+		"dishes": len(_sample_dishes()),
+		"tables": counts.get("Trevo Table", 0),
+		"will_add": {"dishes": sum(len(v) for v in DISHES.values()), "tables": len(TABLES), "recipes": len(RECIPES)},
+	}
+
+
+def _sample_dishes():
+	names = frappe.get_all(RECORD, filters={"ref_doctype": "Item"}, pluck="ref_name")
+	dish_names = {d for v in DISHES.values() for d, _p in v}
+	return [n for n in names if n in dish_names]
+
+
+@frappe.whitelist(methods=["POST"])
+def load_sample(branch=None):
+	_check_manager()
+	branch, rest = _restaurant(branch)
+	menu = frappe.get_doc("Trevo Menu", rest.active_menu)
+	on_menu = {r.item for r in menu.items}
+	made = {"dishes": 0, "tables": 0, "recipes": 0, "skipped": 0}
+
+	for course, dishes in DISHES.items():
+		if not frappe.db.exists("Trevo Menu Course", course):
+			frappe.get_doc({"doctype": "Trevo Menu Course", "course": course}).insert(ignore_permissions=True)
+			_remember("Trevo Menu Course", course, branch)
+		for name, price in dishes:
+			if frappe.db.exists("Item", name):
+				made["skipped"] += 1  # already yours: leave it alone
+				continue
+			item = frappe.get_doc(
+				{
+					"doctype": "Item",
+					"item_code": name,
+					"item_name": name,
+					"item_group": "All Item Groups",
+					"stock_uom": "Nos",
+					"standard_rate": price,
+					"is_sales_item": 1,
+					"is_stock_item": 0,
+					"custom_course": course,
+				}
+			)
+			item.insert(ignore_permissions=True)
+			_remember("Item", item.name, branch)
+			if item.name not in on_menu:
+				menu.append("items", {"item": item.name, "item_name": name, "rate": price, "course": course})
+			made["dishes"] += 1
+	menu.save(ignore_permissions=True)
+
+	if rest.default_room:
+		for t in TABLES:
+			name = f"{branch} {t}"[:140]
+			if frappe.db.exists("Trevo Table", name) or frappe.db.exists("Trevo Table", t):
+				continue
+			table = frappe.get_doc(
+				{
+					"doctype": "Trevo Table",
+					"__newname": name,
+					"restaurant": rest.name,
+					"restaurant_room": rest.default_room,
+					"branch": branch,
+					"no_of_seats": 4,
+				}
+			)
+			table.insert(ignore_permissions=True)
+			_remember("Trevo Table", table.name, branch)
+			made["tables"] += 1
+
+	made["recipes"], note = _load_recipes(branch)
+	frappe.db.commit()
+	return {**made, "note": note}
+
+
+def _load_recipes(branch):
+	try:
+		stock._counter(branch)
+	except frappe.ValidationError:
+		return 0, _("Recipes were skipped: set a warehouse on the billing counter first.")
+	codes = {}
+	for name, unit in INGREDIENTS.items():
+		existing = frappe.db.get_value("Item", {"item_name": name, stock.TYPE_FIELD: stock.BOUGHT, "disabled": 0})
+		if existing:
+			codes[name] = existing
+			continue
+		codes[name] = stock.save_ingredient(name, unit=unit, branch=branch)
+		_remember("Item", codes[name], branch)
+	count = 0
+	for dish, (makes, lines) in RECIPES.items():
+		if dish not in _sample_dishes() or frappe.db.get_value("Item", dish, "default_bom"):
+			continue
+		stock.save_recipe(dish, [{"item": codes[i], "qty": q} for i, q in lines], makes, branch)
+		count += 1
+	return count, None
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_sample(branch=None):
+	_check_manager()
+	branch, rest = _restaurant(branch)
+	out = {"removed": 0, "hidden": 0}
+	records = frappe.get_all(RECORD, fields=["name", "ref_doctype", "ref_name"], order_by="creation desc")
+	dish_names = {d for v in DISHES.values() for d, _p in v}
+	# dishes first: their recipes point at the ingredients, which can only go afterwards
+	items = sorted((r for r in records if r.ref_doctype == "Item"), key=lambda r: r.ref_name not in dish_names)
+	item_names = {r.ref_name for r in items}
+
+	menu = frappe.get_doc("Trevo Menu", rest.active_menu)
+	menu.items = [r for r in menu.items if r.item not in item_names]
+	menu.save(ignore_permissions=True)
+
+	for r in items:
+		if _is_used(r.ref_name):
+			frappe.db.set_value("Item", r.ref_name, "disabled", 1)
+			out["hidden"] += 1
+		else:
+			for bom in frappe.get_all("BOM", filters={"item": r.ref_name, "docstatus": ["<", 2]}, pluck="name"):
+				doc = frappe.get_doc("BOM", bom)
+				doc.flags.ignore_permissions = True
+				if doc.docstatus == 1:
+					doc.cancel()
+				frappe.delete_doc("BOM", bom, ignore_permissions=True, force=True)
+			frappe.db.set_value("Item", r.ref_name, "default_bom", None)
+			try:
+				frappe.delete_doc("Item", r.ref_name, ignore_permissions=True)
+				out["removed"] += 1
+			except frappe.LinkExistsError:
+				frappe.db.set_value("Item", r.ref_name, "disabled", 1)
+				out["hidden"] += 1
+		frappe.delete_doc(RECORD, r.name, ignore_permissions=True)
+
+	for r in records:
+		if r.ref_doctype not in ("Trevo Table", "Trevo Menu Course"):
+			continue
+		try:
+			frappe.delete_doc(r.ref_doctype, r.ref_name, ignore_permissions=True)
+			out["removed"] += 1
+		except (frappe.LinkExistsError, frappe.DoesNotExistError):
+			pass
+		frappe.delete_doc(RECORD, r.name, ignore_permissions=True)
+	frappe.db.commit()
+	return out
+
+
+def _is_used(item):
+	for table in ("POS Invoice Item", "Sales Invoice Item", "Stock Ledger Entry"):
+		field = "item_code"
+		if frappe.db.exists(table, {field: item}):
+			return True
+	return False

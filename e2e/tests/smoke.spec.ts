@@ -6,7 +6,7 @@ const creds: Creds = JSON.parse(readFileSync(process.env.E2E_CREDS ?? 'creds.jso
 
 const MANAGER_PAGES = [
   'dashboard', 'menu', 'stock', 'table', 'room', 'user', 'branch', 'pos-profile', 'qr-codes', 'settings',
-  'settings/day-end', 'settings/payments', 'settings/tax', 'reports/today-sales', 'reports/daywise-sales',
+  'settings/day-end', 'settings/sample', 'settings/payments', 'settings/tax', 'reports/today-sales', 'reports/daywise-sales',
   'reports/item-wise-sales', 'reports/daily-pnl',
 ];
 
@@ -73,4 +73,14 @@ test('POS opens for the waiter on a phone', async ({ page }) => {
   await page.goto('/pos/tables');
   await page.waitForLoadState('networkidle');
   expect(problems).toEqual([]);
+});
+
+test('Sample restaurant: add it, then remove it', async ({ page }) => {
+  await login(page, 'manager');
+  await page.goto('/trevo/settings/sample');
+  await page.getByRole('button', { name: 'Add sample restaurant' }).click();
+  await expect(page.getByRole('status')).toContainText('Sample is in', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Remove sample' }).click();
+  await page.getByRole('button', { name: 'Tap again to remove' }).click();
+  await expect(page.getByRole('button', { name: 'Add sample restaurant' })).toBeVisible({ timeout: 30_000 });
 });
