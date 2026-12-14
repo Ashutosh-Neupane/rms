@@ -75,6 +75,13 @@ export const FonepayFields: React.FC<Props> = ({ form, saved, set }) => (
         </span>
         <Switch checked={form.is_test_mode} onCheckedChange={(v: boolean) => set({ is_test_mode: v })} aria-label="Test mode" />
       </label>
+      {form.is_test_mode && (
+        <div className="sm:col-span-2">
+          <Field label="Test server address" id="fp-test-url" hint="Fonepay gives this with the test account. It must start with https://">
+            <Input id="fp-test-url" type="url" inputMode="url" autoComplete="off" value={form.test_api_url} onChange={(e) => set({ test_api_url: e.target.value })} />
+          </Field>
+        </div>
+      )}
     </div>
 
     <p className="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">

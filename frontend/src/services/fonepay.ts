@@ -8,6 +8,7 @@ export interface FonepaySettings {
   mode_of_payment: string | null;
   is_test_mode: number;
   qr_validity_minutes: number;
+  test_api_url: string | null;
   merchant_code: string | null;
   username: string | null;
   has_password: boolean;
@@ -19,6 +20,7 @@ export interface FonepayForm {
   enabled: boolean;
   is_test_mode: boolean;
   qr_validity_minutes: string;
+  test_api_url: string;
   merchant_code: string;
   username: string;
   password: string;
@@ -29,6 +31,7 @@ export const toFonepayForm = (s: FonepaySettings): FonepayForm => ({
   enabled: !!s.enabled,
   is_test_mode: !!s.is_test_mode,
   qr_validity_minutes: String(s.qr_validity_minutes || 5),
+  test_api_url: s.test_api_url || '',
   merchant_code: s.merchant_code || '',
   username: s.username || '',
   password: '',
@@ -51,6 +54,7 @@ export const fonepayService = {
         enabled: form.enabled ? 1 : 0,
         is_test_mode: form.is_test_mode ? 1 : 0,
         qr_validity_minutes: parseInt(form.qr_validity_minutes, 10) || 5,
+        test_api_url: form.test_api_url.trim(),
         merchant_code: form.merchant_code.trim(),
         username: form.username.trim(),
         password: form.password,
