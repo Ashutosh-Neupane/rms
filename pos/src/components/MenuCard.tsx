@@ -22,6 +22,8 @@ interface MenuCardProps {
   /** Touch layouts: one-tap add (a tap on the tile itself opens the customise dialog). */
   onQuickAdd?: () => void;
   disabled?: boolean;
+  /** True when other dishes in the list have photos: every tile then has the same photo area, so rows line up. */
+  showPhoto?: boolean;
 }
 
 const FoodMark: FC<{ veg: boolean }> = ({ veg }) => (
@@ -49,7 +51,9 @@ const MenuCard: FC<MenuCardProps> = ({
   onClick,
   onQuickAdd,
   disabled,
+  showPhoto,
 }) => {
+  const withPhoto = !!item_image || !!showPhoto;
   const blocked = disabled || soldOut;
   const hasFlags = isVeg != null || qty > 0 || !!soldOut;
 
@@ -74,7 +78,7 @@ const MenuCard: FC<MenuCardProps> = ({
         disabled && !soldOut && 'pointer-events-none'
       )}
     >
-      {item_image ? (
+      {withPhoto ? (
       <div className="relative aspect-[3/2] w-full overflow-hidden bg-gray-50">
         <ItemThumb
           src={item_image}
@@ -110,8 +114,8 @@ const MenuCard: FC<MenuCardProps> = ({
         </div>
       ) : null}
 
-      <div className={cn('flex flex-1 flex-col gap-0.5 p-3', !item_image && hasFlags && 'pt-1')}>
-        <h3 className={cn('line-clamp-2 text-sm font-medium leading-5 text-gray-900', item_image && 'min-h-10')} title={name}>
+      <div className={cn('flex flex-1 flex-col gap-0.5 p-3', !withPhoto && hasFlags && 'pt-1')}>
+        <h3 className={cn('line-clamp-2 text-sm font-medium leading-5 text-gray-900', withPhoto && 'min-h-10')} title={name}>
           {name}
         </h3>
         {course && (

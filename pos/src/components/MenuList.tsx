@@ -58,6 +58,8 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
 
   const isInteractionDisabled = isMenuInteractionDisabled() || isOrderInteractionDisabled();
 
+  const someHavePhotos = filteredItems.some((i) => !!i.image);
+
   return (
     <div className="flex-1 overflow-auto bg-gray-50">
       <div className="p-3 pb-4 sm:p-4">
@@ -82,7 +84,7 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
         ) : (
           <div className={cn(
             // Phones: 2 columns. Wider: as many 160px+ tiles as fit.
-            "grid grid-cols-2 items-start gap-3 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] sm:gap-4",
+            "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] sm:gap-4",
             isInteractionDisabled && "opacity-50 pointer-events-none"
           )}>
             {filteredItems.map((item) => (
@@ -102,6 +104,7 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
                 onClick={() => onItemClick(item)}
                 onQuickAdd={onQuickAdd ? () => onQuickAdd(item) : undefined}
                 disabled={isInteractionDisabled}
+                showPhoto={someHavePhotos}
               />
             ))}
           </div>
