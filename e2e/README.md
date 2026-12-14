@@ -13,11 +13,12 @@ E2E_BASE_URL=http://trevo-e2e.localhost:8050 npx playwright test
 `creds.json` holds the test users' passwords: it is in `.gitignore`; never commit it. Delete the copy afterwards
 (see docs/QA_PROCESS.md).
 
-## What the 25 tests check
+## What the 31 tests check
 - 17 manager pages open with no script errors and no failed requests.
 - Profit: add a cost, see it count, remove it; Save stays off until a reason and an amount are typed.
 - Waiter, cashier and kitchen cannot read Profit data (403).
 - The waiter POS opens on a phone.
+- A day with three staff (`day.spec.ts`): manager adds staff and the sample menu and opens the day, the waiter takes an order on a phone, the kitchen marks it ready, the cashier takes the money and the bill has 13% VAT inside (Rs 180 = Rs 159.29 + Rs 20.71).
 - Sample restaurant: add, add photos, remove (it starts clean if the copy already has the sample).
 
 If a test fails right after you changed Python code, restart the bench container first: the server keeps old code until it restarts.

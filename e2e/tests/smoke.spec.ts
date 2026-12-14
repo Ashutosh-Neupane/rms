@@ -79,8 +79,11 @@ test('Sample restaurant: add it, then remove it', async ({ page }) => {
   await login(page, 'manager');
   await page.goto('/trevo/settings/sample');
   // A copy may already have the sample in: start clean.
-  if (await page.getByRole('button', { name: 'Remove sample' }).isVisible({ timeout: 5000 }).catch(() => false)) {
-    await page.getByRole('button', { name: 'Remove sample' }).click();
+  const remove = page.getByRole('button', { name: 'Remove sample' });
+  const add = page.getByRole('button', { name: 'Add sample restaurant' });
+  await expect(remove.or(add)).toBeVisible({ timeout: 15_000 }); // wait for the page, then look (isVisible does not wait)
+  if (await remove.isVisible()) {
+    await remove.click();
     await page.getByRole('button', { name: 'Tap again to remove' }).click();
   }
   await page.getByRole('button', { name: 'Add sample restaurant' }).click();
