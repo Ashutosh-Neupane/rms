@@ -10,6 +10,13 @@ throwaway copy, and the copy is deleted afterwards.
    The suite refuses to start on `ury.localhost` / `trevo.localhost` or any name not like `trevo-<name>.localhost`.
 5. Delete the copy: `bench drop-site trevo-e2e.localhost` and drop its database.
 
+**Python tests (on the copy, never the real site).** Turn tests on for the copy only (`bench --site trevo-e2e.localhost set-config allow_tests true`), then:
+
+- Most modules: `bench --site trevo-e2e.localhost run-tests --lightmode --skip-before-tests --module trevo.trevo.api.test_<name>`
+  (`payment_terminal`, `self_ordering`, `trevo_dashboard`, `trevo_kot_display`, `trevo_kot_reprint`, `trevo_refunds`, `trevo_service_line`, `trevo_waiter_print`).
+  The two flags are needed on a copy of a real site: Frappe otherwise tries to create a fiscal year that overlaps the real one and stops before any test runs.
+- Fonepay and stock (they use a rolled-back transaction): from `sites/`, `../env/bin/python -m trevo.trevo.api.test_trevo_fonepay trevo-e2e.localhost` and `...test_trevo_stock trevo-e2e.localhost`.
+
 **Not covered by the suite (test by hand or on the real device):** real printers, real Fonepay (needs bank UAT access),
 iPhone install, offline use on a phone.
 

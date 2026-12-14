@@ -1,4 +1,5 @@
 import frappe
+from frappe.utils import add_to_date, now_datetime
 from frappe.tests.utils import FrappeTestCase
 from unittest.mock import patch, MagicMock
 from trevo.trevo.api.trevo_dashboard import (
@@ -83,7 +84,7 @@ class TestGetDashboardStats(FrappeTestCase):
 MOD = "trevo.trevo.api.trevo_dashboard"
 
 
-def _run_attention(roles, user="cashier@example.com", pending=(), tables=(), kot=(), stale=(), perms=None, branch=None, profile_branch="B1"):
+def _run_attention(roles, user="cashier@example.com", pending=(), tables=(), kot=(), stale=(), perms=None, branch=None, profile_branch="B1", low=()):
     """Run get_needs_attention with all data access mocked. perms: set of (doctype, ptype) allowed."""
     perms = perms if perms is not None else {
         ("POS Invoice", "write"), ("Trevo Table", "read"), ("Trevo KOT Error Log", "read"), ("POS Closing Entry", "create"),
@@ -95,9 +96,12 @@ def _run_attention(roles, user="cashier@example.com", pending=(), tables=(), kot
 
     def fake_get_all(doctype, **kw):
         if doctype == "POS Opening Entry":
-            return [frappe._dict(r) for r in stale]
+            # an earlier day, unless the test says otherwise
+            return [frappe._dict({"period_start_date": add_to_date(now_datetime(), days=-2), **r}) for r in stale]
         if doctype == "POS Profile":
             return [frappe._dict(name=r["pos_profile"], branch=profile_branch) for r in stale]
+        if doctype == "POS Invoice":  # tables held for over an hour: the code asks for their names
+            return list(tables)
         return []
 
     cache = MagicMock()
@@ -108,6 +112,8 @@ def _run_attention(roles, user="cashier@example.com", pending=(), tables=(), kot
          patch(f"{MOD}.frappe.get_list", side_effect=fake_get_list), \
          patch(f"{MOD}.frappe.get_all", side_effect=fake_get_all), \
          patch(f"{MOD}.check_branch", return_value=[branch] if branch else None), \
+         patch("trevo.trevo.api.trevo_business_day.day_end_hour", return_value=0), \
+         patch(f"{MOD}.low_stock", return_value=list(low)), \
          patch(f"{MOD}.frappe.cache", return_value=cache):
         return get_needs_attention(branch=branch), cache
 
@@ -182,6 +188,14 @@ class TestGetNeedsAttention(FrappeTestCase):
         stale = [{"name": "POS-OPE-3", "user": "cashier@example.com", "pos_profile": "P"}]
         items, _ = _run_attention({"Trevo Cashier"}, stale=stale, branch="B2", profile_branch="B1")
         self.assertEqual(items, [])
+
+    def test_manager_sees_ingredients_running_low_but_cashier_does_not(self):
+        items, _ = _run_attention({"Trevo Manager"}, low=["Rice", "Oil"])
+        item = next(i for i in items if i["type"] == "low_stock")
+        self.assertEqual(item["references"], ["Rice", "Oil"])
+        self.assertEqual(item["action"]["kind"], "stock")
+        items, _ = _run_attention({"Trevo Cashier"}, low=["Rice"])
+        self.assertFalse([i for i in items if i["type"] == "low_stock"])
 
     def test_all_empty(self):
         items, _ = _run_attention({"Trevo Manager"})
@@ -373,10 +387,11 @@ class TestFloorLoadScoping(FrappeTestCase):
 
 class TestGetTableOrders(FrappeTestCase):
 
+    @patch(f"{MOD}.frappe.session", frappe._dict(user="cashier@example.com"))
+    @patch(f"{MOD}.frappe.get_roles", return_value=["Trevo Cashier"])
     @patch(f"{MOD}.check_branch", return_value=None)
-    @patch(f"{MOD}.frappe.has_permission", return_value=True)
     @patch(f"{MOD}.frappe.get_list")
-    def test_newest_order_per_table_wins(self, mock_list, _perm, _cb):
+    def test_newest_order_per_table_wins(self, mock_list, _cb, _roles):
         from trevo.trevo.api.trevo_dashboard import get_table_orders
         mock_list.return_value = [
             frappe._dict(name="I1", restaurant_table="T1", grand_total=10, no_of_pax=2, waiter="a", invoice_printed=0, creation="2026-01-01 10:00:00"),
@@ -386,7 +401,9 @@ class TestGetTableOrders(FrappeTestCase):
         self.assertEqual(out["T1"]["invoice"], "I2")
         self.assertTrue(out["T1"]["billed"])
 
-    @patch(f"{MOD}.frappe.has_permission", return_value=False)
-    def test_no_permission_returns_empty(self, _perm):
+    @patch(f"{MOD}.frappe.session", frappe._dict(user="guest@example.com"))
+    @patch(f"{MOD}.frappe.get_roles", return_value=["Guest"])
+    def test_non_staff_is_refused(self, _roles):
         from trevo.trevo.api.trevo_dashboard import get_table_orders
-        self.assertEqual(get_table_orders(), {})
+        with self.assertRaises(frappe.PermissionError):
+            get_table_orders()

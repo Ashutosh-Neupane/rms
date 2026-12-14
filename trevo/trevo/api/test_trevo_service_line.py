@@ -33,7 +33,6 @@ class TestGetServiceLine(FrappeTestCase):
             frappe._dict({
                 "name": "Table 1",
                 "occupied": 0,
-                "latest_invoice_time": None,
                 "is_take_away": 0,
             })
         ]
@@ -56,7 +55,7 @@ class TestGetServiceLine(FrappeTestCase):
 
         now = datetime(2026, 8, 19, 14, 30, 0)
         # get_datetime() is called twice in source with different args: once
-        # bare for "now", once with t.latest_invoice_time to normalize it.
+        # bare for "now", once with the open bill's creation to normalize it.
         # A plain return_value would collapse both calls to the same value
         # and always yield a zero minute delta, so use side_effect to mimic
         # real get_datetime's passthrough-on-datetime-arg behavior.
@@ -66,13 +65,12 @@ class TestGetServiceLine(FrappeTestCase):
             frappe._dict({
                 "name": "Table 2",
                 "occupied": 1,
-                "latest_invoice_time": datetime(2026, 8, 19, 14, 0, 0),
                 "is_take_away": 0,
             })
         ]
 
         mock_sql.side_effect = [
-            [frappe._dict({"name": "INV-001"})],
+            [frappe._dict({"name": "INV-001", "creation": datetime(2026, 8, 19, 14, 0, 0)})],
             [frappe._dict({"order_status": "Ready For Prepare"})],
         ]
 
@@ -98,13 +96,12 @@ class TestGetServiceLine(FrappeTestCase):
             frappe._dict({
                 "name": "Table 3",
                 "occupied": 1,
-                "latest_invoice_time": datetime(2026, 8, 19, 14, 0, 0),
                 "is_take_away": 0,
             })
         ]
 
         mock_sql.side_effect = [
-            [frappe._dict({"name": "INV-002"})],
+            [frappe._dict({"name": "INV-002", "creation": datetime(2026, 8, 19, 14, 0, 0)})],
             [frappe._dict({"order_status": "Served"})],
         ]
 
@@ -128,7 +125,6 @@ class TestGetServiceLine(FrappeTestCase):
             frappe._dict({
                 "name": "Table 4",
                 "occupied": 1,
-                "latest_invoice_time": datetime(2026, 8, 19, 14, 15, 0),
                 "is_take_away": 0,
             })
         ]
@@ -155,7 +151,6 @@ class TestGetServiceLine(FrappeTestCase):
             frappe._dict({
                 "name": "Take Away Table",
                 "occupied": 1,
-                "latest_invoice_time": datetime(2026, 8, 19, 14, 0, 0),
                 "is_take_away": 1,
             })
         ]
@@ -181,13 +176,12 @@ class TestGetServiceLine(FrappeTestCase):
             frappe._dict({
                 "name": "Table 5",
                 "occupied": 1,
-                "latest_invoice_time": datetime(2026, 8, 19, 14, 0, 0),
                 "is_take_away": 0,
             })
         ]
 
         mock_sql.side_effect = [
-            [frappe._dict({"name": "INV-003"})],
+            [frappe._dict({"name": "INV-003", "creation": datetime(2026, 8, 19, 14, 0, 0)})],
             [frappe._dict({"order_status": "Served"})],
         ]
 

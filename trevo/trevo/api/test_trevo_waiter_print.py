@@ -4,6 +4,8 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from trevo.trevo.api.trevo_waiter_print import (
+	_aggregate_kot_items,
+	_normalize_qty,
 	WAITER_PRINT_FORMAT,
 	build_combined_kot_doc,
 	print_combined_waiter_order_slip,
@@ -39,7 +41,7 @@ class TestTrevoWaiterPrint(FrappeTestCase):
 	def _invoice_qty_side_effect(self, qty_map=None):
 		qty_map = qty_map or {}
 
-		def get_all(doctype, filters=None, fields=None):
+		def get_all(doctype, filters=None, fields=None, **kwargs):
 			if doctype == "POS Invoice Item":
 				return [
 					{"item_code": item_code, "qty": qty, "comment": comment}
@@ -81,7 +83,7 @@ class TestTrevoWaiterPrint(FrappeTestCase):
 		self.assertEqual(len(combined_doc.kot_items), 2)
 		self.assertEqual(combined_doc.kot_items[0].item, "Pizza")
 		self.assertEqual(combined_doc.kot_items[0].display_mode, "single_qty")
-		self.assertEqual(combined_doc.kot_items[1].quantity, "2")
+		self.assertEqual(combined_doc.kot_items[1].quantity, 2)
 		self.assertEqual(combined_doc.kot_items[1].display_mode, "single_qty")
 
 	@patch("trevo.trevo.api.trevo_waiter_print.frappe.get_all")
@@ -112,7 +114,7 @@ class TestTrevoWaiterPrint(FrappeTestCase):
 		combined_doc = build_combined_kot_doc(["KOT-1", "KOT-2"])
 
 		self.assertEqual(len(combined_doc.kot_items), 1)
-		self.assertEqual(combined_doc.kot_items[0].quantity, "3")
+		self.assertEqual(combined_doc.kot_items[0].quantity, 3)
 		self.assertEqual(combined_doc.kot_items[0].display_mode, "single_qty")
 
 	@patch("trevo.trevo.api.trevo_waiter_print.frappe.get_all")
@@ -173,7 +175,7 @@ class TestTrevoWaiterPrint(FrappeTestCase):
 		combined_doc = build_combined_kot_doc(["KOT-1"])
 
 		self.assertEqual(combined_doc.kot_items[0].display_mode, "single_qty")
-		self.assertEqual(combined_doc.kot_items[0].quantity, "3")
+		self.assertEqual(combined_doc.kot_items[0].quantity, 3)
 
 	@patch("trevo.trevo.api.trevo_waiter_print.frappe.get_all")
 	@patch("trevo.trevo.api.trevo_waiter_print.frappe.copy_doc")
@@ -479,3 +481,16 @@ class TestTrevoWaiterPrint(FrappeTestCase):
 		html = print_format.html.lower()
 		for keyword in ("rate", "amount", "tax", "total", "payment", "grand"):
 			self.assertNotIn(keyword, html)
+
+	def test_half_portions_are_kept_and_added_up(self):
+		self.assertEqual(_normalize_qty("0.5"), 0.5)
+		self.assertEqual(_normalize_qty("2.0"), 2)
+		self.assertEqual(_normalize_qty(None), 0)
+		self.assertEqual(_normalize_qty("abc"), 0)
+		kots = [
+			self._make_kot_doc("K1", "New Order", [{"item": "Rice", "item_name": "Rice", "quantity": "0.5", "comments": ""}]),
+			self._make_kot_doc("K2", "Order Modified", [{"item": "Rice", "item_name": "Rice", "quantity": "1.5", "comments": ""}]),
+		]
+		rows = _aggregate_kot_items(kots)
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(rows[0]["quantity"], 2)

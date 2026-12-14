@@ -14,7 +14,7 @@ def get_service_line(branch=None):
 	tables = frappe.get_all(
 		"Trevo Table",
 		filters=table_filters,
-		fields=["name", "occupied", "latest_invoice_time", "is_take_away"],
+		fields=["name", "occupied", "is_take_away"],
 		order_by="name",
 	)
 
@@ -28,19 +28,21 @@ def get_service_line(branch=None):
 			result.append({"table": t.name, "stage": "open", "minutes": None})
 			continue
 
-		minutes = None
-		if t.latest_invoice_time:
-			minutes = int((now - get_datetime(str(t.latest_invoice_time))).total_seconds() // 60)
-
 		invoice = frappe.db.sql(
 			"""
-			SELECT name FROM `tabPOS Invoice`
+			SELECT name, creation FROM `tabPOS Invoice`
 			WHERE restaurant_table = %(table)s AND docstatus = 0
 			ORDER BY creation DESC LIMIT 1
 			""",
 			{"table": t.name},
 			as_dict=True,
 		)
+
+		# How long the table has been held: the open bill's creation. Trevo Table.latest_invoice_time is
+		# only a time of day, which goes wrong after midnight.
+		minutes = None
+		if invoice and invoice[0].get("creation"):
+			minutes = max(int((now - get_datetime(invoice[0].creation)).total_seconds() // 60), 0)
 
 		stage = "seated"
 		if invoice:
