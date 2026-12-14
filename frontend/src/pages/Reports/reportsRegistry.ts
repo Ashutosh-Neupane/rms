@@ -58,7 +58,7 @@ export const reportsRegistry: ReportEntry[] = [
   { id: 'employee-item-wise-sales', label: 'Employee Item Wise Sales', group: 'Staff & Operations', path: 'employee-item-wise-sales', hint: 'What each staff member sold', icon: ClipboardList, kind: 'sales' },
   { id: 'completed-work-orders', label: 'Completed Work Orders', group: 'Staff & Operations', path: 'completed-work-orders', hint: 'Kitchen production done', icon: Factory, kind: 'sales' },
 
-  { id: 'daily-pnl', label: 'Daily P&L', group: 'Finance', path: 'daily-pnl', icon: Wallet, kind: 'financial', hint: 'Sales, costs and profit for one day', featured: true },
+  { id: 'daily-pnl', label: 'Profit', group: 'Finance', path: 'daily-pnl', icon: Wallet, kind: 'financial', hint: 'Sales, food and costs, and what is left', featured: true },
 
   { id: 'ird-sales', label: 'Sales register', group: 'IRD / VAT (Nepal)', path: 'ird/sales', hint: 'Every tax invoice, with BS date and PAN', icon: FileSpreadsheet, kind: 'financial' },
   { id: 'ird-sales-return', label: 'Sales return register', group: 'IRD / VAT (Nepal)', path: 'ird/sales-return', hint: 'Credit notes against tax invoices', icon: Undo2, kind: 'financial' },

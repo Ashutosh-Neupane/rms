@@ -1,0 +1,34 @@
+import { call } from '@trevo/core';
+
+const API = 'trevo.trevo.api.trevo_pnl';
+
+export interface DayCost {
+  name: string;
+  expense_date: string;
+  branch: string | null;
+  title: string;
+  amount: number;
+}
+
+export interface Profit {
+  bills: number;
+  sales: number;
+  sales_with_vat: number;
+  food_used: number;
+  food_wasted: number;
+  food_known: boolean;
+  costs: number;
+  expenses: DayCost[];
+  profit: number;
+}
+
+const get = async <T>(method: string, args: Record<string, unknown>): Promise<T> =>
+  ((await call.get(`${API}.${method}`, args)) as { message: T }).message;
+const post = async <T>(method: string, args: Record<string, unknown>): Promise<T> =>
+  ((await call.post(`${API}.${method}`, args)) as { message: T }).message;
+
+export const profitService = {
+  profit: (branch: string, start_date: string, end_date: string) => get<Profit>('get_profit', { branch, start_date, end_date }),
+  addCost: (branch: string, values: { title: string; amount: number; expense_date: string }) => post<string>('add_expense', { branch, ...values }),
+  removeCost: (name: string) => post<void>('remove_expense', { name }),
+};

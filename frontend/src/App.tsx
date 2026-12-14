@@ -42,7 +42,7 @@ import { RepeatedCustomers } from './pages/Reports/RepeatedCustomers';
 import { EmployeeSales } from './pages/Reports/EmployeeSales';
 import { EmployeeItemWiseSales } from './pages/Reports/EmployeeItemWiseSales';
 import { CompletedWorkOrders } from './pages/Reports/CompletedWorkOrders';
-import { DailyPnl } from './pages/Reports/DailyPnl';
+import { ProfitPage } from './pages/Reports/ProfitPage';
 import {
   IrdSalesRegister,
   IrdSalesReturnRegister,
@@ -201,7 +201,7 @@ function App() {
               path="completed-work-orders"
               element={<CompletedWorkOrders />}
             />
-            <Route path="daily-pnl" element={<DailyPnl />} />
+            <Route path="daily-pnl" element={<ProfitPage />} />
             <Route path="ird/sales" element={<IrdSalesRegister />} />
             <Route path="ird/sales-return" element={<IrdSalesReturnRegister />} />
             <Route path="ird/cancellation" element={<IrdCancellationRegister />} />
