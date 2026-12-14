@@ -3,6 +3,9 @@ import { call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 import { useRoomsAndTables } from './useRoomsAndTables';
 import { useSetupLists } from './useSetupLists';
+import { SECTION_ORDER, type SectionId } from './configureSections';
+
+export type { SectionId };
 
 export interface BranchData {
   branchName: string;
@@ -65,15 +68,9 @@ export interface ConfigureSubmission {
   users: UserData[];
 }
 
-export type SectionId = 'branch' | 'rooms' | 'tables' | 'menu' | 'payment' | 'users';
-
-export const SECTION_ORDER: SectionId[] = ['branch', 'rooms', 'tables', 'menu', 'payment', 'users'];
-
 /** Sections with no safe "use the defaults" floor — an empty payment-methods
  * list or empty menu breaks POS Profile creation, so these can't be skipped,
  * only edited (they always carry at least their seeded default row). */
-
-export { generateRandomPassword } from '../utils/password';
 
 export interface ConfigureState {
   activeSection: SectionId;

@@ -120,7 +120,18 @@ export const MenuItemTable: React.FC<ViewProps> = ({ items, courses, imageOf, on
       </thead>
       <tbody className="divide-y divide-gray-100">
         {items.map((item) => (
-          <tr key={item.item} onClick={() => onEdit(item)} className="cursor-pointer transition-colors hover:bg-gray-50">
+          <tr
+            key={item.item}
+            onClick={() => onEdit(item)}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                onEdit(item);
+              }
+            }}
+            tabIndex={0}
+            className="cursor-pointer transition-colors hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+          >
             <td className="px-6 py-4 font-semibold text-gray-900">
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-100">

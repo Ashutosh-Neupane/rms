@@ -2,6 +2,7 @@ import React from 'react';
 import { Edit2, Plus, Trash2 } from 'lucide-react';
 import { Button, Input, showToast } from '@trevo/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
+import { createEmptyItemGroupRow } from './kitchenModel';
 
 export interface ItemGroupRecord {
   item_group: string;
@@ -24,11 +25,6 @@ export interface KitchenFormValues {
   production_unit_name: string;
   branch: string;
 }
-
-export const createEmptyItemGroupRow = (): ItemGroupRow => ({
-  id: `ig-row-${Math.random().toString(36).substring(2, 9)}`,
-  item_group: '',
-});
 
 export const KitchenTable: React.FC<{ units: ProductionUnitRecord[]; isMultiBranch: boolean; onEdit: (unit: ProductionUnitRecord) => void }> = ({ units, isMultiBranch, onEdit }) => (
   <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">

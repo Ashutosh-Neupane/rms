@@ -1,5 +1,6 @@
 import React from 'react';
-import { useConfigure, generateRandomPassword } from '../../../context/ConfigureContext';
+import { useConfigure } from '../../../context/ConfigureContext';
+import { generateRandomPassword } from '../../../utils/password';
 import type { UserData } from '../../../context/ConfigureContext';
 import { Input, Button } from '@trevo/ui';
 import { Plus, Trash2, Eye, EyeOff } from 'lucide-react';

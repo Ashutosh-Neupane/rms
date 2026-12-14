@@ -18,7 +18,8 @@ import {
   type VatRow,
   type VatTotals,
 } from './irdApi';
-import { IrdPeriodFilter, defaultPeriod, resolveRange, type IrdPeriodValue } from './IrdPeriodFilter';
+import { IrdPeriodFilter } from './IrdPeriodFilter';
+import { defaultPeriod, resolveRange, type IrdPeriodValue } from './irdPeriod';
 
 type AnyRow = BillRow | MaterializedRow | VatRow;
 

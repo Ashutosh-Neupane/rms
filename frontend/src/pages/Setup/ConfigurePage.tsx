@@ -7,9 +7,8 @@ import { SectionShell } from '../../components/setup/SectionShell';
 import {
   ConfigureProvider,
   useConfigure,
-  SECTION_ORDER,
-  SectionId,
 } from '../../context/ConfigureContext';
+import { SECTION_ORDER, type SectionId } from '../../context/configureSections';
 import type { ConfigureSubmission } from '../../context/ConfigureContext';
 import { BranchSection } from '../../components/setup/sections/BranchSection';
 import { RoomSection } from '../../components/setup/sections/RoomSection';
