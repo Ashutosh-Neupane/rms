@@ -1,8 +1,7 @@
-import { getCurrencySymbol } from '@trevo/core';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
-import { Utensils, Search, Plus, LayoutGrid, List, X, Trash2, Layers } from 'lucide-react';
-import { Card, Button, Input, Spinner, showToast, SegmentedControl, Switch } from '@trevo/ui';
+import { Utensils, Search, Plus, LayoutGrid, List, Layers } from 'lucide-react';
+import { Card, Button, Input, Spinner, showToast, SegmentedControl } from '@trevo/ui';
 import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
 import { CourseChips, CourseList, MenuItemGrid, MenuItemTable, type MenuItemRecord } from '../../components/menu/MenuItemViews';
 import { call, parseFrappeError } from '@trevo/core';
@@ -10,78 +9,13 @@ import type { FrappeResponse } from '@trevo/core';
 import { dashboardService } from '../../services/dashboard';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
-import { DishRecipes } from '../../components/stock/DishRecipes';
 import { RecipeEditor } from '../../components/stock/RecipeEditor';
 import type { DishRecipe } from '../../services/stock';
-import { MenuBulkUpload } from '../../components/common/MenuBulkUpload';
-
-interface TrevoMenuRecord {
-  name: string;
-  menu_name: string;
-}
-
-interface MenuDocument {
-  name: string;
-  items?: MenuItemRecord[];
-}
-
-interface VariantRow {
-  key: string;
-  label: string;
-  rate: string;
-  item?: string;
-  /** '' = same as the dish. */
-  food_type: string;
-  /** "More" options open for this row. */
-  open?: boolean;
-}
-
-interface DishVariantRecord {
-  item: string;
-  label: string;
-  rate: number;
-  disabled: number;
-  food_type: string;
-}
+import { DishForm } from '../../components/menu/DishForm';
+import { MenuForm } from '../../components/menu/MenuForm';
+import { emptyNewItem, emptyNewMenu, foldVariants, isRecord, newVariantRow, type DishItem, type DishVariantRecord, type DrawerMode, type MenuDocument, type MenuItemRow, type TrevoMenuRecord, type VariantRow } from '../../components/menu/menuTypes';
 
 const VARIANTS_API = 'trevo.trevo.api.trevo_variants';
-
-/** Variant rows (Chicken Momo) are edited inside their dish, so the list shows only the dish with a count. */
-function foldVariants(rows: MenuItemRecord[]): MenuItemRecord[] {
-  const counts: Record<string, number> = {};
-  for (const r of rows) if (r.custom_variant_of && !r.disabled) counts[r.custom_variant_of] = (counts[r.custom_variant_of] || 0) + 1;
-  return rows.filter((r) => !r.custom_variant_of).map((r) => ({ ...r, variant_count: counts[r.item] || 0 }));
-}
-
-const newVariantRow = (label = '', rate = '', food_type = ''): VariantRow => ({ key: Math.random().toString(36).slice(2), label, rate, food_type });
-
-/** Item fields the dish form reads (custom_* fields come from trevo.trevo.api.trevo_menu). */
-interface DishItem {
-  custom_ingredient_type?: string | null;
-  name: string;
-  item_name: string;
-  standard_rate?: number;
-  custom_course?: string;
-  image?: string;
-  custom_food_type?: string;
-  custom_prep_time?: number;
-  custom_guest_description?: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-const FOOD_TYPES = ['Veg', 'Non-Veg', 'Egg'] as const;
-
-interface MenuItemRow {
-  id: string;
-  item: string;
-  item_name: string;
-  price: number | '';
-}
-
-type DrawerMode = 'none' | 'add-item' | 'edit-item' | 'add-menu' | 'add-course' | 'courses';
 
 export const MenuPage: React.FC = () => {
   const { activeBranchId, isMultiBranch } = useBranchContext();
@@ -118,28 +52,10 @@ export const MenuPage: React.FC = () => {
   const [branchOptions, setBranchOptions] = useState<{ name: string; title?: string }[]>([]);
 
   // Add/Edit item form state
-  const [newItem, setNewItem] = useState({
-    item_name: '',
-    rate: '',
-    course: '',
-    image: '',
-    image_name: '',
-    new_course_name: '',
-    is_adding_new_course: false,
-    target_menu: '',
-    special_dish: false,
-    disabled: false,
-    food_type: '',
-    prep_time: '',
-    description: '',
-  });
+  const [newItem, setNewItem] = useState(emptyNewItem);
 
   // Add new menu form state
-  const [newMenu, setNewMenu] = useState({
-    menu_name: '',
-    branch: '',
-    price_list: '',
-  });
+  const [newMenu, setNewMenu] = useState(emptyNewMenu);
 
   // Add course form state
   const [newCourseName, setNewCourseName] = useState('');
@@ -961,293 +877,26 @@ export const MenuPage: React.FC = () => {
           </div>
         }
       >
-        <form id="dish-form" onSubmit={handleSaveItem} className="space-y-6 text-sm">
-          <div className="grid gap-5 sm:grid-cols-[180px_minmax(0,1fr)]">
-            {/* Photo */}
-            <div>
-              <span className="mb-1.5 block font-medium text-gray-700">Photo</span>
-              {newItem.image ? (
-                <div className="space-y-2">
-                  <div className="h-32 overflow-hidden rounded-xl border border-gray-200 bg-gray-50 sm:aspect-square sm:h-auto">
-                    <img src={newItem.image} alt="" className="h-full w-full object-cover" />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" size="sm" className="flex-1" disabled={uploadingImage} onClick={() => photoInput.current?.click()}>
-                      {uploadingImage ? 'Uploading…' : 'Change photo'}
-                    </Button>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setNewItem(prev => ({ ...prev, image: '', image_name: '' }))} aria-label="Remove photo">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <Input id="dish-image-file" ref={photoInput} type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
-                </div>
-              ) : (
-                <label
-                  htmlFor="dish-image-file"
-                  className={`flex h-24 cursor-pointer flex-col sm:h-auto sm:aspect-square items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-center text-xs text-gray-500 transition hover:border-primary hover:bg-primary-50/40 hover:text-primary-700 ${uploadingImage ? 'pointer-events-none opacity-60' : ''}`}
-                >
-                  {uploadingImage ? <Spinner className="h-5 w-5 text-primary" /> : <Utensils className="h-6 w-6" />}
-                  <span className="font-medium">{uploadingImage ? 'Uploading…' : 'Add a photo'}</span>
-                  <span className="hidden text-xs text-gray-400 sm:block">Dishes with photos sell better</span>
-                  <Input id="dish-image-file" type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
-                </label>
-              )}
-            </div>
-
-            {/* Everyday fields */}
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="dish-name" className="mb-1.5 block font-medium text-gray-700">
-                  Dish name <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  id="dish-name"
-                  value={newItem.item_name}
-                  onChange={(e) => setNewItem({ ...newItem, item_name: e.target.value })}
-                  required
-                  autoFocus={!editingItem}
-                  placeholder="e.g. Momo"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="dish-price" className="mb-1.5 block font-medium text-gray-700">
-                    Price ({getCurrencySymbol()}) <span className="text-red-500">*</span>
-                  </label>
-                  <Input
-                    id="dish-price"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={newItem.rate}
-                    onChange={(e) => setNewItem({ ...newItem, rate: e.target.value })}
-                    required
-                  />
-                  {variantRows.length > 0 && <p className="mt-1 text-xs text-gray-400">Set to the cheapest variant on save</p>}
-                </div>
-                <div>
-                  <label htmlFor="course" className="mb-1.5 block font-medium text-gray-700">Course</label>
-                  <SearchableSelect
-                    id="course"
-                    value={newItem.course}
-                    onChange={(_, value) => {
-                      if (value === 'CREATE_NEW_COURSE') {
-                        openAddCourseDrawer(true);
-                      } else {
-                        setNewItem({ ...newItem, course: value });
-                      }
-                    }}
-                    options={[
-                      { value: '', label: 'None' },
-                      ...availableCourses.map(c => ({ value: c.name, label: c.name })),
-                      { value: 'CREATE_NEW_COURSE', label: '+ Create New Course' }
-                    ]}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <span className="mb-1.5 block font-medium text-gray-700">Food type</span>
-                <SegmentedControl
-                  aria-label="Food type"
-                  className="grid w-full grid-cols-4"
-                  itemClassName="gap-1.5 px-2 text-xs"
-                  value={newItem.food_type || NO_FOOD_TYPE}
-                  onValueChange={(v) => setNewItem({ ...newItem, food_type: v === NO_FOOD_TYPE ? '' : v })}
-                  options={[NO_FOOD_TYPE, ...FOOD_TYPES].map((t) => ({
-                    value: t,
-                    label: <>{t !== NO_FOOD_TYPE && <FoodMark type={t} />}{t === NO_FOOD_TYPE ? 'Not set' : t}</>,
-                  }))}
-                />
-              </div>
-
-              <div className="grid gap-3 min-[420px]:grid-cols-2">
-                <ToggleRow
-                  label="On the menu"
-                  hint="Off hides it everywhere"
-                  checked={!newItem.disabled}
-                  onChange={(v) => setNewItem({ ...newItem, disabled: !v })}
-                />
-                <ToggleRow
-                  label="Chef's special"
-                  hint="Shown first to guests"
-                  checked={newItem.special_dish}
-                  onChange={(v) => setNewItem({ ...newItem, special_dish: v })}
-                />
-              </div>
-            </div>
-          </div>
-
-          {creatingItemForRowIndex === null && (
-            <div className="rounded-xl border border-gray-200 p-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-gray-700">Variants</p>
-                  <p className="text-xs text-gray-500">
-                    Kinds of this dish with their own price, e.g. Chicken, Veg, Buff. The POS asks which one.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setVariantRows([...variantRows, newVariantRow()]);
-                    variantsDirty.current = true;
-                  }}
-                >
-                  <Plus className="mr-1 h-3.5 w-3.5" /> Add
-                </Button>
-              </div>
-              {variantsLoading && <p className="mt-2 text-xs text-gray-400">Loading variants…</p>}
-              {variantRows.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {variantRows.map((v, i) => {
-                    const update = (patch: Partial<VariantRow>, dirty = true) => {
-                      const rows = [...variantRows];
-                      rows[i] = { ...v, ...patch };
-                      setVariantRows(rows);
-                      if (dirty) variantsDirty.current = true;
-                    };
-                    const shown = v.food_type || newItem.food_type;
-                    return (
-                      <div key={v.key} className="rounded-lg bg-gray-50/70 p-1.5">
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            aria-expanded={!!v.open}
-                            aria-label={`Food type of ${v.label || 'variant'}: ${v.food_type || 'same as dish'}`}
-                            title="Food type"
-                            onClick={() => update({ open: !v.open }, false)}
-                            className={v.open ? 'border-primary' : ''}
-                          >
-                            <FoodMark type={shown} dimmed={!v.food_type} />
-                          </Button>
-                          {v.item ? (
-                            <div className="min-w-0 flex-1 px-1" title={`Saved as ${v.item}`}>
-                              <p className="truncate font-medium text-gray-800">{v.label}</p>
-                              <p className="truncate text-xs text-gray-400">{v.item}</p>
-                            </div>
-                          ) : (
-                            <Input
-                              aria-label={`Variant ${i + 1} name`}
-                              placeholder="e.g. Chicken"
-                              value={v.label}
-                              autoFocus={!v.label}
-                              onChange={(e) => update({ label: e.target.value })}
-                              className="flex-1 bg-white"
-                            />
-                          )}
-                          <div className="relative w-28 shrink-0">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">{getCurrencySymbol()}</span>
-                            <Input
-                              aria-label={`Variant ${i + 1} price`}
-                              type="number"
-                              inputMode="decimal"
-                              min={0}
-                              placeholder="Price"
-                              value={v.rate}
-                              onChange={(e) => update({ rate: e.target.value })}
-                              className="bg-white pl-9"
-                            />
-                          </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Remove variant ${v.label || i + 1}`}
-                            onClick={() => {
-                              setVariantRows(variantRows.filter((_, j) => j !== i));
-                              variantsDirty.current = true;
-                            }}
-                          >
-                            <X className="h-4 w-4 text-gray-400" />
-                          </Button>
-                        </div>
-                        {v.open && (
-                          <div className="mt-1.5 px-1 pb-1">
-                            <SegmentedControl
-                              aria-label={`Food type of ${v.label || 'variant'}`}
-                              className="flex flex-wrap"
-                              size="sm"
-                              itemClassName="gap-1.5"
-                              value={v.food_type || NO_FOOD_TYPE}
-                              onValueChange={(t) => update({ food_type: t === NO_FOOD_TYPE ? '' : t, open: false })}
-                              options={[NO_FOOD_TYPE, ...FOOD_TYPES].map((t) => ({
-                                value: t,
-                                label: <>{t !== NO_FOOD_TYPE && <FoodMark type={t} />}{t === NO_FOOD_TYPE ? `Same as dish${newItem.food_type ? ` (${newItem.food_type})` : ''}` : t}</>,
-                              }))}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                  <p className="text-xs text-gray-400">
-                    Each variant is saved as its own item (e.g. "Chicken {newItem.item_name || 'Momo'}") so bills and kitchen tickets name it exactly.
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {editingItem ? (
-            <DishRecipes branch={activeBranchId} dish={editingItem.item} version={recipeVersion} onEdit={setRecipeDish} />
-          ) : (
-            creatingItemForRowIndex === null && <p className="text-xs text-gray-500">Save the dish first, then open it again to add its recipe.</p>
-          )}
-
-          {/* Rarely changed */}
-          <details className="group rounded-xl border border-gray-200">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 font-medium text-gray-700">
-              More options
-              <span className="text-xs text-gray-400 group-open:hidden">Menu, cooking time, guest description</span>
-            </summary>
-            <div className="space-y-4 border-t border-gray-100 p-3">
-              {creatingItemForRowIndex === null && menus.length > 1 && (
-                <div>
-                  <label htmlFor="target_menu" className="mb-1.5 block font-medium text-gray-700">Menu</label>
-                  <SearchableSelect
-                    id="target_menu"
-                    value={newItem.target_menu}
-                    onChange={(_, value) => setNewItem({ ...newItem, target_menu: value })}
-                    options={menus.map(m => ({ value: m.name, label: m.menu_name || m.name }))}
-                  />
-                </div>
-              )}
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label htmlFor="dish-prep-time" className="mb-1.5 block font-medium text-gray-700">Cooking time</label>
-                  <div className="relative">
-                    <Input
-                      id="dish-prep-time"
-                      type="number"
-                      min={0}
-                      inputMode="numeric"
-                      value={newItem.prep_time}
-                      onChange={(e) => setNewItem({ ...newItem, prep_time: e.target.value })}
-                      className="pr-10"
-                    />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">min</span>
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="dish-description" className="mb-1.5 block font-medium text-gray-700">Description for guests</label>
-                  <Input
-                    id="dish-description"
-                    value={newItem.description}
-                    maxLength={200}
-                    placeholder="Shown on the QR menu"
-                    onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
-                  />
-                </div>
-              </div>
-            </div>
-          </details>
-        </form>
+        <DishForm
+          branch={activeBranchId}
+          newItem={newItem}
+          setNewItem={setNewItem}
+          editingItem={editingItem}
+          menus={menus}
+          availableCourses={availableCourses}
+          creatingItemForRowIndex={creatingItemForRowIndex}
+          photoInput={photoInput}
+          uploadingImage={uploadingImage}
+          onImageFileChange={handleImageFileChange}
+          variantRows={variantRows}
+          setVariantRows={setVariantRows}
+          variantsDirty={variantsDirty}
+          variantsLoading={variantsLoading}
+          recipeVersion={recipeVersion}
+          onEditRecipe={setRecipeDish}
+          onAddCourse={() => openAddCourseDrawer(true)}
+          onSubmit={handleSaveItem}
+        />
       </SideDrawer>
 
       {/* Add New Menu Drawer */}
@@ -1256,166 +905,25 @@ export const MenuPage: React.FC = () => {
         onClose={closeDrawer}
         title="Add New Menu"
       >
-        <form onSubmit={handleSaveMenu} className="space-y-5 text-sm">
-          <div>
-            <label htmlFor="new-menu-name" className="block font-semibold text-gray-700 mb-1.5">Menu Name <span className="text-red-500">*</span></label>
-            <Input
-              id="new-menu-name"
-              value={newMenu.menu_name}
-              onChange={(e) => setNewMenu({ ...newMenu, menu_name: e.target.value })}
-              required
-              className="font-medium"
-            />
-          </div>
-
-          {isMultiBranch && <div>
-            <label htmlFor="branch" className="block font-semibold text-gray-700 mb-1.5">Branch <span className="text-red-500">*</span></label>
-            <SearchableSelect
-              id="branch"
-              value={newMenu.branch}
-              onChange={(_, value) => setNewMenu({ ...newMenu, branch: value })}
-              options={branchOptions.map(b => ({ value: b.name, label: b.title || b.name }))}
-              placeholder="Select Branch..."
-            />
-          </div>}
-
-          {/* Menu Items Section */}
-          <div className="space-y-4 pt-2">
-            <div className="flex flex-col">
-              <p className="block font-semibold text-gray-700 text-sm">
-                Menu Items <span className="text-red-500">*</span>
-              </p>
-              <span className="text-xs text-gray-500 mt-0.5">
-                Add items and set custom price for this menu
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {/* Header Row */}
-              <div className="flex gap-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                <div className="flex-[3]">Item</div>
-                <div className="flex-[1.5]">Price ({getCurrencySymbol()})</div>
-                {newMenuRows.length > 1 && <div className="w-9 shrink-0"></div>}
-              </div>
-
-              {newMenuRows.map((row, index) => {
-                const options = [
-                  ...allItems.map(i => ({ value: i.name, label: i.item_name || i.name })),
-                  { value: 'CREATE_NEW_ITEM', label: '+ Create New Item' }
-                ];
-
-                return (
-                  <div key={row.id} className="flex items-center gap-3 relative" style={{ zIndex: 50 - index }}>
-                    <div className="flex-[3]">
-                      <SearchableSelect
-                        id={`row-item-${index}`}
-                        value={row.item}
-                        options={options}
-                        placeholder="Select Item..."
-                        onChange={(_, value) => {
-                          if (value === 'CREATE_NEW_ITEM') {
-                            setCreatingItemForRowIndex(index);
-                            setNewItem({
-                              item_name: '',
-                              rate: '',
-                              course: '',
-                              image: '',
-                              image_name: '',
-                              new_course_name: '',
-                              is_adding_new_course: false,
-                              target_menu: '',
-                              special_dish: false,
-                              disabled: false,
-                              food_type: '',
-                              prep_time: '',
-                              description: '',
-                            });
-                            setDrawerMode('add-item');
-                          } else {
-                            const isDup = newMenuRows.some((r, rIdx) => r.item === value && rIdx !== index);
-                            if (isDup) {
-                              showToast.error("This item is already added to this menu");
-                              return;
-                            }
-                            
-                            const selectedItem = allItems.find(i => i.name === value);
-                            const updatedRows = [...newMenuRows];
-                            updatedRows[index] = {
-                              ...updatedRows[index],
-                              item: value,
-                              item_name: selectedItem ? selectedItem.item_name : '',
-                              price: selectedItem?.standard_rate || '',
-                            };
-                            setNewMenuRows(updatedRows);
-                          }
-                        }}
-                      />
-                    </div>
-
-                    <div className="flex-[1.5]">
-                      <Input
-                        type="number"
-                        min={0}
-                        value={row.price}
-                        placeholder="0.00"
-                        onChange={(e) => {
-                          const updatedRows = [...newMenuRows];
-                          updatedRows[index] = {
-                            ...updatedRows[index],
-                            price: e.target.value === '' ? '' : parseFloat(e.target.value) || 0,
-                          };
-                          setNewMenuRows(updatedRows);
-                        }}
-                        required
-                        className="w-full text-sm bg-white"
-                      />
-                    </div>
-
-                    {newMenuRows.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => {
-                          setNewMenuRows(newMenuRows.filter((_, idx) => idx !== index));
-                        }}
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 h-auto shrink-0"
-                        title="Delete Row"
-                      >
-                        <Trash2 className="w-5 h-5" />
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setNewMenuRows([...newMenuRows, createEmptyRow()])}
-              className="w-full py-2 border-dashed border-primary text-primary hover:bg-primary/5 flex items-center justify-center gap-1.5 text-xs font-semibold"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Item</span>
-            </Button>
-          </div>
-
-          {/* Bulk Upload Section */}
-          <div className="pt-4 border-t border-gray-100">
-            <MenuBulkUpload
-              onItemsParsed={handleBulkUploadParsed}
-              title="Bulk Upload (Optional)"
-              subtitle="Import items from a CSV file"
-            />
-          </div>
-
-          <div className="pt-6 flex justify-end gap-3 border-t mt-8 border-gray-100">
-            <Button type="button" variant="outline" onClick={closeDrawer} className="font-semibold" disabled={savingMenu}>Cancel</Button>
-            <Button type="submit" disabled={savingMenu} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-xs flex items-center gap-2">
-              Create Menu
-            </Button>
-          </div>
-        </form>
+        <MenuForm
+          newMenu={newMenu}
+          setNewMenu={setNewMenu}
+          isMultiBranch={isMultiBranch}
+          branchOptions={branchOptions}
+          newMenuRows={newMenuRows}
+          setNewMenuRows={setNewMenuRows}
+          allItems={allItems}
+          createEmptyRow={createEmptyRow}
+          saving={savingMenu}
+          onCreateDishForRow={(index) => {
+            setCreatingItemForRowIndex(index);
+            setNewItem(emptyNewItem());
+            setDrawerMode('add-item');
+          }}
+          onBulkUploadParsed={handleBulkUploadParsed}
+          onSubmit={handleSaveMenu}
+          onCancel={closeDrawer}
+        />
       </SideDrawer>
 
       {/* Courses: every course with its icon */}
@@ -1482,27 +990,3 @@ export const MenuPage: React.FC = () => {
 };
 
 export default MenuPage;
-
-const NO_FOOD_TYPE = 'none';
-
-function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2">
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-gray-700">{label}</span>
-        <span className="block truncate text-xs text-gray-500">{hint}</span>
-      </span>
-      <Switch checked={checked} onCheckedChange={onChange} />
-    </label>
-  );
-}
-
-/** Veg / Non-Veg / Egg mark (square with a dot). Grey dashed when unknown; faded when inherited. */
-function FoodMark({ type, dimmed }: { type?: string; dimmed?: boolean }) {
-  const color = type === 'Veg' ? 'border-green-600 text-green-600' : type === 'Egg' ? 'border-amber-500 text-amber-500' : type === 'Non-Veg' ? 'border-red-600 text-red-600' : 'border-dashed border-gray-300 text-transparent';
-  return (
-    <span className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border-2 ${color} ${dimmed ? 'opacity-50' : ''}`}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-    </span>
-  );
-}
