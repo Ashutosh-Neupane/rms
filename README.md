@@ -50,7 +50,7 @@ Manager: **Settings → Day end** sets when your business day finishes. Close th
 Turn it on in **Settings → Payments** with the merchant code, username, password and secret key from your bank. Every request and answer is saved in *Trevo Fonepay Log* (secrets removed) and deleted after 120 days. Real Fonepay needs bank test access: see `docs/TREVO_FONEPAY_TESTING.md`.
 
 ### Testing (for developers)
-Never test on the real site. See `docs/QA_PROCESS.md` and `e2e/README.md`. In short: make a throwaway copy, run `npx playwright test` in `e2e/`, delete the copy. 31 tests cover the manager pages, Profit, roles, the waiter POS on a phone and the sample restaurant.
+Never test on the real site. See `docs/QA_PROCESS.md` and `e2e/README.md`. In short: make a throwaway copy, run `npx playwright test` in `e2e/`, delete the copy. 36 tests cover the manager pages, Profit, roles, the waiter POS on a phone, the sample restaurant and the steps of the tutorial above.
 
 ## What it includes
 
