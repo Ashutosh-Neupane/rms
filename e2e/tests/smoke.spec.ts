@@ -78,6 +78,11 @@ test('POS opens for the waiter on a phone', async ({ page }) => {
 test('Sample restaurant: add it, then remove it', async ({ page }) => {
   await login(page, 'manager');
   await page.goto('/trevo/settings/sample');
+  // A copy may already have the sample in: start clean.
+  if (await page.getByRole('button', { name: 'Remove sample' }).isVisible({ timeout: 5000 }).catch(() => false)) {
+    await page.getByRole('button', { name: 'Remove sample' }).click();
+    await page.getByRole('button', { name: 'Tap again to remove' }).click();
+  }
   await page.getByRole('button', { name: 'Add sample restaurant' }).click();
   await expect(page.getByRole('status')).toContainText('Sample is in', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Add sample photos' }).click();
