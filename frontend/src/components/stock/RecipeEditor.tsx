@@ -120,31 +120,15 @@ const RecipeLineRow: React.FC<LineRowProps> = ({ line, ingredient, options, onPi
   );
 };
 
-/** What goes into one dish (or one batch of a sauce). Mount it to open it. */
-export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onSaved }: Props) {
+type LoadedRecipe = Awaited<ReturnType<typeof stockService.recipe>>;
+
+/** Loads the ingredients, the other dishes' recipes and this item's own recipe. */
+function useRecipeLoad(branch: string, item: string, onRecipe: (recipe: LoadedRecipe) => void) {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [dishes, setDishes] = useState<DishRecipe[]>([]);
-  const [lines, setLines] = useState<Line[]>([newLine()]);
-  const [makes, setMakes] = useState(madeUnit && madeUnit !== 'piece' ? '1000' : '1');
   const [hadRecipe, setHadRecipe] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  /** Line waiting for a new ingredient; 'ready' = the dish itself is bought ready-made. */
-  const [adding, setAdding] = useState<number | 'ready' | null>(null);
-
-  const setRecipe = useCallback((recipe: Awaited<ReturnType<typeof stockService.recipe>>) => {
-    if (recipe.lines.length) {
-      setLines(recipe.lines.map((l) => newLine(l.item, String(l.qty))));
-      setMakes(String(recipe.makes));
-    }
-  }, []);
-
-  const applyRecipe = useCallback(async (from: string) => {
-    const recipe = await stockService.recipe(from);
-    setRecipe(recipe);
-    return recipe.lines.length > 0;
-  }, [setRecipe]);
 
   useEffect(() => {
     let cancelled = false;
@@ -158,7 +142,7 @@ export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onS
         if (cancelled) return;
         setIngredients(stock.ingredients);
         setDishes(recipes);
-        setRecipe(recipe);
+        onRecipe(recipe);
         setHadRecipe(recipe.lines.length > 0);
       } catch (err: unknown) {
         if (!cancelled) setLoadError(parseFrappeError(err, 'Could not load the recipe'));
@@ -170,7 +154,64 @@ export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onS
     return () => {
       cancelled = true;
     };
-  }, [branch, item, setRecipe]);
+  }, [branch, item, onRecipe]);
+
+  return { ingredients, setIngredients, dishes, hadRecipe, loading, loadError };
+}
+
+interface BodyProps {
+  isMade: boolean;
+  madeUnit?: StockUnit;
+  makes: string;
+  setMakes: (value: string) => void;
+  isEmpty: boolean;
+  copyable: DishRecipe[];
+  onCopy: (item: string) => void;
+  onReady: () => void;
+  /** The ingredient lines and the Add ingredient button. */
+  children: React.ReactNode;
+}
+
+/** The drawer content: how much it makes, how to start, then the ingredient lines. */
+const RecipeBody: React.FC<BodyProps> = ({ isMade, madeUnit, makes, setMakes, isEmpty, copyable, onCopy, onReady, children }) => (
+  <div className="space-y-5">
+    <div className="w-full sm:w-56">
+      <Field label={isMade ? 'One batch makes' : 'This recipe makes'} htmlFor="recipe-makes">
+        <NumberField id="recipe-makes" value={makes} onChange={setMakes} suffix={madeUnit ? SMALL_UNIT[madeUnit] : 'plates'} />
+      </Field>
+    </div>
+
+    {isEmpty && !isMade && <RecipeStarter copyable={copyable} onCopy={onCopy} onReady={onReady} />}
+
+    <div>
+      <p className="mb-2 text-sm font-medium text-gray-700">Ingredients</p>
+      {children}
+    </div>
+  </div>
+);
+
+/** What goes into one dish (or one batch of a sauce). Mount it to open it. */
+export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onSaved }: Props) {
+  const [lines, setLines] = useState<Line[]>([newLine()]);
+  const [makes, setMakes] = useState(madeUnit && madeUnit !== 'piece' ? '1000' : '1');
+  const [saving, setSaving] = useState(false);
+  /** Line waiting for a new ingredient; 'ready' = the dish itself is bought ready-made. */
+  const [adding, setAdding] = useState<number | 'ready' | null>(null);
+
+  const setRecipe = useCallback((recipe: LoadedRecipe) => {
+    if (recipe.lines.length) {
+      setLines(recipe.lines.map((l) => newLine(l.item, String(l.qty))));
+      setMakes(String(recipe.makes));
+    }
+  }, []);
+
+  const { ingredients, setIngredients, dishes, hadRecipe, loading, loadError } = useRecipeLoad(branch, item, setRecipe);
+
+  const applyRecipe = useCallback(async (from: string) => {
+    const recipe = await stockService.recipe(from);
+    setRecipe(recipe);
+    return recipe.lines.length > 0;
+  }, [setRecipe]);
 
   const byItem = useMemo(() => new Map(ingredients.map((i) => [i.item, i])), [ingredients]);
   const filled = lines.filter((l) => l.item);
@@ -247,35 +288,33 @@ export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onS
         ) : loadError ? (
           <p role="alert" className="text-sm text-red-700">{loadError}</p>
         ) : (
-          <div className="space-y-5">
-            <div className="w-full sm:w-56">
-              <Field label={madeUnit ? 'One batch makes' : 'This recipe makes'} htmlFor="recipe-makes">
-                <NumberField id="recipe-makes" value={makes} onChange={setMakes} suffix={madeUnit ? SMALL_UNIT[madeUnit] : 'plates'} />
-              </Field>
-            </div>
-
-            {isEmpty && !madeUnit && <RecipeStarter copyable={copyable} onCopy={copyFrom} onReady={() => setAdding('ready')} />}
-
-            <div>
-              <p className="mb-2 text-sm font-medium text-gray-700">Ingredients</p>
-              <ul className="space-y-3 sm:space-y-2">
-                {lines.map((line) => (
-                  <RecipeLineRow
-                    key={line.key}
-                    line={line}
-                    ingredient={byItem.get(line.item)}
-                    options={lineOptions(line)}
-                    onPick={(v) => (v === NEW_INGREDIENT ? setAdding(line.key) : update(line.key, { item: v }))}
-                    onQty={(qty) => update(line.key, { qty })}
-                    onRemove={() => remove(line.key)}
-                  />
-                ))}
-              </ul>
-              <Button type="button" variant="outline" className="mt-3 gap-1.5 max-sm:w-full" onClick={() => setLines((rows) => [...rows, newLine()])}>
-                <Plus className="h-4 w-4" /> Add ingredient
-              </Button>
-            </div>
-          </div>
+          <RecipeBody
+            isMade={!!madeUnit}
+            madeUnit={madeUnit}
+            makes={makes}
+            setMakes={setMakes}
+            isEmpty={isEmpty}
+            copyable={copyable}
+            onCopy={copyFrom}
+            onReady={() => setAdding('ready')}
+          >
+            <ul className="space-y-3 sm:space-y-2">
+              {lines.map((line) => (
+                <RecipeLineRow
+                  key={line.key}
+                  line={line}
+                  ingredient={byItem.get(line.item)}
+                  options={lineOptions(line)}
+                  onPick={(v) => (v === NEW_INGREDIENT ? setAdding(line.key) : update(line.key, { item: v }))}
+                  onQty={(qty) => update(line.key, { qty })}
+                  onRemove={() => remove(line.key)}
+                />
+              ))}
+            </ul>
+            <Button type="button" variant="outline" className="mt-3 gap-1.5 max-sm:w-full" onClick={() => setLines((rows) => [...rows, newLine()])}>
+              <Plus className="h-4 w-4" /> Add ingredient
+            </Button>
+          </RecipeBody>
         )}
       </SideDrawer>
       {adding !== null && (

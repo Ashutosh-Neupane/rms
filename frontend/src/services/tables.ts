@@ -13,7 +13,11 @@ const fieldsOf = (values: TableFormValues) => ({
   is_take_away: values.is_take_away ? 1 : 0,
 });
 
-const uniqueName = (values: TableFormValues, fallbackBranch: string) => `${values.table_name} - ${values.branch || fallbackBranch}`;
+/** A table's record name is "<name> - <branch>"; the branch is not added a second time. */
+const uniqueName = (values: TableFormValues, fallbackBranch: string) => {
+  const suffix = ` - ${values.branch || fallbackBranch}`;
+  return values.table_name.endsWith(suffix) ? values.table_name : `${values.table_name}${suffix}`;
+};
 
 export type TableSaveResult = 'saved' | 'unchanged' | 'no-restaurant';
 
