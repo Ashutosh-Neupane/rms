@@ -80,6 +80,8 @@ test('Sample restaurant: add it, then remove it', async ({ page }) => {
   await page.goto('/trevo/settings/sample');
   await page.getByRole('button', { name: 'Add sample restaurant' }).click();
   await expect(page.getByRole('status')).toContainText('Sample is in', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Add sample photos' }).click();
+  await expect(page.getByText(/Added \d+ photos|No new photos/)).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Remove sample' }).click();
   await page.getByRole('button', { name: 'Tap again to remove' }).click();
   await expect(page.getByRole('button', { name: 'Add sample restaurant' })).toBeVisible({ timeout: 30_000 });

@@ -4,7 +4,11 @@ Only adds what is missing and never changes existing data. Everything it creates
 "Trevo Sample Record", so Remove takes out exactly that: used dishes are only hidden.
 """
 
+import csv
+import os
+
 import frappe
+import requests
 from frappe import _
 from frappe.utils import cint
 
@@ -196,3 +200,61 @@ def _is_used(item):
 		if frappe.db.exists(table, {field: item}):
 			return True
 	return False
+
+
+# ---------------------------------------------------------------- photos
+# Real photos from Wikimedia Commons. The licence of each one is in sample_photos.csv
+# (author, licence, source page). Nothing is copied into the app: files are fetched only
+# when a manager presses "Add sample photos".
+
+PHOTOS = os.path.join(os.path.dirname(os.path.dirname(__file__)), "sample_photos.csv")
+
+
+def _photo_rows():
+	with open(PHOTOS, newline="", encoding="utf-8") as f:
+		return list(csv.DictReader(f))
+
+
+@frappe.whitelist(methods=["GET"])
+def get_credits():
+	"""Who took each photo and under which licence (CC BY-SA asks for this credit)."""
+	_check_manager()
+	return [
+		{k: r[k] for k in ("dish", "author", "licence", "licence_url", "source_page")} for r in _photo_rows()
+	]
+
+
+@frappe.whitelist(methods=["POST"])
+def add_photos(branch=None):
+	_check_manager()
+	_restaurant(branch)
+	mine = set(_sample_dishes())
+	added, failed = 0, []
+	for r in _photo_rows():
+		dish = r["dish"]
+		if dish not in mine or frappe.db.get_value("Item", dish, "image"):
+			continue
+		try:
+			res = requests.get(r["image_url"], headers={"User-Agent": "TrevoRestaurant/3.0 (sample photos)"}, timeout=30)
+			res.raise_for_status()
+			if "image" not in res.headers.get("content-type", ""):
+				raise ValueError("not an image")
+		except (requests.RequestException, ValueError):
+			failed.append(dish)
+			continue
+		file = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"{dish.lower().replace(' ', '-')}.jpg",
+				"attached_to_doctype": "Item",
+				"attached_to_name": dish,
+				"attached_to_field": "image",
+				"content": res.content,
+				"is_private": 0,
+			}
+		)
+		file.insert(ignore_permissions=True)
+		frappe.db.set_value("Item", dish, "image", file.file_url)
+		added += 1
+	frappe.db.commit()
+	return {"added": added, "failed": failed}

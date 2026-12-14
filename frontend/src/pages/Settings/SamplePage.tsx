@@ -12,6 +12,7 @@ interface Status {
   tables: number;
   will_add: { dishes: number; tables: number; recipes: number };
 }
+interface Credit { dish: string; author: string; licence: string; licence_url: string; source_page: string }
 interface Loaded { dishes: number; tables: number; recipes: number; skipped: number; note: string | null }
 
 const get = async <T,>(method: string, args: Record<string, unknown>): Promise<T> =>
@@ -24,6 +25,7 @@ export const SamplePage: React.FC = () => {
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
+  const [credits, setCredits] = useState<Credit[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -35,6 +37,7 @@ export const SamplePage: React.FC = () => {
 
   useEffect(() => {
     void load();
+    get<Credit[]>('get_credits', {}).then(setCredits).catch(() => setCredits([]));
   }, [load]);
 
   const add = async () => {
@@ -48,6 +51,19 @@ export const SamplePage: React.FC = () => {
     } finally {
       setBusy(false);
       void load();
+    }
+  };
+
+  const photos = async () => {
+    setBusy(true);
+    try {
+      const r = await post<{ added: number; failed: string[] }>('add_photos', { branch });
+      showToast.success(r.added ? `Added ${r.added} photos` : 'No new photos to add');
+      if (r.failed.length) showToast.error(`Could not download ${r.failed.length} photos. Try again later.`);
+    } catch (err) {
+      showToast.error(parseFrappeError(err, 'Could not add photos'));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -91,6 +107,7 @@ export const SamplePage: React.FC = () => {
           )}
           <div className="flex flex-wrap gap-3">
             <Button onClick={add} disabled={busy}>{busy ? 'Working…' : status.loaded ? 'Add what is missing' : 'Add sample restaurant'}</Button>
+            {status.loaded && <Button variant="outline" onClick={photos} disabled={busy}>Add sample photos</Button>}
             {status.loaded && (
               <Button variant={sure ? 'destructive' : 'outline'} onClick={remove} disabled={busy}>
                 {sure ? 'Tap again to remove' : 'Remove sample'}
@@ -98,6 +115,19 @@ export const SamplePage: React.FC = () => {
             )}
           </div>
         </Card>
+      )}
+      {credits.length > 0 && (
+        <details className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-gray-900">Photo credits ({credits.length})</summary>
+          <p className="mb-2 text-muted-foreground">Photos come from Wikimedia Commons and are shared under the licences below.</p>
+          <ul className="space-y-1.5">
+            {credits.map((c) => (
+              <li key={c.dish}>
+                {c.dish}: <a className="underline" href={c.source_page} target="_blank" rel="noreferrer">photo by {c.author}</a>, {c.licence}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   );
