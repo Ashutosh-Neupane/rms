@@ -15,6 +15,7 @@ trevo.patches.v2_0.trevo_report_access_defaults
 trevo.patches.v2_0.trevo_dish_variants
 trevo.patches.v2_0.trevo_remove_legacy_urypos
 trevo.patches.v2_0.trevo_website_branding
+trevo.patches.v2_0.trevo_ird_fields
 trevo.patches.v2_0.trevo_print_formats
 trevo.patches.v2_0.trevo_kot_series_rename
 trevo.patches.v2_0.trevo_payment_first

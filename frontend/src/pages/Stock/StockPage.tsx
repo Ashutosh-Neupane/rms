@@ -16,6 +16,7 @@ import { IngredientDetails } from '../../components/stock/IngredientDetails';
 import { PurchaseForm } from '../../components/stock/PurchaseForm';
 import { CountForm } from '../../components/stock/CountForm';
 import { RecipeEditor } from '../../components/stock/RecipeEditor';
+import { WastageReport } from '../../components/stock/WastageReport';
 
 type Open =
   | { kind: 'new' }
@@ -94,12 +95,19 @@ export function StockPage() {
         actions={
           bought.length > 0 && (
             <>
-              <Button variant="outline" className="gap-1.5" onClick={() => setOpen({ kind: 'count' })}><ClipboardCheck className="h-4 w-4" /> Count</Button>
+              <Button variant="outline" className="gap-1.5" onClick={() => setOpen({ kind: 'count' })}><ClipboardCheck className="h-4 w-4" /> {stock?.day_end_check ? 'Day-end count' : 'Count'}</Button>
               <Button className="gap-1.5" onClick={() => setOpen({ kind: 'buy' })}><ShoppingCart className="h-4 w-4" /> Add purchase</Button>
             </>
           )
         }
       />
+
+      {stock?.day_end_check && !stock.counted_today && bought.length > 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          <span>Day-end count not done today. Count the shelf at closing and Trevo shows what went missing.</span>
+          <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'count' })}>Count now</Button>
+        </div>
+      )}
 
       {!!stock?.pending_bills && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -113,9 +121,10 @@ export function StockPage() {
           <TabsTrigger value="ingredients">Ingredients</TabsTrigger>
           <TabsTrigger value="recipes">Recipes</TabsTrigger>
           <TabsTrigger value="usage">Usage</TabsTrigger>
+          {stock?.day_end_check && <TabsTrigger value="wastage">Day-end check</TabsTrigger>}
         </TabsList>
 
-        {tab !== 'usage' && (
+        {tab !== 'usage' && tab !== 'wastage' && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <div className="relative min-w-48 flex-1 sm:max-w-xs">
               <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -212,6 +221,10 @@ export function StockPage() {
 
         <TabsContent value="usage">
           <Usage branch={branch} />
+        </TabsContent>
+
+        <TabsContent value="wastage">
+          <WastageReport branch={branch} />
         </TabsContent>
       </Tabs>
 

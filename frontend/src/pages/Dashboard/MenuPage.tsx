@@ -111,7 +111,7 @@ export const MenuPage: React.FC = () => {
 
   const [search, setSearch] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const [drawerMode, setDrawerMode] = useState<DrawerMode>('none');
   const [editingItem, setEditingItem] = useState<MenuItemRecord | null>(null);
@@ -843,13 +843,13 @@ export const MenuPage: React.FC = () => {
     return matchesSearch && matchesGroup;
   });
 
+  // Courses in the order dishes appear on the menu, then any course without dishes yet.
   const categories = Array.from(
     new Set([
+      ...(items.map((i) => i.course).filter(Boolean) as string[]),
       ...availableCourses.map((c) => c.name),
-      ...(items.map((i) => i.course).filter(Boolean) as string[])
     ])
   );
-
 
   const drawerTitle =
     drawerMode === 'add-item' ? 'Add Menu Item'
@@ -879,19 +879,6 @@ export const MenuPage: React.FC = () => {
             />
           </div>
           )}
-
-          <div className="min-w-0 flex-1 sm:w-48 sm:flex-none">
-            <SearchableSelect
-              id="category-filter"
-              value={categoryFilter}
-              options={[
-                { value: 'all', label: 'All Courses' },
-                ...categories.map((c) => ({ value: c, label: c }))
-              ]}
-              placeholder="Select Course..."
-              onChange={(_, val) => setCategoryFilter(val)}
-            />
-          </div>
 
           <SegmentedControl
             aria-label="View mode"
@@ -947,6 +934,30 @@ export const MenuPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Courses as chips: one tap to filter, with how many dishes each has */}
+      {categories.length > 0 && (
+        <div role="group" aria-label="Filter by course" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {['all', ...categories].map((c) => {
+            const n = c === 'all' ? items.length : items.filter((i) => i.course === c).length;
+            if (c !== 'all' && n === 0 && categoryFilter !== c) return null;
+            const active = categoryFilter === c;
+            return (
+              <Button
+                key={c}
+                type="button"
+                variant={active ? 'default' : 'outline'}
+                size="sm"
+                aria-pressed={active}
+                onClick={() => setCategoryFilter(c)}
+                className="h-9 shrink-0 rounded-full px-4"
+              >
+                {c === 'all' ? 'All' : c} <span className={active ? 'ms-1.5 opacity-80' : 'ms-1.5 text-gray-500'}>{n}</span>
+              </Button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Content Area */}
       {loading ? (
         <div className="py-24 flex items-center justify-center bg-white rounded-xl border border-gray-100 shadow-sm">
@@ -987,7 +998,7 @@ export const MenuPage: React.FC = () => {
               />
             );
             return (
-              <div key={item.item} className="group relative flex h-56 flex-col overflow-hidden rounded-lg bg-white shadow-sm transition-shadow">
+              <div key={item.item} className="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs transition-shadow hover:shadow-md">
                 {imageUrl ? (
                   <Button
                     type="button"
@@ -995,20 +1006,22 @@ export const MenuPage: React.FC = () => {
                     size="auto"
                     onClick={() => openImagePreview(item)}
                     aria-label={`Preview ${item.item_name} photo`}
-                    className="h-24 w-full shrink-0 overflow-hidden rounded-none p-0"
+                    className="aspect-[4/3] h-auto w-full shrink-0 overflow-hidden rounded-none p-0"
                   >
                     {thumb}
                   </Button>
                 ) : (
-                  <div className="h-24 w-full shrink-0">{thumb}</div>
+                  <div className="aspect-[4/3] w-full shrink-0">{thumb}</div>
                 )}
                 <div className="flex flex-1 flex-col p-3">
                   <h3 className="line-clamp-2 text-sm font-medium leading-5 text-gray-900" title={item.item_name}>
                     {item.item_name}
                     {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
                   </h3>
-                  <div className="mt-1 h-5">
+                  <div className="mt-1 flex h-5 items-center gap-1.5">
                     <p className="truncate text-xs text-gray-500" title={item.course || ''}>{item.course || ' '}</p>
+                    {item.special_dish ? <span className="shrink-0 rounded-full bg-amber-50 px-1.5 text-[11px] font-medium text-amber-800">Special</span> : null}
+                    {item.disabled ? <span className="shrink-0 rounded-full bg-red-50 px-1.5 text-[11px] font-medium text-red-700">Off</span> : null}
                   </div>
                   <div className="mt-auto flex items-center justify-between pt-2">
                     <span className="tabular-nums text-sm font-semibold text-gray-900">
@@ -1067,12 +1080,12 @@ export const MenuPage: React.FC = () => {
                           size="auto"
                           onClick={() => openImagePreview(item)}
                           aria-label={`Preview ${item.item_name} photo`}
-                          className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-gray-100 p-0"
+                          className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-100 p-0"
                         >
                           {thumb}
                         </Button>
                       ) : (
-                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-gray-100">{thumb}</div>
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-100">{thumb}</div>
                       )}
                       {item.item_name}
                       {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
@@ -1587,24 +1600,32 @@ export const MenuPage: React.FC = () => {
       {/* Courses: every course with its icon */}
       <SideDrawer isOpen={drawerMode === 'courses'} onClose={closeDrawer} title="Courses">
         <div className="space-y-3 text-sm">
-          <p className="text-gray-500">Courses group dishes on the POS and the QR menu. Tap an icon to change it.</p>
+          <p className="text-gray-500">Courses group dishes on the POS and the QR menu. Tap Change icon to pick a different picture.</p>
           <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
             {availableCourses.map((c) => (
               <li key={c.name} className="p-2">
                 <div className="flex items-center gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setIconCourse(iconCourse === c.name ? null : c.name)}
-                    aria-expanded={iconCourse === c.name}
-                    aria-label={`Change icon of ${c.name}`}
-                    className={iconCourse === c.name ? 'border-primary bg-primary-50 text-primary-800' : 'text-gray-600'}
+                  <span
+                    className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border', iconCourse === c.name ? 'border-primary bg-primary-50 text-primary-800' : 'border-gray-200 bg-gray-50 text-gray-600')}
+                    aria-hidden="true"
                   >
                     <CourseIcon name={c.icon} courseName={c.name} className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-gray-900">{c.name}</p>
+                    <p className="text-xs text-gray-500">{items.filter((i) => i.course === c.name).length} dishes</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant={iconCourse === c.name ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setIconCourse(iconCourse === c.name ? null : c.name)}
+                    aria-expanded={iconCourse === c.name}
+                    aria-label={iconCourse === c.name ? `Done changing icon of ${c.name}` : `Change icon of ${c.name}`}
+                    className="shrink-0"
+                  >
+                    {iconCourse === c.name ? 'Done' : 'Change icon'}
                   </Button>
-                  <span className="min-w-0 flex-1 truncate font-medium text-gray-800">{c.name}</span>
-                  <span className="text-xs text-gray-400">{items.filter((i) => i.course === c.name).length} dishes</span>
                 </div>
                 {iconCourse === c.name && (
                   <div className="mt-2">

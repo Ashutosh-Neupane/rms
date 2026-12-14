@@ -38,6 +38,7 @@ SOLD, OPENING, COUNT = "Sold", "Opening", "Count"
 REMOVE_REASONS = ("Wasted", "Staff meal", "Other use")
 DEFAULT_SUPPLIER = "Local market"
 RETRY_DAYS = 7
+CHECK_KEY = "trevo_day_end_stock_check"  # site-wide on/off for the day-end stock check
 MAX_DEPTH = 6
 
 
@@ -224,6 +225,14 @@ def get_stock(branch=None):
 			}
 		)
 	return {
+		"day_end_check": day_end_check_on(),
+		"counted_today": bool(
+			frappe.db.sql(
+				f"""SELECT 1 FROM `tabStock Entry` WHERE docstatus = 1 AND posting_date = %s
+				AND {REASON_FIELD} IN (%s, %s) LIMIT 1""",
+				(today(), COUNT, OPENING),
+			)
+		),
 		"ingredients": out,
 		"suppliers": frappe.get_all("Supplier", filters={"disabled": 0}, pluck="supplier_name", order_by="supplier_name", limit=500),
 		"vat_rate": (_vat(counter.company) or {}).get("rate"),
@@ -732,7 +741,7 @@ def _movements(warehouse, extra, params, tail=""):
 			sle.voucher_type, sle.voucher_no, sle.posting_datetime,
 			CASE WHEN sle.voucher_type = 'Purchase Invoice' THEN 'Bought'
 				ELSE IFNULL(NULLIF(se.{REASON_FIELD}, ''), 'Other') END AS reason,
-			se.{INVOICE_FIELD} AS pos_invoice, se.remarks AS note
+			se.{INVOICE_FIELD} AS pos_invoice, se.remarks AS note, se.owner AS made_by
 		FROM `tabStock Ledger Entry` sle
 		LEFT JOIN `tabStock Entry` se ON sle.voucher_type = 'Stock Entry' AND se.name = sle.voucher_no
 		WHERE sle.is_cancelled = 0 AND sle.warehouse = %(warehouse)s {extra} {tail}""",
@@ -835,6 +844,118 @@ def get_usage(start_date, end_date, branch=None):
 	for row in rows.values():
 		row["end"] = row["start"] + row["bought"] - row["sold"] - row["wasted"] + row["counted"]
 	return [r for k, r in rows.items() if k in moved or r["start"]]
+
+
+def day_end_check_on():
+	"""The day-end stock check follows the kitchen-to-table level: on for "Hotel strict" (the most
+	complex), off for a simple cafe or restaurant. Switching it by hand in Settings overrides this."""
+	chosen = frappe.db.get_default(CHECK_KEY)
+	if chosen in ("0", "1"):
+		return chosen == "1"
+	return frappe.db.get_single_value("Trevo Workflow Settings", "preset") == "Hotel strict"
+
+
+@frappe.whitelist(methods=["POST"])
+def set_day_end_check(on):
+	_check_manager()
+	frappe.defaults.set_global_default(CHECK_KEY, "1" if cint(on) else "0")
+	return day_end_check_on()
+
+
+@frappe.whitelist(methods=["GET"])
+def get_day_end_check():
+	_check_manager()
+	return day_end_check_on()
+
+
+@frappe.whitelist(methods=["GET"])
+def get_wastage(start_date, end_date, branch=None):
+	"""What is left on the shelf, what the kitchen used, and what was lost (wasted, staff meals, missing at count)."""
+	counter = _counter(branch)
+	start, end = getdate(start_date), getdate(end_date)
+	items = {
+		i.name: i
+		for i in frappe.get_all("Item", filters={TYPE_FIELD: BOUGHT}, fields=["name", "item_name", "stock_uom"], order_by="item_name")
+	}
+	if not items:
+		return {"empty": True}
+	bins = {
+		b.item_code: b
+		for b in frappe.get_all(
+			"Bin", filters={"warehouse": counter.warehouse, "item_code": ["in", list(items)]}, fields=["item_code", "actual_qty", "stock_value"]
+		)
+	}
+	rows = {
+		k: {
+			"item": k, "name": i.item_name, "unit": UNIT_OF.get(i.stock_uom, "piece"),
+			"left": flt(bins[k].actual_qty) if k in bins else 0.0, "left_value": flt(bins[k].stock_value) if k in bins else 0.0,
+			"used": 0.0, "used_value": 0.0, "wasted": 0.0, "staff": 0.0, "other": 0.0, "lost_value": 0.0,
+			"missing": 0.0, "missing_value": 0.0,
+		}
+		for k, i in items.items()
+	}
+	by_day, log, counts = defaultdict(float), [], []
+	reasons = defaultdict(lambda: {"value": 0.0, "times": 0})
+	for m in _movements(
+		counter.warehouse,
+		"AND sle.item_code IN %(items)s AND sle.posting_date BETWEEN %(start)s AND %(end)s",
+		{"items": tuple(items), "start": start, "end": end},
+		"ORDER BY sle.posting_datetime DESC",
+	):
+		row = rows[m.item_code]
+		out_qty, out_value = -m.actual_qty, -m.stock_value_difference
+		if m.reason == SOLD:
+			row["used"] += out_qty
+			row["used_value"] += out_value
+		elif m.reason in REMOVE_REASONS:
+			key = {"Wasted": "wasted", "Staff meal": "staff"}.get(m.reason, "other")
+			row[key] += out_qty
+			row["lost_value"] += out_value
+			by_day[str(m.posting_datetime)[:10]] += out_value
+			reasons[m.reason]["value"] += out_value
+			reasons[m.reason]["times"] += 1
+			log.append(
+				{
+					"when": str(m.posting_datetime), "name": row["name"], "unit": row["unit"], "reason": m.reason,
+					"qty": out_qty, "value": out_value, "note": m.note, "by": m.made_by,
+				}
+			)
+		elif m.reason == COUNT:
+			counts.append(
+				{
+					"when": str(m.posting_datetime), "name": row["name"], "unit": row["unit"],
+					"expected": m.qty_after_transaction - m.actual_qty, "counted": m.qty_after_transaction,
+					"diff": m.actual_qty, "value": m.stock_value_difference, "by": m.made_by,
+				}
+			)
+			if m.actual_qty < 0:
+				row["missing"] += out_qty
+				row["missing_value"] += out_value
+				by_day[str(m.posting_datetime)[:10]] += out_value
+				reasons["Missing when counted"]["value"] += out_value
+				reasons["Missing when counted"]["times"] += 1
+	used_value = sum(r["used_value"] for r in rows.values())
+	lost = sum(r["lost_value"] + r["missing_value"] for r in rows.values())
+	by_item = [
+		{**r, "loss_value": r["lost_value"] + r["missing_value"],
+		 "loss_pct": round(100 * (r["lost_value"] + r["missing_value"]) / (r["used_value"] + r["lost_value"] + r["missing_value"]), 1)
+		 if (r["used_value"] + r["lost_value"] + r["missing_value"]) > 0 else 0.0}
+		for r in rows.values()
+		if r["used"] or r["lost_value"] or r["missing_value"] or r["left"]
+	]
+	by_item.sort(key=lambda r: (-r["loss_value"], r["name"]))
+	return {
+		"empty": False,
+		"stock_value": sum(r["left_value"] for r in rows.values()),
+		"used_value": used_value,
+		"lost_value": lost,
+		"lost_pct": round(100 * lost / (used_value + lost), 1) if (used_value + lost) > 0 else 0.0,
+		"reasons": sorted(({"reason": k, **v} for k, v in reasons.items()), key=lambda r: -r["value"]),
+		"days": [{"date": d, "value": v} for d, v in sorted(by_day.items())],
+		"items": by_item,
+		"log": log[:100],
+		"counts": counts[:300],
+	}
 
 
 def low_stock(branches):

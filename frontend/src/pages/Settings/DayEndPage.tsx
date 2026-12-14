@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { call, parseFrappeError } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
-import { Card, Select, SelectItem, SkeletonCard, showToast } from '@trevo/ui';
+import { Card, Select, SelectItem, SkeletonCard, Switch, showToast } from '@trevo/ui';
+import { stockService } from '../../services/stock';
 import { SettingsHeader } from './SettingsHome';
 
 const API = 'trevo.trevo.api.trevo_business_day';
@@ -20,6 +21,7 @@ interface BranchDay {
 export const DayEndPage: React.FC = () => {
   const [rows, setRows] = useState<BranchDay[] | null>(null);
   const [saving, setSaving] = useState(false);
+  const [check, setCheck] = useState<boolean | null>(null);
 
   useEffect(() => {
     call
@@ -30,6 +32,18 @@ export const DayEndPage: React.FC = () => {
         showToast.error(parseFrappeError(e));
       });
   }, []);
+
+  useEffect(() => {
+    stockService.dayEndCheck().then(setCheck).catch(() => setCheck(null));
+  }, []);
+
+  async function toggleCheck(on: boolean) {
+    try {
+      setCheck(await stockService.setDayEndCheck(on));
+    } catch (e) {
+      showToast.error(parseFrappeError(e));
+    }
+  }
 
   async function save(branch: string, hour: number) {
     setSaving(true);
@@ -76,6 +90,18 @@ export const DayEndPage: React.FC = () => {
             </p>
           </Card>
         ))
+      )}
+      {check !== null && (
+        <Card className="flex items-start justify-between gap-4 p-5">
+          <div>
+            <label htmlFor="day-end-check" className="block font-semibold text-gray-900">Count the stock at day end</label>
+            <p className="mt-1 text-sm text-gray-500">
+              At closing, someone counts the shelf. Trevo compares it with what should be there and shows what went missing or was wasted.
+              It starts switched on for the Hotel strict level in Kitchen to table, and off for a cafe or restaurant. You can change it here at any time.
+            </p>
+          </div>
+          <Switch id="day-end-check" checked={check} onCheckedChange={(v) => void toggleCheck(v)} aria-label="Count the stock at day end" />
+        </Card>
       )}
     </div>
   );

@@ -14,6 +14,8 @@ def after_install():
         make_menu_fields()
         from trevo.trevo.api.trevo_variants import make_custom_fields as make_variant_fields
         make_variant_fields()
+        from trevo.trevo.api.trevo_ird import make_custom_fields as make_ird_fields
+        make_ird_fields()
         from trevo.patches.v2_0.trevo_print_formats import make_custom_fields as make_print_format_fields
         make_print_format_fields()
         from trevo.patches.v2_0.trevo_payment_first import make_custom_fields as make_estimate_field
