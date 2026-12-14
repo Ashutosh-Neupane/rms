@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
-import { nextId } from '../utils/id';
-import { uniqueShortCode, generateTableNames, isAutoTableName } from '../utils/shortCode';
+import { useRoomsAndTables } from './useRoomsAndTables';
+import { useSetupLists } from './useSetupLists';
 
 export interface BranchData {
   branchName: string;
@@ -73,14 +73,7 @@ export const SECTION_ORDER: SectionId[] = ['branch', 'rooms', 'tables', 'menu', 
  * list or empty menu breaks POS Profile creation, so these can't be skipped,
  * only edited (they always carry at least their seeded default row). */
 
-export function generateRandomPassword(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-  let pwd = '';
-  for (let i = 0; i < 8; i += 1) {
-    pwd += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return `Pass@${pwd}`;
-}
+export { generateRandomPassword } from '../utils/password';
 
 export interface ConfigureState {
   activeSection: SectionId;
@@ -169,52 +162,15 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
     }
   );
 
-  const [rooms, setRooms] = useState<RoomData[]>(
-    persisted?.rooms || [{ id: nextId('room'), name: 'Main Dining', tableCount: 4, prefix: 'MD' }]
-  );
+  const { rooms, tables, addRoom, renameRoom, deleteRoom, previewShrink, setRoomTableCount, renameTable, updateTableSeats, setSeatsForRoom, deleteTable } =
+    useRoomsAndTables(persisted?.rooms, persisted?.tables);
 
-  const [tables, setTables] = useState<TableData[]>(
-    persisted?.tables ||
-      generateTableNames('MD', 4).map((name) => ({
-        id: nextId('table'),
-        name,
-        seats: 4,
-        room: 'Main Dining',
-        auto: true,
-      }))
-  );
+  const {
+    menuItems, menuFile, taxConfig, paymentMethods, users,
+    addMenuItem, addMenuItems, updateMenuItem, deleteMenuItem, setMenuFile, updateTaxConfig,
+    addPaymentMethod, updatePaymentMethod, deletePaymentMethod, addUser, updateUser, deleteUser,
+  } = useSetupLists(persisted);
 
-  const [menuItems, setMenuItems] = useState<MenuItemData[]>(
-    persisted?.menuItems || [
-      { id: nextId('menu'), name: 'Pizza',   course: 'Main Course', price: 250 },
-      { id: nextId('menu'), name: 'Burger',  course: 'Main Course', price: 180 },
-      { id: nextId('menu'), name: 'Fries',   course: 'Starters',   price: 80  },
-      { id: nextId('menu'), name: 'Wings',   course: 'Starters',   price: 120 },
-      { id: nextId('menu'), name: 'Coffee',  course: 'Beverages',  price: 60  },
-    ]
-  );
-
-  const [menuFile, setMenuFileState] = useState<File | null>(null);
-
-  const [taxConfig, setTaxConfig] = useState<TaxConfigData>(
-    persisted?.taxConfig || { taxType: 'Inclusive', taxPercentage: 5 }
-  );
-
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodData[]>(
-    persisted?.paymentMethods || [{ id: nextId('pm'), name: 'Cash' }]
-  );
-
-  const [users, setUsers] = useState<UserData[]>(
-    persisted?.users || [
-      {
-        id: nextId('user'),
-        email: 'cashier@example.com',
-        name: 'Cashier',
-        passwordPlaceholder: generateRandomPassword(),
-        role: 'Trevo Cashier',
-      },
-    ]
-  );
 
   useEffect(() => {
     async function loadCompanyDefault() {
@@ -300,197 +256,7 @@ export function ConfigureProvider({ children }: { children: ReactNode }) {
     setBranch((prev) => ({ ...prev, ...data }));
   }, []);
 
-  // ---- Rooms / Tables -----------------------------------------------------
 
-  const addRoom = useCallback(
-    (name: string, tableCount: number) => {
-      const taken = new Set(rooms.map((r) => r.prefix));
-      const prefix = uniqueShortCode(name, taken);
-      const roomId = nextId('room');
-      const count = Math.max(0, tableCount);
-
-      setRooms((prev) => [...prev, { id: roomId, name, tableCount: count, prefix }]);
-
-      if (count > 0) {
-        const names = generateTableNames(prefix, count);
-        setTables((prev) => [
-          ...prev,
-          ...names.map((tableName) => ({ id: nextId('table'), name: tableName, seats: 4, room: name, auto: true })),
-        ]);
-      }
-    },
-    [rooms]
-  );
-
-  const renameRoom = useCallback(
-    (id: string, newName: string) => {
-      const room = rooms.find((r) => r.id === id);
-      if (!room || room.name === newName) return;
-
-      const taken = new Set(rooms.filter((r) => r.id !== id).map((r) => r.prefix));
-      const newPrefix = uniqueShortCode(newName, taken);
-      const oldName = room.name;
-      const oldPrefix = room.prefix;
-
-      setTables((prevTables) => {
-        // Renumber only tables still matching this room's auto pattern; leave
-        // manually-renamed tables' names alone, but always fix the room link
-        // (a stale link is a hard "reqd Link" failure server-side).
-        const roomTables = prevTables.filter((t) => t.room === oldName);
-        const autoTables = roomTables.filter((t) => t.auto && isAutoTableName(t.name, oldPrefix));
-        const newNames = generateTableNames(newPrefix, autoTables.length);
-        let autoIdx = 0;
-
-        return prevTables.map((t) => {
-          if (t.room !== oldName) return t;
-          if (t.auto && isAutoTableName(t.name, oldPrefix)) {
-            const renamed = { ...t, room: newName, name: newNames[autoIdx] };
-            autoIdx += 1;
-            return renamed;
-          }
-          return { ...t, room: newName };
-        });
-      });
-
-      setRooms((prevRooms) =>
-        prevRooms.map((r) => (r.id === id ? { ...r, name: newName, prefix: newPrefix } : r))
-      );
-    },
-    [rooms]
-  );
-
-  const deleteRoom = useCallback(
-    (id: string) => {
-      const room = rooms.find((r) => r.id === id);
-      if (room) {
-        setTables((prevTables) => prevTables.filter((t) => t.room !== room.name));
-      }
-      setRooms((prevRooms) => prevRooms.filter((r) => r.id !== id));
-    },
-    [rooms]
-  );
-
-  const previewShrink = useCallback(
-    (roomId: string, newCount: number): TableData[] => {
-      const room = rooms.find((r) => r.id === roomId);
-      if (!room) return [];
-      const roomTables = tables.filter((t) => t.room === room.name);
-      if (newCount >= roomTables.length) return [];
-      return roomTables.slice(newCount);
-    },
-    [rooms, tables]
-  );
-
-  const setRoomTableCount = useCallback(
-    (roomId: string, newCount: number, confirmedRemovalIds?: string[]) => {
-      const room = rooms.find((r) => r.id === roomId);
-      if (!room) return;
-      const roomTables = tables.filter((t) => t.room === room.name);
-      const count = Math.max(0, newCount);
-
-      if (count >= roomTables.length) {
-        // Growing (or unchanged): always safe, append new auto tables.
-        const toAdd = count - roomTables.length;
-        if (toAdd > 0) {
-          const highestAutoIndex = roomTables
-            .filter((t) => t.auto && isAutoTableName(t.name, room.prefix))
-            .reduce((max, t) => Math.max(max, parseInt(t.name.split('-').pop() || '0', 10)), 0);
-          const startIndex = Math.max(highestAutoIndex + 1, roomTables.length + 1);
-          const newNames = generateTableNames(room.prefix, toAdd, startIndex);
-          setTables((prev) => [
-            ...prev,
-            ...newNames.map((name) => ({ id: nextId('table'), name, seats: 4, room: room.name, auto: true })),
-          ]);
-        }
-        setRooms((prev) => prev.map((r) => (r.id === roomId ? { ...r, tableCount: count } : r)));
-        return;
-      }
-
-      // Shrinking: only apply if the caller confirmed exactly the trailing
-      // tables that would be removed (never silently drop data — plan D-Q3).
-      const toRemove = roomTables.slice(count);
-      const toRemoveIds = new Set(toRemove.map((t) => t.id));
-      const confirmedSet = new Set(confirmedRemovalIds || []);
-      const matches =
-        toRemove.length > 0 && toRemove.every((t) => confirmedSet.has(t.id)) && confirmedSet.size === toRemoveIds.size;
-      if (!matches) return;
-
-      setTables((prev) => prev.filter((t) => !toRemoveIds.has(t.id)));
-      setRooms((prev) => prev.map((r) => (r.id === roomId ? { ...r, tableCount: count } : r)));
-    },
-    [rooms, tables]
-  );
-
-  const renameTable = useCallback((id: string, name: string) => {
-    setTables((prev) => prev.map((t) => (t.id === id ? { ...t, name, auto: false } : t)));
-  }, []);
-
-  const updateTableSeats = useCallback((id: string, seats: number) => {
-    setTables((prev) => prev.map((t) => (t.id === id ? { ...t, seats } : t)));
-  }, []);
-
-  const setSeatsForRoom = useCallback(
-    (roomId: string, seats: number) => {
-      const room = rooms.find((r) => r.id === roomId);
-      if (!room) return;
-      setTables((prev) => prev.map((t) => (t.room === room.name ? { ...t, seats } : t)));
-    },
-    [rooms]
-  );
-
-  const deleteTable = useCallback((id: string) => {
-    setTables((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  // ---- Menu / Payment / Users ---------------------------------------------
-
-  const addMenuItem = useCallback((item: Omit<MenuItemData, 'id'>) => {
-    setMenuItems((prev) => [...prev, { ...item, id: nextId('menu') }]);
-  }, []);
-
-  const addMenuItems = useCallback((items: Omit<MenuItemData, 'id'>[]) => {
-    setMenuItems((prev) => [...prev, ...items.map((item) => ({ ...item, id: nextId('menu') }))]);
-  }, []);
-
-  const updateMenuItem = useCallback((id: string, item: Partial<MenuItemData>) => {
-    setMenuItems((prev) => prev.map((m) => (m.id === id ? { ...m, ...item } : m)));
-  }, []);
-
-  const deleteMenuItem = useCallback((id: string) => {
-    setMenuItems((prev) => prev.filter((m) => m.id !== id));
-  }, []);
-
-  const setMenuFile = useCallback((file: File | null) => {
-    setMenuFileState(file);
-  }, []);
-
-  const updateTaxConfig = useCallback((config: Partial<TaxConfigData>) => {
-    setTaxConfig((prev) => ({ ...prev, ...config }));
-  }, []);
-
-  const addPaymentMethod = useCallback((method: Omit<PaymentMethodData, 'id'>) => {
-    setPaymentMethods((prev) => [...prev, { ...method, id: nextId('pm') }]);
-  }, []);
-
-  const updatePaymentMethod = useCallback((id: string, method: Partial<PaymentMethodData>) => {
-    setPaymentMethods((prev) => prev.map((p) => (p.id === id ? { ...p, ...method } : p)));
-  }, []);
-
-  const deletePaymentMethod = useCallback((id: string) => {
-    setPaymentMethods((prev) => prev.filter((p) => p.id !== id));
-  }, []);
-
-  const addUser = useCallback((user: Omit<UserData, 'id'>) => {
-    setUsers((prev) => [...prev, { ...user, id: nextId('user') }]);
-  }, []);
-
-  const updateUser = useCallback((id: string, user: Partial<UserData>) => {
-    setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...user } : u)));
-  }, []);
-
-  const deleteUser = useCallback((id: string) => {
-    setUsers((prev) => prev.filter((u) => u.id !== id));
-  }, []);
 
   const value = useMemo<ConfigureContextType>(() => ({
     activeSection,
