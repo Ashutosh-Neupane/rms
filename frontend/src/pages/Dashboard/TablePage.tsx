@@ -4,7 +4,7 @@ import { Grid, Plus, List, LayoutTemplate } from 'lucide-react';
 import { Button, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
 import { TableForm, TableGrid, TableList, type TableFormValues, type TrevoTableRecord } from '../../components/tables/TableParts';
 import { dashboardService } from '../../services/dashboard';
-import { call } from '@trevo/core';
+import { tableService } from '../../services/tables';
 import SideDrawer from '../../components/layout/SideDrawer';
 import TableLayoutView from './TableLayoutView';
 
@@ -107,7 +107,6 @@ export const TablePage: React.FC = () => {
   const handleSaveTable = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTable.table_name) return;
-
     if (!newTable.restaurant_room || !newTable.restaurant_room.trim()) {
       showToast.warning('Please select a room for the table');
       return;
@@ -116,93 +115,18 @@ export const TablePage: React.FC = () => {
     setSaving(true);
     try {
       if (editingTable) {
-        const original = {
-          table_name: editingTable.table_name || editingTable.name || '',
-          no_of_seats: Number.parseInt(String(editingTable.no_of_seats ?? ''), 10) || 0,
-          minimum_seating: Number.parseInt(String(editingTable.minimum_seating ?? ''), 10) || 0,
-          branch: editingTable.branch || '',
-          restaurant_room: editingTable.restaurant_room || '',
-          table_shape: editingTable.table_shape || 'Square',
-          is_take_away: editingTable.is_take_away ? 1 : 0,
-        };
-        const current = {
-          table_name: newTable.table_name || '',
-          no_of_seats: Number.parseInt(String(newTable.no_of_seats ?? ''), 10) || 0,
-          minimum_seating: Number.parseInt(String(newTable.minimum_seating ?? ''), 10) || 0,
-          branch: newTable.branch || '',
-          restaurant_room: newTable.restaurant_room || '',
-          table_shape: newTable.table_shape || 'Square',
-          is_take_away: newTable.is_take_away ? 1 : 0,
-        };
-        if (JSON.stringify(original) === JSON.stringify(current)) {
+        if (!tableService.hasChanges(editingTable, newTable)) {
           showToast.warning('No changes in document');
-          setSaving(false);
           return;
         }
-
-        let currentName = editingTable.name;
-        const branchName = newTable.branch || activeBranchId;
-        const uniqueTableName = `${newTable.table_name} - ${branchName}`;
-        if (uniqueTableName !== editingTable.name) {
-          await call('frappe.client.rename_doc', {
-            doctype: 'Trevo Table',
-            old_name: editingTable.name,
-            new_name: uniqueTableName,
-          });
-          currentName = uniqueTableName;
-        }
-
-        await call('frappe.client.set_value', {
-          doctype: 'Trevo Table',
-          name: currentName,
-          fieldname: {
-            table_name: newTable.table_name,
-            no_of_seats: parseInt(newTable.no_of_seats),
-            minimum_seating: parseInt(newTable.minimum_seating),
-            branch: newTable.branch,
-            restaurant_room: newTable.restaurant_room,
-            table_shape: newTable.table_shape,
-            is_take_away: newTable.is_take_away ? 1 : 0,
-          },
-        });
+        await tableService.update(editingTable, newTable, activeBranchId);
       } else {
-        let restaurantName = '';
-        if (newTable.branch) {
-          try {
-            const resList = await call<{ name: string }[] | { message?: { name: string }[] }>('frappe.client.get_list', {
-              doctype: 'Trevo Restaurant',
-              filters: [['branch', '=', newTable.branch]],
-              fields: ['name'],
-              limit: 1
-            });
-            const records = Array.isArray(resList) ? resList : resList.message ?? [];
-            restaurantName = records[0]?.name ?? '';
-          } catch (err) {
-            console.error('Failed to fetch restaurant for branch', err);
-          }
-        }
-        if (!restaurantName) {
+        const restaurant = await tableService.restaurantOf(newTable.branch);
+        if (!restaurant) {
           showToast.error('No restaurant configured for this branch — set one up first');
           return;
         }
-
-        const branchName = newTable.branch || activeBranchId;
-        const uniqueTableName = `${newTable.table_name} - ${branchName}`;
-
-        await call('frappe.client.insert', {
-          doc: {
-            doctype: 'Trevo Table',
-            name: uniqueTableName,
-            table_name: newTable.table_name,
-            restaurant: restaurantName,
-            no_of_seats: parseInt(newTable.no_of_seats),
-            minimum_seating: parseInt(newTable.minimum_seating),
-            branch: newTable.branch || undefined,
-            restaurant_room: newTable.restaurant_room,
-            table_shape: newTable.table_shape,
-            is_take_away: newTable.is_take_away ? 1 : 0,
-          },
-        });
+        await tableService.create(newTable, restaurant, activeBranchId);
       }
       showToast.success('Table saved');
       fetchTables();

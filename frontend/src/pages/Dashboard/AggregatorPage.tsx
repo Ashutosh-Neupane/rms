@@ -4,22 +4,11 @@ import { Plus, Store } from 'lucide-react';
 import { Button, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
 import { call, parseFrappeError } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
+import { aggregatorService } from '../../services/aggregators';
 import { AddAggregatorDialog, AggregatorTable, EditAggregatorDialog, type AggregatorSetting } from '../../components/aggregators/AggregatorParts';
 
 interface BranchAggregatorData {
   custom_aggregator_settings?: AggregatorSetting[];
-}
-
-function isDuplicateEntryError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const record = error as Record<string, unknown>;
-  const response = record.responseJSON;
-  const responseRecord = typeof response === 'object' && response !== null
-    ? response as Record<string, unknown>
-    : {};
-  const errorType = record.exc_type ?? responseRecord.exc_type;
-  return errorType === 'DuplicateEntryError' ||
-    parseFrappeError(error, '').toLowerCase().includes('already exists');
 }
 
 export const AggregatorPage: React.FC = () => {
@@ -114,82 +103,21 @@ export const AggregatorPage: React.FC = () => {
     e.preventDefault();
     const branchToUpdate = activeBranchId === 'all' ? branches[0]?.name : activeBranchId;
     if (!newAggregatorName || !branchToUpdate) return;
-    
+
     setSaving(true);
     try {
-      // 1. Automatically create/ensure Customer document exists
-      await call('frappe.client.insert', {
-        doc: {
-          doctype: 'Customer',
-          customer_name: newAggregatorName,
-          customer_group: 'Commercial',
-          territory: 'All Territories'
-        }
-      }).catch((error: unknown) => {
-        if (isDuplicateEntryError(error)) {
-          console.log('Customer record already exists:', newAggregatorName);
-        } else {
-          throw error;
-        }
-      });
-
-      // 2. Automatically create/ensure Price List document exists
-      await call('frappe.client.insert', {
-        doc: {
-          doctype: 'Price List',
-          price_list_name: newAggregatorName,
-          selling: 1,
-          currency: 'INR'
-        }
-      }).catch((error: unknown) => {
-        if (isDuplicateEntryError(error)) {
-          console.log('Price List already exists:', newAggregatorName);
-        } else {
-          throw error;
-        }
-      });
-
-      // 3. Automatically create/ensure Mode of Payment document exists
-      await call('frappe.client.insert', {
-        doc: {
-          doctype: 'Mode of Payment',
-          mode_of_payment: newAggregatorName,
-          type: 'Bank'
-        }
-      }).catch((error: unknown) => {
-        if (isDuplicateEntryError(error)) {
-          console.log('Mode of Payment already exists:', newAggregatorName);
-        } else {
-          throw error;
-        }
-      });
-
-      // 4. Update Branch custom_aggregator_settings row with linked records
-      const res = await call<FrappeResponse<BranchAggregatorData>>('frappe.client.get', {
-        doctype: 'Branch',
-        name: branchToUpdate
-      });
-      const record = res.message;
-
-      const updatedAggregators = [
-        ...(record.custom_aggregator_settings || []),
+      await aggregatorService.ensureRecords(newAggregatorName);
+      const current = await aggregatorService.list(branchToUpdate);
+      await aggregatorService.save(branchToUpdate, [
+        ...current,
         {
           aggregator: newAggregatorName,
           customer: newAggregatorName,
           price_list: newAggregatorName,
           mode_of_payments: newAggregatorName,
-          mode_of_payment: newAggregatorName
-        }
-      ];
-
-      await call('frappe.client.set_value', {
-        doctype: 'Branch',
-        name: branchToUpdate,
-        fieldname: {
-          custom_aggregator_settings: updatedAggregators
-        }
-      });
-
+          mode_of_payment: newAggregatorName,
+        },
+      ]);
       await fetchBranchAggregators();
       await fetchDropdownOptions();
       setIsAddOpen(false);
@@ -248,45 +176,17 @@ export const AggregatorPage: React.FC = () => {
 
     setSaving(true);
     try {
-      // Ensure Customer exists if aggregator name changed
-      await call('frappe.client.insert', {
-        doc: {
-          doctype: 'Customer',
-          customer_name: editForm.aggregator,
-          customer_group: 'Commercial',
-          territory: 'All Territories'
-        }
-      }).catch((error: unknown) => {
-        if (isDuplicateEntryError(error)) {
-          console.log('Customer record already exists:', editForm.aggregator);
-        } else {
-          throw error;
-        }
-      });
-
-      const res = await call<FrappeResponse<BranchAggregatorData>>('frappe.client.get', {
-        doctype: 'Branch',
-        name: branchToUpdate
-      });
-      const record = res.message;
-      const currentList = [...(record.custom_aggregator_settings || [])];
-
-      currentList[editingIndex] = {
-        ...currentList[editingIndex],
+      await aggregatorService.ensureCustomer(editForm.aggregator);
+      const list = await aggregatorService.list(branchToUpdate);
+      list[editingIndex] = {
+        ...list[editingIndex],
         aggregator: editForm.aggregator,
         customer: editForm.aggregator,
         price_list: editForm.price_list || '',
         mode_of_payments: editForm.mode_of_payment || '',
-        mode_of_payment: editForm.mode_of_payment || ''
+        mode_of_payment: editForm.mode_of_payment || '',
       };
-
-      await call('frappe.client.set_value', {
-        doctype: 'Branch',
-        name: branchToUpdate,
-        fieldname: {
-          custom_aggregator_settings: currentList
-        }
-      });
+      await aggregatorService.save(branchToUpdate, list);
 
       showToast.success('Aggregator updated successfully');
       setEditingIndex(null);
