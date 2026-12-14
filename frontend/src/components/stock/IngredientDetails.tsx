@@ -4,7 +4,7 @@ import { ChefHat, ShoppingCart, Undo2 } from 'lucide-react';
 import { formatCurrency, parseFrappeError } from '@trevo/core';
 import { Button, Input, SegmentedControl, SkeletonRows, cn, showToast } from '@trevo/ui';
 import SideDrawer from '../layout/SideDrawer';
-import { BIG_UNIT, SMALL_UNIT, UNIT_SIZE, formatQty, stockService, type Ingredient, type Movement } from '../../services/stock';
+import { BIG_UNIT, SMALL_UNIT, UNIT_SIZE, formatQty, stockService, type Ingredient, type Movement, type StockUnit } from '../../services/stock';
 import { Field, NumberField } from './fields';
 
 const REASONS = ['Wasted', 'Staff meal', 'Other use'];
@@ -18,6 +18,77 @@ interface Props {
   onBuy: () => void;
   onRecipe: () => void;
 }
+
+interface TakeOutProps {
+  unit: StockUnit;
+  reason: string;
+  setReason: (reason: string) => void;
+  qty: string;
+  setQty: (qty: string) => void;
+  note: string;
+  setNote: (note: string) => void;
+  busy: boolean;
+  onTakeOut: () => void;
+}
+
+/** Take stock out for wastage, staff meals and the like. */
+const TakeOutSection: React.FC<TakeOutProps> = ({ unit, reason, setReason, qty, setQty, note, setNote, busy, onTakeOut }) => (
+  <section className="space-y-3 rounded-xl border border-gray-200 p-3">
+    <h3 className="text-sm font-semibold text-gray-700">Take out of stock</h3>
+    <SegmentedControl aria-label="Reason" value={reason} onValueChange={setReason} options={REASONS.map((r) => ({ value: r, label: r }))} />
+    <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_auto]">
+      <NumberField value={qty} onChange={setQty} suffix={SMALL_UNIT[unit]} label="Amount to take out" placeholder="Amount" />
+      <Input value={note} maxLength={200} aria-label="Note" placeholder="Note (optional)" onChange={(e) => setNote(e.target.value)} />
+      <Button type="button" variant="outline" disabled={busy || !(Number(qty) > 0)} onClick={onTakeOut}>Take out</Button>
+    </div>
+  </section>
+);
+
+interface HistoryProps {
+  history: Movement[] | null;
+  unit: StockUnit;
+  busy: boolean;
+  confirmUndo: string | null;
+  setConfirmUndo: (voucher: string | null) => void;
+  onUndo: (voucher: string) => void;
+}
+
+const MovementRow: React.FC<Omit<HistoryProps, 'history'> & { m: Movement }> = ({ m, unit, busy, confirmUndo, setConfirmUndo, onUndo }) => (
+  <li className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm">
+    <div className="min-w-0">
+      <p className="font-medium text-gray-900">{m.reason}</p>
+      <p className="truncate text-xs text-gray-500">{format(new Date(m.when.replace(' ', 'T')), 'd MMM, h:mm a')}{m.note ? ` · ${m.note}` : ''}</p>
+    </div>
+    <div className="flex shrink-0 items-center gap-2">
+      <span className={cn('font-semibold tabular-nums', m.qty > 0 ? 'text-green-700' : 'text-gray-700')}>{m.qty > 0 ? '+' : ''}{formatQty(m.qty, unit)}</span>
+      {m.can_undo && (confirmUndo === m.voucher ? (
+        <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={() => { setConfirmUndo(null); onUndo(m.voucher); }}>
+          {m.reason === 'Bought' ? 'Cancel whole bill?' : 'Undo?'}
+        </Button>
+      ) : (
+        <Button type="button" variant="ghost" size="icon" className="text-gray-500" disabled={busy} aria-label={`Undo ${m.reason}`} onClick={() => setConfirmUndo(m.voucher)}>
+          <Undo2 className="h-4 w-4" />
+        </Button>
+      ))}
+    </div>
+  </li>
+);
+
+/** What went in and out of this ingredient, newest first, with Undo. */
+const MovementHistory: React.FC<HistoryProps> = ({ history, ...row }) => (
+  <section>
+    <h3 className="mb-1 text-sm font-semibold text-gray-700">History</h3>
+    {history === null ? (
+      <SkeletonRows rows={3} />
+    ) : history.length === 0 ? (
+      <p className="text-sm text-gray-500">Nothing yet.</p>
+    ) : (
+      <ul className="divide-y divide-gray-100">
+        {history.map((m) => <MovementRow key={m.voucher} m={m} {...row} />)}
+      </ul>
+    )}
+  </section>
+);
 
 /** One ingredient: take stock out, see its history, change it. Mount it to open it. */
 export function IngredientDetails({ branch, ingredient: ing, onClose, onChanged, onBuy, onRecipe }: Props) {
@@ -84,17 +155,7 @@ export function IngredientDetails({ branch, ingredient: ing, onClose, onChanged,
           )}
         </div>
 
-        {!ing.made && (
-          <section className="space-y-3 rounded-xl border border-gray-200 p-3">
-            <h3 className="text-sm font-semibold text-gray-700">Take out of stock</h3>
-            <SegmentedControl aria-label="Reason" value={reason} onValueChange={setReason} options={REASONS.map((r) => ({ value: r, label: r }))} />
-            <div className="grid gap-2 sm:grid-cols-[9rem_minmax(0,1fr)_auto]">
-              <NumberField value={qty} onChange={setQty} suffix={SMALL_UNIT[ing.unit]} label="Amount to take out" placeholder="Amount" />
-              <Input value={note} maxLength={200} aria-label="Note" placeholder="Note (optional)" onChange={(e) => setNote(e.target.value)} />
-              <Button type="button" variant="outline" disabled={busy || !(Number(qty) > 0)} onClick={takeOut}>Take out</Button>
-            </div>
-          </section>
-        )}
+        {!ing.made && <TakeOutSection unit={ing.unit} reason={reason} setReason={setReason} qty={qty} setQty={setQty} note={note} setNote={setNote} busy={busy} onTakeOut={takeOut} />}
 
         <section className="space-y-3">
           <Field label="Name" htmlFor="edit-ing-name">
@@ -119,39 +180,7 @@ export function IngredientDetails({ branch, ingredient: ing, onClose, onChanged,
           </div>
         </section>
 
-        {!ing.made && (
-          <section>
-            <h3 className="mb-1 text-sm font-semibold text-gray-700">History</h3>
-            {history === null ? (
-              <SkeletonRows rows={3} />
-            ) : history.length === 0 ? (
-              <p className="text-sm text-gray-500">Nothing yet.</p>
-            ) : (
-              <ul className="divide-y divide-gray-100">
-                {history.map((m) => (
-                  <li key={m.voucher} className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm">
-                    <div className="min-w-0">
-                      <p className="font-medium text-gray-900">{m.reason}</p>
-                      <p className="truncate text-xs text-gray-500">{format(new Date(m.when.replace(' ', 'T')), 'd MMM, h:mm a')}{m.note ? ` · ${m.note}` : ''}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className={cn('font-semibold tabular-nums', m.qty > 0 ? 'text-green-700' : 'text-gray-700')}>{m.qty > 0 ? '+' : ''}{formatQty(m.qty, ing.unit)}</span>
-                      {m.can_undo && (confirmUndo === m.voucher ? (
-                        <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={() => { setConfirmUndo(null); void run(() => stockService.undo(branch, m.voucher), 'Undone'); }}>
-                          {m.reason === 'Bought' ? 'Cancel whole bill?' : 'Undo?'}
-                        </Button>
-                      ) : (
-                        <Button type="button" variant="ghost" size="icon" className="text-gray-500" disabled={busy} aria-label={`Undo ${m.reason}`} onClick={() => setConfirmUndo(m.voucher)}>
-                          <Undo2 className="h-4 w-4" />
-                        </Button>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
+        {!ing.made && <MovementHistory history={history} unit={ing.unit} busy={busy} confirmUndo={confirmUndo} setConfirmUndo={setConfirmUndo} onUndo={(voucher) => void run(() => stockService.undo(branch, voucher), 'Undone')} />}
       </div>
     </SideDrawer>
   );

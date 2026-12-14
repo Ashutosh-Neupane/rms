@@ -26,8 +26,99 @@ interface Line {
   qty: string;
 }
 
+const NEW_INGREDIENT = 'CREATE_NEW_INGREDIENT';
+
 let nextKey = 1;
 const newLine = (item = '', qty = ''): Line => ({ key: nextKey++, item, qty });
+
+interface CostSummaryProps {
+  isEmpty: boolean;
+  hadRecipe: boolean;
+  isMade: boolean;
+  batchCost: number;
+  unitCost: number;
+  price?: number;
+  percent: number;
+  unknownCost: boolean;
+}
+
+/** Food cost (or batch cost) shown beside the Save button. */
+const CostSummary: React.FC<CostSummaryProps> = ({ isEmpty, hadRecipe, isMade, batchCost, unitCost, price, percent, unknownCost }) => {
+  if (isEmpty) {
+    return <div className="text-sm"><span className="text-gray-500">{hadRecipe ? 'Saving now removes the recipe' : 'No ingredients yet'}</span></div>;
+  }
+  return (
+    <div className="text-sm">
+      <span className="font-semibold text-gray-900">
+        {isMade ? 'Batch' : 'Food'} cost {formatCurrency(isMade ? batchCost : unitCost)}
+      </span>
+      {!isMade && !!price && !unknownCost && (
+        <span className={cn('ms-2', percent > 40 ? 'text-amber-700' : 'text-gray-500')}>{Math.round(percent)}% of {formatCurrency(price)}</span>
+      )}
+      {unknownCost && <p className="text-xs text-amber-700">Some ingredients have no price yet</p>}
+    </div>
+  );
+};
+
+/** Shown while a dish has no recipe: copy another dish's, or mark it bought ready-made. */
+const RecipeStarter: React.FC<{ copyable: DishRecipe[]; onCopy: (item: string) => void; onReady: () => void }> = ({ copyable, onCopy, onReady }) => (
+  <div className="flex flex-wrap items-end gap-3 rounded-xl bg-gray-50 p-3">
+    {copyable.length > 0 && (
+      <div className="min-w-52 flex-1">
+        <Field label="Copy from another dish">
+          <SearchableSelect
+            id="copy-recipe"
+            strict
+            value=""
+            placeholder="Choose a dish"
+            options={copyable.map((d) => ({ value: d.item, label: d.name }))}
+            onChange={(_, v) => onCopy(v)}
+          />
+        </Field>
+      </div>
+    )}
+    <Button type="button" variant="outline" className="gap-2 max-sm:w-full" onClick={onReady}>
+      <ShoppingBag className="h-4 w-4" /> Bought ready-made (Coke, water)
+    </Button>
+  </div>
+);
+
+interface LineRowProps {
+  line: Line;
+  ingredient?: Ingredient;
+  options: { value: string; label: string }[];
+  onPick: (value: string) => void;
+  onQty: (qty: string) => void;
+  onRemove: () => void;
+}
+
+const RecipeLineRow: React.FC<LineRowProps> = ({ line, ingredient, options, onPick, onQty, onRemove }) => {
+  const cost = ingredient?.cost ? ingredient.cost * (Number(line.qty) || 0) : null;
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-2 max-sm:rounded-xl max-sm:border max-sm:border-gray-200 max-sm:p-2 sm:grid-cols-[minmax(0,1fr)_9rem_6rem_2.75rem]">
+      <SearchableSelect
+        id={`ingredient-${line.key}`}
+        strict
+        className="max-sm:col-span-3"
+        value={line.item}
+        placeholder="Choose an ingredient"
+        options={options}
+        onChange={(_, v) => onPick(v)}
+      />
+      <NumberField
+        value={line.qty}
+        onChange={onQty}
+        suffix={ingredient ? SMALL_UNIT[ingredient.unit] : undefined}
+        label={`Amount of ${ingredient?.name ?? 'ingredient'}`}
+        placeholder="Amount"
+      />
+      <span className="text-end text-sm tabular-nums text-gray-500">{cost === null ? '' : formatCurrency(cost)}</span>
+      <Button type="button" variant="ghost" size="icon" className="text-gray-500" aria-label={`Remove ${ingredient?.name ?? 'line'}`} onClick={onRemove}>
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </li>
+  );
+};
 
 /** What goes into one dish (or one batch of a sauce). Mount it to open it. */
 export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onSaved }: Props) {
@@ -95,6 +186,18 @@ export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onS
   const update = (key: number, patch: Partial<Line>) => setLines((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const remove = (key: number) => setLines((rows) => (rows.length === 1 ? [newLine()] : rows.filter((r) => r.key !== key)));
 
+  const copyFrom = (from: string) => {
+    applyRecipe(from).catch((err: unknown) => showToast.error(parseFrappeError(err, 'Could not copy the recipe')));
+  };
+
+  /** Ingredients still free for this line: not the dish itself, not used on another line. */
+  const lineOptions = (line: Line) => [
+    ...ingredients
+      .filter((i) => i.item !== item && (i.item === line.item || !lines.some((l) => l.item === i.item)))
+      .map((i) => ({ value: i.item, label: i.name })),
+    { value: NEW_INGREDIENT, label: '+ New ingredient' },
+  ];
+
   const ingredientAdded = async (added: string) => {
     const target = adding;
     setAdding(null);
@@ -129,21 +232,7 @@ export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onS
         size="lg"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm">
-              {isEmpty ? (
-                <span className="text-gray-500">{hadRecipe ? 'Saving now removes the recipe' : 'No ingredients yet'}</span>
-              ) : (
-                <>
-                  <span className="font-semibold text-gray-900">
-                    {madeUnit ? 'Batch' : 'Food'} cost {formatCurrency(madeUnit ? batchCost : unitCost)}
-                  </span>
-                  {!madeUnit && !!price && !unknownCost && (
-                    <span className={cn('ms-2', percent > 40 ? 'text-amber-700' : 'text-gray-500')}>{Math.round(percent)}% of {formatCurrency(price)}</span>
-                  )}
-                  {unknownCost && <p className="text-xs text-amber-700">Some ingredients have no price yet</p>}
-                </>
-              )}
-            </div>
+            <CostSummary isEmpty={isEmpty} hadRecipe={hadRecipe} isMade={!!madeUnit} batchCost={batchCost} unitCost={unitCost} price={price} percent={percent} unknownCost={unknownCost} />
             <div className="flex gap-3 max-sm:w-full max-sm:[&>button]:flex-1">
               <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
               <Button type="button" onClick={save} disabled={saving || loading || !!loadError || incomplete || portions <= 0 || (isEmpty && !hadRecipe)}>
@@ -165,66 +254,22 @@ export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onS
               </Field>
             </div>
 
-            {isEmpty && !madeUnit && (
-              <div className="flex flex-wrap items-end gap-3 rounded-xl bg-gray-50 p-3">
-                {copyable.length > 0 && (
-                  <div className="min-w-52 flex-1">
-                    <Field label="Copy from another dish">
-                      <SearchableSelect
-                        id="copy-recipe"
-                        strict
-                        value=""
-                        placeholder="Choose a dish"
-                        options={copyable.map((d) => ({ value: d.item, label: d.name }))}
-                        onChange={(_, v) => {
-                          applyRecipe(v).catch((err: unknown) => showToast.error(parseFrappeError(err, 'Could not copy the recipe')));
-                        }}
-                      />
-                    </Field>
-                  </div>
-                )}
-                <Button type="button" variant="outline" className="gap-2 max-sm:w-full" onClick={() => setAdding('ready')}>
-                  <ShoppingBag className="h-4 w-4" /> Bought ready-made (Coke, water)
-                </Button>
-              </div>
-            )}
+            {isEmpty && !madeUnit && <RecipeStarter copyable={copyable} onCopy={copyFrom} onReady={() => setAdding('ready')} />}
 
             <div>
               <p className="mb-2 text-sm font-medium text-gray-700">Ingredients</p>
               <ul className="space-y-3 sm:space-y-2">
-                {lines.map((line) => {
-                  const ing = byItem.get(line.item);
-                  const cost = ing?.cost ? ing.cost * (Number(line.qty) || 0) : null;
-                  return (
-                    <li key={line.key} className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-2 max-sm:rounded-xl max-sm:border max-sm:border-gray-200 max-sm:p-2 sm:grid-cols-[minmax(0,1fr)_9rem_6rem_2.75rem]">
-                      <SearchableSelect
-                        id={`ingredient-${line.key}`}
-                        strict
-                        className="max-sm:col-span-3"
-                        value={line.item}
-                        placeholder="Choose an ingredient"
-                        options={[
-                          ...ingredients
-                            .filter((i) => i.item !== item && (i.item === line.item || !lines.some((l) => l.item === i.item)))
-                            .map((i) => ({ value: i.item, label: i.name })),
-                          { value: 'CREATE_NEW_INGREDIENT', label: '+ New ingredient' },
-                        ]}
-                        onChange={(_, v) => (v === 'CREATE_NEW_INGREDIENT' ? setAdding(line.key) : update(line.key, { item: v }))}
-                      />
-                      <NumberField
-                        value={line.qty}
-                        onChange={(qty) => update(line.key, { qty })}
-                        suffix={ing ? SMALL_UNIT[ing.unit] : undefined}
-                        label={`Amount of ${ing?.name ?? 'ingredient'}`}
-                        placeholder="Amount"
-                      />
-                      <span className="text-end text-sm tabular-nums text-gray-500">{cost === null ? '' : formatCurrency(cost)}</span>
-                      <Button type="button" variant="ghost" size="icon" className="text-gray-500" aria-label={`Remove ${ing?.name ?? 'line'}`} onClick={() => remove(line.key)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </li>
-                  );
-                })}
+                {lines.map((line) => (
+                  <RecipeLineRow
+                    key={line.key}
+                    line={line}
+                    ingredient={byItem.get(line.item)}
+                    options={lineOptions(line)}
+                    onPick={(v) => (v === NEW_INGREDIENT ? setAdding(line.key) : update(line.key, { item: v }))}
+                    onQty={(qty) => update(line.key, { qty })}
+                    onRemove={() => remove(line.key)}
+                  />
+                ))}
               </ul>
               <Button type="button" variant="outline" className="mt-3 gap-1.5 max-sm:w-full" onClick={() => setLines((rows) => [...rows, newLine()])}>
                 <Plus className="h-4 w-4" /> Add ingredient
