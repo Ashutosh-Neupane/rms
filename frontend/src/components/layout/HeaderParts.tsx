@@ -226,70 +226,70 @@ interface NotificationsSheetProps {
 }
 
 export const NotificationsSheet: React.FC<NotificationsSheetProps> = ({ open, onOpenChange, notifications, unreadCount, onMarkAllRead }) => (
-<Sheet open={open} onOpenChange={onOpenChange}>
-  <SheetContent side="right" hideClose className="max-w-md border-gray-200 bg-white p-0">
-    <SheetHeader className="flex-row items-center justify-between gap-0 border-b border-gray-200 bg-gray-50 px-4 py-4 pe-4">
-      <SheetTitle className="flex items-center gap-2 text-base font-semibold text-gray-900">
-        <Bell className="h-5 w-5 text-primary" />
-        Notifications
-        {unreadCount > 0 && (
-          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white" aria-label={`${unreadCount} unread`}>
-            {unreadCount}
-          </span>
-        )}
-      </SheetTitle>
+  <Sheet open={open} onOpenChange={onOpenChange}>
+    <SheetContent side="right" hideClose className="max-w-md border-gray-200 bg-white p-0">
+      <SheetHeader className="flex-row items-center justify-between gap-0 border-b border-gray-200 bg-gray-50 px-4 py-4 pe-4">
+        <SheetTitle className="flex items-center gap-2 text-base font-semibold text-gray-900">
+          <Bell className="h-5 w-5 text-primary" />
+          Notifications
+          {unreadCount > 0 && (
+            <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white" aria-label={`${unreadCount} unread`}>
+              {unreadCount}
+            </span>
+          )}
+        </SheetTitle>
 
-      <div className="flex items-center gap-2">
-        {unreadCount > 0 && (
-          <Button type="button" variant="link" size="sm" onClick={onMarkAllRead} className="text-xs">
-            Mark all read
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => onOpenChange(false)}
-          className="text-gray-400 hover:text-gray-600"
-          aria-label="Close notifications"
-        >
-          <X className="h-5 w-5" />
-        </Button>
-      </div>
-    </SheetHeader>
-
-    <div className="flex-1 divide-y divide-gray-100 overflow-y-auto">
-      {notifications.length === 0 ? (
-        <div className="p-8 text-center text-gray-500">
-          No new notifications
-        </div>
-      ) : (
-        notifications.map((item) => (
-          <div
-            key={item.id}
-            className={`p-4 transition-colors ${
-              item.read ? 'bg-white' : 'bg-blue-50/40'
-            }`}
+        <div className="flex items-center gap-2">
+          {unreadCount > 0 && (
+            <Button type="button" variant="link" size="sm" onClick={onMarkAllRead} className="text-xs">
+              Mark all read
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onOpenChange(false)}
+            className="text-gray-400 hover:text-gray-600"
+            aria-label="Close notifications"
           >
-            <div className="flex items-start space-x-3">
-              <div className="mt-0.5">
-                {item.type === 'info' && <Info className="h-5 w-5 text-blue-500" />}
-                {item.type === 'warning' && <AlertTriangle className="h-5 w-5 text-amber-500" />}
-                {item.type === 'success' && <CheckCircle2 className="h-5 w-5 text-emerald-500" />}
-              </div>
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
+      </SheetHeader>
 
-              <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-gray-900">{item.title}</p>
-                  <span className="text-xs text-gray-400">{item.timestamp}</span>
+      <div className="flex-1 divide-y divide-gray-100 overflow-y-auto">
+        {notifications.length === 0 ? (
+          <div className="p-8 text-center text-gray-500">
+            No new notifications
+          </div>
+        ) : (
+          notifications.map((item) => (
+            <div
+              key={item.id}
+              className={`p-4 transition-colors ${
+                item.read ? 'bg-white' : 'bg-blue-50/40'
+              }`}
+            >
+              <div className="flex items-start space-x-3">
+                <div className="mt-0.5">
+                  {item.type === 'info' && <Info className="h-5 w-5 text-blue-500" />}
+                  {item.type === 'warning' && <AlertTriangle className="h-5 w-5 text-amber-500" />}
+                  {item.type === 'success' && <CheckCircle2 className="h-5 w-5 text-emerald-500" />}
                 </div>
-                <p className="mt-1 text-xs text-gray-600">{item.message}</p>
+
+                <div className="flex-1">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold text-gray-900">{item.title}</p>
+                    <span className="text-xs text-gray-400">{item.timestamp}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-600">{item.message}</p>
+                </div>
               </div>
             </div>
-          </div>
-        ))
-      )}
-    </div>
-  </SheetContent>
-</Sheet>
+          ))
+        )}
+      </div>
+    </SheetContent>
+  </Sheet>
 );
