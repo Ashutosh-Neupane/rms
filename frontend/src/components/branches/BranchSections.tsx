@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, CalendarClock, Map, Plus, UtensilsCrossed, X } from 'lucide-react';
+import { Building2, CalendarClock, Map, UtensilsCrossed, X } from 'lucide-react';
 import { Button, Input } from '@trevo/ui';
 import { Switch } from '../ui/switch';
 import { SearchableSelect } from '../common/SearchableSelect';

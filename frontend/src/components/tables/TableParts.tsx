@@ -67,7 +67,7 @@ export const TableGrid: React.FC<ViewProps> = ({ tables, isMultiBranch, onEdit }
 );
 
 /** Tables as a list on phones and a table on bigger screens. */
-export const TableList: React.FC<ViewProps> = ({ tables, isMultiBranch: _multi, onEdit }) => (
+export const TableList: React.FC<ViewProps> = ({ tables, onEdit }) => (
   <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
     <ul className="divide-y divide-gray-100 sm:hidden">
       {tables.map((t) => (

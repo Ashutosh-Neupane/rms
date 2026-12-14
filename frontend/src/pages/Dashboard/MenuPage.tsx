@@ -1,11 +1,11 @@
 import { getCurrencySymbol } from '@trevo/core';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
-import { Utensils, Search, Plus, LayoutGrid, List, Check, X, Trash2, Layers } from 'lucide-react';
-import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch } from '@trevo/ui';
+import { Utensils, Search, Plus, LayoutGrid, List, X, Trash2, Layers } from 'lucide-react';
+import { Card, Button, Input, Spinner, showToast, SegmentedControl, Switch } from '@trevo/ui';
 import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
 import { CourseChips, CourseList, MenuItemGrid, MenuItemTable, type MenuItemRecord } from '../../components/menu/MenuItemViews';
-import { formatCurrency, call, parseFrappeError } from '@trevo/core';
+import { call, parseFrappeError } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 import { dashboardService } from '../../services/dashboard';
 import SideDrawer from '../../components/layout/SideDrawer';

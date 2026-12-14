@@ -3,6 +3,7 @@ import { ArrowLeft, Pencil as Edit3, RotateCcw, Save, X, ZoomIn, ZoomOut } from 
 import { Badge, Button, Input, cn } from '@trevo/ui';
 import { formatCurrency, formatInvoiceTime } from '@trevo/core';
 import { SearchableSelect } from '../../common/SearchableSelect';
+import { TableShape } from './TableShape';
 import { t, type PositionedTable, type TableOrderSummary } from './layoutModel';
 
 interface HeaderProps {
@@ -277,4 +278,59 @@ export const TableDetailsPanel: React.FC<PanelProps> = ({ table, order, isEditMo
       )}
     </div>
   </aside>
+);
+
+interface CanvasProps {
+  canvasRef: React.RefObject<HTMLDivElement | null>;
+  zoom: number;
+  panOffset: { x: number; y: number };
+  tables: PositionedTable[];
+  isEditMode: boolean;
+  draggedTable: string | null;
+  selectedTable: string | null;
+  onCanvasPointerDown: (event: React.PointerEvent) => void;
+  onCanvasPointerMove: (event: React.PointerEvent) => void;
+  onCanvasPointerUp: () => void;
+  onTablePointerDown: (event: React.PointerEvent, table: PositionedTable) => void;
+  onSelectTable: (name: string) => void;
+}
+
+/** The pannable, zoomable grid with every table drawn on it. */
+export const LayoutCanvas: React.FC<CanvasProps> = ({ canvasRef, zoom, panOffset, tables, isEditMode, draggedTable, selectedTable, onCanvasPointerDown, onCanvasPointerMove, onCanvasPointerUp, onTablePointerDown, onSelectTable }) => (
+    <div
+      ref={canvasRef}
+      className="h-full w-full touch-none select-none overflow-hidden bg-background [cursor:grab] active:[cursor:grabbing]"
+      style={{
+        backgroundImage: `
+          linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
+          linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px)
+        `,
+        backgroundSize: `${24 * zoom}px ${24 * zoom}px`,
+        backgroundPosition: `${panOffset.x}px ${panOffset.y}px`
+      }}
+      onPointerDown={onCanvasPointerDown}
+      onPointerMove={onCanvasPointerMove}
+      onPointerUp={onCanvasPointerUp}
+      onPointerCancel={onCanvasPointerUp}
+    >
+      <div
+        style={{
+          transform: `translate(${panOffset.x}px, ${panOffset.y}px)`,
+          transformOrigin: 'top left'
+        }}
+      >
+        {tables.map(table => (
+          <TableShape
+            key={table.name}
+            table={table}
+            zoom={zoom}
+            isEditMode={isEditMode}
+            draggedTable={draggedTable}
+            selectedTable={selectedTable}
+            onPointerDown={onTablePointerDown}
+            onClick={(selected) => onSelectTable(selected.name)}
+          />
+        ))}
+      </div>
+    </div>
 );

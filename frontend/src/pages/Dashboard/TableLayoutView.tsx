@@ -1,8 +1,7 @@
-import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
-import { cn } from '@trevo/ui';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { showToast } from '@trevo/ui';
-import { LayoutHeader, TableDetailsPanel, ZoomControls } from '../../components/tables/layout/LayoutParts';
-import { TableShape } from '../../components/tables/layout/TableShape';
+import { LayoutCanvas, LayoutHeader, TableDetailsPanel, ZoomControls } from '../../components/tables/layout/LayoutParts';
+import { useCanvasView } from '../../components/tables/layout/useCanvasView';
 import { useTableOrders } from '../../components/tables/layout/useTableOrders';
 import { arrangeTables, t, updateTableLayout, type PositionedTable, type Table } from '../../components/tables/layout/layoutModel';
 
@@ -29,8 +28,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, branch, tables, onBackToGri
   const { tableOrders, isLoadingOrders, ordersLoaded, orderLoadError } = useTableOrders(branch);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [canvasWidth, setCanvasWidth] = useState(0);
-  const [zoom, setZoom] = useState(1);
-  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const { zoom, panOffset, setPanOffset, zoomIn: handleZoomIn, zoomOut: handleZoomOut, reset: handleResetZoom } = useCanvasView(canvasRef);
   const isPanning = useRef(false);
   const panStart = useRef({ x: 0, y: 0 });
   const [capacityInput, setCapacityInput] = useState<string>('');
@@ -65,35 +63,6 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, branch, tables, onBackToGri
       setCapacityInput(table?.no_of_seats?.toString() ?? '');
     }
   }, [selectedTable, tablesWithPosition]);
-
-  // Zoom functionality (simple scale)
-  const handleZoomIn = () => setZoom(prev => Math.min(prev + 0.1, 3));
-  const handleZoomOut = () => setZoom(prev => Math.max(prev - 0.1, 0.3));
-  const handleResetZoom = () => {
-    setZoom(1);
-    setPanOffset({ x: 0, y: 0 });
-  };
-
-  // Mouse wheel zoom (simple scale)
-  const handleWheel = useCallback((e: WheelEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    setZoom(prev => Math.max(0.3, Math.min(3, prev + delta)));
-  }, []);
-
-  // Use ref to attach non-passive listener for proper preventDefault
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (canvas) {
-      canvas.addEventListener('wheel', handleWheel, { passive: false });
-    }
-    return () => {
-      if (canvas) {
-        canvas.removeEventListener('wheel', handleWheel);
-      }
-    };
-  }, [handleWheel]);
 
   // Pan functionality
   const handleCanvasMouseDown = (e: React.PointerEvent) => {
@@ -289,42 +258,20 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, branch, tables, onBackToGri
           </div>
         )}
 
-        <div
-          ref={canvasRef}
-          className="h-full w-full touch-none select-none overflow-hidden bg-background [cursor:grab] active:[cursor:grabbing]"
-          style={{
-            backgroundImage: `
-              linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
-              linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px)
-            `,
-            backgroundSize: `${24 * zoom}px ${24 * zoom}px`,
-            backgroundPosition: `${panOffset.x}px ${panOffset.y}px`
-          }}
-          onPointerDown={handleCanvasMouseDown}
-          onPointerMove={handleCanvasMouseMove}
-          onPointerUp={handleCanvasMouseUp}
-          onPointerCancel={handleCanvasMouseUp}
-        >
-          <div
-            style={{
-              transform: `translate(${panOffset.x}px, ${panOffset.y}px)`,
-              transformOrigin: 'top left'
-            }}
-          >
-            {tablesWithPosition.map(table => (
-              <TableShape
-                key={table.name}
-                table={table}
-                zoom={zoom}
-                isEditMode={isEditMode}
-                draggedTable={draggedTable}
-                selectedTable={selectedTable}
-                onPointerDown={handleMouseDown}
-                onClick={(selected) => setSelectedTable(selected.name)}
-              />
-            ))}
-          </div>
-        </div>
+        <LayoutCanvas
+          canvasRef={canvasRef}
+          zoom={zoom}
+          panOffset={panOffset}
+          tables={tablesWithPosition}
+          isEditMode={isEditMode}
+          draggedTable={draggedTable}
+          selectedTable={selectedTable}
+          onCanvasPointerDown={handleCanvasMouseDown}
+          onCanvasPointerMove={handleCanvasMouseMove}
+          onCanvasPointerUp={handleCanvasMouseUp}
+          onTablePointerDown={handleMouseDown}
+          onSelectTable={setSelectedTable}
+        />
 
         {selectedTable && selectedTableData && (
           <TableDetailsPanel
