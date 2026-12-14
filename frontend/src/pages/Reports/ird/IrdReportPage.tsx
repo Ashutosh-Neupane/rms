@@ -1,16 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
 import { ReportBarItem, ReportFilters } from '../../../components/reports/ReportBar';
-import { formatCurrency, parseFrappeError } from '@trevo/core';
+import { formatCurrency } from '@trevo/core';
 import { AlertTriangle, Download, PlugZap } from 'lucide-react';
 import { Badge, buttonVariants, DataTable, EmptyState, PageHeader, Skeleton, StatCard, type DataTableColumn } from '@trevo/ui';
 import { useBranchContext } from '../../../context/BranchContext';
 import {
   excelUrl,
-  fetchPeriods,
-  fetchReport,
   type BillRow,
   type BillTotals,
-  type IrdPeriods,
   type IrdReportKey,
   type IrdResponse,
   type MaterializedRow,
@@ -19,9 +15,7 @@ import {
   type VatTotals,
 } from './irdApi';
 import { IrdPeriodFilter } from './IrdPeriodFilter';
-import { defaultPeriod, resolveRange, type IrdPeriodValue } from './irdPeriod';
-
-type AnyRow = BillRow | MaterializedRow | VatRow;
+import { useIrdReport, type AnyRow, type AnyTotals } from './useIrdReport';
 
 interface ReportDef {
   title: string;
@@ -127,52 +121,35 @@ function summaryFor(report: IrdReportKey, totals: BillTotals | MaterializedTotal
   ];
 }
 
+/** Period line, the missing-PAN warning and the totals cards above the table. */
+const IrdSummary: React.FC<{ report: IrdReportKey; data: IrdResponse<AnyRow, AnyTotals> }> = ({ report, data }) => (
+  <>
+    <p className="text-caption text-muted-foreground">
+      {data.period.from_bs} to {data.period.to_bs} (BS) · FY {data.period.fiscal_year}
+      {data.company.company_name ? ` · ${data.company.company_name}` : ''}
+      {data.company.pan ? ` · PAN ${data.company.pan}` : ''}
+    </p>
+
+    {data.company.pan_missing && (
+      <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-body text-amber-900">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+        Your company PAN is not set. IRD files need it, so add it to the company record before exporting.
+      </div>
+    )}
+
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {summaryFor(report, data.totals).map((s) => (
+        <StatCard key={s.label} label={s.label} value={s.value} />
+      ))}
+    </div>
+  </>
+);
+
 /** Nepal IRD report screen. Data comes from the IRD report API; shows a clear state when it is not reachable. */
 export function IrdReportPage({ report }: { report: IrdReportKey }) {
   const def = DEFS[report];
   const { activeBranchId, isMultiBranch } = useBranchContext();
-  const [periods, setPeriods] = useState<IrdPeriods | null>(null);
-  const [period, setPeriod] = useState<IrdPeriodValue | null>(null);
-  const [data, setData] = useState<IrdResponse<AnyRow, BillTotals | MaterializedTotals | VatTotals> | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [offline, setOffline] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let live = true;
-    fetchPeriods()
-      .then((p) => {
-        if (!live) return;
-        setPeriods(p);
-        setPeriod(defaultPeriod(p, def.wholeYear));
-      })
-      .catch(() => {
-        if (live) {
-          setOffline(true);
-          setLoading(false);
-        }
-      });
-    return () => {
-      live = false;
-    };
-  }, [def.wholeYear]);
-
-  const range = useMemo(() => (periods && period ? resolveRange(periods, period) : null), [periods, period]);
-  const branch = isMultiBranch && activeBranchId !== 'all' ? activeBranchId : undefined;
-
-  useEffect(() => {
-    if (!range) return;
-    let live = true;
-    setLoading(true);
-    setError(null);
-    fetchReport<IrdResponse<AnyRow, BillTotals | MaterializedTotals | VatTotals>>(def.method, { from_date: range.from, to_date: range.to, branch })
-      .then((r) => live && setData(r))
-      .catch((e: unknown) => live && setError(parseFrappeError(e, 'Could not load this report.')))
-      .finally(() => live && setLoading(false));
-    return () => {
-      live = false;
-    };
-  }, [range, branch, def.method]);
+  const { periods, period, setPeriod, data, error, offline, loading, range, branch } = useIrdReport(def, activeBranchId, isMultiBranch);
 
   const header = <PageHeader title={def.title} description={def.description} />;
 
@@ -215,30 +192,8 @@ export function IrdReportPage({ report }: { report: IrdReportKey }) {
           <Skeleton className="h-10 w-48" />
         )}
       </ReportFilters>
-      {data && (
-        <p className="text-caption text-muted-foreground">
-          {data.period.from_bs} to {data.period.to_bs} (BS) · FY {data.period.fiscal_year}
-          {data.company.company_name ? ` · ${data.company.company_name}` : ''}
-          {data.company.pan ? ` · PAN ${data.company.pan}` : ''}
-        </p>
-      )}
-
-      {data?.company.pan_missing && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-body text-amber-900">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          Your company PAN is not set. IRD files need it, so add it to the company record before exporting.
-        </div>
-      )}
-
+      {data && <IrdSummary report={report} data={data} />}
       {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-body text-red-800">{error}</div>}
-
-      {data && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {summaryFor(report, data.totals).map((s) => (
-            <StatCard key={s.label} label={s.label} value={s.value} />
-          ))}
-        </div>
-      )}
 
       <DataTable<AnyRow>
         columns={columns as DataTableColumn<AnyRow>[]}
