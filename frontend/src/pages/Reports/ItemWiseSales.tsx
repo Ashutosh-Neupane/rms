@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ReportPager } from '../../components/reports/ReportPager';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard, DataTable, PageHeader, Input, SkeletonCard, type DataTableColumn, Button } from '@trevo/ui';
+import { StatCard, DataTable, PageHeader, Input, SkeletonCard, type DataTableColumn } from '@trevo/ui';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
-import { Package, Wallet, Hash, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Package, Wallet, Hash } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { ReportFilters } from '../../components/reports/ReportBar';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -147,26 +148,7 @@ export function ItemWiseSales() {
 
       <DataTable exportFileName="item-wise-sales" columns={columns} rows={data?.items ?? []} isLoading={isLoading} />
 
-      {pagination && pagination.total_pages > 1 && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            Page {pagination.page} of {pagination.total_pages}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-              <ChevronLeft className="w-4 h-4" /> Prev
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= pagination.total_pages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      {pagination && <ReportPager page={pagination.page} totalPages={pagination.total_pages} onPage={setPage} />}
     </div>
   );
 }

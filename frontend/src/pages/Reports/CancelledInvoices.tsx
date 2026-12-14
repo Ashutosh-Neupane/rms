@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ReportPager } from '../../components/reports/ReportPager';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard, DataTable, type DataTableColumn, Button } from '@trevo/ui';
-import { Ban, Wallet, Users, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
+import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
+import { Ban, Wallet, Users, AlertTriangle } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
@@ -125,26 +126,7 @@ export function CancelledInvoices() {
 
       <DataTable exportFileName="cancelled-invoices" columns={columns} rows={data?.invoices ?? []} isLoading={isLoading} />
 
-      {pagination && pagination.total_pages > 1 && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            Page {pagination.page} of {pagination.total_pages}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-              <ChevronLeft className="w-4 h-4" /> Prev
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= pagination.total_pages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next <ChevronRight className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-      )}
+      {pagination && <ReportPager page={pagination.page} totalPages={pagination.total_pages} onPage={setPage} />}
     </div>
   );
 }
