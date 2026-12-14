@@ -13,7 +13,7 @@ Trevo works on a phone, tablet or computer. Waiters and cashiers use **POS** (`/
 
 ### 1. First day: try it with a sample menu
 1. Log in as manager and open **Settings → Sample restaurant**.
-2. Tap **Add sample restaurant**: 40 dishes, 6 tables and 11 recipes appear. Tap **Add sample photos** for real photos (credits are listed on the same page).
+2. Tap **Add sample restaurant**: 42 dishes, 6 tables and a recipe for every dish appear. Tap **Add sample photos** for real photos (credits are listed on the same page).
 3. Change the prices in **Menu**. Prices in the sample are guesses.
 4. When you are ready for your own menu, tap **Remove sample**. Dishes already used on bills are hidden, not deleted.
 

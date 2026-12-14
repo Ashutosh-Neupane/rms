@@ -60,10 +60,17 @@ def get_status(branch=None):
 	counts = {}
 	for kind in frappe.get_all(RECORD, pluck="ref_doctype"):
 		counts[kind] = counts.get(kind, 0) + 1
+	# A sample table that was used on a bill stays after "Remove sample" (it is yours now), so count the tables that exist.
+	tables = 0
+	try:
+		branch, _rest = _restaurant(branch)
+		tables = sum(1 for t in TABLES if frappe.db.exists("Trevo Table", f"{branch} {t}"[:140]))
+	except frappe.ValidationError:
+		frappe.clear_last_message()  # no single branch picked: show only what the sample records say
 	return {
 		"loaded": bool(counts),
 		"dishes": len(_sample_dishes()),
-		"tables": counts.get("Trevo Table", 0),
+		"tables": max(tables, counts.get("Trevo Table", 0)),
 		"will_add": {"dishes": sum(len(v) for v in DISHES.values()), "tables": len(TABLES), "recipes": len(RECIPES)},
 	}
 
@@ -89,7 +96,16 @@ def load_sample(branch=None):
 			_remember("Trevo Menu Course", course, branch)
 		for name, price in dishes:
 			if frappe.db.exists("Item", name):
-				made["skipped"] += 1  # already yours: leave it alone
+				if frappe.db.get_value("Item", name, "disabled"):
+					# Hidden when the sample was removed (it had been used on a bill): bring it back.
+					frappe.db.set_value("Item", name, "disabled", 0)
+					if not frappe.db.exists(RECORD, {"ref_doctype": "Item", "ref_name": name}):
+						_remember("Item", name, branch)
+					if name not in on_menu:
+						menu.append("items", {"item": name, "item_name": name, "rate": price, "course": course})
+					made["dishes"] += 1
+				else:
+					made["skipped"] += 1  # already yours: leave it alone
 				continue
 			item = frappe.get_doc(
 				{
