@@ -67,6 +67,9 @@ const subscribe = (l: () => void) => {
 /** True when the request never got an answer from the server (so it may be retried safely). */
 export function isNetworkFailure(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
+  // With no connection the Frappe client library fails while reading the (missing) reply and throws this
+  // TypeError instead of a network error. It is not a refusal from the server, so the order must stay waiting.
+  if (err instanceof TypeError) return /reading 'data'|reading 'response'|failed to fetch|network/i.test(err.message);
   const e = err as { response?: { status?: number }; code?: string; message?: string };
   if (e.response) return [502, 503, 504].includes(e.response.status ?? 0);
   return e.code === 'ERR_NETWORK' || e.code === 'ECONNABORTED' || /network error|timeout/i.test(e.message ?? '');
@@ -113,6 +116,7 @@ let flushing = false;
 /** Send waiting orders one by one. Stops at the first network failure. */
 export async function flush(): Promise<void> {
   if (flushing) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return; // offline: keep everything waiting
   flushing = true;
   try {
     for (const entry of entries.filter((e) => e.status === 'waiting')) {

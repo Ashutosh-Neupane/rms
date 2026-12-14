@@ -33,7 +33,7 @@ The automated tests ran on a copy of the site with pretend payments. These check
 
 ## E. Phone and internet
 - [ ] Waiter phone: add Trevo to the home screen (iPhone and Android), open it from there.
-- [ ] Turn the phone's internet **off**, take an order: it is kept on the phone and **Pay** is off.
+- [ ] Turn the phone's internet **off**, take an order: it is kept on the phone and **Pay** is off. *(The computer test does this with a switched-off network; here check it on your real phone and real Wi-Fi.)*
 - [ ] Turn the internet back on: the order reaches the kitchen without asking again; it is not sent twice.
 - [ ] Open Trevo on a phone over the shop Wi-Fi from the address you will really use. (Some phone features need `https`, a proper secure address. If something is missing, tell the developer.)
 

@@ -13,12 +13,13 @@ E2E_BASE_URL=http://trevo-e2e.localhost:8050 npx playwright test
 `creds.json` holds the test users' passwords: it is in `.gitignore`; never commit it. Delete the copy afterwards
 (see docs/QA_PROCESS.md).
 
-## What the 36 tests check
+## What the 38 tests check
 - 17 manager pages open with no script errors and no failed requests.
 - Profit: add a cost, see it count, remove it; Save stays off until a reason and an amount are typed.
 - Waiter, cashier and kitchen cannot read Profit data (403).
 - The waiter POS opens on a phone.
 - A day with three staff (`day.spec.ts`): manager adds staff and the sample menu and opens the day, the waiter takes an order on a phone, the kitchen marks it ready, the cashier takes the money and the bill has 13% VAT inside (Rs 180 = Rs 159.29 + Rs 20.71).
+- A phone with no internet (`offline.spec.ts`): the offline banner shows, an order is kept on the phone, the app still opens after a reload, the order reaches the server once when the internet is back and is not sent twice, and Pay is switched off with a clear message while offline.
 - Sample restaurant: add, add photos, remove (it starts clean if the copy already has the sample).
 - The README tutorial (`tutorial.spec.ts`): sample is 42 dishes and 6 tables, Stock has Add purchase, Count and Recipes, Profit has Add a cost, Day end and Today's Sales open, Settings → Payments has the Fonepay fields.
 

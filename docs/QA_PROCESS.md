@@ -21,6 +21,6 @@ throwaway copy, and the copy is deleted afterwards.
 iPhone install, offline use on a phone.
 
 Last run (14 Dec 2026, copy of the real site, after the Fonepay and waiter-slip fixes):
-- Browser suite: 36 of 36 passed (includes the README tutorial steps). Python: 155 tests OK. Random clicks: 0 problems.
+- Browser suite: 38 of 38 passed (includes the README tutorial steps and the phone-with-no-internet test). Python: 155 tests OK. Random clicks: 0 problems.
 - Python tests: payment terminal 6, self ordering 27, dashboard 29, kitchen display 5, kitchen reprint 4, refunds 3, service line 12, waiter print 19, Fonepay 41, stock 9. All passed.
 - Random-click tester, 90 s per role (manager, waiter, cashier, kitchen): 0 problems found.
