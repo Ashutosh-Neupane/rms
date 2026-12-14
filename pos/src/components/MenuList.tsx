@@ -82,7 +82,7 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
         ) : (
           <div className={cn(
             // Phones: 2 columns. Wider: as many 160px+ tiles as fit.
-            "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] sm:gap-4",
+            "grid grid-cols-2 items-start gap-3 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] sm:gap-4",
             isInteractionDisabled && "opacity-50 pointer-events-none"
           )}>
             {filteredItems.map((item) => (

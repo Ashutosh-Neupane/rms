@@ -51,6 +51,7 @@ const MenuCard: FC<MenuCardProps> = ({
   disabled,
 }) => {
   const blocked = disabled || soldOut;
+  const hasFlags = isVeg != null || qty > 0 || !!soldOut;
 
   return (
     <div
@@ -73,6 +74,7 @@ const MenuCard: FC<MenuCardProps> = ({
         disabled && !soldOut && 'pointer-events-none'
       )}
     >
+      {item_image ? (
       <div className="relative aspect-[3/2] w-full overflow-hidden bg-gray-50">
         <ItemThumb
           src={item_image}
@@ -97,9 +99,19 @@ const MenuCard: FC<MenuCardProps> = ({
           </span>
         )}
       </div>
+      ) : hasFlags ? (
+        // No photo: a compact row instead of a big empty icon box.
+        <div className="flex items-center gap-2 px-3 pt-3">
+          {isVeg != null && <FoodMark veg={isVeg === 1} />}
+          {qty > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-white">{qty}</span>
+          )}
+          {soldOut && <span className="text-xs font-semibold text-gray-600">Sold out</span>}
+        </div>
+      ) : null}
 
-      <div className="flex flex-1 flex-col gap-0.5 p-3">
-        <h3 className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-gray-900" title={name}>
+      <div className={cn('flex flex-1 flex-col gap-0.5 p-3', !item_image && hasFlags && 'pt-1')}>
+        <h3 className={cn('line-clamp-2 text-sm font-medium leading-5 text-gray-900', item_image && 'min-h-10')} title={name}>
           {name}
         </h3>
         {course && (
