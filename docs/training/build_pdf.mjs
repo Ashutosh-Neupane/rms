@@ -106,12 +106,31 @@ const chapters = [
     ${fig('cashier-paid', 'Done. Print the bill from here.')}
     ${tip('The bill is printed only <b>after</b> payment. Before payment the paper is only an estimate, not a real bill.')}`],
 
-  ['9. Manager: see how the day went', `
+  ['9. Fonepay: paying by QR', `
+    <p>Guests can pay by scanning a Fonepay QR with their banking app. Trevo shows the QR, asks Fonepay if it was paid, and marks the bill paid <b>only when Fonepay says yes</b>. Nobody can type "paid" by hand.</p>
+    <p><b>Set up once (manager).</b> Open <b>Settings → Payments</b>, switch Fonepay on, and type the merchant code, API username, password and secret key you got from your bank. The password and secret key are saved safely and never shown again. While you are still testing, switch <b>Test mode</b> on and type the test address your bank gave you.</p>
+    ${fig('fonepay-settings', 'Settings → Payments. (Example words here, not real keys.)')}
+    <p><b>Taking a payment (cashier).</b></p>
+    ${steps(['Open the table and tap <b>Payment</b>.', 'Type the amount that is paid by Fonepay in the <b>Fonepay</b> row. The rest can be cash.', 'Tap <b>Show Fonepay QR</b>. The guest scans it.', 'Wait. The screen says <b>Payment received</b> by itself, then the bill is closed.'])}
+    ${fig('fonepay-payment', 'Payment: part or all of the bill by Fonepay.')}
+    ${fig('fonepay-qr', 'The QR with a countdown (this one is an example and cannot be paid).')}
+    <p><b>When things are not smooth</b></p>
+    ${fig('fonepay-offline', 'If Trevo cannot reach Fonepay it says so and keeps trying. Do not take the QR away: if the guest has paid, the bill updates as soon as Fonepay answers.')}
+    <table>
+      <tr><th>What you see</th><th>What it means</th></tr>
+      <tr><td>"Cannot reach Fonepay right now"</td><td>Internet or Fonepay problem. Wait a little. Trevo never cancels a QR it could not check.</td></tr>
+      <tr><td>"This QR has run out"</td><td>Tap <b>New QR</b>. Trevo asks Fonepay first, so a guest who paid at the last second is not charged twice.</td></tr>
+      <tr><td>The guest paid after you closed the screen</td><td>Trevo keeps asking Fonepay for a while and records the money. Open the bill again: it shows as paid.</td></tr>
+      <tr><td>Bill cancelled after a Fonepay payment</td><td>Trevo warns you. Give the money back in the Fonepay merchant portal; Trevo cannot refund it.</td></tr>
+    </table>
+    ${tip('Fonepay needs your bank to give test access first. Until then try everything with cash, and switch Fonepay on only when the bank has confirmed your keys.')}`],
+
+  ['10. Manager: see how the day went', `
     ${fig('dashboard', 'Dashboard: today at a glance.')}
     ${fig('today-sales', 'Today’s sales.')}
     ${fig('profit', 'Profit: sales without VAT, minus food used, minus daily costs you type in. Add costs such as gas, rent or wages for the day.')}`],
 
-  ['10. End of the day: count the stock', `
+  ['11. End of the day: count the stock', `
     <p>If the day-end check is on, count what is on the shelf at closing. Trevo compares it with what <b>should</b> be there: what you had, plus what you bought, minus what the recipes used.</p>
     ${steps(['Open <b>Stock &amp; recipes</b> and tap <b>Day-end count</b>.', 'Type what you really see for each ingredient.', 'Tap <b>Save</b>.'])}
     ${fig('stock-count', 'Type the real amount for each ingredient.')}
@@ -126,6 +145,7 @@ const chapters = [
       <tr><td>Stock says bills could not update</td><td>Stock &amp; recipes → <b>Retry</b>. Check that the dishes have recipes.</td></tr>
       <tr><td>A dish never reaches the kitchen</td><td>Its course must belong to a kitchen. Ask the manager to check Settings.</td></tr>
       <tr><td>Profit looks too high</td><td>Add the day's costs (gas, rent, wages) and check ingredient prices.</td></tr>
+      <tr><td>Fonepay says "confirmed only 0"</td><td>Fonepay has not told Trevo the QR was paid. Wait, or take cash. Never type it in as paid.</td></tr>
       <tr><td>Staff cannot see a page</td><td>Their role does not allow it. A manager can change the role.</td></tr>
     </table>`],
 ];
