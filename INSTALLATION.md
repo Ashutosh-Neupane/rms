@@ -2,17 +2,6 @@
 
 While Trevo may work on existing ERPNext instance, it is recommended that you setup Trevo on a new  frappe site created for Trevo.
 
-<div align="center">
-	<a href="https://frappecloud.com/dashboard/signup?product=trevo" target="_blank">
-		<picture>
-			<source media="(prefers-color-scheme: dark)" srcset="https://frappe.io/files/try-on-fc-white.png">
-			<img src="https://frappe.io/files/try-on-fc-black.png" alt="Try on Frappe Cloud" height="28" />
-		</picture>
-	</a>
-</div>
-
-
-
 > :information_source: Note :
 > Minimum Node Version 18.20.*+ required
 
@@ -22,7 +11,7 @@ While Trevo may work on existing ERPNext instance, it is recommended that you se
 **To Install ERPNext to your bench:**
 
 ```sh
-	bench get-app --branch version-15 erpnext https://github.com/frappe/erpnext.git
+	bench get-app --branch version-16 erpnext https://github.com/frappe/erpnext.git
 ```
 **To Install Frappe HR to your bench:**
 
@@ -35,7 +24,7 @@ Frappe HR is a dependency for employee management reports in Trevo
 **Install the Trevo app to your bench:**
 
 ```sh
-	bench get-app trevo https://github.com/trevo-erp/trevo.git
+	bench get-app trevo <address of this repository> --branch trevo-rename
 ```
 **Create New site :**
 

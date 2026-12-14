@@ -57,7 +57,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 	Branch setup manage users, POS access, and aggregator configurations for delivery platforms, ensuring smooth operations.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Branch.png" style="margin: 2rem 2rem;" alt="Branch">
+		<img src="DEMO/Branch.png" style="margin: 2rem 2rem;" alt="Branch">
 	</div>
 
 - Specify branch users in the table; note that only these users can access the  POS of that branch.
@@ -76,7 +76,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 	The restaurant setup links your company, branch, and menu together, defining details like tax templates, invoice series, and menu configurations for rooms and order types.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/Trevo%20Restaurant.png" style="margin: 2rem 2rem;" alt="Trevo Restaurant">
+		<img src="DEMO/Trevo%20Restaurant.png" style="margin: 2rem 2rem;" alt="Trevo Restaurant">
 	</div>
 
 	- **Name** : Restaurant name
@@ -99,7 +99,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 	Rooms help organize your restaurant layout—such as indoor, outdoor, or VIP areas and define where orders and print actions (like bills or KOTs) are directed. Each room can have its own printer setup to manage room-wise printing. Make sure to add the room to the corresponding Trevo Restaurant.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Trevo%20Room.png" style="margin: 2rem 2rem;" alt="Trevo Room">
+		<img src="DEMO/Trevo%20Room.png" style="margin: 2rem 2rem;" alt="Trevo Room">
 	</div>
 
 	- **Name** : Specify a unique name to the room.
@@ -120,7 +120,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 
 	Menu define the list of items available for order, their prices, and how they’re displayed in the POS.
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/Trevo%20Menu.png" style="margin: 2rem 2rem;" alt="Trevo Menu">
+		<img src="DEMO/Trevo%20Menu.png" style="margin: 2rem 2rem;" alt="Trevo Menu">
 	</div>
 
 	- **Name** : Specify a unique name to the menu .
@@ -134,7 +134,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 
 	Example:
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/Trevo%20Menu%20Course.png" style="margin: 2rem 2rem;" alt="Trevo Menu Course">
+		<img src="DEMO/Trevo%20Menu%20Course.png" style="margin: 2rem 2rem;" alt="Trevo Menu Course">
 	</div>
 
 ### Step 8 : Trevo Table
@@ -144,7 +144,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 	Tables define the seating layout, their availability and are visually displayed on the POS for easy selection.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Trevo%20Table.png" style="margin: 2rem 2rem;" alt="Trevo Table">
+		<img src="DEMO/Trevo%20Table.png" style="margin: 2rem 2rem;" alt="Trevo Table">
 	</div>
 
 	- **Name** : Specify the table name that will be listed in Trevo Order.
@@ -168,7 +168,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
    
 	 <p>
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/POS%20Profile%20Network%20Printer.png" style="margin: 2rem 2rem;" alt="POS Profile QZ">
+			<img src="DEMO/POS%20Profile%20Network%20Printer.png" style="margin: 2rem 2rem;" alt="POS Profile QZ">
 		</div>
 	</p>
 	
@@ -176,7 +176,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 
 	 <p>
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/develop/DEMO/POS%20Profile%20QZ.png" style="margin: 2rem 2rem;" alt="POS Profile QZ">
+			<img src="DEMO/POS%20Profile%20QZ.png" style="margin: 2rem 2rem;" alt="POS Profile QZ">
 		</div>
 	</p>
 	
@@ -189,7 +189,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 
 	<p>
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/POS%20Profile%20Restrictions.png" style="margin: 2rem 2rem;" alt="POS Profile Restrictions">
+			<img src="DEMO/POS%20Profile%20Restrictions.png" style="margin: 2rem 2rem;" alt="POS Profile Restrictions">
 		</div>
 	</p>
 
@@ -214,7 +214,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
  
 	<p>
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/POS%20Profile%20KOT%20Settings.png" style="margin: 2rem 2rem;" alt="POS Profile KOT Settings">
+			<img src="DEMO/POS%20Profile%20KOT%20Settings.png" style="margin: 2rem 2rem;" alt="POS Profile KOT Settings">
 		</div>
 	</p>
 	
@@ -236,7 +236,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 	Production Units manage multiple kitchens, each with its own web-based interface for displaying KOTs in the Kitchen Display System (KDS). Printers can also be configured per unit for physical KOTs if needed.
 
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Trevo%20Production%20Unit.png" style="margin: 2rem 2rem;" alt="Trevo Production Unit">
+		<img src="DEMO/Trevo%20Production%20Unit.png" style="margin: 2rem 2rem;" alt="Trevo Production Unit">
 	</div>
 
   - **Production** : Enter the name for your Production Unit.
@@ -272,7 +272,7 @@ This guide takes you step-by-step through setting up Trevo on top of ERPNext
 
 <p>
 	<div style="text-align: center;">
-		<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Network%20Printer%20Settings.png" style="margin: 2rem 2rem;" alt="Network Printer Settings">
+		<img src="DEMO/Network%20Printer%20Settings.png" style="margin: 2rem 2rem;" alt="Network Printer Settings">
 	</div>
 </p>
 
@@ -306,7 +306,7 @@ bench --site site-name rebuild-global-search
 	- Sub POS Closing
 
 		<div style="text-align: center;">
-			<img src="https://raw.githubusercontent.com/trevo-erp/trevo/refs/heads/develop/DEMO/Sub%20POS%20Closing.png" style="margin: 2rem 2rem;" alt="Sub POS Closing">
+			<img src="DEMO/Sub%20POS%20Closing.png" style="margin: 2rem 2rem;" alt="Sub POS Closing">
 		</div>
 
 		- Sub cashier creates a Sub POS Closing Entry.

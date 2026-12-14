@@ -52,97 +52,18 @@ Turn it on in **Settings → Payments** with the merchant code, username, passwo
 ### Testing (for developers)
 Never test on the real site. See `docs/QA_PROCESS.md` and `e2e/README.md`. In short: make a throwaway copy, run `npx playwright test` in `e2e/`, delete the copy. 25 tests cover the manager pages, Profit, roles, the waiter POS on a phone and the sample restaurant.
 
-## What It Includes
-- **POS**: Dine‑in, takeaway, delivery, offline mode, printer management  
-- **Kitchen Display**: Real‑time order queues, KOT printing  
-- **Analytics**: P&L dashboard, consumption reports, item trends  
+## What it includes
 
-Given below is the list of features of Trevo app. 
+Everything below exists in the code today. Features that are planned but not built are not listed.
 
-### Trevo POS
+- **POS** (`/pos`): dine-in, takeaway, delivery and aggregator orders; table merge and transfer; table reservations; split and merged bills; cash and Fonepay QR payment; payment first, then the bill; opening and closing sessions with cash count; refunds; offline order taking (orders are saved on the device and sent when the internet returns).
+- **Kitchen screen** (`/kitchen`): live order queue, Ready button, kitchen order tickets (KOT) with reprint, routing to more than one kitchen when a branch has more than one.
+- **Self ordering**: guests order from their own phone at the table (separate app in `self-order/`).
+- **Manager app** (`/trevo`): dashboard with "needs attention", menu and variants, tables and rooms, staff and roles, stock and recipes (ingredients, purchases, counts, waste, running-low list), profit report, sales reports (today, day-wise, month-wise, time-wise, item-wise, employee-wise, customers, repeated customers, cancelled bills), settings and a sample restaurant.
+- **Nepal**: VAT 13% included in prices, IRD fields on bills. Live IRD/CBMS sending is off until it is tested with the tax office.
+- **Linked with ERPNext**: every bill is a POS Invoice, so stock and accounting are standard ERPNext.
 
-**Trevo POS** is a light weight and easy to use web-based application designed for streamlined order management. It serves as an efficient tool for both cashiers and captains, facilitating order processing at the cash counter and tables.It supports various order types, including dine-in, delivery, takeout and Aggregator. Trevo POS is compatibile with a wide range of devices, including desktops, tablets, and smartphones. 
-
-:information_source: **Note:**  
-> To access the previous version of the separate Trevo POS app, [click here](https://github.com/trevo-erp/pos).  
-> **Use the Trevo branch `v1` to access these separate apps.**
-> **Support for this version will end in December 2025.**
-
-### Trevo MOSAIC
-
-**Trevo MOSAIC** is an interactive Kitchen Display System (KDS) designed to simplify order management in both single and multi-kitchen restaurants. Additionally, it offers optional Kitchen Order Ticket (KOT) printing support for added convenience.
-
-:information_source: **Note:**  
-> To access the previous version of the separate Trevo MOSAIC app, [click here](https://github.com/trevo-erp/mosaic).  
-> **Use the Trevo branch `v1` to access these separate apps.**
-> **Support for this version will end in December 2025.**
-
-### Daily P & L and Reports
- Trevo has daily P & L and various reports. It helps restaurants to monitor daily Profit and Loss (P&L), utility consumption, disposables usage, and other key metrics with precision and ease. It provides restaurants with crucial data, enabling timely decision-making by presenting essential information and insights.
- 
-:information_source: **Note:**  
-> To access the previous version of the separate Trevo PULSE app, [click here](https://github.com/trevo-erp/pulse).  
-> **Use the Trevo branch `v1` to access these separate apps.**
-> **Support for this version will end in December 2025.**
-
-## Features
-
-### POS & Billing
-* Role-based access with strict operational controls
-* Pre-billing checklists to enforce compliance (e.g., stock check, hygiene checklist)
-* Linked with stock and accounting modules
-* Multi-format support: Table service, QSR, and takeaway
-* Multi-cashier handling and terminal controls
-* Advanced filters for order and bill management
-* Modern, fast UI with guided flow
-* Shift opening, closing, and cash reconciliation built-in
-
-
-###  Menu & Recipe Management
-* Centralized menu with outlet-level control
-* Recipe mapping using Bill of Materials (BOM)
-* Control pricing, availability, and portions per outlet
-* Supports combos, modifiers, and item bundles
-* Integrated with production planning for daily prep
-
-### Table Order Management
-* Mobile-first order taking for waitstaff
-* Live sync with kitchen and cashier
-* Real-time inventory checks before order placement
-* Supports modifiers, course sequencing, and notes
-* Seamless integration with billing and KDS
-
-
-### Kitchen Display & KOT Management
-* Supports multiple kitchens with advanced printer routing
-* Interactive KDS with live status updates (Preparing, Ready, Served)
-* Delay, cancellation, and modification tracking
-* Real-time kitchen analytics
-* Seamless flow from order to service across stations
-
-
-### Operational Red Flags & Alerts
-* Delayed orders and preparation time breaches
-* KOT not started after order placement
-* Unclosed bills and prolonged table occupancy
-* Excessive KOT cancellations and modifications
-* Real-time alerts for operational exceptions
-* Dashboard view for quick issue resolution across outlets
-
-
-
-### Reports & Analytics
-* Daily Profit & Loss
-* Shortage and Excess reporting
-* Course-wise and item-wise performance
-* Captain and staff performance tracking
-* Branch-wise and outlet-wise comparisons
-* Customer-wise sales trends
-* Detailed sales, production, and stock reports
-* Real-time operational insights for better decision-making
-
-For more comprehensive list of features [go here.](FEATURES.md)
-
+For the longer list written for the original project, see [FEATURES.md](FEATURES.md). It may describe things Trevo does not have yet.
 
 ## Getting Started
 
@@ -152,13 +73,9 @@ To start using Trevo, you need to first install Trevo and then setup your first 
 
 2. [Trevo Setup Instructions](SETUP.md).
 
-## Looking for other versions 	
-
-1. Use branch `v1` to use trevo [v0.1.0]
-
 ## About
 
-Trevo is developed by [Tridz Technologies Pvt Ltd](https://tridz.com) and supported by [Frappe](http://frappe.io).
+Trevo is built on the open source URY restaurant app by [Tridz Technologies Pvt Ltd](https://tridz.com), on [Frappe](http://frappe.io) and ERPNext, and is licensed under the GNU AGPL v3 (see [LICENSE](LICENSE)).
 
 ## Terms and Conditions
 
