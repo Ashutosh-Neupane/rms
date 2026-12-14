@@ -21,3 +21,9 @@ E2E_BASE_URL=http://trevo-e2e.localhost:8050 npx playwright test
 - Sample restaurant: add, add photos, remove (it starts clean if the copy already has the sample).
 
 If a test fails right after you changed Python code, restart the bench container first: the server keeps old code until it restarts.
+
+## Monkey tester
+
+`node monkey.mjs [seconds] [seed] [manager|waiter|cashier|kitchen]` clicks and types at random for a while
+(odd texts, huge numbers, Escape/Enter/Tab) and lists every page error, console error, server error and blank screen.
+The same seed repeats the same run. It refuses to run on the real site.
