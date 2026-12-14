@@ -159,7 +159,7 @@ export function isReservationLockWindowActive(
         const lockStart = new Date(resDate.getTime() - buf * 60 * 1000);
         return now >= lockStart;
       }
-    } catch (_e) {
+    } catch {
       // Ignore date parsing error
     }
   }

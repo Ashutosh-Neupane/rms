@@ -235,7 +235,8 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
   const bumpVariant = (id: string, delta: number) =>
     setVariantQty((cur) => {
       const next = Math.max(0, Math.min(99, (cur[id] ?? 0) + delta));
-      const { [id]: _drop, ...rest } = cur;
+      const rest = { ...cur };
+      delete rest[id];
       return next ? { ...rest, [id]: next } : rest;
     });
 

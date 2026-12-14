@@ -473,6 +473,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
 
       set({ isInitializing: false });
     } catch (error) {
+      console.error('Error initialising the app:', error);
       set({ 
         error: 'Failed to initialize app. Please refresh the page.',
         isInitializing: false 
@@ -666,6 +667,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       const newOrders = get().activeOrders.filter(item => item.uniqueId !== uniqueId);
       set({ activeOrders: newOrders });
     } catch (error) {
+      console.error('Error removing an item from the cart:', error);
       set({ error: 'Failed to remove item from cart' });
     }
   },
@@ -700,6 +702,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
     try {
       set({ activeOrders: [] });
     } catch (error) {
+      console.error('Error clearing the cart:', error);
       set({ error: 'Failed to clear cart' });
     }
   },
@@ -927,6 +930,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
         });
       }
     } catch (error) {
+      console.error('Error loading the table order:', error);
       set({
         error: 'Failed to load table order',
         tableOrder: null,

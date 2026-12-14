@@ -144,7 +144,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const getRemainingBalance = (currentId: string) => {
     const totalEntered = Object.entries(paymentInputs)
       .filter(([id]) => id !== currentId)
-      .reduce((sum, [_, val]) => sum + (parseFloat(val) || 0), 0);
+      .reduce((sum, [, val]) => sum + (parseFloat(val) || 0), 0);
     return Math.max(0, finalTotal - totalEntered);
   };
 

@@ -80,7 +80,7 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
           }
           sessionStorage.setItem(sessionKey, JSON.stringify(fetchedRooms));
         }
-      } catch (e) {
+      } catch {
         setError(t('errors.failed_load_rooms') || 'Failed to load rooms');
       } finally {
         setLoadingRooms(false);
@@ -105,7 +105,7 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
         const sortedTables = sortTables(fetchedTables);
         setTables(sortedTables);
         setTablesCache(prev => ({ ...prev, [selectedRoom]: fetchedTables }));
-      } catch (e) {
+      } catch {
         setError(t('errors.failed_load_tables') || 'Failed to load tables');
         setTables([]);
       } finally {
@@ -225,7 +225,9 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
                           onClose();
                           return;
                         }
-                      } catch {}
+                      } catch {
+                        // Could not check: carry on with the table as shown.
+                      }
 
                       let currentActiveRes = activeRes;
                       if (!currentActiveRes) {
@@ -238,7 +240,9 @@ const TableSelectionDialog: React.FC<Props> = ({ onClose }) => {
                           ) {
                             currentActiveRes = res;
                           }
-                        } catch {}
+                        } catch {
+                          // Could not check: carry on with the table as shown.
+                        }
                       }
 
                       if (currentActiveRes) {

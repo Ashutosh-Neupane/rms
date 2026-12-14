@@ -10,7 +10,6 @@ import {
 import { getChecklist } from '../lib/checklist-api';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
-import { User } from '../store/slices/auth-slice';
 import POSOpeningDialog from './POSOpeningDialog';
 import POSOpeningScreen from './POSOpeningScreen';
 import ChecklistGateDialog from './ChecklistGateDialog';
@@ -27,8 +26,6 @@ export type OpeningBlockingState =
   | 'mainCashierNotOpen'
   | 'crossCompanyOpen'
   | 'genericError';
-
-const DESK_ROLES = ['System Manager', 'Desk User'];
 
 function normalizeOpenEntries(
   message: number | POSOpeningEntryRef[]

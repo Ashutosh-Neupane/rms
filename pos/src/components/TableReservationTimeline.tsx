@@ -27,7 +27,9 @@ function parseReservationTime(raw?: string): { hours: number; minutes: number; t
       const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       return { hours: h, minutes: m, totalMinutes: h * 60 + m, timeStr };
     }
-  } catch { }
+  } catch {
+    // Not the expected format: try the plain HH:MM match below.
+  }
   const match = raw.match(/(\d{1,2}):(\d{2})/);
   if (match) {
     const h = parseInt(match[1], 10);

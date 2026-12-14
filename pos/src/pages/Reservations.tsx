@@ -143,11 +143,6 @@ export default function Reservations() {
   // Status filter state (Confirmed by default)
   const [selectedStatus, setSelectedStatus] = useState<string>('Confirmed');
 
-  const isToday = useMemo(() => {
-    const today = new Date();
-    return isSameCalendarDay(selectedDate, today);
-  }, [selectedDate]);
-
   const handlePrevDay = () => {
     setSelectedDate((prev) => {
       const next = new Date(prev);
@@ -162,12 +157,6 @@ export default function Reservations() {
       next.setDate(next.getDate() + 1);
       return next;
     });
-  };
-
-  const handleToday = () => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    setSelectedDate(d);
   };
 
   const fetchReservationsData = useCallback(async (targetDate?: Date) => {
@@ -328,18 +317,6 @@ export default function Reservations() {
     if (selectedRoom === 'all') return availableTables;
     return availableTables.filter((t) => t.restaurant_room === selectedRoom);
   }, [availableTables, selectedRoom]);
-
-  // Tables list for Timeline view (filtered by selected Room and/or Table filter)
-  const filteredTablesForTimeline = useMemo(() => {
-    let list = availableTables;
-    if (selectedRoom !== 'all') {
-      list = list.filter((t) => t.restaurant_room === selectedRoom);
-    }
-    if (selectedTableFilter !== 'all') {
-      list = list.filter((t) => t.name === selectedTableFilter);
-    }
-    return list;
-  }, [availableTables, selectedRoom, selectedTableFilter]);
 
   // Filter reservations based on Room filter, Table filter, and global Search query
   const filteredReservations = useMemo(() => {

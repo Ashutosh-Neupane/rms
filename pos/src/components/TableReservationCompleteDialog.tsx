@@ -37,7 +37,9 @@ const TableReservationCompleteDialog: React.FC<Props> = ({
     if (!isNaN(d.getTime())) {
       formattedTime = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
-  } catch {}
+  } catch {
+    // An unreadable time just shows no time.
+  }
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !loading && onClose()}>

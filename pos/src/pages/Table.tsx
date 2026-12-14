@@ -14,8 +14,6 @@ import {
   unmergeTables,
   checkTableReservation,
   createTableReservation,
-  updateTableReservation,
-  updateTableReservationStatus,
   getActiveReservations,
   getBranchReservationSettings,
   type Room,
@@ -40,8 +38,6 @@ import CaptainTransferDialog from '../components/CaptainTransferDialog';
 import TableCard, { STATUS_STYLES, minutesSince, type TableOrderSummary, type TableStatus } from '../components/TableCard';
 import MergeLinkConnector from '../components/MergeLinkConnector';
 import TableReservationDialog, { type ReservationFormData } from '../components/TableReservationDialog';
-import TableReservationEditDialog, { type EditReservationFormData } from '../components/TableReservationEditDialog';
-import TableReservationCancelDialog from '../components/TableReservationCancelDialog';
 
 const TableView = () => {
   const navigate = useNavigate();
@@ -58,7 +54,6 @@ const TableView = () => {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const [tables, setTables] = useState<Table[]>([]);
-  const [allBranchTables, setAllBranchTables] = useState<Table[]>([]);
   const [tablesCache, setTablesCache] = useState<Record<string, Table[]>>({});
   const [loadingRooms, setLoadingRooms] = useState(false);
   const [loadingTables, setLoadingTables] = useState(false);
@@ -88,10 +83,6 @@ const TableView = () => {
 
   // Reservation dialogs state
   const [reservationTable, setReservationTable] = useState<Table | null>(null);
-  const [editReservation, setEditReservation] = useState<TableReservation | null>(null);
-  const [cancelReservationTable, setCancelReservationTable] = useState<string | null>(null);
-  const [cancelReservationInfo, setCancelReservationInfo] = useState<TableReservation | null>(null);
-  const [cancelReservationLoading, setCancelReservationLoading] = useState(false);
 
   const [isLayoutView, setIsLayoutView] = useState(false);
 
@@ -270,23 +261,12 @@ const TableView = () => {
     };
   }, [refreshSummaries]);
 
-  // Fetch all branch tables for edit dialog dropdown
-  useEffect(() => {
-    if (!branch) return;
-    getVacantTablesForBranch(branch)
-      .then((tList) => setAllBranchTables(tList))
-      .catch(console.error);
-  }, [branch]);
   // Derived reservation maps
-  const { lockActiveReservationsByTable, upcomingReservationsByTable, allReservationsByTable } = useMemo(() => {
+  const { lockActiveReservationsByTable, upcomingReservationsByTable } = useMemo(() => {
     const lockMap = new Map<string, TableReservation>();
     const upcomingMap = new Map<string, TableReservation>();
-    const allMap = new Map<string, TableReservation>();
 
     for (const res of activeReservationsList) {
-      if (!allMap.has(res.reserved_table)) {
-        allMap.set(res.reserved_table, res);
-      }
       const isLockActive =
         isReservationLockWindowActive(res, branchSettings?.buffer_time) ||
         (res.is_lock_window_active && res.status === 'Confirmed');
@@ -302,7 +282,6 @@ const TableView = () => {
     return {
       lockActiveReservationsByTable: lockMap,
       upcomingReservationsByTable: upcomingMap,
-      allReservationsByTable: allMap,
     };
   }, [activeReservationsList, branchSettings?.buffer_time]);
 
@@ -318,7 +297,7 @@ const TableView = () => {
         if (isMounted && res) {
           setActiveReservationsList(res);
         }
-      } catch (_e) {
+      } catch {
         // Polling failure ignored
       }
     }, 15000);
@@ -440,76 +419,6 @@ const TableView = () => {
       throw error;
     }
   };
-
-  const handleEditReservationOpen = async (tableName: string) => {
-    try {
-      const existing = allReservationsByTable.get(tableName) || (await checkTableReservation(tableName));
-      if (!existing) {
-        showToast.error('No reservation found for this table');
-        return;
-      }
-      setEditReservation(existing);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to fetch reservation details');
-    }
-  };
-
-  const handleEditReservationConfirm = async (data: EditReservationFormData) => {
-    try {
-      await updateTableReservation({
-        reservation_name: data.reservation_name,
-        table: data.table,
-        customer: data.customer,
-        customer_name: data.customer_name,
-        customer_phone: data.customer_phone,
-        no_of_pax: data.no_of_pax,
-        reserved_at: data.reservedAt,
-        notes: data.notes,
-        branch: branch || undefined,
-      });
-      showToast.success('Reservation updated successfully');
-      if (selectedRoom) {
-        await loadTables(selectedRoom, { useCache: false });
-      }
-      setEditReservation(null);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to update reservation');
-      throw error;
-    }
-  };
-
-  const handleCancelReservation = async (tableName: string) => {
-    try {
-      const reservation = allReservationsByTable.get(tableName) || (await checkTableReservation(tableName));
-      if (!reservation) {
-        showToast.error('This table has no active reservation');
-        return;
-      }
-      setCancelReservationTable(tableName);
-      setCancelReservationInfo(reservation);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to fetch reservation details');
-    }
-  };
-
-  const handleCancelReservationConfirm = async () => {
-    if (!cancelReservationTable || !cancelReservationInfo) return;
-    setCancelReservationLoading(true);
-    try {
-      await updateTableReservationStatus(cancelReservationInfo.name, 'Cancelled');
-      showToast.success('Reservation cancelled successfully');
-      if (selectedRoom) {
-        await loadTables(selectedRoom, { useCache: false });
-      }
-      setCancelReservationTable(null);
-      setCancelReservationInfo(null);
-    } catch (error) {
-      showToast.error(error instanceof Error ? error.message : 'Failed to cancel reservation');
-    } finally {
-      setCancelReservationLoading(false);
-    }
-  };
-
 
   const handlePreviewTable = (table: Table, event?: MouseEvent<HTMLButtonElement>) => {
     event?.stopPropagation();

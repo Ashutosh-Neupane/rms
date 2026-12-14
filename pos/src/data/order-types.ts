@@ -76,7 +76,7 @@ export const EXTENDED_ORDER_STATUS_TYPES = [
 
 // Function to get order status types based on POS profile settings
 export const getOrderStatusTypes = (viewAllStatus?: number) => {
-    let statusTypes = [...BASE_ORDER_STATUS_TYPES];
+    const statusTypes = [...BASE_ORDER_STATUS_TYPES];
     
     // Bills are printed after payment, so paid orders must always be reachable.
     statusTypes.push(...RECENTLY_PAID_STATUS_TYPE);
