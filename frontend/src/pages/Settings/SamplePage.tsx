@@ -98,7 +98,7 @@ export const SamplePage: React.FC = () => {
             <li>{status.will_add.recipes} recipes with ingredients, so stock and profit can work</li>
           </ul>
           <p className="text-sm text-muted-foreground">
-            The prices are only a guess. Change them in Menu. Your own dishes and tables are never changed. Stock starts at zero: buy or count it first.
+            The prices are only a guess. Change them in Menu. Your own dishes and tables are never changed. Ingredient prices and opening stock are examples too: count your shelf and enter your real buying prices.
           </p>
           {status.loaded && (
             <p role="status" className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">

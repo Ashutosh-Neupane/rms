@@ -130,12 +130,15 @@ def _load_recipes(branch):
 	except frappe.ValidationError:
 		return 0, _("Recipes were skipped: set a warehouse on the billing counter first.")
 	codes = {}
-	for name, unit in INGREDIENTS.items():
+	for name, (unit, price, opening) in INGREDIENTS.items():
 		existing = frappe.db.get_value("Item", {"item_name": name, stock.TYPE_FIELD: stock.BOUGHT, "disabled": 0})
 		if existing:
 			codes[name] = existing
 			continue
-		codes[name] = stock.save_ingredient(name, unit=unit, branch=branch)
+		big = 1000 if unit in ("kg", "litre") else 1  # stock is counted in g, ml or pieces
+		codes[name] = stock.save_ingredient(
+			name, unit=unit, cost=price / big, opening_qty=opening * big, low_level=opening * big * 0.2, branch=branch
+		)
 		_remember("Item", codes[name], branch)
 	count = 0
 	for dish, (makes, lines) in RECIPES.items():
