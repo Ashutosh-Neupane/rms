@@ -1,158 +1,22 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useBranchContext } from '../../context/BranchContext';
-import { logout, call, getLoggedUser, getUserRoles } from '@trevo/core';
-import {
-  TrevoLogo,
-  Avatar,
-  AvatarFallback,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Button,
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@trevo/ui';
+import { TrevoLogo, Button } from '@trevo/ui';
 import { CommandPalette } from './CommandPalette';
+import { AccountMenu, BranchSwitcher, NotificationsSheet, useNotifications, useUserInfo } from './HeaderParts';
 import { crumbsFor } from './nav';
 import { reportsRegistry } from '../../pages/Reports/reportsRegistry';
-import {
-  Bell,
-  ChevronDown,
-  X,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  LogOut,
-  Settings,
-  Store,
-  Building2,
-  Check,
-  RefreshCw,
-  Menu as MenuIcon,
-  Search,
-  ChevronRight,
-  Monitor,
-} from 'lucide-react';
-
-interface NotificationItem {
-  id: string;
-  title: string;
-  message: string;
-  timestamp: string;
-  type: 'info' | 'warning' | 'success';
-  read: boolean;
-}
-
-interface NotificationRecord {
-  name: string;
-  subject?: string | null;
-  email_content?: string | null;
-  creation?: string | null;
-  read?: boolean | 0 | 1;
-}
-
-
+import { Bell, Menu as MenuIcon, Search, ChevronRight } from 'lucide-react';
 
 export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) => {
-  const navigate = useNavigate();
   const location = useLocation();
   const isBranchPage = location.pathname === '/branch' || location.pathname.startsWith('/branch/');
   const { activeBranchId, setActiveBranchId, branches, activeBranch, isMultiBranch } = useBranchContext();
 
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [userInfo, setUserInfo] = useState({ fullName: 'Admin User', email: '', isSystemAdmin: false });
-
-  const branchMenuRef = useRef<HTMLDivElement>(null);
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  const handleClickOutside = useCallback((event: MouseEvent) => {
-    if (branchMenuRef.current && !branchMenuRef.current.contains(event.target as Node)) {
-      setIsBranchDropdownOpen(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [handleClickOutside]);
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const userId = await getLoggedUser();
-        if (userId) {
-          const roles = await getUserRoles(userId);
-          setUserInfo({
-            fullName: roles.full_name || 'Admin User',
-            email: userId,
-            isSystemAdmin: roles.roles.includes('System Manager')
-          });
-        }
-      } catch (e) {
-        console.error('Failed to fetch user', e);
-      }
-    };
-    fetchUser();
-  }, []);
-
-  useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        const res = await call<{ message?: NotificationRecord[] }>('frappe.client.get_list', {
-          doctype: 'Notification Log',
-          fields: ['name', 'subject', 'email_content', 'creation', 'read'],
-          limit_page_length: 5
-        });
-        if (res && res.message) {
-          const mapped: NotificationItem[] = res.message.map((n) => ({
-            id: n.name,
-            title: n.subject || 'Notification',
-            message: n.email_content || '',
-            timestamp: n.creation || '',
-            type: 'info',
-            read: !!n.read
-          }));
-          setNotifications(mapped);
-        }
-      } catch (e) {
-        console.error('Failed to fetch notifications', e);
-      }
-    };
-    fetchNotifications();
-  }, []);
-
-  const handleMarkAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  };
-
-  const handleClearCache = () => {
-    // Clear all local storage
-    localStorage.clear();
-    // Clear all session storage
-    sessionStorage.clear();
-    // Reload the page
-    window.location.reload();
-  };
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-    } catch {
-      // Ignore logout errors
-    } finally {
-      window.location.href = '/login?redirect-to=%2Fpos';
-    }
-  };
+  const userInfo = useUserInfo();
+  const { notifications, unreadCount, markAllRead } = useNotifications();
 
   const initials = userInfo.fullName
     .split(' ')
@@ -214,50 +78,13 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
             <Search className="h-5 w-5" />
           </Button>
 
-          {/* Branch switcher: only for sites with more than one branch */}
           {!isBranchPage && isMultiBranch && (
-            <div className="relative" ref={branchMenuRef}>
-              <Button
-                type="button"
-                variant="plain"
-                onClick={() => setIsBranchDropdownOpen(!isBranchDropdownOpen)}
-                aria-haspopup="menu"
-                aria-expanded={isBranchDropdownOpen}
-                className="h-11 gap-2 border border-primary-200 bg-primary-50 px-3 font-medium text-primary-800 hover:bg-primary-100/70"
-              >
-                <Building2 className="h-4 w-4" />
-                <span className="max-w-[110px] truncate sm:max-w-[160px]">
-                  {activeBranchId === 'all' ? 'All branches' : activeBranch?.name || 'Select branch'}
-                </span>
-                <ChevronDown className={`h-4 w-4 transition-transform ${isBranchDropdownOpen ? 'rotate-180' : ''}`} />
-              </Button>
-              {isBranchDropdownOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg">
-                  <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">Active branch</div>
-                  {[{ id: 'all', name: 'All branches' }, ...branches.map((b) => ({ id: b.id, name: b.name }))].map((b) => (
-                    <Button
-                      key={b.id}
-                      type="button"
-                      variant="plain"
-                      size="auto"
-                      onClick={() => {
-                        setActiveBranchId(b.id);
-                        setIsBranchDropdownOpen(false);
-                      }}
-                      className={`min-h-11 w-full justify-between rounded-none px-3 py-2 text-left text-sm ${
-                        activeBranchId === b.id ? 'bg-primary-50 font-semibold text-primary-800' : 'text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 truncate">
-                        {b.id === 'all' && <Store className="h-4 w-4" />}
-                        <span className="truncate">{b.name}</span>
-                      </span>
-                      {activeBranchId === b.id && <Check className="h-4 w-4 shrink-0 text-primary" />}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <BranchSwitcher
+              activeBranchId={activeBranchId}
+              activeBranchName={activeBranch?.name}
+              branches={branches.map((b) => ({ id: b.id, name: b.name }))}
+              onChange={setActiveBranchId}
+            />
           )}
 
           <Button
@@ -272,115 +99,18 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
             {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-white" />}
           </Button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="auto"
-                className="min-h-11 min-w-11 gap-2 p-1"
-                aria-label="Account menu"
-              >
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback>{initials || 'U'}</AvatarFallback>
-                </Avatar>
-                <span className="hidden max-w-[140px] truncate text-sm font-medium text-gray-700 md:inline">{userInfo.fullName}</span>
-                <ChevronDown className="hidden h-4 w-4 text-gray-400 md:block" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuLabel className="font-normal">
-                <p className="truncate text-sm font-semibold text-gray-900">{userInfo.fullName}</p>
-                <p className="truncate text-xs text-gray-500">{userInfo.email}</p>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => navigate('/settings')}>
-                <Settings className="h-4 w-4" /> Settings
-              </DropdownMenuItem>
-              {userInfo.isSystemAdmin && (
-                <DropdownMenuItem onSelect={() => window.open('/app', '_blank', 'noopener,noreferrer')}>
-                  <Monitor className="h-4 w-4" /> Frappe Desk
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onSelect={handleClearCache}>
-                <RefreshCw className="h-4 w-4" /> Clear cache
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem destructive onSelect={handleLogout}>
-                <LogOut className="h-4 w-4" /> Log out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AccountMenu userInfo={userInfo} initials={initials} />
         </div>
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
-      <Sheet open={isNotificationOpen} onOpenChange={setIsNotificationOpen}>
-        <SheetContent side="right" hideClose className="max-w-md border-gray-200 bg-white p-0">
-          <SheetHeader className="flex-row items-center justify-between gap-0 border-b border-gray-200 bg-gray-50 px-4 py-4 pe-4">
-            <SheetTitle className="flex items-center gap-2 text-base font-semibold text-gray-900">
-              <Bell className="h-5 w-5 text-primary" />
-              Notifications
-              {unreadCount > 0 && (
-                <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white" aria-label={`${unreadCount} unread`}>
-                  {unreadCount}
-                </span>
-              )}
-            </SheetTitle>
-
-            <div className="flex items-center gap-2">
-              {unreadCount > 0 && (
-                <Button type="button" variant="link" size="sm" onClick={handleMarkAllRead} className="text-xs">
-                  Mark all read
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsNotificationOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
-                aria-label="Close notifications"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-          </SheetHeader>
-
-          <div className="flex-1 divide-y divide-gray-100 overflow-y-auto">
-            {notifications.length === 0 ? (
-              <div className="p-8 text-center text-gray-500">
-                No new notifications
-              </div>
-            ) : (
-              notifications.map((item) => (
-                <div
-                  key={item.id}
-                  className={`p-4 transition-colors ${
-                    item.read ? 'bg-white' : 'bg-blue-50/40'
-                  }`}
-                >
-                  <div className="flex items-start space-x-3">
-                    <div className="mt-0.5">
-                      {item.type === 'info' && <Info className="h-5 w-5 text-blue-500" />}
-                      {item.type === 'warning' && <AlertTriangle className="h-5 w-5 text-amber-500" />}
-                      {item.type === 'success' && <CheckCircle2 className="h-5 w-5 text-emerald-500" />}
-                    </div>
-
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold text-gray-900">{item.title}</p>
-                        <span className="text-xs text-gray-400">{item.timestamp}</span>
-                      </div>
-                      <p className="mt-1 text-xs text-gray-600">{item.message}</p>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+      <NotificationsSheet
+        open={isNotificationOpen}
+        onOpenChange={setIsNotificationOpen}
+        notifications={notifications}
+        unreadCount={unreadCount}
+        onMarkAllRead={markAllRead}
+      />
     </header>
   );
 };
