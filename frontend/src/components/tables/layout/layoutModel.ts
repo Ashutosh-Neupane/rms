@@ -60,7 +60,8 @@ export interface TableOrderSummary {
 }
 
 export async function getTableOrders(branch?: string): Promise<Record<string, TableOrderSummary>> {
-  const response = await call<FrappeResponse<Record<string, TableOrderSummary>>>(
+  // The server method only accepts GET.
+  const response = await call.get<FrappeResponse<Record<string, TableOrderSummary>>>(
     'trevo.trevo.api.trevo_dashboard.get_table_orders',
     { branch },
   );
