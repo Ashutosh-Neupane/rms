@@ -40,6 +40,16 @@ def _restaurant(branch):
 	return branch, row
 
 
+def _dish_group(branch):
+	"""The item group the kitchen of this branch takes dishes from, so tickets reach the kitchen screen."""
+	units = frappe.get_all("Trevo Production Unit", filters={"branch": branch}, pluck="name")
+	for unit in units:
+		groups = frappe.get_all("Trevo Production Item Groups", filters={"parent": unit}, pluck="item_group")
+		if groups:
+			return groups[0]
+	frappe.throw(_("Set up a kitchen first (Settings → Kitchens & printers), so the sample dishes reach it."))
+
+
 def _remember(doctype, name, branch):
 	frappe.get_doc({"doctype": RECORD, "ref_doctype": doctype, "ref_name": name, "branch": branch}).insert(ignore_permissions=True)
 
@@ -68,6 +78,7 @@ def _sample_dishes():
 def load_sample(branch=None):
 	_check_manager()
 	branch, rest = _restaurant(branch)
+	group = _dish_group(branch)
 	menu = frappe.get_doc("Trevo Menu", rest.active_menu)
 	on_menu = {r.item for r in menu.items}
 	made = {"dishes": 0, "tables": 0, "recipes": 0, "skipped": 0}
@@ -85,7 +96,7 @@ def load_sample(branch=None):
 					"doctype": "Item",
 					"item_code": name,
 					"item_name": name,
-					"item_group": "All Item Groups",
+					"item_group": group,
 					"stock_uom": "Nos",
 					"standard_rate": price,
 					"is_sales_item": 1,
@@ -160,10 +171,11 @@ def remove_sample(branch=None):
 	items = sorted((r for r in records if r.ref_doctype == "Item"), key=lambda r: r.ref_name not in dish_names)
 	item_names = {r.ref_name for r in items}
 
-	menu = frappe.get_doc("Trevo Menu", rest.active_menu)
-	menu.items = [r for r in menu.items if r.item not in item_names]
-	menu.save(ignore_permissions=True)
+	# Straight from the table: a menu cannot be saved with no dishes, and an emptied menu is fine here.
+	if item_names:
+		frappe.db.delete("Trevo Menu Item", {"parent": rest.active_menu, "item": ["in", list(item_names)]})
 
+	_undo_sample_stock(item_names)
 	for r in items:
 		if _is_used(r.ref_name):
 			frappe.db.set_value("Item", r.ref_name, "disabled", 1)
@@ -176,6 +188,10 @@ def remove_sample(branch=None):
 					doc.cancel()
 				frappe.delete_doc("BOM", bom, ignore_permissions=True, force=True)
 			frappe.db.set_value("Item", r.ref_name, "default_bom", None)
+			# movements already cancelled above still point at the item
+			frappe.db.delete("Stock Ledger Entry", {"item_code": r.ref_name, "is_cancelled": 1})
+			frappe.db.delete("Bin", {"item_code": r.ref_name, "actual_qty": 0})
+			frappe.db.delete("Repost Item Valuation", {"item_code": r.ref_name})  # left behind by the cancels
 			try:
 				frappe.delete_doc("Item", r.ref_name, ignore_permissions=True)
 				out["removed"] += 1
@@ -197,12 +213,27 @@ def remove_sample(branch=None):
 	return out
 
 
+def _undo_sample_stock(item_names):
+	"""Opening stock and purchases made for sample ingredients only: cancel them so the ingredients can go.
+	Entries that came from real bills, or that also touch your own items, are left alone."""
+	entries = frappe.get_all(
+		"Stock Entry Detail", filters={"item_code": ["in", list(item_names)]}, pluck="parent", distinct=True
+	)
+	for name in entries:
+		doc = frappe.get_doc("Stock Entry", name)
+		if doc.get(stock.INVOICE_FIELD) or any(r.item_code not in item_names for r in doc.items):
+			continue
+		doc.flags.ignore_permissions = True
+		if doc.docstatus == 1:
+			doc.cancel()
+		frappe.delete_doc("Stock Entry", name, ignore_permissions=True, force=True)
+
+
 def _is_used(item):
-	for table in ("POS Invoice Item", "Sales Invoice Item", "Stock Ledger Entry"):
-		field = "item_code"
-		if frappe.db.exists(table, {field: item}):
-			return True
-	return False
+	if frappe.db.exists("POS Invoice Item", {"item_code": item}) or frappe.db.exists("Sales Invoice Item", {"item_code": item}):
+		return True
+	# stock movements count unless they were cancelled
+	return bool(frappe.db.exists("Stock Ledger Entry", {"item_code": item, "is_cancelled": 0}))
 
 
 # ---------------------------------------------------------------- photos
