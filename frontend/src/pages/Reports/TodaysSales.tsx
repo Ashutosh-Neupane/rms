@@ -23,6 +23,74 @@ interface TodaySalesData {
 
 const REFRESH_INTERVAL_MS = 15000;
 
+const TodayStats: React.FC<{ data: TodaySalesData }> = ({ data }) => (
+    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+      <StatCard label="Total Invoices" value={data.total_invoices} icon={<Receipt className="w-4 h-4" />} />
+      <StatCard
+        label="Item Total"
+        value={formatCurrency(data.item_total)}
+        icon={<Wallet className="w-4 h-4" />}
+      />
+      <StatCard
+        label="Total Taxes & Charges"
+        value={formatCurrency(data.total_taxes_and_charges)}
+        icon={<Percent className="w-4 h-4" />}
+      />
+      <StatCard
+        label="Grand Total"
+        value={formatCurrency(data.grand_total)}
+        icon={<Sigma className="w-4 h-4" />}
+        className="border-primary-200"
+      />
+      <StatCard
+        label="Round Off"
+        value={formatCurrency(data.round_off)}
+        icon={<Equal className="w-4 h-4" />}
+      />
+      <StatCard
+        label="Discounts"
+        value={formatCurrency(data.discounts)}
+        icon={<BadgePercent className="w-4 h-4" />}
+      />
+      <StatCard
+        label="Short / extra cash"
+        value={formatCurrency(data.cash_discounts)}
+        icon={<BadgePercent className="w-4 h-4" />}
+        delta={
+          data.cash_discounts !== 0
+            ? { value: data.cash_discounts < 0 ? 'given away' : 'owed to house', direction: data.cash_discounts < 0 ? 'down' : 'up' }
+            : undefined
+        }
+      />
+    </div>
+);
+
+const TodayHeader: React.FC<{ data: TodaySalesData | null; date: string; onDate: (date: string) => void; showAllBranches: boolean }> = ({ data, date, onDate, showAllBranches }) => (
+  <div className="flex items-center justify-between flex-wrap gap-3">
+    <div>
+      <h1 className="text-xl font-semibold">Today's Sales</h1>
+      <p className="text-sm text-muted-foreground">
+        {data ? `${data.day_of_week}, ${data.query_date}` : 'Live sales snapshot'}
+        {showAllBranches ? ' · All Branches' : ''}
+      </p>
+    </div>
+    <ReportBarItem className="flex items-center gap-3">
+      <DatePicker
+        id="todays-sales-date"
+        value={date}
+        maxDate={toApiDate(new Date())}
+        onChange={(_id, val) => onDate(val)}
+        className="w-36"
+      />
+      {data && (
+        <span className="text-xs text-muted-foreground">
+          Updated {new Date(data.last_updated_at).toLocaleTimeString()}
+        </span>
+      )}
+    </ReportBarItem>
+  </div>
+);
+
 export function TodaysSales() {
   const { activeBranchId, isMultiBranch } = useBranchContext();
   const [date, setDate] = useState<string>(() => toApiDate(new Date()));
@@ -60,29 +128,7 @@ export function TodaysSales() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Today's Sales</h1>
-          <p className="text-sm text-muted-foreground">
-            {data ? `${data.day_of_week}, ${data.query_date}` : 'Live sales snapshot'}
-            {isMultiBranch && activeBranchId === 'all' ? ' · All Branches' : ''}
-          </p>
-        </div>
-        <ReportBarItem className="flex items-center gap-3">
-          <DatePicker
-            id="todays-sales-date"
-            value={date}
-            maxDate={toApiDate(new Date())}
-            onChange={(_id, val) => setDate(val)}
-            className="w-36"
-          />
-          {data && (
-            <span className="text-xs text-muted-foreground">
-              Updated {new Date(data.last_updated_at).toLocaleTimeString()}
-            </span>
-          )}
-        </ReportBarItem>
-      </div>
+      <TodayHeader data={data} date={date} onDate={setDate} showAllBranches={isMultiBranch && activeBranchId === 'all'} />
 
       {error && (
         <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -90,49 +136,8 @@ export function TodaysSales() {
         </div>
       )}
 
-      {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
-      ) : data ? (
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          <StatCard label="Total Invoices" value={data.total_invoices} icon={<Receipt className="w-4 h-4" />} />
-          <StatCard
-            label="Item Total"
-            value={formatCurrency(data.item_total)}
-            icon={<Wallet className="w-4 h-4" />}
-          />
-          <StatCard
-            label="Total Taxes & Charges"
-            value={formatCurrency(data.total_taxes_and_charges)}
-            icon={<Percent className="w-4 h-4" />}
-          />
-          <StatCard
-            label="Grand Total"
-            value={formatCurrency(data.grand_total)}
-            icon={<Sigma className="w-4 h-4" />}
-            className="border-primary-200"
-          />
-          <StatCard
-            label="Round Off"
-            value={formatCurrency(data.round_off)}
-            icon={<Equal className="w-4 h-4" />}
-          />
-          <StatCard
-            label="Discounts"
-            value={formatCurrency(data.discounts)}
-            icon={<BadgePercent className="w-4 h-4" />}
-          />
-          <StatCard
-            label="Short / extra cash"
-            value={formatCurrency(data.cash_discounts)}
-            icon={<BadgePercent className="w-4 h-4" />}
-            delta={
-              data.cash_discounts !== 0
-                ? { value: data.cash_discounts < 0 ? 'given away' : 'owed to house', direction: data.cash_discounts < 0 ? 'down' : 'up' }
-                : undefined
-            }
-          />
-        </div>
-      ) : null}
+      {isLoading && !data && <div className="text-sm text-muted-foreground">Loading...</div>}
+      {data && <TodayStats data={data} />}
     </div>
   );
 }

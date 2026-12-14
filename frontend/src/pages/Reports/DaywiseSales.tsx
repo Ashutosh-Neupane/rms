@@ -50,6 +50,41 @@ const columns: DataTableColumn<DayRow>[] = [
   { key: 'cash_discount', header: 'Short / extra cash', render: (r) => formatCurrency(r.cash_discount), align: 'right' },
 ];
 
+const ReportSkeleton = () => (
+  <div className="space-y-6">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {[0, 1, 2, 3].map((i) => (
+        <SkeletonCard key={i} />
+      ))}
+    </div>
+    <SkeletonChart />
+  </div>
+);
+
+type ChartRow = DayRow & { label: string };
+
+/** Bars read better for a few days; a line shows the trend over longer ranges. */
+const DaywiseChart: React.FC<{ rows: ChartRow[] }> = ({ rows }) => {
+  const shared = { description: 'Grand total for each day', data: rows, xKey: 'label', yKeys: ['grand_total'], labels: { grand_total: 'Sales' } };
+  return rows.length > 14
+    ? <LineChartCard title="Sales trend" {...shared} />
+    : <BarChartCard title="Sales by day" {...shared} />;
+};
+
+const DaywiseStats: React.FC<{ summary: DaywiseSalesData['summary'] }> = ({ summary }) => (
+  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <StatCard label="Period Total" value={formatCurrency(summary.period_total)} icon={<Wallet className="w-4 h-4" />} />
+    <StatCard label="Avg Daily Sales" value={formatCurrency(summary.period_avg_daily)} icon={<TrendingUp className="w-4 h-4" />} />
+    <StatCard label="Total Invoices" value={summary.total_invoices} icon={<Receipt className="w-4 h-4" />} />
+    <StatCard
+      label="Peak Day"
+      value={summary.peak_day ? dayLabel(summary.peak_day) : '—'}
+      delta={summary.peak_day ? { value: formatCurrency(summary.peak_day_total), direction: 'up' } : undefined}
+      icon={<Trophy className="w-4 h-4" />}
+    />
+  </div>
+);
+
 export function DaywiseSales() {
   const { activeBranchId, isMultiBranch } = useBranchContext();
   const [range, setRange] = useState<DateRangeValue>(() => ({
@@ -102,68 +137,14 @@ export function DaywiseSales() {
         </div>
       )}
 
-      {isLoading && !data ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
-          <SkeletonChart />
-        </div>
-      ) : data ? (
+      {isLoading && !data && <ReportSkeleton />}
+      {data && (
         <>
-          {/* Bars read better for a few days; a line shows the trend over longer ranges. */}
-          {chartRows.length > 14 ? (
-            <LineChartCard
-              title="Sales trend"
-              description="Grand total for each day"
-              data={chartRows}
-              xKey="label"
-              yKeys={['grand_total']}
-              labels={{ grand_total: 'Sales' }}
-            />
-          ) : (
-            <BarChartCard
-              title="Sales by day"
-              description="Grand total for each day"
-              data={chartRows}
-              xKey="label"
-              yKeys={['grand_total']}
-              labels={{ grand_total: 'Sales' }}
-            />
-          )}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <StatCard
-              label="Period Total"
-              value={formatCurrency(data.summary.period_total)}
-              icon={<Wallet className="w-4 h-4" />}
-            />
-            <StatCard
-              label="Avg Daily Sales"
-              value={formatCurrency(data.summary.period_avg_daily)}
-              icon={<TrendingUp className="w-4 h-4" />}
-            />
-            <StatCard
-              label="Total Invoices"
-              value={data.summary.total_invoices}
-              icon={<Receipt className="w-4 h-4" />}
-            />
-            <StatCard
-              label="Peak Day"
-              value={data.summary.peak_day ? dayLabel(data.summary.peak_day) : '—'}
-              delta={
-                data.summary.peak_day
-                  ? { value: formatCurrency(data.summary.peak_day_total), direction: 'up' }
-                  : undefined
-              }
-              icon={<Trophy className="w-4 h-4" />}
-            />
-          </div>
-
+          <DaywiseChart rows={chartRows} />
+          <DaywiseStats summary={data.summary} />
           <DataTable exportFileName="daywise-sales" columns={columns} rows={data.rows} isLoading={isLoading} />
         </>
-      ) : null}
+      )}
     </div>
   );
 }
