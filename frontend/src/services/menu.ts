@@ -241,6 +241,37 @@ export interface BulkRow {
   price: number;
 }
 
+/** Runs `task` for every entry, at most `limit` at a time, keeping the result order. */
+async function mapLimit<T, R>(entries: T[], limit: number, task: (entry: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(entries.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < entries.length) {
+      const index = next++;
+      results[index] = await task(entries[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, entries.length) }, worker));
+  return results;
+}
+
+async function createBulkDish(row: BulkRow): Promise<DishItem> {
+  const res = await call<FrappeResponse<DishItem>>('frappe.client.insert', {
+    doc: {
+      doctype: 'Item',
+      item_code: row.name,
+      item_name: row.name,
+      item_group: 'All Item Groups',
+      stock_uom: 'Nos',
+      standard_rate: row.price || 0,
+      is_sales_item: 1,
+      is_stock_item: 0,
+      custom_course: row.course || undefined,
+    },
+  });
+  return res.message;
+}
+
 /**
  * Turns rows of an uploaded sheet into menu rows. Dishes that do not exist yet are created, with their course.
  * Rows already in the form (or repeated in the sheet) are skipped.
@@ -251,51 +282,32 @@ export async function resolveBulkRows(
   existingRows: MenuItemRow[],
   courses: CourseRecord[],
 ): Promise<{ rows: MenuItemRow[]; createdCount: number }> {
-  const rows: MenuItemRow[] = [];
-  const known = [...allItems];
-  const knownCourses = [...courses];
-  let createdCount = 0;
   const lower = (text: string) => text.toLowerCase();
 
+  // 1. Decide what each sheet row is (cheap, no server calls): skipped, an existing dish, or a new one.
+  const seen = new Set(existingRows.map((r) => lower(r.item_name)));
+  const plan: { row: BulkRow; existing?: DishItem }[] = [];
   for (const row of parsed) {
-    if (!row.name) continue;
-    if (rows.some((r) => lower(r.item_name) === lower(row.name))) continue;
-    if (existingRows.some((r) => lower(r.item_name) === lower(row.name))) continue;
-
-    const matched = known.find((i) => lower(i.name) === lower(row.name) || lower(i.item_name) === lower(row.name));
-    let itemCode: string;
-    let itemName: string;
-    if (matched) {
-      itemCode = matched.name;
-      itemName = matched.item_name || matched.name;
-    } else {
-      if (row.course && !knownCourses.some((c) => lower(c.name) === lower(row.course))) {
-        try {
-          await createCourse(row.course);
-          knownCourses.push({ name: row.course });
-        } catch (err) {
-          console.error('Failed to create course', err);
-        }
-      }
-      const res = await call<FrappeResponse<DishItem>>('frappe.client.insert', {
-        doc: {
-          doctype: 'Item',
-          item_code: row.name,
-          item_name: row.name,
-          item_group: 'All Item Groups',
-          stock_uom: 'Nos',
-          standard_rate: row.price || 0,
-          is_sales_item: 1,
-          is_stock_item: 0,
-          custom_course: row.course || undefined,
-        },
-      });
-      itemCode = res.message.name;
-      itemName = res.message.item_name || row.name;
-      known.push({ name: itemCode, item_name: itemName, standard_rate: row.price, custom_course: row.course });
-      createdCount++;
-    }
-    rows.push({ id: `row-${Math.random().toString(36).slice(2, 11)}`, item: itemCode, item_name: itemName, price: row.price || '' });
+    if (!row.name || seen.has(lower(row.name))) continue;
+    seen.add(lower(row.name));
+    const existing = allItems.find((i) => lower(i.name) === lower(row.name) || lower(i.item_name) === lower(row.name));
+    plan.push({ row, existing });
   }
-  return { rows, createdCount };
+
+  // 2. Courses the new dishes need.
+  const knownCourses = new Set(courses.map((c) => lower(c.name)));
+  const newCourses = [...new Set(plan.filter((p) => !p.existing && p.row.course).map((p) => p.row.course))]
+    .filter((course) => !knownCourses.has(lower(course)));
+  await Promise.all(newCourses.map((course) => createCourse(course).catch((err) => console.error('Failed to create course', err))));
+
+  // 3. New dishes, a few at a time.
+  const created = await mapLimit(plan, 4, async ({ row, existing }) => (existing ? existing : createBulkDish(row)));
+
+  const rows = plan.map(({ row }, i): MenuItemRow => ({
+    id: `row-${Math.random().toString(36).slice(2, 11)}`,
+    item: created[i].name,
+    item_name: created[i].item_name || created[i].name,
+    price: row.price || '',
+  }));
+  return { rows, createdCount: plan.filter((p) => !p.existing).length };
 }

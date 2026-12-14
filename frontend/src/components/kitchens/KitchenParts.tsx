@@ -1,4 +1,5 @@
 import React from 'react';
+import { AdminTable } from '../common/AdminTable';
 import { Edit2, Plus, Trash2 } from 'lucide-react';
 import { Button, Input, showToast } from '@trevo/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
@@ -27,46 +28,34 @@ export interface KitchenFormValues {
 }
 
 export const KitchenTable: React.FC<{ units: ProductionUnitRecord[]; isMultiBranch: boolean; onEdit: (unit: ProductionUnitRecord) => void }> = ({ units, isMultiBranch, onEdit }) => (
-  <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
-    <table className="responsive-table w-full text-left text-body text-gray-600">
-      <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
-        <tr>
-          <th className="px-6 py-4">Kitchen & printer</th>
-          {isMultiBranch && <th className="px-6 py-4">Branch</th>}
-          <th className="px-6 py-4">Item Groups</th>
-          <th className="px-6 py-4 text-right">Actions</th>
+  <AdminTable headers={[{ label: 'Kitchen & printer' }, { label: 'Branch', hidden: !isMultiBranch }, { label: 'Item Groups' }, { label: 'Actions', right: true }]}>
+    {units.map((unit) => {
+      let itemGroupsStr = '';
+      if (Array.isArray(unit.item_groups)) {
+        itemGroupsStr = unit.item_groups.map((group) => group.item_group).join(', ');
+      } else if (typeof unit.item_groups === 'string') {
+        itemGroupsStr = unit.item_groups;
+      }
+      return (
+        <tr key={unit.name} className="transition-colors hover:bg-gray-50/50">
+          <td className="px-6 py-4 font-semibold text-gray-900" data-label="Kitchen & printer">{unit.production || unit.production_unit_name || unit.name}</td>
+          {isMultiBranch && <td className="px-6 py-4" data-label="Branch">{unit.branch || 'Main'}</td>}
+          <td className="px-6 py-4" data-label="Item Groups">{itemGroupsStr || '-'}</td>
+          <td className="px-6 py-4 text-right" data-label="Actions">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onEdit(unit)}
+              className="text-gray-500 hover:text-primary"
+              title="Edit Kitchen & printer"
+            >
+              <Edit2 className="w-4 h-4" />
+            </Button>
+          </td>
         </tr>
-      </thead>
-      <tbody className="divide-y divide-gray-100">
-        {units.map((unit) => {
-          let itemGroupsStr = '';
-          if (Array.isArray(unit.item_groups)) {
-            itemGroupsStr = unit.item_groups.map((group) => group.item_group).join(', ');
-          } else if (typeof unit.item_groups === 'string') {
-            itemGroupsStr = unit.item_groups;
-          }
-          return (
-            <tr key={unit.name} className="transition-colors hover:bg-gray-50/50">
-              <td className="px-6 py-4 font-semibold text-gray-900" data-label="Kitchen & printer">{unit.production || unit.production_unit_name || unit.name}</td>
-              {isMultiBranch && <td className="px-6 py-4" data-label="Branch">{unit.branch || 'Main'}</td>}
-              <td className="px-6 py-4" data-label="Item Groups">{itemGroupsStr || '-'}</td>
-              <td className="px-6 py-4 text-right" data-label="Actions">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onEdit(unit)}
-                  className="text-gray-500 hover:text-primary"
-                  title="Edit Kitchen & printer"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </Button>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  </div>
+      );
+    })}
+  </AdminTable>
 );
 
 interface KitchenFormProps {

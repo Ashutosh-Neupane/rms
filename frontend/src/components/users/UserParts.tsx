@@ -1,5 +1,6 @@
 import { STAFF_ROLES, staffRole } from './staffRoles';
 import React from 'react';
+import { AdminTable } from '../common/AdminTable';
 import { Edit2, KeyRound, ShieldCheck } from 'lucide-react';
 import {
   Badge,
@@ -38,70 +39,58 @@ export interface UserForm {
 const displayRole = (user: UserRecord): string => staffRole(user.roles) ?? user.roles?.[0]?.role ?? 'User';
 
 export const StaffTable: React.FC<{ users: UserRecord[]; onEdit: (user: UserRecord) => void; onSetPin: (user: UserRecord) => void }> = ({ users, onEdit, onSetPin }) => (
-  <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
-    <table className="responsive-table w-full text-left text-body text-gray-600">
-      <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
-        <tr>
-          <th className="px-6 py-4">Staff member</th>
-          <th className="px-6 py-4">Email / login ID</th>
-          <th className="px-6 py-4">Role</th>
-          <th className="px-6 py-4 text-right">Actions</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-gray-100">
-        {users.map((user) => (
-          <tr key={user.name} className="hover:bg-primary/10 transition-colors">
-            <td className="px-6 py-4" data-label="Staff member">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs uppercase shrink-0">
-                  {(user.first_name || user.email || user.name || '?').charAt(0)}
-                </div>
-                <div className="font-semibold text-gray-900">
-                  {user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.name}
-                </div>
-              </div>
-            </td>
-            <td className="px-6 py-4 text-gray-600 font-medium" data-label="Email / login ID">
-              {user.email}
-            </td>
-            <td className="px-6 py-4" data-label="Role">
-              <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-xs">
-                <ShieldCheck className="w-3 h-3 mr-1" />
-                {STAFF_ROLES.find((r) => r.value === displayRole(user))?.label ?? roleLabel(displayRole(user))}
-              </Badge>
-            </td>
-            <td className="px-6 py-4 text-right" data-label="Actions">
-              <div className="flex justify-end gap-1">
-                {staffRole(user.roles) === 'Trevo Manager' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    aria-label={`Set PIN for ${user.full_name || user.name}`}
-                    title="Set or reset manager PIN"
-                    onClick={() => onSetPin(user)}
-                    className="cursor-pointer text-gray-500 hover:text-primary"
-                  >
-                    <KeyRound className="w-4 h-4" />
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  aria-label={`Edit ${user.full_name || user.name}`}
-                  onClick={() => onEdit(user)}
-                  className="cursor-pointer text-gray-500 hover:text-primary"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </Button>
-              </div>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+  <AdminTable headers={[{ label: 'Staff member' }, { label: 'Email / login ID' }, { label: 'Role' }, { label: 'Actions', right: true }]}>
+    {users.map((user) => (
+      <tr key={user.name} className="hover:bg-primary/10 transition-colors">
+        <td className="px-6 py-4" data-label="Staff member">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs uppercase shrink-0">
+              {(user.first_name || user.email || user.name || '?').charAt(0)}
+            </div>
+            <div className="font-semibold text-gray-900">
+              {user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.name}
+            </div>
+          </div>
+        </td>
+        <td className="px-6 py-4 text-gray-600 font-medium" data-label="Email / login ID">
+          {user.email}
+        </td>
+        <td className="px-6 py-4" data-label="Role">
+          <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-xs">
+            <ShieldCheck className="w-3 h-3 mr-1" />
+            {STAFF_ROLES.find((r) => r.value === displayRole(user))?.label ?? roleLabel(displayRole(user))}
+          </Badge>
+        </td>
+        <td className="px-6 py-4 text-right" data-label="Actions">
+          <div className="flex justify-end gap-1">
+            {staffRole(user.roles) === 'Trevo Manager' && (
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                aria-label={`Set PIN for ${user.full_name || user.name}`}
+                title="Set or reset manager PIN"
+                onClick={() => onSetPin(user)}
+                className="cursor-pointer text-gray-500 hover:text-primary"
+              >
+                <KeyRound className="w-4 h-4" />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              aria-label={`Edit ${user.full_name || user.name}`}
+              onClick={() => onEdit(user)}
+              className="cursor-pointer text-gray-500 hover:text-primary"
+            >
+              <Edit2 className="w-4 h-4" />
+            </Button>
+          </div>
+        </td>
+      </tr>
+    ))}
+  </AdminTable>
 );
 
 interface StaffFormProps {

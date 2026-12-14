@@ -1,4 +1,5 @@
 import React from 'react';
+import { AdminTable } from '../common/AdminTable';
 import { Edit2 } from 'lucide-react';
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from '@trevo/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
@@ -13,43 +14,31 @@ export interface AggregatorSetting {
 }
 
 export const AggregatorTable: React.FC<{ aggregators: AggregatorSetting[]; onEdit: (item: AggregatorSetting, index: number) => void }> = ({ aggregators, onEdit }) => (
-  <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
-    <table className="responsive-table w-full text-left text-body text-gray-600">
-      <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
-        <tr>
-          <th className="px-6 py-4">Aggregator</th>
-          <th className="px-6 py-4">Price List</th>
-          <th className="px-6 py-4">Mode of Payment</th>
-          <th className="px-6 py-4 text-right">Actions</th>
+  <AdminTable headers={[{ label: 'Aggregator' }, { label: 'Price List' }, { label: 'Mode of Payment' }, { label: 'Actions', right: true }]}>
+    {aggregators.map((item, idx) => {
+      const name = item.aggregator || item.customer || item.name || '-';
+      const pl = item.price_list || '-';
+      const mop = item.mode_of_payments || item.mode_of_payment || '-';
+      return (
+        <tr key={item.name || `${name}:${pl}:${mop}`} className="hover:bg-gray-50/50 transition-colors">
+          <td className="px-6 py-4 font-semibold text-gray-900" data-label="Aggregator">{name}</td>
+          <td className="px-6 py-4" data-label="Price List">{pl}</td>
+          <td className="px-6 py-4" data-label="Mode of Payment">{mop}</td>
+          <td className="px-6 py-4 text-right" data-label="Actions">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onEdit(item, idx)}
+              className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
+              title="Edit Aggregator"
+            >
+              <Edit2 className="w-4 h-4" />
+            </Button>
+          </td>
         </tr>
-      </thead>
-      <tbody className="divide-y divide-gray-100">
-        {aggregators.map((item, idx) => {
-          const name = item.aggregator || item.customer || item.name || '-';
-          const pl = item.price_list || '-';
-          const mop = item.mode_of_payments || item.mode_of_payment || '-';
-          return (
-            <tr key={item.name || `${name}:${pl}:${mop}`} className="hover:bg-gray-50/50 transition-colors">
-              <td className="px-6 py-4 font-semibold text-gray-900" data-label="Aggregator">{name}</td>
-              <td className="px-6 py-4" data-label="Price List">{pl}</td>
-              <td className="px-6 py-4" data-label="Mode of Payment">{mop}</td>
-              <td className="px-6 py-4 text-right" data-label="Actions">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onEdit(item, idx)}
-                  className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
-                  title="Edit Aggregator"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </Button>
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  </div>
+      );
+    })}
+  </AdminTable>
 );
 
 interface AddProps {
