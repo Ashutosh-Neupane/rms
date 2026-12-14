@@ -35,3 +35,28 @@ Every call to Fonepay (QR request, status check, and network failures) is saved 
 time, call, PRN, bill, HTTP status, request and response. Merchant username, password and signature are removed
 before saving. A daily job deletes logs older than **120 days**. Tested on a copy: 3 calls logged, no secrets in the
 log, a 121-day-old row deleted.
+
+## 14 Dec 2026: every-case hardening (compared with the older SaathimartQr app)
+
+Rules now in the code (all covered by `trevo/trevo/api/test_trevo_fonepay.py`, 38 tests against a pretend Fonepay):
+
+- **A QR is finished only when Fonepay says so.** Cancelled and Expired QRs are still asked about, because the guest can
+  scan a closed screen. A payment that arrives late is recorded and the cashier is told.
+- **Paid is final** (the row is locked, so two checks cannot both record it). Cancelling a QR never cancels a paid one.
+- **If Fonepay cannot be reached, nothing is cancelled or expired on that evidence.** The screen says so; the bill is
+  refused with "could not reach Fonepay" (not "not paid") until Fonepay answers.
+- **A new QR is made first, the old one is retired after.** If Fonepay refuses the new QR, the old one stays usable.
+  If an earlier QR was paid meanwhile, no new QR is made (no double charge); part-paid bills get a QR for the rest.
+- **Two tills on one bill:** the bill row is locked while a QR is made; the second till reuses the first QR.
+- **The browser is never trusted for "paid".** Only Fonepay's own answer, read by the server, marks a QR Paid.
+- **Cancel needs write permission** on the bill; a wrong amount from Fonepay is noted, not hidden; money that arrives after
+  the bill closed (or a cancelled bill that had Fonepay money) is flagged with "refund it in the Fonepay portal".
+- **A 10-minute job** re-asks QRs once after they run out (+60 s) and records late money; it stops after two Fonepay errors.
+- **Test server address is a setting** (Settings > Payments, shown in Test mode, must start with `https://`), because the two
+  addresses we found disagree and neither resolves from here.
+- Credentials are trimmed; secrets are never logged or returned.
+
+**Deploying on an existing site:** run `bench migrate` (new fields `last_checked_at`, `note`, `test_api_url`) and restart
+the bench, together with this code. Until then Fonepay is off on that site, and nothing changes.
+
+**Still not proven:** the real Fonepay (see above). Source of the comparison: the SaathimartQr `fonepay` branch (not changed).
