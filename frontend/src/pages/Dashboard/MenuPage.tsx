@@ -1,8 +1,8 @@
 import { getCurrencySymbol } from '@trevo/core';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
-import { Utensils, Search, Plus, LayoutGrid, List, Edit2, Check, X, Trash2, Layers } from 'lucide-react';
-import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch, Dialog, DialogContent, DialogTitle } from '@trevo/ui';
+import { Utensils, Search, Plus, LayoutGrid, List, Check, X, Trash2, Layers } from 'lucide-react';
+import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch } from '@trevo/ui';
 import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
 import { formatCurrency, call, parseFrappeError } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
@@ -120,11 +120,11 @@ export const MenuPage: React.FC = () => {
   const [savingItem, setSavingItem] = useState<boolean>(false);
   const [savingMenu, setSavingMenu] = useState<boolean>(false);
   const [savingCourse, setSavingCourse] = useState<boolean>(false);
-  const [previewImage, setPreviewImage] = useState<{ url: string; alt: string } | null>(null);
   const [recipeDish, setRecipeDish] = useState<DishRecipe | null>(null);
   const [recipeVersion, setRecipeVersion] = useState(0);
   const [variantRows, setVariantRows] = useState<VariantRow[]>([]);
   const variantsDirty = useRef(false);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [variantsLoading, setVariantsLoading] = useState(false);
 
   // Options for Branch and Price List selects
@@ -281,7 +281,6 @@ export const MenuPage: React.FC = () => {
     setEditingItem(null);
     setVariantRows([]);
     variantsDirty.current = false;
-    setPreviewImage(null);
     setNewItem({
       item_name: '',
       rate: '',
@@ -302,7 +301,6 @@ export const MenuPage: React.FC = () => {
 
   const openEditItemDrawer = (item: MenuItemRecord) => {
     setEditingItem(item);
-    setPreviewImage(null);
     const matchedItem = allItems.find(i => i.name === item.item);
     const initialImage = item.image || matchedItem?.image || '';
     let initialImageName = '';
@@ -366,11 +364,6 @@ export const MenuPage: React.FC = () => {
     if (item.image) return item.image;
     const matched = allItems.find(i => i.name === item.item);
     return matched?.image || undefined;
-  };
-
-  const openImagePreview = (item: MenuItemRecord) => {
-    const url = getItemImage(item);
-    if (url) setPreviewImage({ url, alt: item.item_name });
   };
 
   const [uploadingImage, setUploadingImage] = useState<boolean>(false);
@@ -501,7 +494,6 @@ export const MenuPage: React.FC = () => {
   };
 
   const closeDrawer = () => {
-    setPreviewImage(null);
     if (drawerMode === 'add-course' && !returnToAddItemFromCourse.current && courseFromList.current) {
       courseFromList.current = false;
       setDrawerMode('courses');
@@ -998,49 +990,29 @@ export const MenuPage: React.FC = () => {
               />
             );
             return (
-              <div key={item.item} className="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs transition-shadow hover:shadow-md">
-                {imageUrl ? (
-                  <Button
-                    type="button"
-                    variant="plain"
-                    size="auto"
-                    onClick={() => openImagePreview(item)}
-                    aria-label={`Preview ${item.item_name} photo`}
-                    className="aspect-[4/3] h-auto w-full shrink-0 overflow-hidden rounded-none p-0"
-                  >
-                    {thumb}
-                  </Button>
-                ) : (
-                  <div className="aspect-[4/3] w-full shrink-0">{thumb}</div>
-                )}
-                <div className="flex flex-1 flex-col p-3">
-                  <h3 className="line-clamp-2 text-sm font-medium leading-5 text-gray-900" title={item.item_name}>
+              <Button
+                key={item.item}
+                type="button"
+                variant="plain"
+                size="auto"
+                onClick={() => openEditItemDrawer(item)}
+                aria-label={`Edit ${item.item_name}`}
+                className="group flex h-auto flex-col items-stretch justify-start overflow-hidden whitespace-normal rounded-xl border border-gray-200 bg-white p-0 text-left font-normal shadow-xs transition-shadow hover:border-primary/40 hover:shadow-md"
+              >
+                <span className="block aspect-[4/3] w-full shrink-0 overflow-hidden">{thumb}</span>
+                <span className="flex flex-1 flex-col p-3">
+                  <span className="line-clamp-2 text-sm font-medium leading-5 text-gray-900">
                     {item.item_name}
                     {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
-                  </h3>
-                  <div className="mt-1 flex h-5 items-center gap-1.5">
-                    <p className="truncate text-xs text-gray-500" title={item.course || ''}>{item.course || ' '}</p>
+                  </span>
+                  <span className="mt-1 flex h-5 items-center gap-1.5">
+                    <span className="truncate text-xs text-gray-500">{item.course || ' '}</span>
                     {item.special_dish ? <span className="shrink-0 rounded-full bg-amber-50 px-1.5 text-[11px] font-medium text-amber-800">Special</span> : null}
                     {item.disabled ? <span className="shrink-0 rounded-full bg-red-50 px-1.5 text-[11px] font-medium text-red-700">Off</span> : null}
-                  </div>
-                  <div className="mt-auto flex items-center justify-between pt-2">
-                    <span className="tabular-nums text-sm font-semibold text-gray-900">
-                      {formatCurrency(item.rate || 0)}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => openEditItemDrawer(item)}
-                      className="-mr-3 -mb-3 text-gray-400 hover:text-primary"
-                      title="Edit Item"
-                      aria-label={`Edit ${item.item_name}`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
+                  </span>
+                  <span className="mt-auto pt-2 text-sm font-semibold tabular-nums text-gray-900">{formatCurrency(item.rate || 0)}</span>
+                </span>
+              </Button>
             );
           })}
         </div>
@@ -1054,7 +1026,6 @@ export const MenuPage: React.FC = () => {
                 <th className="px-6 py-4">Standard Rate</th>
                 <th className="px-6 py-4 text-center">Special</th>
                 <th className="px-6 py-4 text-center">Disabled</th>
-                <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -1070,25 +1041,14 @@ export const MenuPage: React.FC = () => {
                   />
                 );
                 return (
-                <tr key={item.item} className="transition-colors">
+                <tr key={item.item} onClick={() => openEditItemDrawer(item)} className="cursor-pointer transition-colors hover:bg-gray-50">
                   <td className="px-6 py-4 font-semibold text-gray-900">
                     <div className="flex items-center gap-3">
-                      {imageUrl ? (
-                        <Button
-                          type="button"
-                          variant="plain"
-                          size="auto"
-                          onClick={() => openImagePreview(item)}
-                          aria-label={`Preview ${item.item_name} photo`}
-                          className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-100 p-0"
-                        >
-                          {thumb}
-                        </Button>
-                      ) : (
-                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-100">{thumb}</div>
-                      )}
+                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-100">{thumb}</div>
+                      <Button type="button" variant="plain" size="auto" onClick={(e) => { e.stopPropagation(); openEditItemDrawer(item); }} aria-label={`Edit ${item.item_name}`} className="h-auto whitespace-normal p-0 text-left font-semibold text-gray-900">
                       {item.item_name}
                       {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
+                      </Button>
                     </div>
                   </td>
                   <td data-label="Course" className="px-6 py-4">
@@ -1106,11 +1066,6 @@ export const MenuPage: React.FC = () => {
                     <div className="flex justify-center">
                       {item.disabled ? <Check className="w-4 h-4 text-red-500" /> : <X className="w-4 h-4 text-gray-300" />}
                     </div>
-                  </td>
-                  <td data-label="Actions" className="px-6 py-4 text-right">
-                    <Button variant="ghost" size="sm" onClick={() => openEditItemDrawer(item)} className="text-gray-500 hover:text-primary">
-                      <Edit2 className="w-4 h-4" />
-                    </Button>
                   </td>
                 </tr>
                 );
@@ -1141,24 +1096,19 @@ export const MenuPage: React.FC = () => {
             <div>
               <span className="mb-1.5 block font-medium text-gray-700">Photo</span>
               {newItem.image ? (
-                <div className="group relative h-32 overflow-hidden rounded-xl sm:h-auto sm:aspect-square border border-gray-200 bg-gray-50">
-                  <img src={newItem.image} alt="" className="h-full w-full object-cover" />
-                  <div className="absolute inset-x-0 bottom-0 flex gap-1 bg-gradient-to-t from-black/60 to-transparent p-2">
-                    <label htmlFor="dish-image-file" className="flex-1 cursor-pointer rounded-md bg-white/90 py-1 text-center text-xs font-medium text-gray-800 hover:bg-white">
-                      Change
-                      <Input id="dish-image-file" type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
-                    </label>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="icon"
-                      onClick={() => setNewItem(prev => ({ ...prev, image: '', image_name: '' }))}
-                      className="bg-white/90 hover:bg-white"
-                      aria-label="Remove photo"
-                    >
-                      <X className="h-4 w-4" />
+                <div className="space-y-2">
+                  <div className="h-32 overflow-hidden rounded-xl border border-gray-200 bg-gray-50 sm:aspect-square sm:h-auto">
+                    <img src={newItem.image} alt="" className="h-full w-full object-cover" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" className="flex-1" disabled={uploadingImage} onClick={() => photoInput.current?.click()}>
+                      {uploadingImage ? 'Uploading…' : 'Change photo'}
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setNewItem(prev => ({ ...prev, image: '', image_name: '' }))} aria-label="Remove photo">
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
+                  <Input id="dish-image-file" ref={photoInput} type="file" accept="image/*" className="hidden" disabled={uploadingImage} onChange={handleImageFileChange} />
                 </div>
               ) : (
                 <label
@@ -1690,35 +1640,6 @@ export const MenuPage: React.FC = () => {
           }}
         />
       )}
-
-      <Dialog open={Boolean(previewImage)} onOpenChange={(open) => !open && setPreviewImage(null)}>
-        <DialogContent
-          size="4xl"
-          showCloseButton={false}
-          className="max-h-[85vh] overflow-visible bg-transparent p-0 shadow-none"
-        >
-          <DialogTitle className="sr-only">Menu item photo preview</DialogTitle>
-          {previewImage && (
-            <div className="relative flex max-h-[85vh] items-center justify-center">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setPreviewImage(null)}
-                className="absolute right-3 top-3 z-10 rounded-full bg-black/60 text-white shadow-md hover:bg-black/80 active:bg-black"
-                aria-label="Close photo preview"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-              <img
-                src={previewImage.url}
-                alt={previewImage.alt}
-                className="max-h-[85vh] max-w-full select-none rounded-lg object-contain shadow-2xl"
-              />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
