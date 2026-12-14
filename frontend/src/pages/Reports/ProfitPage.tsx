@@ -112,9 +112,9 @@ export function ProfitPage() {
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <StatCard size="hero" className="col-span-2 lg:order-3 lg:col-span-1" label={data.profit >= 0 ? 'Profit' : 'Loss'} value={formatCurrency(Math.abs(data.profit))} />
             <StatCard label="Sales (no VAT)" value={formatCurrency(data.sales)} />
             <StatCard label="Costs" value={formatCurrency(data.food_used + data.food_wasted + data.costs)} />
-            <StatCard size="hero" className="col-span-2 lg:col-span-1" label={data.profit >= 0 ? 'Profit' : 'Loss'} value={formatCurrency(Math.abs(data.profit))} />
           </div>
           <div className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-border bg-card shadow-xs">
             <Line label="Sales" hint={`${data.bills} paid bills, VAT taken out`} amount={data.sales} />
