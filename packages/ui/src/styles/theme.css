@@ -263,6 +263,51 @@
   }
 }
 
+/* Compact phone rows: add class="responsive-table compact-rows" for a name + price line
+   and a course + action line, about a third of the height of the stacked card. */
+@layer components {
+  @media (max-width: 639px) {
+    table.responsive-table.compact-rows tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 0.75rem;
+      align-items: center;
+      padding: 0.625rem 1rem;
+    }
+    table.responsive-table.compact-rows td::before {
+      display: none;
+    }
+    table.responsive-table.compact-rows td {
+      justify-content: flex-start;
+      padding: 0 !important;
+    }
+    table.responsive-table.compact-rows td:first-child {
+      grid-column: 1;
+      padding-bottom: 0 !important;
+    }
+    table.responsive-table.compact-rows td[data-label='Rate'] {
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: flex-end;
+      font-size: 0.9375rem;
+    }
+    table.responsive-table.compact-rows td[data-label='Course'] {
+      grid-column: 1;
+      padding-left: 3rem !important;
+      margin-top: -0.125rem;
+    }
+    table.responsive-table.compact-rows td[data-label='Actions'] {
+      grid-column: 2;
+      grid-row: 2;
+      padding-top: 0 !important;
+    }
+    table.responsive-table.compact-rows td[data-label='Special'],
+    table.responsive-table.compact-rows td[data-label='Disabled'] {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
 /* Touch screens: text fields at 16px so iOS Safari never zooms the page on
    focus. Applies to every field, shared or hand-rolled. */
 @media (pointer: coarse) {

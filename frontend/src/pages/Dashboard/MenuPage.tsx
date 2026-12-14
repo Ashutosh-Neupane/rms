@@ -1033,7 +1033,7 @@ export const MenuPage: React.FC = () => {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
-          <table className="responsive-table w-full text-left text-sm text-gray-600 sm:min-w-[600px]">
+          <table className="responsive-table compact-rows w-full text-left text-sm text-gray-600 sm:min-w-[600px]">
             <thead className="bg-gray-50/80 border-b border-gray-100 text-xs uppercase text-gray-500 font-bold tracking-wider">
               <tr>
                 <th className="px-6 py-4">Item Name</th>
