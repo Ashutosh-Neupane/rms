@@ -14,6 +14,7 @@
   "mode_of_payment",
   "is_test_mode",
   "qr_validity_minutes",
+  "test_api_url",
   "credentials_section",
   "merchant_code",
   "username",
@@ -49,6 +50,14 @@
    "label": "QR Valid For (minutes)",
    "default": "5",
    "non_negative": 1
+  },
+  {
+   "fieldname": "test_api_url",
+   "fieldtype": "Data",
+   "label": "Test server address",
+   "depends_on": "is_test_mode",
+   "description": "Given by Fonepay with the test account. Used only in test mode. Must start with https://",
+   "default": "https://uat-new-merchant-api.fonepay.com/api"
   },
   {
    "fieldname": "credentials_section",

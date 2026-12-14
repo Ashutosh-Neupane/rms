@@ -20,6 +20,8 @@
   "initiated_at",
   "expires_on",
   "paid_at",
+  "last_checked_at",
+  "note",
   "details_section",
   "qr_message",
   "ws_url",
@@ -88,6 +90,19 @@
    "fieldtype": "Datetime",
    "label": "Paid At",
    "read_only": 1
+  },
+  {
+   "fieldname": "last_checked_at",
+   "fieldtype": "Datetime",
+   "label": "Last checked at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "read_only": 1,
+   "description": "Why this payment needs a look (paid late, paid after the bill closed, amount differs)."
   },
   {
    "fieldname": "details_section",

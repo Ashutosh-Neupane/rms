@@ -1,16 +1,24 @@
 """Fonepay dynamic QR for the Trevo POS.
 
 Ported from DnDTS-Tech-NEPAL/SaathimartQr (saathimart_fonepay), adapted to
-restaurant bills (POS Invoice) and hardened:
+restaurant bills (POS Invoice) and hardened.
 
-* The API password is never stored in the payment log (Saathimart saved the
-  whole request payload, password included).
-* A bill whose payments include the Fonepay mode cannot be submitted until
-  Fonepay itself has confirmed enough money for it (validate_pos_invoice). The
-  browser's word is never enough: the POS only learns "paid" from check_status,
-  which asks Fonepay.
-* Marking a payment Paid locks the row, so two checks running together cannot
-  both act on it.
+Rules this file keeps:
+
+* A QR is finished only when Fonepay says so, never because someone clicked
+  Close. Cancelling a QR here does not cancel it at Fonepay: the guest can still
+  scan it until it runs out. So Cancelled and Expired QRs are asked about again
+  (when the cashier opens the QR screen again, when the bill is settled, and by a
+  job every 10 minutes) and become Paid if the money came. Paid is final.
+* Before a QR is replaced or cancelled, Fonepay is asked whether the old one was
+  already paid. If it was, nobody is charged twice.
+* The browser's word is never enough. "Paid" comes only from Fonepay's status
+  call. A bill with a Fonepay payment cannot be settled until Fonepay confirmed
+  enough money for it (validate_pos_invoice).
+* Marking Paid locks the row, so two checks running together cannot both act.
+* If Fonepay cannot be reached we do not know, so nothing is cancelled or expired
+  on that evidence; the next check asks again.
+* Passwords never reach the payment log; settings are trimmed of stray spaces.
 
 Fonepay calls (merchantDetailsForThirdParty):
   thirdPartyDynamicQrDownload  dataValidation = HMAC-SHA512(secret, "AMOUNT,PRN,MERCHANT,REMARKS1,REMARKS2")
@@ -19,32 +27,98 @@ Fonepay calls (merchantDetailsForThirdParty):
 
 import hashlib
 import hmac
+from datetime import timedelta
 
 import frappe
 import requests
 from frappe import _
-from frappe.utils import add_to_date, cint, flt, now_datetime
+from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 SETTINGS = "Trevo Fonepay Settings"
 PAYMENT = "Trevo Fonepay Payment"
 LIVE_API = "https://merchantapi.fonepay.com/api"
-TEST_API = "https://uat-new-merchant-api.fonepay.com/api"  # from Fonepay Dynamic QR doc v1.1 (Jul 2024)
-TIMEOUT = 20
+# Fonepay Dynamic QR doc v1.1 (Jul 2024). Older integrations used dev-merchantapi.fonepay.com;
+# the address is a setting (Settings > Payments) because Fonepay gives the test address with the test account.
+DEFAULT_TEST_API = "https://uat-new-merchant-api.fonepay.com/api"
+
+CONNECT_TIMEOUT = 5
+QR_READ_TIMEOUT = 15  # creating a QR
+STATUS_READ_TIMEOUT = 8  # status checks are polled: fail fast, ask again
+
+THROTTLE_SECONDS = 3  # the same QR is asked about at most once in 3 s, from every till together
+REUSE_MIN_SECONDS = 45  # an open QR with at least this long left is shown again instead of making a new one
+QRS_TO_CHECK = 3  # newest QRs of a bill asked about before a new one is made or the bill is settled
+RECHECK_GRACE_SECONDS = 60  # a QR is asked about once more this long after it ran out
+RECHECK_HOURS = 24  # ... for a day
+MAX_RECHECKS_PER_RUN = 20
+
+STILL_PAYABLE = ("Pending", "Cancelled", "Expired")  # the guest could still pay these at Fonepay
+FAILED_WORDS = ("failed", "failure", "cancelled", "canceled", "expired")
+
+SECRET_FIELDS = ("password", "username", "dataValidation")
 
 
-def _settings():
-	s = frappe.get_cached_doc(SETTINGS)
-	if not s.enabled:
-		frappe.throw(_("Fonepay is not switched on. Turn it on in Settings > Payments."))
-	return s
+class FonepayError(Exception):
+	"""Fonepay could not be reached or gave an unusable answer. Safe to ask again."""
+
+
+# ------------------------------------------------------------------ http
+
+_session = None
+
+
+def _get_session():
+	"""One pooled session per worker. Only connection failures are retried: a request that
+	reached Fonepay and timed out is never sent a second time (a QR must not be made twice)."""
+	global _session
+	if _session is None:
+		session = requests.Session()
+		retry = Retry(total=2, connect=2, read=0, status=0, backoff_factor=0.3)
+		session.mount("https://", HTTPAdapter(pool_connections=5, pool_maxsize=20, max_retries=retry))
+		_session = session
+	return _session
+
+
+def _http_post(url, payload, read_timeout):
+	"""(http status, parsed answer). Raises FonepayError for anything that is not a usable JSON object."""
+	try:
+		res = _get_session().post(url, json=payload, timeout=(CONNECT_TIMEOUT, read_timeout))
+	except requests.RequestException as e:
+		raise FonepayError(_("Could not reach Fonepay: {0}").format(e)) from e
+	if res.status_code >= 500:
+		raise FonepayError(_("Fonepay is having a problem right now (HTTP {0}).").format(res.status_code))
+	try:
+		data = res.json()
+	except ValueError as e:
+		raise FonepayError(_("Fonepay sent an answer Trevo cannot read (HTTP {0}).").format(res.status_code)) from e
+	if not isinstance(data, dict):
+		raise FonepayError(_("Fonepay sent an unexpected answer (HTTP {0}).").format(res.status_code))
+	return res.status_code, data
+
+
+def _clean(value):
+	"""Pasted credentials often carry a space or newline; Fonepay treats ' 98xxxxxxxx' as another user."""
+	return (value or "").strip()
 
 
 def _signature(secret, message):
 	return hmac.new(secret.encode(), message.encode(), hashlib.sha512).hexdigest()
 
 
-def _log(path, payload, response=None, http_status=None, error=None, pos_invoice=None):
-	"""Keep every request and answer (secrets removed). Deleted after 120 days."""
+def _redact(data):
+	if not isinstance(data, dict):
+		return data
+	return {k: v for k, v in data.items() if k not in SECRET_FIELDS}
+
+
+def _log(path, payload, response=None, http_status=None, error=None, pos_invoice=None, commit=True):
+	"""Keep every request and answer (secrets removed). Deleted after 120 days.
+
+	`commit` keeps the log even when the step after it fails. Inside a bill being settled
+	it is off: a commit there would save half of the sale.
+	"""
 	try:
 		frappe.get_doc(
 			{
@@ -56,38 +130,197 @@ def _log(path, payload, response=None, http_status=None, error=None, pos_invoice
 				"http_status": http_status,
 				"sent_at": now_datetime(),
 				"request": frappe.as_json(_redact(payload)),
-				"response": frappe.as_json(response) if response is not None else None,
+				"response": frappe.as_json(_redact(response)) if response is not None else None,
 				"error": error,
 			}
 		).insert(ignore_permissions=True)
-		frappe.db.commit()  # keep the log even when the sale step after it fails
+		if commit:
+			frappe.db.commit()
 	except Exception:
 		frappe.log_error(title="Fonepay log failed", message=frappe.get_traceback())
 
 
-def _post(settings, path, payload, pos_invoice=None):
-	base = TEST_API if settings.is_test_mode else LIVE_API
-	url = f"{base}/merchant/merchantDetailsForThirdParty/{path}"
+# -------------------------------------------------------------- settings
+
+
+def _settings(require_enabled=True):
+	"""Settings with credentials. Asking about a QR that already exists works even after Fonepay is
+	switched off (the money may still arrive); making a new QR needs it on."""
+	s = frappe.get_cached_doc(SETTINGS)
+	if require_enabled and not s.enabled:
+		frappe.throw(_("Fonepay is not switched on. Turn it on in Settings > Payments."))
+	return s
+
+
+def _credentials(settings):
+	merchant, username = _clean(settings.merchant_code), _clean(settings.username)
+	secret = _clean(settings.get_password("secret_key", raise_exception=False))
+	password = _clean(settings.get_password("password", raise_exception=False))
+	if not (merchant and username and secret and password):
+		frappe.throw(_("Fonepay settings are incomplete. Enter the merchant code, API username, password and secret key."))
+	return merchant, username, secret, password
+
+
+def _api_base(settings):
+	if not settings.is_test_mode:
+		return LIVE_API
+	return (_clean(settings.get("test_api_url")) or DEFAULT_TEST_API).rstrip("/")
+
+
+def _call(settings, path, payload, read_timeout, pos_invoice=None, commit=True):
+	url = f"{_api_base(settings)}/merchant/merchantDetailsForThirdParty/{path}"
 	try:
-		res = requests.post(url, json=payload, timeout=TIMEOUT)
-		data = res.json()
-	except (requests.RequestException, ValueError) as e:
-		_log(path, payload, error=str(e), pos_invoice=pos_invoice)
-		frappe.log_error(title=f"Fonepay {path} failed", message=frappe.get_traceback())
-		frappe.throw(_("Could not reach Fonepay: {0}").format(str(e)))
-	_log(path, payload, response=_redact(data), http_status=res.status_code, pos_invoice=pos_invoice)
+		http_status, data = _http_post(url, payload, read_timeout)
+	except FonepayError as e:
+		_log(path, payload, error=str(e), pos_invoice=pos_invoice, commit=commit)
+		raise
+	_log(path, payload, response=data, http_status=http_status, pos_invoice=pos_invoice, commit=commit)
 	return data
 
 
-def _redact(data):
-	return {k: v for k, v in (data or {}).items() if k not in ("password", "username", "dataValidation")}
+# ----------------------------------------------------------------- state
 
 
-def _is_paid(response):
-	return (
-		str(response.get("paymentStatus") or "").lower() == "success"
-		or response.get("paymentSuccess") is True
+def _state(data):
+	"""'paid' | 'failed' | 'pending'. Only the payment fields decide: the top-level `success`
+	flag means the call worked, not that the guest paid."""
+	if not isinstance(data, dict):
+		return "pending"
+	status = str(data.get("paymentStatus") or "").strip().lower()
+	if status == "success" or data.get("paymentSuccess") is True:
+		return "paid"
+	if status in FAILED_WORDS:
+		return "failed"
+	return "pending"
+
+
+def _trace_id(data):
+	for key in ("fonepayTraceId", "traceId", "transactionId"):
+		if data.get(key):
+			return str(data[key])
+	return ""
+
+
+def _group_of(doc):
+	"""A merged bill can be settled from either bill of the pair (see make_invoice)."""
+	group = {doc.name}
+	if doc.get("custom_merged_pos_invoice"):
+		group.add(doc.custom_merged_pos_invoice)
+	group.update(frappe.get_all("POS Invoice", filters={"custom_merged_pos_invoice": doc.name}, pluck="name"))
+	return list(group)
+
+
+def _paid_total(group):
+	rows = frappe.get_all(PAYMENT, filters={"status": "Paid", "pos_invoice": ["in", group]}, fields=["amount"])
+	return flt(sum(flt(r.amount) for r in rows), 2)
+
+
+def _unresolved(group):
+	"""Newest QRs of the bill that the guest could still pay."""
+	return frappe.get_all(
+		PAYMENT,
+		filters={"status": ["in", list(STILL_PAYABLE)], "pos_invoice": ["in", group]},
+		fields=["name", "status", "amount", "expires_on", "qr_message", "ws_url"],
+		order_by="creation desc",
+		limit=QRS_TO_CHECK,
 	)
+
+
+def _mark_paid(prn, data):
+	"""Record the money. The row is locked, so only the first check to see "paid" records it."""
+	if frappe.db.get_value(PAYMENT, prn, "status", for_update=True) == "Paid":
+		return
+	pay = frappe.db.get_value(PAYMENT, prn, ["pos_invoice", "amount", "status"], as_dict=True)
+	notes = []
+	reported = flt(data.get("amount"))
+	if reported > 0 and abs(reported - flt(pay.amount)) > 0.01:
+		notes.append(_("Fonepay reported {0}, the QR was for {1}.").format(reported, pay.amount))
+	bill = frappe.db.get_value("POS Invoice", pay.pos_invoice, "docstatus")
+	if bill in (None, 1, 2):
+		notes.append(_("Paid after the bill was already closed. Refund it in the Fonepay merchant portal."))
+	elif pay.status in ("Cancelled", "Expired"):
+		notes.append(_("Paid after this QR was {0}.").format(pay.status.lower()))
+	if notes:
+		frappe.log_error(title="Fonepay: check this payment", message=f"{prn} / {pay.pos_invoice}: " + " ".join(notes))
+	frappe.db.set_value(
+		PAYMENT,
+		prn,
+		{
+			"status": "Paid",
+			"paid_at": now_datetime(),
+			"trace_id": _trace_id(data),
+			"response": frappe.as_json(_redact(data)),
+			"note": " ".join(notes) or None,
+		},
+	)
+
+
+def _confirm(prn, fresh=False, commit=True):
+	"""Ask Fonepay about one QR; records Paid (or Failed). Returns 'paid' | 'failed' | 'pending'.
+	Raises FonepayError when Fonepay cannot be reached."""
+	pay = frappe.db.get_value(PAYMENT, prn, ["pos_invoice", "status"], as_dict=True)
+	if not pay:
+		frappe.throw(_("Unknown Fonepay payment"), frappe.DoesNotExistError)
+	if pay.status == "Paid":
+		return "paid"
+
+	cache, key = frappe.cache(), f"trevo_fonepay_status:{prn}"
+	cached = None if fresh else cache.get_value(key)
+	if cached:
+		return cached
+
+	settings = _settings(require_enabled=False)
+	merchant, username, secret, password = _credentials(settings)
+	data = _call(
+		settings,
+		"thirdPartyDynamicQrGetStatus",
+		{
+			"prn": prn,
+			"merchantCode": merchant,
+			"dataValidation": _signature(secret, f"{prn},{merchant}"),
+			"username": username,
+			"password": password,
+		},
+		STATUS_READ_TIMEOUT,
+		pos_invoice=pay.pos_invoice,
+		commit=commit,
+	)
+	state = _state(data)
+	frappe.db.set_value(PAYMENT, prn, "last_checked_at", now_datetime(), update_modified=False)
+	if state == "paid":
+		_mark_paid(prn, data)
+	elif state == "failed" and pay.status == "Pending":
+		frappe.db.set_value(PAYMENT, prn, "status", "Failed")
+	else:
+		cache.set_value(key, state, expires_in_sec=THROTTLE_SECONDS)
+	return state
+
+
+def _seconds_left(expires_on):
+	return max(int((get_datetime(expires_on) - now_datetime()).total_seconds()), 0) if expires_on else 0
+
+
+def _qr_answer(prn, qr_message, ws_url, amount, expires_on):
+	# `expires_in` (seconds) so the browser's clock and time zone do not matter.
+	return {
+		"prn": prn,
+		"qr_message": qr_message,
+		"ws_url": ws_url,
+		"amount": flt(amount, 2),
+		"expires_on": expires_on,
+		"expires_in": _seconds_left(expires_on),
+	}
+
+
+def _payment_for_user(prn, permission="read"):
+	pay = frappe.db.get_value(PAYMENT, prn, ["name", "pos_invoice", "status", "trace_id", "expires_on"], as_dict=True)
+	if not pay:
+		frappe.throw(_("Unknown Fonepay payment"), frappe.DoesNotExistError)
+	frappe.get_doc("POS Invoice", pay.pos_invoice).check_permission(permission)
+	return pay
+
+
+# ------------------------------------------------------------- endpoints
 
 
 @frappe.whitelist(methods=["GET"])
@@ -99,10 +332,13 @@ def get_config():
 
 @frappe.whitelist(methods=["POST"])
 def create_qr(invoice, amount):
-	"""Ask Fonepay for a QR for `amount` of a draft bill. Returns the QR text to draw."""
+	"""A QR for `amount` of a draft bill (the bill's whole Fonepay share; what Fonepay already
+	confirmed for it is taken off). Returns the QR to draw, or `already_paid`."""
 	settings = _settings()
 	doc = frappe.get_doc("POS Invoice", invoice)
 	doc.check_permission("write")
+	# One QR request per bill at a time: a second till waits here, then sees the first till's QR and reuses it.
+	frappe.db.get_value("POS Invoice", invoice, "name", for_update=True)
 	if doc.docstatus != 0:
 		frappe.throw(_("This bill is already settled."))
 
@@ -113,26 +349,54 @@ def create_qr(invoice, amount):
 	if amount > bill_total + 0.01:
 		frappe.throw(_("Fonepay amount {0} is more than the bill total {1}.").format(amount, bill_total))
 
-	# Only one live QR per bill: an older one the guest might still scan is cancelled.
-	for old in frappe.get_all(PAYMENT, filters={"pos_invoice": invoice, "status": "Pending"}, pluck="name"):
-		frappe.db.set_value(PAYMENT, old, "status", "Cancelled")
+	group = _group_of(doc)
 
-	amt = f"{amount:.2f}"
+	# Earlier QRs may have been paid after their window was closed or cancelled.
+	try:
+		for row in _unresolved(group):
+			_confirm(row.name, fresh=True)
+	except FonepayError as e:
+		frappe.throw(_("Could not check the earlier Fonepay QR of this bill. {0} Try again in a moment.").format(e))
+
+	paid = _paid_total(group)
+	if paid + 0.01 >= amount:
+		last = frappe.get_all(PAYMENT, filters={"status": "Paid", "pos_invoice": ["in", group]}, fields=["name", "trace_id"], order_by="paid_at desc", limit=1)
+		return {"already_paid": 1, "status": "Paid", "prn": last[0].name if last else None, "trace_id": last[0].trace_id if last else None, "amount": paid}
+	due = flt(amount - paid, 2)
+
+	open_rows = _unresolved(group)
+	for row in open_rows:
+		if (
+			row.status == "Pending"
+			and row.qr_message
+			and abs(flt(row.amount) - due) <= 0.01
+			and _seconds_left(row.expires_on) >= REUSE_MIN_SECONDS
+		):
+			return _qr_answer(row.name, row.qr_message, row.ws_url, row.amount, row.expires_on)
+
+	merchant, username, secret, password = _credentials(settings)
+	amt = f"{due:.2f}"
 	prn = f"{invoice}-{frappe.generate_hash(length=6)}"[-50:]
 	remarks1, remarks2 = "TREVO POS", invoice[:50]
-	payload = {
-		"amount": amt,
-		"remarks1": remarks1,
-		"remarks2": remarks2,
-		"prn": prn,
-		"merchantCode": settings.merchant_code,
-		"dataValidation": _signature(
-			settings.get_password("secret_key"), f"{amt},{prn},{settings.merchant_code},{remarks1},{remarks2}"
-		),
-		"username": settings.username,
-		"password": settings.get_password("password"),
-	}
-	data = _post(settings, "thirdPartyDynamicQrDownload", payload, pos_invoice=invoice)
+	try:
+		data = _call(
+			settings,
+			"thirdPartyDynamicQrDownload",
+			{
+				"amount": amt,
+				"remarks1": remarks1,
+				"remarks2": remarks2,
+				"prn": prn,
+				"merchantCode": merchant,
+				"dataValidation": _signature(secret, f"{amt},{prn},{merchant},{remarks1},{remarks2}"),
+				"username": username,
+				"password": password,
+			},
+			QR_READ_TIMEOUT,
+			pos_invoice=invoice,
+		)
+	except FonepayError as e:
+		frappe.throw(_("Could not get a QR from Fonepay. {0}").format(e))
 	if not data.get("success") or not data.get("qrMessage"):
 		frappe.throw(_("Fonepay refused the QR: {0}").format(data.get("message") or _("unknown error")))
 
@@ -142,7 +406,7 @@ def create_qr(invoice, amount):
 			"doctype": PAYMENT,
 			"prn": prn,
 			"pos_invoice": invoice,
-			"amount": amount,
+			"amount": due,
 			"status": "Pending",
 			"initiated_at": now_datetime(),
 			"expires_on": expires_on,
@@ -151,101 +415,79 @@ def create_qr(invoice, amount):
 			"response": frappe.as_json(_redact(data)),
 		}
 	).insert(ignore_permissions=True)
-	return {
-		"prn": prn,
-		"qr_message": data.get("qrMessage"),
-		"ws_url": data.get("thirdpartyQrWebSocketUrl"),
-		"amount": amount,
-		"expires_on": expires_on,
-	}
 
-
-def _payment_for_user(prn):
-	pay = frappe.db.get_value(PAYMENT, prn, ["name", "pos_invoice", "status", "trace_id", "amount", "expires_on"], as_dict=True)
-	if not pay:
-		frappe.throw(_("Unknown Fonepay payment"), frappe.DoesNotExistError)
-	frappe.get_doc("POS Invoice", pay.pos_invoice).check_permission("read")
-	return pay
+	# Only now, with a new QR in hand, the older open ones are retired (still asked about later).
+	for row in open_rows:
+		if row.status == "Pending":
+			frappe.db.set_value(PAYMENT, row.name, {"status": "Cancelled", "note": _("Replaced by a new QR.")})
+	return _qr_answer(prn, data.get("qrMessage"), data.get("thirdpartyQrWebSocketUrl"), due, expires_on)
 
 
 @frappe.whitelist(methods=["POST"])
 def check_status(prn):
-	"""Ask Fonepay whether this QR was paid. Polled by the POS every few seconds."""
+	"""Ask Fonepay whether this QR was paid. Polled by the POS every few seconds.
+	When Fonepay cannot be reached the answer says `unverified` and the QR keeps its status."""
 	pay = _payment_for_user(prn)
-	if pay.status != "Pending":
+	if pay.status in ("Paid", "Failed"):
 		return {"status": pay.status, "trace_id": pay.trace_id}
 
-	settings = _settings()
-	data = _post(
-		settings,
-		"thirdPartyDynamicQrGetStatus",
-		{
-			"prn": prn,
-			"merchantCode": settings.merchant_code,
-			"dataValidation": _signature(settings.get_password("secret_key"), f"{prn},{settings.merchant_code}"),
-			"username": settings.username,
-			"password": settings.get_password("password"),
-		},
-		pos_invoice=pay.pos_invoice,
-	)
+	try:
+		_confirm(prn)
+	except FonepayError as e:
+		return {"status": pay.status, "unverified": 1, "message": str(e)}
 
-	if _is_paid(data):
-		# Lock the row: only the first check to see "paid" records it.
-		current = frappe.db.get_value(PAYMENT, prn, "status", for_update=True)
-		if current == "Pending":
-			frappe.db.set_value(
-				PAYMENT,
-				prn,
-				{
-					"status": "Paid",
-					"paid_at": now_datetime(),
-					"trace_id": str(data.get("fonepayTraceId") or data.get("traceId") or ""),
-					"response": frappe.as_json(_redact(data)),
-				},
-			)
-		return {"status": "Paid", "trace_id": frappe.db.get_value(PAYMENT, prn, "trace_id")}
-
-	# Still waiting. Nothing is written while pending: this is polled often.
-	if pay.expires_on and pay.expires_on < now_datetime():
+	now = frappe.db.get_value(PAYMENT, prn, ["status", "trace_id"], as_dict=True)
+	if now.status == "Pending" and pay.expires_on and get_datetime(pay.expires_on) < now_datetime():
 		frappe.db.set_value(PAYMENT, prn, "status", "Expired")
-		return {"status": "Expired"}
-	return {"status": "Pending"}
+		now.status = "Expired"
+	return {"status": now.status, "trace_id": now.trace_id}
 
 
 @frappe.whitelist(methods=["POST"])
 def cancel_qr(prn):
-	pay = _payment_for_user(prn)
+	"""The cashier closed the QR screen. Fonepay is asked first: a QR that was paid stays Paid,
+	and when Fonepay cannot be reached the QR stays Pending (it is not known to be unpaid)."""
+	pay = _payment_for_user(prn, permission="write")
 	if pay.status == "Pending":
-		frappe.db.set_value(PAYMENT, prn, "status", "Cancelled")
+		try:
+			_confirm(prn, fresh=True)
+		except FonepayError as e:
+			return {"status": "Pending", "unverified": 1, "message": str(e)}
+		if frappe.db.get_value(PAYMENT, prn, "status") == "Pending":
+			frappe.db.set_value(PAYMENT, prn, "status", "Cancelled")
 	return {"status": frappe.db.get_value(PAYMENT, prn, "status")}
 
 
-# ---------------------------------------------------------------- doc events
+# ---------------------------------------------------------- doc events
 
 
 def validate_pos_invoice(doc, method=None):
-	"""POS Invoice before_submit: a Fonepay payment row needs confirmed Fonepay money."""
+	"""POS Invoice before_submit: a Fonepay payment row needs confirmed Fonepay money.
+
+	A QR the guest paid after the cashier closed it is found here: Fonepay is asked about the
+	bill's open QRs before the bill is refused."""
 	if doc.is_return:
 		return
 	settings = frappe.get_cached_doc(SETTINGS)
 	if not settings.enabled or not settings.mode_of_payment:
 		return
-	needed = sum(flt(p.amount) for p in doc.payments if p.mode_of_payment == settings.mode_of_payment)
+	needed = flt(sum(flt(p.amount) for p in doc.payments if p.mode_of_payment == settings.mode_of_payment), 2)
 	if needed <= 0.005:
 		return
 
-	# A merged bill can be settled from either bill of the pair (see make_invoice).
-	group = {doc.name}
-	if doc.get("custom_merged_pos_invoice"):
-		group.add(doc.custom_merged_pos_invoice)
-	group.update(frappe.get_all("POS Invoice", filters={"custom_merged_pos_invoice": doc.name}, pluck="name"))
-	paid = flt(
-		frappe.db.sql(
-			f"SELECT COALESCE(SUM(amount), 0) FROM `tab{PAYMENT}` WHERE status = 'Paid' AND pos_invoice IN %(group)s",
-			{"group": tuple(group)},
-		)[0][0],
-		2,
-	)
+	group = _group_of(doc)
+	paid = _paid_total(group)
+	if paid + 0.01 < needed:
+		try:
+			for row in _unresolved(group):
+				_confirm(row.name, fresh=True, commit=False)
+		except FonepayError:
+			frappe.throw(
+				_("Trevo could not reach Fonepay to confirm the payment of {0}. Try again in a moment, or take another payment method.").format(doc.name),
+				title=_("Fonepay not reachable"),
+			)
+		paid = _paid_total(group)
+
 	if paid + 0.01 < needed:
 		frappe.throw(
 			_("{0} of {1} is marked as Fonepay, but Fonepay has confirmed only {2}. Show the Fonepay QR and wait for it to be paid.").format(
@@ -255,6 +497,60 @@ def validate_pos_invoice(doc, method=None):
 			),
 			title=_("Fonepay payment not received"),
 		)
+	if paid > needed + 0.01:
+		frappe.log_error(
+			title="Fonepay: more money than the bill's Fonepay share",
+			message=f"{doc.name}: Fonepay received {paid}, the bill takes {needed}. Refund the difference in the Fonepay merchant portal.",
+		)
+
+
+def on_cancel_pos_invoice(doc, method=None):
+	"""A cancelled bill does not give Fonepay money back. Say so."""
+	paid = frappe.get_all(PAYMENT, filters={"pos_invoice": doc.name, "status": "Paid"}, fields=["name", "trace_id", "amount"])
+	if paid:
+		refs = ", ".join(f"{p.trace_id or p.name} ({frappe.format_value(p.amount, {'fieldtype': 'Currency'})})" for p in paid)
+		frappe.msgprint(
+			_("This bill was paid by Fonepay: {0}. Refund it in the Fonepay merchant portal.").format(refs),
+			title=_("Refund the Fonepay payment"),
+			indicator="orange",
+		)
+
+
+def recheck_unfinished():
+	"""Every 10 minutes: QRs that ran out (or were cancelled) are asked about once more, a minute
+	after their time is up, because the guest could scan them until then. Late money is recorded;
+	the rest becomes Expired. Each QR costs at most a call or two."""
+	if not frappe.db.get_single_value(SETTINGS, "enabled"):
+		return
+	now = now_datetime()
+	grace = timedelta(seconds=RECHECK_GRACE_SECONDS)
+	rows = frappe.get_all(
+		PAYMENT,
+		filters={
+			"status": ["in", list(STILL_PAYABLE)],
+			"initiated_at": [">=", add_to_date(now, hours=-RECHECK_HOURS)],
+			"expires_on": ["<", now - grace],
+		},
+		fields=["name", "status", "expires_on", "last_checked_at"],
+		order_by="initiated_at desc",
+		limit=100,
+	)
+	todo = [r for r in rows if not r.last_checked_at or get_datetime(r.last_checked_at) <= get_datetime(r.expires_on) + grace]
+	errors = 0
+	for row in todo[:MAX_RECHECKS_PER_RUN]:
+		try:
+			_confirm(row.name, fresh=True)
+		except FonepayError:
+			errors += 1
+			if errors >= 2:  # Fonepay is down: try again next time
+				break
+			continue
+		except Exception:
+			frappe.log_error(title="Fonepay recheck failed", message=frappe.get_traceback())
+			continue
+		if frappe.db.get_value(PAYMENT, row.name, "status") == "Pending":
+			frappe.db.set_value(PAYMENT, row.name, "status", "Expired")
+		frappe.db.commit()
 
 
 def ensure_mode_of_payment():
@@ -268,7 +564,9 @@ def ensure_mode_of_payment():
 # ------------------------------------------------------------- settings page
 
 MANAGER_ROLES = {"System Manager", "Trevo Admin", "Trevo Manager"}
-PLAIN_FIELDS = ("enabled", "mode_of_payment", "is_test_mode", "qr_validity_minutes", "merchant_code", "username")
+PLAIN_FIELDS = ("enabled", "mode_of_payment", "is_test_mode", "qr_validity_minutes", "merchant_code", "username", "test_api_url")
+TEXT_FIELDS = ("mode_of_payment", "merchant_code", "username", "test_api_url")
+SECRET_INPUTS = ("password", "secret_key")
 
 
 def _check_manager():
@@ -282,6 +580,7 @@ def get_settings():
 	_check_manager()
 	s = frappe.get_doc(SETTINGS)
 	out = {f: s.get(f) for f in PLAIN_FIELDS}
+	out["test_api_url"] = out["test_api_url"] or DEFAULT_TEST_API
 	out["has_password"] = bool(s.password)
 	out["has_secret_key"] = bool(s.secret_key)
 	out["profiles"] = [
@@ -302,17 +601,32 @@ def save_settings(values):
 	"""Save Fonepay settings and offer the Fonepay mode on every active POS Profile."""
 	_check_manager()
 	values = frappe.parse_json(values)
+	if not isinstance(values, dict):
+		frappe.throw(_("Settings were not understood."))
+	for f in TEXT_FIELDS + SECRET_INPUTS:
+		if f in values and not isinstance(values[f], str):
+			frappe.throw(_("{0} must be text.").format(f))
+
 	s = frappe.get_doc(SETTINGS)
 	for f in PLAIN_FIELDS:
 		if f in values:
-			s.set(f, values[f])
+			s.set(f, _clean(values[f]) if f in TEXT_FIELDS else values[f])
 	# Blank secret boxes mean "keep what is saved".
-	for f in ("password", "secret_key"):
-		if values.get(f):
-			s.set(f, values[f])
-	if s.enabled and not s.mode_of_payment:
-		ensure_mode_of_payment()
-		s.mode_of_payment = "Fonepay"
+	for f in SECRET_INPUTS:
+		if _clean(values.get(f)):
+			s.set(f, _clean(values[f]))
+
+	test_url = _clean(s.get("test_api_url"))
+	if test_url and not test_url.lower().startswith("https://"):
+		frappe.throw(_("The Fonepay test address must start with https://"))
+	if s.enabled:
+		# A new value typed in this save counts; otherwise the saved one must exist.
+		have = {f: bool(_clean(values.get(f))) or bool(s.get_password(f, raise_exception=False)) for f in SECRET_INPUTS}
+		if not (_clean(s.merchant_code) and _clean(s.username) and all(have.values())):
+			frappe.throw(_("Enter the merchant code, API username, password and secret key to switch on Fonepay."))
+		if not s.mode_of_payment:
+			ensure_mode_of_payment()
+			s.mode_of_payment = "Fonepay"
 	s.save()
 
 	if s.enabled:

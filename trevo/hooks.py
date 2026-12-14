@@ -168,6 +168,7 @@ doc_events = {
         "on_cancel": [
             "trevo.trevo.hooks.trevo_pos_invoice.on_trash",
             "trevo.trevo.api.trevo_stock.on_pos_invoice_cancel",
+            "trevo.trevo.api.trevo_fonepay.on_cancel_pos_invoice",
         ],
         "on_trash": "trevo.trevo.hooks.trevo_pos_invoice.on_trash",
     },
@@ -205,6 +206,9 @@ scheduler_events = {
     "hourly": ["trevo.trevo.api.trevo_stock.retry_pending"],
     "daily": ["trevo.trevo.doctype.trevo_fonepay_log.trevo_fonepay_log.delete_old_logs"],
     "cron":{
+		"*/10 * * * *":[
+			"trevo.trevo.api.trevo_fonepay.recheck_unfinished"
+		],
 		"* * * * *":[
 			"trevo.trevo.api.trevo_kot_validation.kotValidationThread",
 			"trevo.trevo.api.reservation_scheduler.process_reservation_no_shows"
