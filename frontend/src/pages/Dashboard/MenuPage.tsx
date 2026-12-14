@@ -1,34 +1,34 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
-import { Utensils, Search, Plus, LayoutGrid, List, Layers } from 'lucide-react';
-import { Card, Button, Input, Spinner, showToast, SegmentedControl } from '@trevo/ui';
-import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
+import { Plus } from 'lucide-react';
+import { Button, Spinner, showToast } from '@trevo/ui';
+import { parseFrappeError } from '@trevo/core';
+import { CourseForm } from '../../components/menu/CourseForm';
+import { MenuToolbar } from '../../components/menu/MenuToolbar';
+import { NoMenuItems } from '../../components/menu/NoMenuItems';
 import { CourseChips, CourseList, MenuItemGrid, MenuItemTable, type MenuItemRecord } from '../../components/menu/MenuItemViews';
-import { call, parseFrappeError } from '@trevo/core';
-import type { FrappeResponse } from '@trevo/core';
-import { dashboardService } from '../../services/dashboard';
 import SideDrawer from '../../components/layout/SideDrawer';
-import { SearchableSelect } from '../../components/common/SearchableSelect';
 import { RecipeEditor } from '../../components/stock/RecipeEditor';
 import type { DishRecipe } from '../../services/stock';
 import { DishForm } from '../../components/menu/DishForm';
 import { MenuForm } from '../../components/menu/MenuForm';
-import { emptyNewItem, emptyNewMenu, foldVariants, isRecord, newVariantRow, type DishItem, type DishVariantRecord, type DrawerMode, type MenuDocument, type MenuItemRow, type TrevoMenuRecord, type VariantRow } from '../../components/menu/menuTypes';
-
-const VARIANTS_API = 'trevo.trevo.api.trevo_variants';
+import { emptyNewItem, emptyNewMenu, type DrawerMode, type MenuItemRow, type VariantRow } from '../../components/menu/menuTypes';
+import { useMenuData } from '../../hooks/useMenuData';
+import {
+  addDishToMenu, createCourse, createDishItem, createMenu, loadDishVariants, resolveBulkRows, setCourseIcon, updateDish, uploadImageFile,
+  type BulkRow,
+} from '../../services/menu';
 
 export const MenuPage: React.FC = () => {
   const { activeBranchId, isMultiBranch } = useBranchContext();
-  const [menus, setMenus] = useState<TrevoMenuRecord[]>([]);
-  const [selectedMenu, setSelectedMenu] = useState<string>('');
-  const [availableCourses, setAvailableCourses] = useState<{ name: string; icon?: string | null }[]>([]);
+  const {
+    menus, selectedMenu, setSelectedMenu, availableCourses, setAvailableCourses, items, loading, branchOptions, allItems,
+    fetchMenus, fetchMenuItems, fetchCourses, fetchAllItems,
+  } = useMenuData(activeBranchId);
   /** The Add course form was opened from the Courses list (go back there after). */
   const courseFromList = useRef(false);
   /** Course whose icon grid is open in the Courses drawer. */
   const [iconCourse, setIconCourse] = useState<string | null>(null);
-
-  const [items, setItems] = useState<MenuItemRecord[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
 
   const [search, setSearch] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -47,23 +47,14 @@ export const MenuPage: React.FC = () => {
   const variantsDirty = useRef(false);
   const photoInput = useRef<HTMLInputElement>(null);
   const [variantsLoading, setVariantsLoading] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState<boolean>(false);
 
-  // Options for Branch and Price List selects
-  const [branchOptions, setBranchOptions] = useState<{ name: string; title?: string }[]>([]);
-
-  // Add/Edit item form state
+  // Add/Edit item, add menu and add course form state
   const [newItem, setNewItem] = useState(emptyNewItem);
-
-  // Add new menu form state
   const [newMenu, setNewMenu] = useState(emptyNewMenu);
-
-  // Add course form state
   const [newCourseName, setNewCourseName] = useState('');
   const [newCourseIcon, setNewCourseIcon] = useState('');
   const returnToAddItemFromCourse = useRef(false);
-
-  // Add new menu item rows & global item options
-  const [allItems, setAllItems] = useState<DishItem[]>([]);
   const [newMenuRows, setNewMenuRows] = useState<MenuItemRow[]>([]);
   const [creatingItemForRowIndex, setCreatingItemForRowIndex] = useState<number | null>(null);
 
@@ -74,131 +65,13 @@ export const MenuPage: React.FC = () => {
     price: '',
   });
 
-  const fetchMenus = useCallback(async (isCurrent: () => boolean = () => true) => {
-    try {
-      const [records, coursesRes] = await Promise.all([
-        dashboardService.getModuleRecords<TrevoMenuRecord>('Trevo Menu', activeBranchId),
-        dashboardService.getModuleRecords<{ name: string }>('Trevo Menu Course', activeBranchId),
-      ]);
-      if (!isCurrent()) return;
-      setMenus(records);
-      setAvailableCourses(coursesRes || []);
-      if (records.length > 0) {
-        setSelectedMenu(records[0].name);
-      } else {
-        setItems([]);
-        setLoading(false);
-      }
-    } catch {
-      if (isCurrent()) {
-        setMenus([]);
-        setItems([]);
-        setLoading(false);
-      }
-    }
-  }, [activeBranchId]);
-
-  const fetchMenuItems = useCallback(async (menuName: string, isCurrent: () => boolean = () => true) => {
-    if (!menuName) return;
-    setLoading(true);
-    try {
-      if (menuName === 'all') {
-        const allMenuDocs = await Promise.all(
-          menus.map((m) =>
-            call<FrappeResponse<MenuDocument>>('frappe.client.get', {
-              doctype: 'Trevo Menu',
-              name: m.name,
-            })
-              .then((res) => res.message.items || [])
-              .catch(() => [])
-          )
-        );
-        if (isCurrent()) setItems(foldVariants(allMenuDocs.flat()));
-      } else {
-        const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', {
-          doctype: 'Trevo Menu',
-          name: menuName,
-        });
-        if (!isCurrent()) return;
-        const menuDoc = res.message;
-        setItems(foldVariants(menuDoc.items || []));
-      }
-    } catch {
-      if (isCurrent()) {
-        setItems([]);
-      }
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [menus]);
-
-  const fetchCourses = useCallback(async () => {
-    try {
-      const coursesRes = await dashboardService.getModuleRecords<{ name: string; icon?: string | null }>('Trevo Menu Course', activeBranchId);
-      setAvailableCourses(coursesRes || []);
-    } catch {
-      // silently ignore
-    }
-  }, [activeBranchId]);
-
-  const fetchBranches = useCallback(async (isCurrent: () => boolean = () => true) => {
-    try {
-      const branches = await dashboardService.getModuleRecords<{ name: string; title?: string }>('Branch', activeBranchId);
-      if (isCurrent()) setBranchOptions(branches || []);
-    } catch {
-      if (isCurrent()) setBranchOptions([]);
-    }
-  }, [activeBranchId]);
-
-  const fetchAllItems = useCallback(async (isCurrent: () => boolean = () => true) => {
-    try {
-      const items = await dashboardService.getModuleRecords<DishItem>('Item', 'all');
-      // Kitchen ingredients are items too, but never dishes.
-      if (isCurrent()) setAllItems((items || []).filter((i) => !i.custom_ingredient_type));
-    } catch {
-      if (isCurrent()) setAllItems([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    void fetchMenus(() => active);
-    void fetchBranches(() => active);
-    void fetchAllItems(() => active);
-    return () => {
-      active = false;
-    };
-  }, [fetchAllItems, fetchBranches, fetchMenus]);
-
-  useEffect(() => {
-    let active = true;
-    if (selectedMenu) {
-      void fetchMenuItems(selectedMenu, () => active);
-    }
-    return () => {
-      active = false;
-    };
-  }, [fetchMenuItems, selectedMenu]);
+  const defaultTargetMenu = selectedMenu === 'all' ? (menus[0]?.name || '') : selectedMenu;
 
   const openAddItemDrawer = () => {
     setEditingItem(null);
     setVariantRows([]);
     variantsDirty.current = false;
-    setNewItem({
-      item_name: '',
-      rate: '',
-      course: '',
-      image: '',
-      image_name: '',
-      new_course_name: '',
-      is_adding_new_course: false,
-      target_menu: selectedMenu === 'all' ? (menus[0]?.name || '') : selectedMenu,
-      special_dish: false,
-      disabled: false,
-      food_type: '',
-      prep_time: '',
-      description: '',
-    });
+    setNewItem({ ...emptyNewItem(), target_menu: defaultTargetMenu });
     setDrawerMode('add-item');
   };
 
@@ -209,20 +82,17 @@ export const MenuPage: React.FC = () => {
     let initialImageName = '';
     if (initialImage) {
       initialImageName = initialImage.split('/').pop()?.split('?')[0] || 'attached_image.png';
-      if (initialImageName.startsWith('data:')) {
-        initialImageName = 'image.png';
-      }
+      if (initialImageName.startsWith('data:')) initialImageName = 'image.png';
     }
 
     setNewItem({
+      ...emptyNewItem(),
       item_name: item.item_name || '',
       rate: item.rate?.toString() || '',
       course: item.course || '',
       image: initialImage,
       image_name: initialImageName,
-      new_course_name: '',
-      is_adding_new_course: false,
-      target_menu: selectedMenu === 'all' ? (menus[0]?.name || '') : selectedMenu,
+      target_menu: defaultTargetMenu,
       special_dish: !!item.special_dish,
       disabled: !!item.disabled,
       food_type: matchedItem?.custom_food_type || '',
@@ -236,119 +106,17 @@ export const MenuPage: React.FC = () => {
     const menuForItem = selectedMenu === 'all' ? menus[0]?.name : selectedMenu;
     if (menuForItem && item.item) {
       setVariantsLoading(true);
-      call
-        .get<FrappeResponse<DishVariantRecord[]>>(`${VARIANTS_API}.get_dish_variants`, { menu: menuForItem, dish: item.item })
-        .then((r) =>
-          setVariantRows(
-            r.message
-              .filter((v) => !v.disabled)
-              .map((v) => ({ ...newVariantRow(v.label, String(v.rate), v.food_type || ''), item: v.item })),
-          ),
-        )
+      loadDishVariants(menuForItem, item.item)
+        .then(setVariantRows)
         .catch(() => setVariantRows([]))
         .finally(() => setVariantsLoading(false));
     }
-  };
-
-  const saveVariants = async (menu: string, dish: string) => {
-    if (!variantsDirty.current) return;
-    await call.post(`${VARIANTS_API}.save_dish_variants`, {
-      menu,
-      dish,
-      variants: JSON.stringify(
-        variantRows
-          .filter((v) => v.label.trim())
-          .map((v) => ({ label: v.label.trim(), rate: parseFloat(v.rate) || 0, item: v.item, food_type: v.food_type })),
-      ),
-    });
   };
 
   const getItemImage = (item: MenuItemRecord): string | undefined => {
     if (item.image) return item.image;
     const matched = allItems.find(i => i.name === item.item);
     return matched?.image || undefined;
-  };
-
-  const [uploadingImage, setUploadingImage] = useState<boolean>(false);
-
-  const extractFileUrl = (res: unknown): string | null => {
-    const candidates = [res, isRecord(res) ? res.message : undefined];
-    for (const candidate of candidates) {
-      if (typeof candidate === 'string' && (candidate.startsWith('/') || candidate.startsWith('http'))) {
-        return candidate;
-      }
-      if (!isRecord(candidate)) continue;
-      for (const key of ['file_url', 'name'] as const) {
-        const value = candidate[key];
-        if (typeof value === 'string' && (value.startsWith('/') || value.startsWith('http'))) {
-          return value;
-        }
-      }
-    }
-    return null;
-  };
-
-  const uploadImageFile = async (file: File): Promise<string> => {
-    // 1. Primary Method: Standard Frappe multipart/form-data upload using fetch
-    try {
-      const formData = new FormData();
-      formData.append('file', file, file.name);
-      formData.append('filename', file.name);
-      formData.append('file_name', file.name);
-      formData.append('is_private', '0');
-
-      const baseUrl = import.meta.env?.VITE_FRAPPE_BASE_URL || '';
-      const uploadEndpoint = `${baseUrl}/api/method/upload_file`;
-
-      const response = await fetch(uploadEndpoint, {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'Accept': 'application/json',
-          'X-Frappe-CSRF-Token': window.csrf_token || '',
-        },
-        credentials: 'include',
-      });
-
-      if (response.ok) {
-        const resJson = await response.json();
-        const url = extractFileUrl(resJson);
-        if (url) return url;
-      }
-    } catch (err) {
-      console.warn('multipart FormData upload failed, falling back to call("upload_file")', err);
-    }
-
-    // 2. Fallback: call upload_file RPC using base64 with explicit file_name
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Failed to read image file'));
-      reader.onload = async (event) => {
-        const dataUrl = event.target?.result as string;
-        if (!dataUrl) {
-          reject(new Error('Failed to read image data'));
-          return;
-        }
-        try {
-          const base64Data = dataUrl.split(',')[1];
-          const uploadRes = await call<FrappeResponse<unknown>>('upload_file', {
-            file_name: file.name,
-            filename: file.name,
-            filedata: base64Data,
-            is_private: 0,
-          });
-          const url = extractFileUrl(uploadRes);
-          if (url) {
-            resolve(url);
-          } else {
-            reject(new Error('Upload response did not contain a valid file URL'));
-          }
-        } catch (err: unknown) {
-          reject(err);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
   };
 
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -363,11 +131,7 @@ export const MenuPage: React.FC = () => {
     setUploadingImage(true);
     try {
       const fileUrl = await uploadImageFile(file);
-      setNewItem(prev => ({
-        ...prev,
-        image: fileUrl,
-        image_name: file.name,
-      }));
+      setNewItem(prev => ({ ...prev, image: fileUrl, image_name: file.name }));
       showToast.success('Image uploaded successfully');
     } catch (err: unknown) {
       console.error('Failed to upload image', err);
@@ -379,11 +143,7 @@ export const MenuPage: React.FC = () => {
   };
 
   const openAddMenuDrawer = () => {
-    setNewMenu({
-      menu_name: '',
-      branch: activeBranchId !== 'all' ? activeBranchId : '',
-      price_list: '',
-    });
+    setNewMenu({ ...emptyNewMenu(), branch: activeBranchId !== 'all' ? activeBranchId : '' });
     setNewMenuRows([createEmptyRow()]);
     setCreatingItemForRowIndex(null);
     setDrawerMode('add-menu');
@@ -417,31 +177,20 @@ export const MenuPage: React.FC = () => {
     if (creatingItemForRowIndex === null && !newItem.target_menu) return;
 
     // Ensure image is a valid URL and not raw base64 data
-    const sanitizedImage = newItem.image ? newItem.image.trim() : '';
-    if (sanitizedImage.startsWith('data:') || sanitizedImage.startsWith('blob:')) {
+    const image = newItem.image ? newItem.image.trim() : '';
+    if (image.startsWith('data:') || image.startsWith('blob:')) {
       showToast.error('Invalid image data. Please upload the image again.');
       return;
     }
 
     setSavingItem(true);
-    let resolvedCourse = newItem.course;
-    const dishFields = {
-      custom_food_type: newItem.food_type || '',
-      custom_prep_time: parseInt(newItem.prep_time, 10) || 0,
-      custom_guest_description: newItem.description.trim(),
-    };
-
+    let course = newItem.course;
     try {
       // If adding a new course inline, create it first
       if (newItem.is_adding_new_course && newItem.new_course_name.trim()) {
         try {
-          await call('frappe.client.insert', {
-            doc: {
-              doctype: 'Trevo Menu Course',
-              course: newItem.new_course_name.trim(),
-            },
-          });
-          resolvedCourse = newItem.new_course_name.trim();
+          await createCourse(newItem.new_course_name.trim());
+          course = newItem.new_course_name.trim();
           await fetchCourses();
         } catch (err) {
           console.error('Failed to create course', err);
@@ -449,100 +198,33 @@ export const MenuPage: React.FC = () => {
       }
 
       if (editingItem) {
-        const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'Trevo Menu', name: newItem.target_menu });
-        const menuDoc = res.message;
-        const menuItems = menuDoc.items || [];
-        const rowIndex = menuItems.findIndex((row) => row.name === editingItem.name);
-        if (rowIndex === -1) {
+        const updated = await updateDish(editingItem, newItem, course, image, variantRows, variantsDirty.current);
+        if (!updated) {
           showToast.error('Could not find the item to update');
           return;
         }
-        menuDoc.items = menuItems;
-        menuItems[rowIndex].item_name = newItem.item_name;
-        menuItems[rowIndex].rate = parseFloat(newItem.rate);
-        menuItems[rowIndex].course = resolvedCourse;
-        menuItems[rowIndex].image = sanitizedImage || undefined;
-        menuItems[rowIndex].special_dish = newItem.special_dish ? 1 : 0;
-        menuItems[rowIndex].disabled = newItem.disabled ? 1 : 0;
-        await call('frappe.client.save', { doc: menuDoc });
-
-        if (editingItem.item) {
-          try {
-            await call('frappe.client.set_value', {
-              doctype: 'Item',
-              name: editingItem.item,
-              fieldname: {
-                image: sanitizedImage,
-                custom_course: resolvedCourse,
-                standard_rate: parseFloat(newItem.rate),
-                ...dishFields,
-              },
-            });
-          } catch (err) {
-            console.error('Failed to update Item doc image', err);
-          }
-          await saveVariants(newItem.target_menu, editingItem.item);
-        }
       } else {
-        const insertRes = await call<FrappeResponse<DishItem>>('frappe.client.insert', {
-          doc: {
-            doctype: 'Item',
-            item_code: newItem.item_name,
-            item_name: newItem.item_name,
-            item_group: 'All Item Groups',
-            stock_uom: 'Nos',
-            standard_rate: parseFloat(newItem.rate),
-            is_sales_item: 1,
-            is_stock_item: 0,
-            custom_course: resolvedCourse,
-            image: sanitizedImage || undefined,
-            ...dishFields,
-          },
-        });
-        const createdItem = insertRes.message;
-
+        const itemCode = await createDishItem(newItem, course, image);
         await fetchAllItems();
-
         if (creatingItemForRowIndex !== null) {
-          const updatedRows = [...newMenuRows];
-          updatedRows[creatingItemForRowIndex] = {
-            ...updatedRows[creatingItemForRowIndex],
-            item: createdItem.name,
-            item_name: newItem.item_name,
-            price: parseFloat(newItem.rate) || 0,
-          };
-          setNewMenuRows(updatedRows);
-          
+          setNewMenuRows((rows) => rows.map((row, i) => (i === creatingItemForRowIndex
+            ? { ...row, item: itemCode, item_name: newItem.item_name, price: parseFloat(newItem.rate) || 0 }
+            : row)));
           setCreatingItemForRowIndex(null);
           setDrawerMode('add-menu');
         } else {
-          const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'Trevo Menu', name: newItem.target_menu });
-          const menuDoc = res.message;
-          if (!menuDoc.items) menuDoc.items = [];
-          menuDoc.items.push({
-            item: createdItem.name,
-            item_name: newItem.item_name,
-            course: resolvedCourse,
-            rate: parseFloat(newItem.rate),
-            image: sanitizedImage || undefined,
-            special_dish: newItem.special_dish ? 1 : 0,
-            disabled: newItem.disabled ? 1 : 0,
-          });
-          await call('frappe.client.save', { doc: menuDoc });
-          await saveVariants(newItem.target_menu, createdItem.name);
+          await addDishToMenu(itemCode, newItem, course, image, variantRows, variantsDirty.current);
         }
       }
 
-      // Refresh both allItems and menu items so list view updates immediately with new/replaced/removed image
+      // Refresh both allItems and menu items so the list shows the new, replaced or removed photo at once
       await Promise.all([
         fetchAllItems(),
         creatingItemForRowIndex === null ? fetchMenuItems(selectedMenu) : Promise.resolve(),
       ]);
 
       showToast.success('Item saved');
-      if (creatingItemForRowIndex === null) {
-        closeDrawer();
-      }
+      if (creatingItemForRowIndex === null) closeDrawer();
     } catch (err) {
       console.error('Failed to save Item', err);
       showToast.error(parseFrappeError(err, 'Failed to save item'));
@@ -557,7 +239,6 @@ export const MenuPage: React.FC = () => {
       showToast.error('Menu Name and Branch are required fields');
       return;
     }
-
     const validRows = newMenuRows.filter(r => r.item);
     if (validRows.length === 0) {
       showToast.error('Please add at least one item to the menu');
@@ -566,28 +247,9 @@ export const MenuPage: React.FC = () => {
 
     setSavingMenu(true);
     try {
-      const itemsPayload = validRows.map(row => {
-        const matchedItem = allItems.find(i => i.name === row.item);
-        return {
-          item: row.item,
-          item_name: row.item_name || (matchedItem ? matchedItem.item_name : ''),
-          rate: typeof row.price === 'number' ? row.price : Number.parseFloat(row.price) || 0,
-          course: matchedItem?.custom_course || undefined,
-        };
-      });
-
-      const createdMenuName = newMenu.menu_name;
-      await call('frappe.client.insert', {
-        doc: {
-          doctype: 'Trevo Menu',
-          name: createdMenuName,
-          menu_name: createdMenuName,
-          branch: newMenu.branch,
-          items: itemsPayload,
-        },
-      });
+      await createMenu(newMenu, validRows, allItems);
       await fetchMenus();
-      setSelectedMenu(createdMenuName);
+      setSelectedMenu(newMenu.menu_name);
       showToast.success('Menu saved');
       closeDrawer();
     } catch (err) {
@@ -598,93 +260,17 @@ export const MenuPage: React.FC = () => {
     }
   };
 
-  const handleBulkUploadParsed = async (parsedRows: { name: string; course: string; price: number }[]) => {
+  const handleBulkUploadParsed = async (parsedRows: BulkRow[]) => {
     showToast.info('Processing uploaded items...');
-    const resolvedRows: MenuItemRow[] = [];
-    const updatedAllItems = [...allItems];
-    let createdCount = 0;
-    
     try {
-      for (const row of parsedRows) {
-        if (!row.name) continue;
-        
-        const isDuplicateInSelection = resolvedRows.some(r => r.item_name.toLowerCase() === row.name.toLowerCase());
-        if (isDuplicateInSelection) continue;
-
-        const isDuplicateInForm = newMenuRows.some(r => r.item_name.toLowerCase() === row.name.toLowerCase());
-        if (isDuplicateInForm) continue;
-
-        const matched = updatedAllItems.find(i => i.name.toLowerCase() === row.name.toLowerCase() || i.item_name.toLowerCase() === row.name.toLowerCase());
-        
-        let itemCode = '';
-        let itemName = '';
-        
-        if (matched) {
-          itemCode = matched.name;
-          itemName = matched.item_name || matched.name;
-        } else {
-          const resolvedCourse = row.course;
-          if (resolvedCourse) {
-            const courseExists = availableCourses.some(c => c.name.toLowerCase() === resolvedCourse.toLowerCase());
-            if (!courseExists) {
-              try {
-                await call('frappe.client.insert', {
-                  doc: {
-                    doctype: 'Trevo Menu Course',
-                    course: resolvedCourse,
-                  },
-                });
-                await fetchCourses();
-              } catch (err) {
-                console.error('Failed to create course', err);
-              }
-            }
-          }
-
-          const insertRes = await call<FrappeResponse<DishItem>>('frappe.client.insert', {
-            doc: {
-              doctype: 'Item',
-              item_code: row.name,
-              item_name: row.name,
-              item_group: 'All Item Groups',
-              stock_uom: 'Nos',
-              standard_rate: row.price || 0,
-              is_sales_item: 1,
-              is_stock_item: 0,
-              custom_course: resolvedCourse || undefined,
-            },
-          });
-          const createdItem = insertRes.message;
-          itemCode = createdItem.name;
-          itemName = createdItem.item_name || row.name;
-          
-          updatedAllItems.push({
-            name: itemCode,
-            item_name: itemName,
-            standard_rate: row.price,
-            custom_course: resolvedCourse,
-          });
-          createdCount++;
-        }
-        
-        resolvedRows.push({
-          id: `row-${Math.random().toString(36).substr(2, 9)}`,
-          item: itemCode,
-          item_name: itemName,
-          price: row.price || '',
-        });
-      }
-
-      await fetchAllItems();
-
-      const cleanedInitialRows = newMenuRows.filter(r => r.item);
-      setNewMenuRows([...cleanedInitialRows, ...resolvedRows]);
-      
-      if (createdCount > 0) {
-        showToast.success(`Successfully processed ${parsedRows.length} items (${createdCount} new items created).`);
-      } else {
-        showToast.success(`Successfully processed ${parsedRows.length} items.`);
-      }
+      const { rows, createdCount } = await resolveBulkRows(parsedRows, allItems, newMenuRows, availableCourses);
+      await Promise.all([fetchAllItems(), fetchCourses()]);
+      setNewMenuRows([...newMenuRows.filter(r => r.item), ...rows]);
+      showToast.success(
+        createdCount > 0
+          ? `Successfully processed ${parsedRows.length} items (${createdCount} new items created).`
+          : `Successfully processed ${parsedRows.length} items.`,
+      );
     } catch (err) {
       console.error('Error processing bulk upload', err);
       showToast.error('Failed to process some uploaded items');
@@ -697,13 +283,7 @@ export const MenuPage: React.FC = () => {
     const createdCourse = newCourseName.trim();
     setSavingCourse(true);
     try {
-      await call('frappe.client.insert', {
-        doc: {
-          doctype: 'Trevo Menu Course',
-          course: createdCourse,
-          icon: newCourseIcon || undefined,
-        },
-      });
+      await createCourse(createdCourse, newCourseIcon);
       await fetchCourses();
       showToast.success('Course saved');
       if (returnToAddItemFromCourse.current) {
@@ -725,7 +305,7 @@ export const MenuPage: React.FC = () => {
     const before = availableCourses;
     setAvailableCourses((cur) => cur.map((c) => (c.name === course ? { ...c, icon } : c)));
     try {
-      await call('frappe.client.set_value', { doctype: 'Trevo Menu Course', name: course, fieldname: 'icon', value: icon });
+      await setCourseIcon(course, icon);
     } catch (err) {
       setAvailableCourses(before);
       showToast.error(parseFrappeError(err, 'Could not change the icon'));
@@ -757,77 +337,18 @@ export const MenuPage: React.FC = () => {
   return (
     <div className="space-y-4 max-w-[1600px] mx-auto">
 
-      {/* Section: Menu Selector — Partition Style */}
-      <div className="flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap md:items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-xs">
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          {menus.length > 1 && (
-          <div className="w-full sm:w-48">
-            <SearchableSelect
-              id="selected-menu"
-              value={selectedMenu}
-              options={[
-                { value: 'all', label: 'All Menu Items' },
-                ...menus.map((m) => ({ value: m.name, label: m.menu_name || m.name }))
-              ]}
-              placeholder="Select Menu..."
-              onChange={(_, val) => setSelectedMenu(val)}
-            />
-          </div>
-          )}
-
-          <SegmentedControl
-            aria-label="View mode"
-            className="shrink-0"
-            itemClassName="w-11 px-0"
-            value={viewMode}
-            onValueChange={(v) => setViewMode(v)}
-            options={[
-              { value: 'grid', label: <><LayoutGrid className="h-4 w-4" /><span className="sr-only">Grid view</span></> },
-              { value: 'list', label: <><List className="h-4 w-4" /><span className="sr-only">List view</span></> },
-            ]}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <div className="relative w-full md:w-56">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <Input
-              type="text"
-              placeholder="Search items..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 bg-gray-50 border-gray-200 w-full"
-            />
-          </div>
-
-          <Button
-            variant="outline"
-            onClick={() => setDrawerMode('courses')}
-            className="flex-1 justify-center md:flex-none border-gray-300 text-gray-700 font-semibold flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <Layers className="w-4 h-4" />
-            <span>Courses</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            onClick={openAddMenuDrawer}
-            className="border-gray-300 text-gray-700 font-semibold hidden md:flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Menu</span>
-          </Button>
-
-          <Button
-            onClick={openAddItemDrawer}
-            disabled={menus.length === 0}
-            className="flex-1 justify-center md:flex-none bg-primary hover:bg-primary/90 text-white font-semibold flex items-center gap-1.5 shadow-xs whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Item</span>
-          </Button>
-        </div>
-      </div>
+      <MenuToolbar
+        menus={menus}
+        selectedMenu={selectedMenu}
+        onSelectMenu={setSelectedMenu}
+        viewMode={viewMode}
+        onViewMode={setViewMode}
+        search={search}
+        onSearch={setSearch}
+        onCourses={() => setDrawerMode('courses')}
+        onAddMenu={openAddMenuDrawer}
+        onAddItem={openAddItemDrawer}
+      />
 
       <CourseChips items={items} categories={categories} value={categoryFilter} onChange={setCategoryFilter} />
 
@@ -837,25 +358,7 @@ export const MenuPage: React.FC = () => {
           <Spinner className="w-8 h-8 text-primary" />
         </div>
       ) : filteredItems.length === 0 ? (
-        <Card className="p-16 flex flex-col items-center justify-center text-center rounded-xl border border-gray-100 shadow-sm bg-white">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-5">
-            <Utensils className="w-8 h-8 text-primary" />
-          </div>
-          <h3 className="text-xl font-bold text-gray-900 mb-2">No Items Found</h3>
-          <p className="text-gray-500 mb-8 max-w-sm">
-            {search || categoryFilter !== 'all'
-              ? "We couldn't find any items matching your filters."
-              : 'Your menu is empty. Start adding delicious items for your customers!'}
-          </p>
-          <Button
-            onClick={openAddItemDrawer}
-            disabled={menus.length === 0}
-            className="bg-primary hover:bg-primary/90 text-white font-semibold flex items-center gap-1.5 shadow-xs px-6"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Menu Item</span>
-          </Button>
-        </Card>
+        <NoMenuItems filtered={!!search || categoryFilter !== 'all'} canAdd={menus.length > 0} onAdd={openAddItemDrawer} />
       ) : viewMode === 'grid' ? (
         <MenuItemGrid items={filteredItems} courses={availableCourses} imageOf={getItemImage} onEdit={openEditItemDrawer} />
       ) : (
@@ -945,31 +448,15 @@ export const MenuPage: React.FC = () => {
         onClose={closeDrawer}
         title="Add New Course"
       >
-        <form onSubmit={handleSaveCourse} className="space-y-5 text-sm">
-          <div>
-            <label htmlFor="new-course-name" className="block font-semibold text-gray-700 mb-1.5">Course Name <span className="text-red-500">*</span></label>
-            <Input
-              id="new-course-name"
-              value={newCourseName}
-              onChange={(e) => setNewCourseName(e.target.value)}
-              required
-              className="font-medium"
-            />
-          </div>
-
-          <div>
-            <span className="block font-semibold text-gray-700 mb-1.5">Icon</span>
-            <CourseIconPicker value={newCourseIcon} onChange={setNewCourseIcon} courseName={newCourseName} />
-            <p className="mt-1.5 text-xs text-gray-500">Shown on the POS and the QR menu.</p>
-          </div>
-
-          <div className="pt-6 flex justify-end gap-3 border-t mt-8 border-gray-100">
-            <Button type="button" variant="outline" onClick={closeDrawer} className="font-semibold" disabled={savingCourse}>Cancel</Button>
-            <Button type="submit" disabled={savingCourse} className="bg-primary hover:bg-primary/90 text-white font-semibold shadow-xs flex items-center gap-2">
-              Create Course
-            </Button>
-          </div>
-        </form>
+        <CourseForm
+          name={newCourseName}
+          onName={setNewCourseName}
+          icon={newCourseIcon}
+          onIcon={setNewCourseIcon}
+          saving={savingCourse}
+          onSubmit={handleSaveCourse}
+          onCancel={closeDrawer}
+        />
       </SideDrawer>
 
       {recipeDish && (
