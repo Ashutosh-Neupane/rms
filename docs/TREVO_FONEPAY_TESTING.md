@@ -38,7 +38,7 @@ log, a 121-day-old row deleted.
 
 ## 14 Dec 2026: every-case hardening (compared with the older SaathimartQr app)
 
-Rules now in the code (all covered by `trevo/trevo/api/test_trevo_fonepay.py`, 38 tests against a pretend Fonepay):
+Rules now in the code (all covered by `trevo/trevo/api/test_trevo_fonepay.py`, 41 tests against a pretend Fonepay):
 
 - **A QR is finished only when Fonepay says so.** Cancelled and Expired QRs are still asked about, because the guest can
   scan a closed screen. A payment that arrives late is recorded and the cashier is told.
@@ -51,6 +51,8 @@ Rules now in the code (all covered by `trevo/trevo/api/test_trevo_fonepay.py`, 3
 - **The browser is never trusted for "paid".** Only Fonepay's own answer, read by the server, marks a QR Paid.
 - **Cancel needs write permission** on the bill; a wrong amount from Fonepay is noted, not hidden; money that arrives after
   the bill closed (or a cancelled bill that had Fonepay money) is flagged with "refund it in the Fonepay portal".
+- **"Failed" is not final:** Fonepay may say failed for one attempt and the guest can scan the same QR again, so a Failed QR is still asked about.
+- **Switching Fonepay off does not switch the money check off:** a bill with a Fonepay payment row still needs confirmed money.
 - **A 10-minute job** re-asks QRs once after they run out (+60 s) and records late money; it stops after two Fonepay errors.
 - **Test server address is a setting** (Settings > Payments, shown in Test mode, must start with `https://`), because the two
   addresses we found disagree and neither resolves from here.

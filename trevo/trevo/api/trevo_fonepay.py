@@ -54,7 +54,7 @@ RECHECK_GRACE_SECONDS = 60  # a QR is asked about once more this long after it r
 RECHECK_HOURS = 24  # ... for a day
 MAX_RECHECKS_PER_RUN = 20
 
-STILL_PAYABLE = ("Pending", "Cancelled", "Expired")  # the guest could still pay these at Fonepay
+STILL_PAYABLE = ("Pending", "Cancelled", "Expired", "Failed")  # the guest could still pay these at Fonepay
 FAILED_WORDS = ("failed", "failure", "cancelled", "canceled", "expired")
 
 SECRET_FIELDS = ("password", "username", "dataValidation")
@@ -238,7 +238,7 @@ def _mark_paid(prn, data):
 	bill = frappe.db.get_value("POS Invoice", pay.pos_invoice, "docstatus")
 	if bill in (None, 1, 2):
 		notes.append(_("Paid after the bill was already closed. Refund it in the Fonepay merchant portal."))
-	elif pay.status in ("Cancelled", "Expired"):
+	elif pay.status in ("Cancelled", "Expired", "Failed"):
 		notes.append(_("Paid after this QR was {0}.").format(pay.status.lower()))
 	if notes:
 		frappe.log_error(title="Fonepay: check this payment", message=f"{prn} / {pay.pos_invoice}: " + " ".join(notes))
@@ -290,6 +290,7 @@ def _confirm(prn, fresh=False, commit=True):
 	if state == "paid":
 		_mark_paid(prn, data)
 	elif state == "failed" and pay.status == "Pending":
+		# Not final: the guest may scan the same QR again, so a Failed QR is still asked about.
 		frappe.db.set_value(PAYMENT, prn, "status", "Failed")
 	else:
 		cache.set_value(key, state, expires_in_sec=THROTTLE_SECONDS)
@@ -338,8 +339,7 @@ def create_qr(invoice, amount):
 	doc = frappe.get_doc("POS Invoice", invoice)
 	doc.check_permission("write")
 	# One QR request per bill at a time: a second till waits here, then sees the first till's QR and reuses it.
-	frappe.db.get_value("POS Invoice", invoice, "name", for_update=True)
-	if doc.docstatus != 0:
+	if frappe.db.get_value("POS Invoice", invoice, "docstatus", for_update=True) != 0:
 		frappe.throw(_("This bill is already settled."))
 
 	amount = flt(amount, 2)
@@ -428,7 +428,7 @@ def check_status(prn):
 	"""Ask Fonepay whether this QR was paid. Polled by the POS every few seconds.
 	When Fonepay cannot be reached the answer says `unverified` and the QR keeps its status."""
 	pay = _payment_for_user(prn)
-	if pay.status in ("Paid", "Failed"):
+	if pay.status == "Paid":
 		return {"status": pay.status, "trace_id": pay.trace_id}
 
 	try:
@@ -469,7 +469,7 @@ def validate_pos_invoice(doc, method=None):
 	if doc.is_return:
 		return
 	settings = frappe.get_cached_doc(SETTINGS)
-	if not settings.enabled or not settings.mode_of_payment:
+	if not settings.mode_of_payment:  # never set up. Switched off later still counts: the money must exist.
 		return
 	needed = flt(sum(flt(p.amount) for p in doc.payments if p.mode_of_payment == settings.mode_of_payment), 2)
 	if needed <= 0.005:

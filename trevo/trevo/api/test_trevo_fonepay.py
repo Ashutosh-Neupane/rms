@@ -228,10 +228,31 @@ class TestTrevoFonepay(unittest.TestCase):
 		frappe.cache().delete_keys("trevo_fonepay_status:*")
 		self.assertEqual(tf.check_status(qr["prn"])["status"], "Paid")
 
-	def test_fonepay_saying_failed_ends_the_qr(self):
+	def test_fonepay_saying_failed_is_shown_as_failed(self):
 		qr = self._qr(100)
 		with patch.object(tf, "_http_post", return_value=(200, {"success": True, "paymentStatus": "FAILED"})):
 			self.assertEqual(tf.check_status(qr["prn"])["status"], "Failed")
+
+	def test_a_failed_attempt_does_not_end_the_qr_the_guest_can_try_again(self):
+		qr = self._qr(100)
+		with patch.object(tf, "_http_post", return_value=(200, {"success": True, "paymentStatus": "FAILED"})):
+			tf.check_status(qr["prn"])
+		self.assertEqual(self._status(qr["prn"]), "Failed")
+		self.fp.paid.add(qr["prn"])  # second try worked
+		frappe.cache().delete_keys("trevo_fonepay_status:*")
+		self.assertEqual(tf.check_status(qr["prn"])["status"], "Paid")
+
+	def test_switching_fonepay_off_does_not_switch_the_money_check_off(self):
+		self._qr(100)
+		frappe.db.set_single_value(tf.SETTINGS, "enabled", 0)
+		frappe.clear_cache()
+		with self.assertRaises(frappe.ValidationError):
+			self._settle_check(100)
+
+	def test_a_settled_bill_gets_no_new_qr(self):
+		bill = self._bill(100, docstatus=1)
+		with self.assertRaises(frappe.ValidationError):
+			self._qr(100, bill)
 
 	def test_other_users_cannot_cancel(self):
 		qr = self._qr(100)
