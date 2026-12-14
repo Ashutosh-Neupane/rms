@@ -9,7 +9,7 @@ from frappe import _
 from frappe.utils import flt, getdate
 
 from trevo.trevo.api.trevo_setup import check_branch
-from trevo.trevo.api.trevo_stock import MANAGER_ROLES, get_usage
+from trevo.trevo.api.trevo_stock import MANAGER_ROLES, get_usage, sample_prices_in_use
 
 
 def _check_manager():
@@ -78,6 +78,7 @@ def get_profit(start_date, end_date, branch=None):
 		"food_used": food_used,
 		"food_wasted": food_wasted,
 		"food_known": food_known,
+		"sample_prices": sample_prices_in_use(),
 		"costs": costs,
 		"expenses": expenses,
 		"profit": profit,

@@ -226,6 +226,7 @@ def get_stock(branch=None):
 		)
 	return {
 		"day_end_check": day_end_check_on(),
+		"sample_prices": sample_prices_in_use(),
 		"counted_today": frappe.db.get_default(_counted_key(counter.warehouse)) == str(today()),
 		"ingredients": out,
 		"suppliers": frappe.get_all("Supplier", filters={"disabled": 0}, pluck="supplier_name", order_by="supplier_name", limit=500),
@@ -847,6 +848,13 @@ def get_usage(start_date, end_date, branch=None):
 
 def _counted_key(warehouse):
 	return f"trevo_counted::{warehouse}"
+
+
+def sample_prices_in_use():
+	"""True while ingredients from the sample restaurant (placeholder prices) are still there."""
+	if not frappe.db.exists("DocType", "Trevo Sample Record"):
+		return False
+	return bool(frappe.db.exists("Trevo Sample Record", {"ref_doctype": "Item"}))
 
 
 def day_end_check_on():

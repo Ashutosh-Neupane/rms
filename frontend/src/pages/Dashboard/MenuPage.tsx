@@ -4,6 +4,7 @@ import { useBranchContext } from '../../context/BranchContext';
 import { Utensils, Search, Plus, LayoutGrid, List, Check, X, Trash2, Layers } from 'lucide-react';
 import { cn, Card, Button, Badge, Input, Spinner, showToast, CourseIcon, ItemThumb, SegmentedControl, Switch } from '@trevo/ui';
 import { CourseIconPicker } from '../../components/menu/CourseIconPicker';
+import { CourseChips, CourseList, MenuItemGrid, MenuItemTable, type MenuItemRecord } from '../../components/menu/MenuItemViews';
 import { formatCurrency, call, parseFrappeError } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 import { dashboardService } from '../../services/dashboard';
@@ -17,20 +18,6 @@ import { MenuBulkUpload } from '../../components/common/MenuBulkUpload';
 interface TrevoMenuRecord {
   name: string;
   menu_name: string;
-}
-
-interface MenuItemRecord {
-  name?: string;
-  item: string;
-  item_name: string;
-  course?: string;
-  rate?: number;
-  image?: string;
-  special_dish?: number;
-  disabled?: number;
-  custom_variant_of?: string | null;
-  /** How many variants the dish has (set by foldVariants). */
-  variant_count?: number;
 }
 
 interface MenuDocument {
@@ -926,29 +913,7 @@ export const MenuPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Courses as chips: one tap to filter, with how many dishes each has */}
-      {categories.length > 0 && (
-        <div role="group" aria-label="Filter by course" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-          {['all', ...categories].map((c) => {
-            const n = c === 'all' ? items.length : items.filter((i) => i.course === c).length;
-            if (c !== 'all' && n === 0 && categoryFilter !== c) return null;
-            const active = categoryFilter === c;
-            return (
-              <Button
-                key={c}
-                type="button"
-                variant={active ? 'default' : 'outline'}
-                size="sm"
-                aria-pressed={active}
-                onClick={() => setCategoryFilter(c)}
-                className="h-9 shrink-0 rounded-full px-4"
-              >
-                {c === 'all' ? 'All' : c} <span className={active ? 'ms-1.5 opacity-80' : 'ms-1.5 text-gray-500'}>{n}</span>
-              </Button>
-            );
-          })}
-        </div>
-      )}
+      <CourseChips items={items} categories={categories} value={categoryFilter} onChange={setCategoryFilter} />
 
       {/* Content Area */}
       {loading ? (
@@ -976,103 +941,9 @@ export const MenuPage: React.FC = () => {
           </Button>
         </Card>
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-          {filteredItems.map((item) => {
-            const imageUrl = getItemImage(item);
-            const thumb = (
-              <ItemThumb
-                src={imageUrl}
-                courseName={item.course}
-                courseIcon={availableCourses.find((c) => c.name === item.course)?.icon}
-                alt={item.item_name}
-                iconClassName="h-9 w-9"
-                imgClassName="transition-opacity group-hover:opacity-90"
-              />
-            );
-            return (
-              <Button
-                key={item.item}
-                type="button"
-                variant="plain"
-                size="auto"
-                onClick={() => openEditItemDrawer(item)}
-                aria-label={`Edit ${item.item_name}`}
-                className="group flex h-auto flex-col items-stretch justify-start overflow-hidden whitespace-normal rounded-xl border border-gray-200 bg-white p-0 text-left font-normal shadow-xs transition-shadow hover:border-primary/40 hover:shadow-md"
-              >
-                <span className="block aspect-[4/3] w-full shrink-0 overflow-hidden">{thumb}</span>
-                <span className="flex flex-1 flex-col p-3">
-                  <span className="line-clamp-2 text-sm font-medium leading-5 text-gray-900">
-                    {item.item_name}
-                    {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
-                  </span>
-                  <span className="mt-1 flex h-5 items-center gap-1.5">
-                    <span className="truncate text-xs text-gray-500">{item.course || ' '}</span>
-                    {item.special_dish ? <span className="shrink-0 rounded-full bg-amber-50 px-1.5 text-[11px] font-medium text-amber-800">Special</span> : null}
-                    {item.disabled ? <span className="shrink-0 rounded-full bg-red-50 px-1.5 text-[11px] font-medium text-red-700">Off</span> : null}
-                  </span>
-                  <span className="mt-auto pt-2 text-sm font-semibold tabular-nums text-gray-900">{formatCurrency(item.rate || 0)}</span>
-                </span>
-              </Button>
-            );
-          })}
-        </div>
+        <MenuItemGrid items={filteredItems} courses={availableCourses} imageOf={getItemImage} onEdit={openEditItemDrawer} />
       ) : (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden overflow-x-auto">
-          <table className="responsive-table compact-rows w-full text-left text-sm text-gray-600 sm:min-w-[600px]">
-            <thead className="bg-gray-50/80 border-b border-gray-100 text-xs uppercase text-gray-500 font-bold tracking-wider">
-              <tr>
-                <th className="px-6 py-4">Item Name</th>
-                <th className="px-6 py-4">Course</th>
-                <th className="px-6 py-4">Standard Rate</th>
-                <th className="px-6 py-4 text-center">Special</th>
-                <th className="px-6 py-4 text-center">Disabled</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredItems.map((item) => {
-                const imageUrl = getItemImage(item);
-                const thumb = (
-                  <ItemThumb
-                    src={imageUrl}
-                    courseName={item.course}
-                    courseIcon={availableCourses.find((c) => c.name === item.course)?.icon}
-                    alt={item.item_name}
-                    iconClassName="h-4 w-4"
-                  />
-                );
-                return (
-                <tr key={item.item} onClick={() => openEditItemDrawer(item)} className="cursor-pointer transition-colors hover:bg-gray-50">
-                  <td className="px-6 py-4 font-semibold text-gray-900">
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-gray-100">{thumb}</div>
-                      <Button type="button" variant="plain" size="auto" onClick={(e) => { e.stopPropagation(); openEditItemDrawer(item); }} aria-label={`Edit ${item.item_name}`} className="h-auto whitespace-normal p-0 text-left font-semibold text-gray-900">
-                      {item.item_name}
-                      {item.variant_count ? <span className="ml-1.5 rounded-full bg-primary-50 px-1.5 py-0.5 text-xs font-medium text-primary-700">{item.variant_count} variants</span> : null}
-                      </Button>
-                    </div>
-                  </td>
-                  <td data-label="Course" className="px-6 py-4">
-                    <Badge variant="outline" className="border-gray-200 bg-gray-50 text-gray-600 text-xs font-medium">
-                      {item.course || 'None'}
-                    </Badge>
-                  </td>
-                  <td data-label="Rate" className="px-6 py-4 font-bold text-primary">{formatCurrency(item.rate || 0)}</td>
-                  <td data-label="Special" className={cn('px-6 py-4', !item.special_dish && 'max-md:!hidden')}>
-                    <div className="flex justify-center">
-                      {item.special_dish ? <Check className="w-4 h-4 text-green-500" /> : <X className="w-4 h-4 text-gray-300" />}
-                    </div>
-                  </td>
-                  <td data-label="Disabled" className={cn('px-6 py-4', !item.disabled && 'max-md:!hidden')}>
-                    <div className="flex justify-center">
-                      {item.disabled ? <Check className="w-4 h-4 text-red-500" /> : <X className="w-4 h-4 text-gray-300" />}
-                    </div>
-                  </td>
-                </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <MenuItemTable items={filteredItems} courses={availableCourses} imageOf={getItemImage} onEdit={openEditItemDrawer} />
       )}
 
       {/* Add/Edit Item Drawer — fields in order of use; rarely used ones under "More options". */}
@@ -1551,41 +1422,7 @@ export const MenuPage: React.FC = () => {
       <SideDrawer isOpen={drawerMode === 'courses'} onClose={closeDrawer} title="Courses">
         <div className="space-y-3 text-sm">
           <p className="text-gray-500">Courses group dishes on the POS and the QR menu. Tap Change icon to pick a different picture.</p>
-          <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
-            {availableCourses.map((c) => (
-              <li key={c.name} className="p-2">
-                <div className="flex items-center gap-3">
-                  <span
-                    className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border', iconCourse === c.name ? 'border-primary bg-primary-50 text-primary-800' : 'border-gray-200 bg-gray-50 text-gray-600')}
-                    aria-hidden="true"
-                  >
-                    <CourseIcon name={c.icon} courseName={c.name} className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-gray-900">{c.name}</p>
-                    <p className="text-xs text-gray-500">{items.filter((i) => i.course === c.name).length} dishes</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant={iconCourse === c.name ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setIconCourse(iconCourse === c.name ? null : c.name)}
-                    aria-expanded={iconCourse === c.name}
-                    aria-label={iconCourse === c.name ? `Done changing icon of ${c.name}` : `Change icon of ${c.name}`}
-                    className="shrink-0"
-                  >
-                    {iconCourse === c.name ? 'Done' : 'Change icon'}
-                  </Button>
-                </div>
-                {iconCourse === c.name && (
-                  <div className="mt-2">
-                    <CourseIconPicker value={c.icon || ''} courseName={c.name} onChange={(icon) => saveCourseIcon(c.name, icon)} />
-                  </div>
-                )}
-              </li>
-            ))}
-            {availableCourses.length === 0 && <li className="p-4 text-center text-gray-500">No courses yet.</li>}
-          </ul>
+          <CourseList courses={availableCourses} items={items} openCourse={iconCourse} onToggle={setIconCourse} onIcon={saveCourseIcon} />
         </div>
         <div className="mt-6 flex justify-end">
           <Button type="button" onClick={() => { openAddCourseDrawer(false); courseFromList.current = true; }}>

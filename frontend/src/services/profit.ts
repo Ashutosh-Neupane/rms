@@ -17,6 +17,8 @@ export interface Profit {
   food_used: number;
   food_wasted: number;
   food_known: boolean;
+  /** True while ingredient prices are the sample restaurant's examples. */
+  sample_prices: boolean;
   costs: number;
   expenses: DayCost[];
   profit: number;

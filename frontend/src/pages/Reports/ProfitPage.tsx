@@ -116,6 +116,11 @@ export function ProfitPage() {
             <StatCard label="Sales (no VAT)" value={formatCurrency(data.sales)} />
             <StatCard label="Costs" value={formatCurrency(data.food_used + data.food_wasted + data.costs)} />
           </div>
+          {data.sample_prices && (
+            <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              Food cost uses the example prices from the sample restaurant, so this profit is only a guess. Set your real ingredient prices in Stock &amp; recipes.
+            </p>
+          )}
           <div className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-border bg-card shadow-xs">
             <Line label="Sales" hint={`${data.bills} paid bills, VAT taken out`} amount={data.sales} />
             <Line label="Food used" hint={data.food_known ? 'From your recipes and ingredient costs' : 'Pick one branch to see this'} amount={data.food_used} minus />

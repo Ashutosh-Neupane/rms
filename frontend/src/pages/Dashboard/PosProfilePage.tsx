@@ -139,7 +139,8 @@ export const PosProfilePage: React.FC = () => {
 
   // Form state for selected profile editing
   const [profileForm, setProfileForm] = useState<PosProfileForm>(createEmptyProfileForm);
-  const originalProfileForm = useRef<PosProfileForm>(createEmptyProfileForm());
+  // A holder created once (not rebuilt on every render); it is read and replaced like a ref.
+  const [originalProfileForm] = useState(() => ({ current: createEmptyProfileForm() }));
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [addForm, setAddForm] = useState({
     name: '', company: '', warehouse: '', branch: activeBranchId === 'all' ? '' : activeBranchId, custom_kot_naming_series: '',

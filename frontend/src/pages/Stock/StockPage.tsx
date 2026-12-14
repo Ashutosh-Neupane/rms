@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { endOfDay, startOfMonth } from 'date-fns';
 import { AlertTriangle, ChefHat, ClipboardCheck, Package, Plus, Search, ShoppingCart } from 'lucide-react';
 import { formatCurrency, parseFrappeError } from '@trevo/core';
@@ -32,6 +32,7 @@ const rowClass = 'flex min-h-16 w-full items-center justify-between gap-3 rounde
 export function StockPage() {
   const { activeBranchId: branch } = useBranchContext();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const tab = params.get('tab') ?? 'ingredients';
   const lowOnly = params.get('low') === '1';
   const [stock, setStock] = useState<StockData | null>(null);
@@ -106,6 +107,13 @@ export function StockPage() {
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
           <span>Day-end count not done today. Count the shelf at closing and Trevo shows what went missing.</span>
           <Button variant="outline" size="sm" onClick={() => setOpen({ kind: 'count' })}>Count now</Button>
+        </div>
+      )}
+
+      {stock?.sample_prices && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span>The ingredient prices are examples from the sample restaurant. Open an ingredient and type your real price before you trust cost and profit.</span>
+          <Button variant="outline" size="sm" onClick={() => navigate('/settings/sample')}>Sample restaurant</Button>
         </div>
       )}
 
