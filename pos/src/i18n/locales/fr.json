@@ -113,6 +113,7 @@
       "ask_to_close": "La session d'hier est encore ouverte. Demandez au caissier de la fermer, puis réessayez.",
       "daily_close_pending_actionable": "La session d'hier est toujours ouverte et doit être clôturée avant d'en démarrer une nouvelle.",
       "close_now": "Clôturer la session précédente",
+      "ask_to_close_short": "Demandez à un responsable de la fermer, puis touchez Réessayer.",
       "session_exists_title": "Session déjà ouverte",
       "session_exists_message": "Une session est déjà ouverte pour ce terminal.",
       "session_elsewhere_title": "Session ouverte ailleurs",

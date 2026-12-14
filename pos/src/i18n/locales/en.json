@@ -151,6 +151,7 @@
       "ask_to_close": "Yesterday's session is still open. Ask the cashier to close it, then try again.",
       "daily_close_pending_actionable": "Orders and payments are blocked until it is closed. Count the money, close it, then start today's session.",
       "close_now": "Close old session",
+      "ask_to_close_short": "Ask a manager to close it, then tap Retry.",
       "session_exists_title": "Session Already Open",
       "session_exists_message": "A session is already open for this terminal.",
       "session_elsewhere_title": "Open Session Elsewhere",

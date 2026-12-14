@@ -72,14 +72,18 @@ const POSOpeningDialog = ({
       title: t('errors.posOpening.daily_close_pending'),
       description: onCloseNow
         ? t('pos.opening.daily_close_pending_actionable')
-        : t('pos.opening.contact_manager'),
+        : t('pos.opening.ask_to_close_short'),
       primaryAction: onCloseNow
         ? {
             label: t('pos.opening.close_now'),
             icon: <Lock className="w-5 h-5 mr-2" />,
             onClick: onCloseNow,
           }
-        : undefined,
+        : {
+            label: t('pos.opening.retry'),
+            icon: <RefreshCw className="w-5 h-5 mr-2" />,
+            onClick: onRetry,
+          },
     },
     mainCashierNotOpen: {
       icon: <UserX className="h-8 w-8 text-amber-600" />,

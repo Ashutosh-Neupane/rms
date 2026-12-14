@@ -58,7 +58,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
   const [isLoading, setIsLoading] = useState(true);
   const [blockingState, setBlockingState] = useState<OpeningBlockingState | null>(null);
   const [blockingMessage, setBlockingMessage] = useState<string>('');
-  const [existingEntry, setExistingEntry] = useState<POSOpeningEntryRef | null>(null);
+  const [existingEntry, setExistingEntry] = useState<(POSOpeningEntryRef & { can_close?: boolean }) | null>(null);
   // Set once checkPOSOpening() confirms the POS is open but today's Opening
   // checklist log isn't status="Complete" yet. Takes priority over the
   // daily-close check below -- the cashier must clear the checklist before
@@ -109,12 +109,8 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
         if (till) {
           setExistingEntry(till);
           if (isFromEarlierDay(till.period_start_date, dayStart)) {
-            if (till.can_close) {
-              setBlockingState('dailyClosePending');
-            } else {
-              setBlockingState('genericError');
-              setBlockingMessage(t('pos.opening.ask_to_close'));
-            }
+            // Same screen for everyone; only people who may close it get the button.
+            setBlockingState('dailyClosePending');
           }
           setIsLoading(false);
           return;
@@ -270,7 +266,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
         onRetry={checkPOSStatus}
         onContinue={() => setBlockingState(null)}
         onCloseNow={
-          blockingState === 'dailyClosePending'
+          blockingState === 'dailyClosePending' && existingEntry?.can_close
             ? () => setShowClosingDialog(true)
             : undefined
         }
