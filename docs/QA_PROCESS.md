@@ -8,7 +8,7 @@ throwaway copy, and the copy is deleted afterwards.
 3. Build what changed: frontend/pos/self-order build in the bench container (type check, UI-component lint = 0, main bundle under 2 MiB).
 4. Run the suite: `E2E_BASE_URL=http://trevo-e2e.localhost:8050 npx playwright test` in `e2e/`.
    The suite refuses to start on `ury.localhost` / `trevo.localhost` or any name not like `trevo-<name>.localhost`.
-5. Delete the copy: `bench drop-site trevo-e2e.localhost` and drop its database.
+5. Delete the copy: `sh e2e/drop_copy.sh` (drops the site and its database, removes `creds.json`). A new copy can be made again at once; its database password is the same every time, so the running server does not need a restart.
 
 **Python tests (on the copy, never the real site).** Turn tests on for the copy only (`bench --site trevo-e2e.localhost set-config allow_tests true`), then:
 

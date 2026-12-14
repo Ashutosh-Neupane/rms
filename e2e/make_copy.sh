@@ -7,7 +7,11 @@ import json, os, secrets, shutil, subprocess, sys
 base="/home/frappe/frappe-bench/sites"; src=f"{base}/ury.localhost"; dst=f"{base}/trevo-e2e.localhost"
 if os.path.exists(dst): sys.exit("copy already exists; stop")
 c=json.load(open(f"{src}/site_config.json"))
-name="_trevo_e2e"; pw=secrets.token_hex(16)
+name="_trevo_e2e"
+# Same password every time for this name: the running web server keeps the first copy's settings in memory,
+# so a new random password would lock a re-made copy out until the whole bench restarts.
+import hashlib
+pw=hashlib.sha256((os.environ["DBR"]+name).encode()).hexdigest()[:32]
 root={**os.environ,"MYSQL_PWD":os.environ["DBR"]}
 def sql(q): subprocess.run(["mariadb","-h","db","-uroot"],input=q,text=True,check=True,env=root)
 sql(f"CREATE DATABASE `{name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER '{name}'@'%' IDENTIFIED BY '{pw}'; GRANT ALL ON `{name}`.* TO '{name}'@'%';")
