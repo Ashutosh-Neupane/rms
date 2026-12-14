@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Plus } from 'lucide-react';
 import { Button, Spinner, showToast } from '@trevo/ui';
@@ -12,11 +12,13 @@ import { RecipeEditor } from '../../components/stock/RecipeEditor';
 import type { DishRecipe } from '../../services/stock';
 import { DishForm } from '../../components/menu/DishForm';
 import { MenuForm } from '../../components/menu/MenuForm';
-import { emptyNewItem, emptyNewMenu, type DrawerMode, type MenuItemRow, type VariantRow } from '../../components/menu/menuTypes';
+import { emptyNewItem, type DrawerMode } from '../../components/menu/menuTypes';
+import { useCourseForm } from '../../hooks/useCourseForm';
+import { useDishForm } from '../../hooks/useDishForm';
 import { useMenuData } from '../../hooks/useMenuData';
+import { useMenuForm } from '../../hooks/useMenuForm';
 import {
-  addDishToMenu, createCourse, createDishItem, createMenu, loadDishVariants, resolveBulkRows, setCourseIcon, updateDish, uploadImageFile,
-  type BulkRow,
+  addDishToMenu, createCourse, createDishItem, updateDish,
 } from '../../services/menu';
 
 export const MenuPage: React.FC = () => {
@@ -25,92 +27,37 @@ export const MenuPage: React.FC = () => {
     menus, selectedMenu, setSelectedMenu, availableCourses, setAvailableCourses, items, loading, branchOptions, allItems,
     fetchMenus, fetchMenuItems, fetchCourses, fetchAllItems,
   } = useMenuData(activeBranchId);
-  /** The Add course form was opened from the Courses list (go back there after). */
-  const courseFromList = useRef(false);
-  /** Course whose icon grid is open in the Courses drawer. */
-  const [iconCourse, setIconCourse] = useState<string | null>(null);
+  const {
+    newItem, setNewItem, editingItem, variantRows, setVariantRows, variantsDirty, variantsLoading, photoInput, uploadingImage,
+    startAdd, startEdit, handleImageFileChange,
+  } = useDishForm(menus, selectedMenu, allItems);
+  const {
+    newMenu, setNewMenu, newMenuRows, setNewMenuRows, createEmptyRow, creatingItemForRowIndex, setCreatingItemForRowIndex, savingMenu,
+    startAdd: startAddMenu, handleSaveMenu, handleBulkUploadParsed,
+  } = useMenuForm({ activeBranchId, allItems, availableCourses, fetchAllItems, fetchCourses, fetchMenus, setSelectedMenu });
+  const {
+    newCourseName, setNewCourseName, newCourseIcon, setNewCourseIcon, savingCourse, returnToAddItemFromCourse, courseFromList,
+    iconCourse, setIconCourse, startAdd: startAddCourse, handleSaveCourse, saveCourseIcon,
+  } = useCourseForm({ availableCourses, setAvailableCourses, fetchCourses });
 
   const [search, setSearch] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const [drawerMode, setDrawerMode] = useState<DrawerMode>('none');
-  const [editingItem, setEditingItem] = useState<MenuItemRecord | null>(null);
 
-  // Saving state for three handlers
   const [savingItem, setSavingItem] = useState<boolean>(false);
-  const [savingMenu, setSavingMenu] = useState<boolean>(false);
-  const [savingCourse, setSavingCourse] = useState<boolean>(false);
   const [recipeDish, setRecipeDish] = useState<DishRecipe | null>(null);
   const [recipeVersion, setRecipeVersion] = useState(0);
-  const [variantRows, setVariantRows] = useState<VariantRow[]>([]);
-  const variantsDirty = useRef(false);
-  const photoInput = useRef<HTMLInputElement>(null);
-  const [variantsLoading, setVariantsLoading] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState<boolean>(false);
-
-  // Add/Edit item, add menu and add course form state
-  const [newItem, setNewItem] = useState(emptyNewItem);
-  const [newMenu, setNewMenu] = useState(emptyNewMenu);
-  const [newCourseName, setNewCourseName] = useState('');
-  const [newCourseIcon, setNewCourseIcon] = useState('');
-  const returnToAddItemFromCourse = useRef(false);
-  const [newMenuRows, setNewMenuRows] = useState<MenuItemRow[]>([]);
-  const [creatingItemForRowIndex, setCreatingItemForRowIndex] = useState<number | null>(null);
-
-  const createEmptyRow = (): MenuItemRow => ({
-    id: `row-${Math.random().toString(36).substr(2, 9)}`,
-    item: '',
-    item_name: '',
-    price: '',
-  });
-
-  const defaultTargetMenu = selectedMenu === 'all' ? (menus[0]?.name || '') : selectedMenu;
 
   const openAddItemDrawer = () => {
-    setEditingItem(null);
-    setVariantRows([]);
-    variantsDirty.current = false;
-    setNewItem({ ...emptyNewItem(), target_menu: defaultTargetMenu });
+    startAdd();
     setDrawerMode('add-item');
   };
 
   const openEditItemDrawer = (item: MenuItemRecord) => {
-    setEditingItem(item);
-    const matchedItem = allItems.find(i => i.name === item.item);
-    const initialImage = item.image || matchedItem?.image || '';
-    let initialImageName = '';
-    if (initialImage) {
-      initialImageName = initialImage.split('/').pop()?.split('?')[0] || 'attached_image.png';
-      if (initialImageName.startsWith('data:')) initialImageName = 'image.png';
-    }
-
-    setNewItem({
-      ...emptyNewItem(),
-      item_name: item.item_name || '',
-      rate: item.rate?.toString() || '',
-      course: item.course || '',
-      image: initialImage,
-      image_name: initialImageName,
-      target_menu: defaultTargetMenu,
-      special_dish: !!item.special_dish,
-      disabled: !!item.disabled,
-      food_type: matchedItem?.custom_food_type || '',
-      prep_time: matchedItem?.custom_prep_time ? String(matchedItem.custom_prep_time) : '',
-      description: matchedItem?.custom_guest_description || '',
-    });
+    startEdit(item);
     setDrawerMode('edit-item');
-
-    setVariantRows([]);
-    variantsDirty.current = false;
-    const menuForItem = selectedMenu === 'all' ? menus[0]?.name : selectedMenu;
-    if (menuForItem && item.item) {
-      setVariantsLoading(true);
-      loadDishVariants(menuForItem, item.item)
-        .then(setVariantRows)
-        .catch(() => setVariantRows([]))
-        .finally(() => setVariantsLoading(false));
-    }
   };
 
   const getItemImage = (item: MenuItemRecord): string | undefined => {
@@ -119,40 +66,13 @@ export const MenuPage: React.FC = () => {
     return matched?.image || undefined;
   };
 
-  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      showToast.error('Image size must be under 5MB');
-      return;
-    }
-
-    setUploadingImage(true);
-    try {
-      const fileUrl = await uploadImageFile(file);
-      setNewItem(prev => ({ ...prev, image: fileUrl, image_name: file.name }));
-      showToast.success('Image uploaded successfully');
-    } catch (err: unknown) {
-      console.error('Failed to upload image', err);
-      showToast.error(`Failed to upload image: ${parseFrappeError(err, 'Server error')}`);
-      e.target.value = '';
-    } finally {
-      setUploadingImage(false);
-    }
-  };
-
   const openAddMenuDrawer = () => {
-    setNewMenu({ ...emptyNewMenu(), branch: activeBranchId !== 'all' ? activeBranchId : '' });
-    setNewMenuRows([createEmptyRow()]);
-    setCreatingItemForRowIndex(null);
+    startAddMenu();
     setDrawerMode('add-menu');
   };
 
   const openAddCourseDrawer = (fromAddItem = false) => {
-    setNewCourseName('');
-    setNewCourseIcon('');
-    returnToAddItemFromCourse.current = fromAddItem;
+    startAddCourse(fromAddItem);
     setDrawerMode('add-course');
   };
 
@@ -230,85 +150,6 @@ export const MenuPage: React.FC = () => {
       showToast.error(parseFrappeError(err, 'Failed to save item'));
     } finally {
       setSavingItem(false);
-    }
-  };
-
-  const handleSaveMenu = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMenu.menu_name || !newMenu.branch) {
-      showToast.error('Menu Name and Branch are required fields');
-      return;
-    }
-    const validRows = newMenuRows.filter(r => r.item);
-    if (validRows.length === 0) {
-      showToast.error('Please add at least one item to the menu');
-      return;
-    }
-
-    setSavingMenu(true);
-    try {
-      await createMenu(newMenu, validRows, allItems);
-      await fetchMenus();
-      setSelectedMenu(newMenu.menu_name);
-      showToast.success('Menu saved');
-      closeDrawer();
-    } catch (err) {
-      console.error('Failed to create Trevo Menu', err);
-      showToast.error('Failed to save menu');
-    } finally {
-      setSavingMenu(false);
-    }
-  };
-
-  const handleBulkUploadParsed = async (parsedRows: BulkRow[]) => {
-    showToast.info('Processing uploaded items...');
-    try {
-      const { rows, createdCount } = await resolveBulkRows(parsedRows, allItems, newMenuRows, availableCourses);
-      await Promise.all([fetchAllItems(), fetchCourses()]);
-      setNewMenuRows([...newMenuRows.filter(r => r.item), ...rows]);
-      showToast.success(
-        createdCount > 0
-          ? `Successfully processed ${parsedRows.length} items (${createdCount} new items created).`
-          : `Successfully processed ${parsedRows.length} items.`,
-      );
-    } catch (err) {
-      console.error('Error processing bulk upload', err);
-      showToast.error('Failed to process some uploaded items');
-    }
-  };
-
-  const handleSaveCourse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCourseName.trim()) return;
-    const createdCourse = newCourseName.trim();
-    setSavingCourse(true);
-    try {
-      await createCourse(createdCourse, newCourseIcon);
-      await fetchCourses();
-      showToast.success('Course saved');
-      if (returnToAddItemFromCourse.current) {
-        setNewItem(prev => ({ ...prev, course: createdCourse }));
-        returnToAddItemFromCourse.current = false;
-        setDrawerMode('add-item');
-      } else {
-        closeDrawer();
-      }
-    } catch (err) {
-      console.error('Failed to create Course', err);
-      showToast.error('Failed to save course');
-    } finally {
-      setSavingCourse(false);
-    }
-  };
-
-  const saveCourseIcon = async (course: string, icon: string) => {
-    const before = availableCourses;
-    setAvailableCourses((cur) => cur.map((c) => (c.name === course ? { ...c, icon } : c)));
-    try {
-      await setCourseIcon(course, icon);
-    } catch (err) {
-      setAvailableCourses(before);
-      showToast.error(parseFrappeError(err, 'Could not change the icon'));
     }
   };
 
@@ -424,7 +265,7 @@ export const MenuPage: React.FC = () => {
             setDrawerMode('add-item');
           }}
           onBulkUploadParsed={handleBulkUploadParsed}
-          onSubmit={handleSaveMenu}
+          onSubmit={(e) => handleSaveMenu(e, closeDrawer)}
           onCancel={closeDrawer}
         />
       </SideDrawer>
@@ -454,7 +295,14 @@ export const MenuPage: React.FC = () => {
           icon={newCourseIcon}
           onIcon={setNewCourseIcon}
           saving={savingCourse}
-          onSubmit={handleSaveCourse}
+          onSubmit={(e) => handleSaveCourse(
+            e,
+            (name) => {
+              setNewItem((prev) => ({ ...prev, course: name }));
+              setDrawerMode('add-item');
+            },
+            closeDrawer,
+          )}
           onCancel={closeDrawer}
         />
       </SideDrawer>
