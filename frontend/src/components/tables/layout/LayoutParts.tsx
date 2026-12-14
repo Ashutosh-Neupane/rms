@@ -131,6 +131,109 @@ interface PanelProps {
   onClose: () => void;
 }
 
+const TableStatus: React.FC<{ table: PositionedTable; isLoadingOrders: boolean; orderLoadError: boolean; statusKnown: boolean }> = ({ table, isLoadingOrders, orderLoadError, statusKnown }) => {
+  let badge: React.ReactNode;
+  if (!statusKnown && isLoadingOrders) badge = <Badge variant="outline">Loading</Badge>;
+  else if (!statusKnown && orderLoadError) badge = <Badge variant="outline">Unavailable</Badge>;
+  else badge = <Badge variant={table.occupied ? 'warning' : 'success'}>{table.occupied ? t('tables.occupied') : t('tables.available')}</Badge>;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-body text-muted-foreground">{t('tables.status')}</span>
+      {badge}
+    </div>
+  );
+};
+
+const SHAPE_OPTIONS = [
+  { value: 'Circle', label: t('tables.circle') || 'Circle' },
+  { value: 'Square', label: t('tables.square') || 'Square' },
+  { value: 'Rectangle', label: t('tables.rectangle') || 'Rectangle' },
+];
+
+/** Seats, shape and position, editable. */
+const TableEditFields: React.FC<Pick<PanelProps, 'table' | 'capacityInput' | 'onCapacityChange' | 'onCapacityBlur' | 'onShapeChange'>> = ({ table, capacityInput, onCapacityChange, onCapacityBlur, onShapeChange }) => (
+  <>
+    <div className="space-y-1.5">
+      <label htmlFor="selected-table-capacity" className="text-body font-medium text-foreground">
+        {t('tables.capacity')}
+      </label>
+      <Input
+        id="selected-table-capacity"
+        type="number"
+        min="1"
+        max="20"
+        value={capacityInput}
+        onChange={(event) => onCapacityChange(event.target.value)}
+        onBlur={onCapacityBlur}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur();
+        }}
+        className="w-full"
+        placeholder={t('tables.capacity_placeholder')}
+        aria-describedby="selected-table-capacity-hint"
+      />
+      <p id="selected-table-capacity-hint" className="text-caption text-muted-foreground">
+        {t('tables.capacity_range_hint')}
+      </p>
+    </div>
+
+    <div className="space-y-1.5">
+      <label htmlFor="table-shape" className="text-body font-medium text-foreground">
+        {t('tables.shape')}
+      </label>
+      <SearchableSelect
+        id="table-shape"
+        value={table.table_shape || 'Rectangle'}
+        onChange={(_id, value) => void onShapeChange(value)}
+        options={SHAPE_OPTIONS}
+        placeholder={t('tables.shape') || 'Shape'}
+      />
+    </div>
+
+    <div className="border-t border-border pt-3">
+      <p className="mb-2 text-caption font-medium text-muted-foreground">{t('tables.position')}</p>
+      <div className="grid grid-cols-2 gap-2 text-body tabular-nums">
+        <span>X: {Math.round(table.x)} px</span>
+        <span>Y: {Math.round(table.y)} px</span>
+      </div>
+    </div>
+  </>
+);
+
+const TableFacts: React.FC<{ table: PositionedTable }> = ({ table }) => (
+  <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/40 p-3">
+    <div>
+      <p className="text-caption text-muted-foreground">{t('tables.capacity')}</p>
+      <p className="mt-1 text-body font-semibold tabular-nums text-foreground">{table.no_of_seats} seats</p>
+    </div>
+    <div>
+      <p className="text-caption text-muted-foreground">{t('tables.shape')}</p>
+      <p className="mt-1 text-body font-semibold capitalize text-foreground">{table.table_shape}</p>
+    </div>
+  </div>
+);
+
+const BillLine: React.FC<{ label: string; children: React.ReactNode; valueClass?: string; divider?: boolean }> = ({ label, children, valueClass, divider }) => (
+  <div className={cn('flex justify-between gap-3 text-body', divider && 'border-t border-border pt-2')}>
+    <span className="text-muted-foreground">{label}</span>
+    <span className={valueClass}>{children}</span>
+  </div>
+);
+
+const CurrentBill: React.FC<{ order: TableOrderSummary }> = ({ order }) => (
+  <div className="space-y-3 border-t border-border pt-4">
+    <h4 className="text-body font-semibold text-foreground">{t('tables.current_bill')}</h4>
+    <div className="space-y-2 rounded-xl border border-border bg-card p-3">
+      <BillLine label={t('tables.started_at')} valueClass="text-right">{formatInvoiceTime(order.since)}</BillLine>
+      <BillLine label="Guests" valueClass="tabular-nums">{order.pax}</BillLine>
+      {order.waiter && <BillLine label="Waiter" valueClass="truncate text-right">{order.waiter}</BillLine>}
+      <BillLine label={t('tables.total_amount')} valueClass="font-semibold tabular-nums text-foreground" divider>
+        {formatCurrency(order.amount)}
+      </BillLine>
+    </div>
+  </div>
+);
+
 /** Details of the tapped table; in edit mode its seats and shape can be changed. */
 export const TableDetailsPanel: React.FC<PanelProps> = ({ table, order, isEditMode, isRTL, isLoadingOrders, orderLoadError, statusKnown, capacityInput, onCapacityChange, onCapacityBlur, onShapeChange, onClose }) => (
   <aside
@@ -146,136 +249,22 @@ export const TableDetailsPanel: React.FC<PanelProps> = ({ table, order, isEditMo
         <p className="text-caption font-medium text-muted-foreground">
           {isEditMode ? t('tables.edit_settings') : t('tables.table_info')}
         </p>
-        <h3 className="mt-1 truncate text-heading text-foreground">
-          {table.table_name || table.name}
-        </h3>
+        <h3 className="mt-1 truncate text-heading text-foreground">{table.table_name || table.name}</h3>
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => onClose()}
-        aria-label="Close table details"
-      >
+      <Button type="button" variant="ghost" size="icon" onClick={() => onClose()} aria-label="Close table details">
         <X className="h-4 w-4" />
       </Button>
     </div>
 
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-body text-muted-foreground">{t('tables.status')}</span>
-        {isLoadingOrders && !statusKnown ? (
-          <Badge variant="outline">Loading</Badge>
-        ) : orderLoadError && !statusKnown ? (
-          <Badge variant="outline">Unavailable</Badge>
-        ) : (
-          <Badge variant={table.occupied ? 'warning' : 'success'}>
-            {table.occupied ? t('tables.occupied') : t('tables.available')}
-          </Badge>
-        )}
-      </div>
-
-      {isEditMode ? (
-        <>
-          <div className="space-y-1.5">
-            <label htmlFor="selected-table-capacity" className="text-body font-medium text-foreground">
-              {t('tables.capacity')}
-            </label>
-            <Input
-              id="selected-table-capacity"
-              type="number"
-              min="1"
-              max="20"
-              value={capacityInput}
-              onChange={(event) => onCapacityChange(event.target.value)}
-              onBlur={onCapacityBlur}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }}
-              className="w-full"
-              placeholder={t('tables.capacity_placeholder')}
-              aria-describedby="selected-table-capacity-hint"
-            />
-            <p id="selected-table-capacity-hint" className="text-caption text-muted-foreground">
-              {t('tables.capacity_range_hint')}
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="table-shape" className="text-body font-medium text-foreground">
-              {t('tables.shape')}
-            </label>
-            <SearchableSelect
-              id="table-shape"
-              value={table.table_shape || 'Rectangle'}
-              onChange={(_id, value) => void onShapeChange(value)}
-              options={[
-                { value: 'Circle', label: t('tables.circle') || 'Circle' },
-                { value: 'Square', label: t('tables.square') || 'Square' },
-                { value: 'Rectangle', label: t('tables.rectangle') || 'Rectangle' },
-              ]}
-              placeholder={t('tables.shape') || 'Shape'}
-            />
-          </div>
-
-          <div className="border-t border-border pt-3">
-            <p className="mb-2 text-caption font-medium text-muted-foreground">{t('tables.position')}</p>
-            <div className="grid grid-cols-2 gap-2 text-body tabular-nums">
-              <span>X: {Math.round(table.x)} px</span>
-              <span>Y: {Math.round(table.y)} px</span>
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/40 p-3">
-          <div>
-            <p className="text-caption text-muted-foreground">{t('tables.capacity')}</p>
-            <p className="mt-1 text-body font-semibold tabular-nums text-foreground">
-              {table.no_of_seats} seats
-            </p>
-          </div>
-          <div>
-            <p className="text-caption text-muted-foreground">{t('tables.shape')}</p>
-            <p className="mt-1 text-body font-semibold capitalize text-foreground">
-              {table.table_shape}
-            </p>
-          </div>
-        </div>
-      )}
-
+      <TableStatus table={table} isLoadingOrders={isLoadingOrders} orderLoadError={orderLoadError} statusKnown={statusKnown} />
+      {isEditMode
+        ? <TableEditFields table={table} capacityInput={capacityInput} onCapacityChange={onCapacityChange} onCapacityBlur={onCapacityBlur} onShapeChange={onShapeChange} />
+        : <TableFacts table={table} />}
       {orderLoadError && table.occupied && (
-        <p className="text-caption text-muted-foreground" role="status">
-          Order details could not be loaded.
-        </p>
+        <p className="text-caption text-muted-foreground" role="status">Order details could not be loaded.</p>
       )}
-
-      {order && (
-        <div className="space-y-3 border-t border-border pt-4">
-          <h4 className="text-body font-semibold text-foreground">{t('tables.current_bill')}</h4>
-          <div className="space-y-2 rounded-xl border border-border bg-card p-3">
-            <div className="flex justify-between gap-3 text-body">
-              <span className="text-muted-foreground">{t('tables.started_at')}</span>
-              <span className="text-right">{formatInvoiceTime(order.since)}</span>
-            </div>
-            <div className="flex justify-between gap-3 text-body">
-              <span className="text-muted-foreground">Guests</span>
-              <span className="tabular-nums">{order.pax}</span>
-            </div>
-            {order.waiter && (
-              <div className="flex justify-between gap-3 text-body">
-                <span className="text-muted-foreground">Waiter</span>
-                <span className="truncate text-right">{order.waiter}</span>
-              </div>
-            )}
-            <div className="flex justify-between gap-3 border-t border-border pt-2 text-body">
-              <span className="text-muted-foreground">{t('tables.total_amount')}</span>
-              <span className="font-semibold tabular-nums text-foreground">
-                {formatCurrency(order.amount)}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+      {order && <CurrentBill order={order} />}
     </div>
   </aside>
 );
