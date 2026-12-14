@@ -12,7 +12,7 @@ import { RecipeEditor } from '../../components/stock/RecipeEditor';
 import type { DishRecipe } from '../../services/stock';
 import { DishForm } from '../../components/menu/DishForm';
 import { MenuForm } from '../../components/menu/MenuForm';
-import { emptyNewItem, type DrawerMode } from '../../components/menu/menuTypes';
+import { courseCategories, drawerTitleFor, emptyNewItem, filterDishes, type DrawerMode } from '../../components/menu/menuTypes';
 import { useCourseForm } from '../../hooks/useCourseForm';
 import { useDishForm } from '../../hooks/useDishForm';
 import { useMenuData } from '../../hooks/useMenuData';
@@ -153,27 +153,9 @@ export const MenuPage: React.FC = () => {
     }
   };
 
-  const filteredItems = items.filter((item) => {
-    const matchesSearch = (item.item_name || item.item || '').toLowerCase().includes(search.toLowerCase());
-    const matchesGroup = categoryFilter === 'all' || item.course === categoryFilter;
-    return matchesSearch && matchesGroup;
-  });
-
-  // Courses in the order dishes appear on the menu, then any course without dishes yet.
-  const categories = Array.from(
-    new Set([
-      ...(items.map((i) => i.course).filter(Boolean) as string[]),
-      ...availableCourses.map((c) => c.name),
-    ])
-  );
-
-  const drawerTitle =
-    drawerMode === 'add-item' ? 'Add Menu Item'
-    : drawerMode === 'edit-item' ? 'Edit Menu Item'
-    : drawerMode === 'add-menu' ? 'Add New Menu'
-    : drawerMode === 'add-course' ? 'Add New Course'
-    : drawerMode === 'courses' ? 'Courses'
-    : '';
+  const filteredItems = filterDishes(items, search, categoryFilter);
+  const categories = courseCategories(items, availableCourses);
+  const drawerTitle = drawerTitleFor(drawerMode);
 
   return (
     <div className="space-y-4 max-w-[1600px] mx-auto">

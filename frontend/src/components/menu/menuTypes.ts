@@ -94,3 +94,24 @@ export const emptyNewMenu = () => ({
 export type NewMenuForm = ReturnType<typeof emptyNewMenu>;
 
 export const NO_FOOD_TYPE = 'none';
+
+/** Dishes whose name matches the search and that belong to the chosen course ('all' = every course). */
+export const filterDishes = (items: MenuItemRecord[], search: string, course: string) =>
+  items.filter((item) => {
+    const matchesSearch = (item.item_name || item.item || '').toLowerCase().includes(search.toLowerCase());
+    return matchesSearch && (course === 'all' || item.course === course);
+  });
+
+/** Courses in the order dishes appear on the menu, then any course without dishes yet. */
+export const courseCategories = (items: MenuItemRecord[], courses: { name: string }[]) =>
+  Array.from(new Set([...(items.map((i) => i.course).filter(Boolean) as string[]), ...courses.map((c) => c.name)]));
+
+export const drawerTitleFor = (mode: DrawerMode): string =>
+  ({
+    'add-item': 'Add Menu Item',
+    'edit-item': 'Edit Menu Item',
+    'add-menu': 'Add New Menu',
+    'add-course': 'Add New Course',
+    courses: 'Courses',
+    none: '',
+  })[mode];
