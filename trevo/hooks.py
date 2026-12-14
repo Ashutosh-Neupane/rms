@@ -203,6 +203,7 @@ after_migrate = [
 
 scheduler_events = {
     "hourly": ["trevo.trevo.api.trevo_stock.retry_pending"],
+    "daily": ["trevo.trevo.doctype.trevo_fonepay_log.trevo_fonepay_log.delete_old_logs"],
     "cron":{
 		"* * * * *":[
 			"trevo.trevo.api.trevo_kot_validation.kotValidationThread",

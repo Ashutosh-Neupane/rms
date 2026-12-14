@@ -28,7 +28,7 @@ from frappe.utils import add_to_date, cint, flt, now_datetime
 SETTINGS = "Trevo Fonepay Settings"
 PAYMENT = "Trevo Fonepay Payment"
 LIVE_API = "https://merchantapi.fonepay.com/api"
-TEST_API = "https://dev-merchantapi.fonepay.com/api"
+TEST_API = "https://uat-new-merchant-api.fonepay.com/api"  # from Fonepay Dynamic QR doc v1.1 (Jul 2024)
 TIMEOUT = 20
 
 
@@ -43,15 +43,40 @@ def _signature(secret, message):
 	return hmac.new(secret.encode(), message.encode(), hashlib.sha512).hexdigest()
 
 
-def _post(settings, path, payload):
+def _log(path, payload, response=None, http_status=None, error=None, pos_invoice=None):
+	"""Keep every request and answer (secrets removed). Deleted after 120 days."""
+	try:
+		frappe.get_doc(
+			{
+				"doctype": "Trevo Fonepay Log",
+				"call": path,
+				"prn": (payload or {}).get("prn"),
+				"pos_invoice": pos_invoice,
+				"ok": 1 if (response and not error and (response.get("success") or "paymentStatus" in response)) else 0,
+				"http_status": http_status,
+				"sent_at": now_datetime(),
+				"request": frappe.as_json(_redact(payload)),
+				"response": frappe.as_json(response) if response is not None else None,
+				"error": error,
+			}
+		).insert(ignore_permissions=True)
+		frappe.db.commit()  # keep the log even when the sale step after it fails
+	except Exception:
+		frappe.log_error(title="Fonepay log failed", message=frappe.get_traceback())
+
+
+def _post(settings, path, payload, pos_invoice=None):
 	base = TEST_API if settings.is_test_mode else LIVE_API
 	url = f"{base}/merchant/merchantDetailsForThirdParty/{path}"
 	try:
 		res = requests.post(url, json=payload, timeout=TIMEOUT)
-		return res.json()
+		data = res.json()
 	except (requests.RequestException, ValueError) as e:
+		_log(path, payload, error=str(e), pos_invoice=pos_invoice)
 		frappe.log_error(title=f"Fonepay {path} failed", message=frappe.get_traceback())
 		frappe.throw(_("Could not reach Fonepay: {0}").format(str(e)))
+	_log(path, payload, response=_redact(data), http_status=res.status_code, pos_invoice=pos_invoice)
+	return data
 
 
 def _redact(data):
@@ -107,7 +132,7 @@ def create_qr(invoice, amount):
 		"username": settings.username,
 		"password": settings.get_password("password"),
 	}
-	data = _post(settings, "thirdPartyDynamicQrDownload", payload)
+	data = _post(settings, "thirdPartyDynamicQrDownload", payload, pos_invoice=invoice)
 	if not data.get("success") or not data.get("qrMessage"):
 		frappe.throw(_("Fonepay refused the QR: {0}").format(data.get("message") or _("unknown error")))
 
@@ -161,6 +186,7 @@ def check_status(prn):
 			"username": settings.username,
 			"password": settings.get_password("password"),
 		},
+		pos_invoice=pay.pos_invoice,
 	)
 
 	if _is_paid(data):
