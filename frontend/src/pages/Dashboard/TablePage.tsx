@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
-import { Grid, Plus, List, LayoutTemplate } from 'lucide-react';
-import { Button, showToast, PageHeader, EmptyState, SkeletonRows } from '@trevo/ui';
-import { TableForm, TableGrid, TableList, type TableFormValues, type TrevoTableRecord } from '../../components/tables/TableParts';
+import { showToast, PageHeader } from '@trevo/ui';
+import { TableForm, type TableFormValues, type TrevoTableRecord } from '../../components/tables/TableParts';
+import { TableViewControls, type TableViewMode } from '../../components/tables/TableViewControls';
+import { TableBody } from '../../components/tables/TableBody';
 import { dashboardService } from '../../services/dashboard';
 import { tableService } from '../../services/tables';
 import SideDrawer from '../../components/layout/SideDrawer';
-import TableLayoutView from './TableLayoutView';
 
 export const TablePage: React.FC = () => {
   const { activeBranchId, isMultiBranch } = useBranchContext();
   const [tables, setTables] = useState<TrevoTableRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'layout'>('list');
+  const [viewMode, setViewMode] = useState<TableViewMode>('list');
   const [editingTable, setEditingTable] = useState<TrevoTableRecord | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
 
@@ -114,19 +114,14 @@ export const TablePage: React.FC = () => {
 
     setSaving(true);
     try {
-      if (editingTable) {
-        if (!tableService.hasChanges(editingTable, newTable)) {
-          showToast.warning('No changes in document');
-          return;
-        }
-        await tableService.update(editingTable, newTable, activeBranchId);
-      } else {
-        const restaurant = await tableService.restaurantOf(newTable.branch);
-        if (!restaurant) {
-          showToast.error('No restaurant configured for this branch — set one up first');
-          return;
-        }
-        await tableService.create(newTable, restaurant, activeBranchId);
+      const result = await tableService.save(editingTable, newTable, activeBranchId);
+      if (result === 'unchanged') {
+        showToast.warning('No changes in document');
+        return;
+      }
+      if (result === 'no-restaurant') {
+        showToast.error('No restaurant configured for this branch — set one up first');
+        return;
       }
       showToast.success('Table saved');
       fetchTables();
@@ -145,76 +140,20 @@ export const TablePage: React.FC = () => {
         className="mb-0"
         title="Tables"
         description="The tables guests sit at. Pick a view or change the floor layout."
-        actions={
-          <>
-          <div className="flex rounded-lg bg-gray-100 p-1" role="group" aria-label="Table view">
-            {([['list', List, 'List view'], ['grid', Grid, 'Grid view']] as const).map(([mode, Icon, label]) => (
-              <Button
-                key={mode}
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={label}
-                aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
-                className={`rounded-md ${viewMode === mode ? 'bg-white text-gray-900 shadow-sm hover:bg-white' : 'text-gray-500 hover:text-gray-900'}`}
-              >
-                <Icon className="w-4 h-4" />
-              </Button>
-            ))}
-          </div>
-          <div className="flex w-full items-center gap-3 md:w-auto">
-            <Button
-              variant="outline"
-              onClick={() => setViewMode('layout')}
-              className={`min-h-11 flex-1 border-gray-300 text-gray-700 font-semibold flex items-center justify-center gap-1.5 md:flex-none ${viewMode === 'layout' ? 'bg-primary/10 border-primary/30 text-primary' : ''}`}
-            >
-              <LayoutTemplate className="w-4 h-4" />
-              <span>Floor layout</span>
-            </Button>
-            <Button
-              onClick={openAddDrawer}
-              className="min-h-11 flex-1 gap-1.5 md:flex-none"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add table</span>
-            </Button>
-          </div>
-          </>
-        }
+        actions={<TableViewControls viewMode={viewMode} onViewMode={setViewMode} onAdd={openAddDrawer} />}
       />
 
-      {loading ? (
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-          <SkeletonRows rows={5} />
-        </div>
-      ) : tables.length === 0 ? (
-        <EmptyState
-          icon={<Grid />}
-          title="No tables yet"
-          text="Add your dining tables so waiters can start taking orders."
-          action={
-            <Button onClick={openAddDrawer} className="gap-1.5">
-              <Plus className="w-4 h-4" />
-              <span>Add table</span>
-            </Button>
-          }
-        />
-      ) : viewMode === 'layout' ? (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-xs overflow-hidden relative h-[calc(100dvh-16rem)] min-h-[420px] md:h-[600px]">
-          <TableLayoutView
-            selectedRoom="All"
-            branch={activeBranchId === 'all' ? undefined : activeBranchId}
-            tables={tables.map((t) => ({ ...t, room: t.restaurant_room }))}
-            onBackToGrid={() => setViewMode('list')}
-            onRefresh={fetchTables}
-          />
-        </div>
-      ) : viewMode === 'grid' ? (
-        <TableGrid tables={tables} isMultiBranch={isMultiBranch} onEdit={openEditDrawer} />
-      ) : (
-        <TableList tables={tables} isMultiBranch={isMultiBranch} onEdit={openEditDrawer} />
-      )}
+      <TableBody
+        loading={loading}
+        tables={tables}
+        viewMode={viewMode}
+        isMultiBranch={isMultiBranch}
+        activeBranchId={activeBranchId}
+        onAdd={openAddDrawer}
+        onEdit={openEditDrawer}
+        onBackToList={() => setViewMode('list')}
+        onRefresh={fetchTables}
+      />
 
       {/* Add/Edit SideDrawer */}
       <SideDrawer

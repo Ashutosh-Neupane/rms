@@ -15,6 +15,8 @@ const fieldsOf = (values: TableFormValues) => ({
 
 const uniqueName = (values: TableFormValues, fallbackBranch: string) => `${values.table_name} - ${values.branch || fallbackBranch}`;
 
+export type TableSaveResult = 'saved' | 'unchanged' | 'no-restaurant';
+
 export const tableService = {
   /** False when the form still shows exactly what is saved. */
   hasChanges(table: TrevoTableRecord, values: TableFormValues): boolean {
@@ -38,6 +40,19 @@ export const tableService = {
       name = wanted;
     }
     await call('frappe.client.set_value', { doctype: 'Trevo Table', name, fieldname: fieldsOf(values) });
+  },
+
+  /** Saves the form: edits `table` when given, otherwise adds a new table to the branch's restaurant. */
+  async save(table: TrevoTableRecord | null, values: TableFormValues, fallbackBranch: string): Promise<TableSaveResult> {
+    if (table) {
+      if (!this.hasChanges(table, values)) return 'unchanged';
+      await this.update(table, values, fallbackBranch);
+      return 'saved';
+    }
+    const restaurant = await this.restaurantOf(values.branch);
+    if (!restaurant) return 'no-restaurant';
+    await this.create(values, restaurant, fallbackBranch);
+    return 'saved';
   },
 
   /** The restaurant record of a branch, or '' when none is set up. */
