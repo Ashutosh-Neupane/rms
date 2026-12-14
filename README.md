@@ -3,22 +3,54 @@
 
 Trevo is an open source ERP designed to simplify and streamline restaurant operations. It is built on top of  world's best free and open source ERP, ERPNext.
 
-<div align="center">
-	<a href="https://frappecloud.com/dashboard/signup?product=trevo" target="_blank">
-		<picture>
-			<source media="(prefers-color-scheme: dark)" srcset="https://frappe.io/files/try-on-fc-white.png">
-			<img src="https://frappe.io/files/try-on-fc-black.png" alt="Try on Frappe Cloud" height="28" />
-		</picture>
-	</a>
-</div>
-
-
 > :warning: Warning : 
 > Trevo is currently in active development, and we are continuously making changes, updates, and working on new features and improvements. Please be aware that until a stable release is reached, backward compatibility is not guaranteed. We make every effort to maintain compatibility.
 
-> :information_source: Note :
-> Our system has been successfully running at scale, serving over 10+ outlets for the past 10 months.
+## Tutorial: a day in the restaurant
 
+Trevo works on a phone, tablet or computer. Waiters and cashiers use **POS** (`/pos`), the kitchen uses the
+**Kitchen screen**, and the manager uses the **Manager app** (`/trevo`). Everything below is done in these screens.
+
+### 1. First day: try it with a sample menu
+1. Log in as manager and open **Settings → Sample restaurant**.
+2. Tap **Add sample restaurant**: 40 dishes, 6 tables and 11 recipes appear. Tap **Add sample photos** for real photos (credits are listed on the same page).
+3. Change the prices in **Menu**. Prices in the sample are guesses.
+4. When you are ready for your own menu, tap **Remove sample**. Dishes already used on bills are hidden, not deleted.
+
+### 2. Open the day (cashier or manager)
+1. Open **POS**. If it says *Yesterday's session is still open*, a manager taps **Close old session**, counts the cash, then opens today's session.
+2. Type the cash in the drawer and open the session. A zero balance needs a second tap to confirm.
+
+### 3. Take an order (waiter)
+1. Pick a table, tap dishes, add a note if needed, tap **Send to kitchen**.
+2. No internet? Keep going. Orders are saved on the phone and sent when the connection returns. Pay is off until then; an *ESTIMATE – NOT A TAX INVOICE* slip can be printed.
+3. More food later: add dishes to the same table. Only the new dishes go to the kitchen.
+
+### 4. Kitchen
+1. New orders show on the Kitchen screen. Tap **Ready** when done.
+2. The waiter gets one notice and a **Ready** button on the table card. Tap it after serving.
+
+### 5. Payment and bill (cashier)
+1. Open the table, tap **Pay**, choose cash or Fonepay QR.
+2. Payment first, then the bill prints. VAT 13% included in the price is shown on the bill (Rs 180 = Rs 159.29 + Rs 20.71 VAT).
+3. The table is free again.
+
+### 6. Stock and recipes (manager)
+1. **Stock & recipes → Ingredients**: add what you buy. **Add purchase** when you shop. **Count** when you check the shelf.
+2. **Recipes**: say how much of each ingredient a dish uses. Every paid bill takes that out of stock.
+3. **Running low** shows what to buy.
+
+### 7. Profit (manager)
+**Reports → Profit** shows sales (no VAT), minus food used, minus food wasted, minus the costs you add. Tap **Add a cost** for salary, rent, electricity or gas. Pick a branch to see food cost.
+
+### 8. End of day
+Manager: **Settings → Day end** sets when your business day finishes. Close the POS session, count the cash, and check **Reports → Today's Sales**.
+
+### Fonepay
+Turn it on in **Settings → Payments** with the merchant code, username, password and secret key from your bank. Every request and answer is saved in *Trevo Fonepay Log* (secrets removed) and deleted after 120 days. Real Fonepay needs bank test access: see `docs/TREVO_FONEPAY_TESTING.md`.
+
+### Testing (for developers)
+Never test on the real site. See `docs/QA_PROCESS.md` and `e2e/README.md`. In short: make a throwaway copy, run `npx playwright test` in `e2e/`, delete the copy. 25 tests cover the manager pages, Profit, roles, the waiter POS on a phone and the sample restaurant.
 
 ## What It Includes
 - **POS**: Dine‑in, takeaway, delivery, offline mode, printer management  
