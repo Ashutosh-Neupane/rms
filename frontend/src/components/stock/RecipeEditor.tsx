@@ -6,6 +6,7 @@ import SideDrawer from '../layout/SideDrawer';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { SMALL_UNIT, stockService, type DishRecipe, type Ingredient, type StockUnit } from '../../services/stock';
 import { Field, NumberField } from './fields';
+import { recipeCost } from './recipeCost';
 import { IngredientForm } from './IngredientForm';
 
 interface Props {
@@ -214,14 +215,7 @@ export function RecipeEditor({ branch, item, name, price, madeUnit, onClose, onS
   }, [setRecipe]);
 
   const byItem = useMemo(() => new Map(ingredients.map((i) => [i.item, i])), [ingredients]);
-  const filled = lines.filter((l) => l.item);
-  const incomplete = filled.some((l) => !(Number(l.qty) > 0));
-  const unknownCost = filled.some((l) => !byItem.get(l.item)?.cost);
-  const batchCost = filled.reduce((sum, l) => sum + (byItem.get(l.item)?.cost ?? 0) * (Number(l.qty) || 0), 0);
-  const portions = Number(makes) || 0;
-  const unitCost = portions > 0 ? batchCost / portions : 0;
-  const percent = price ? (unitCost / price) * 100 : 0;
-  const isEmpty = filled.length === 0;
+  const { filled, incomplete, unknownCost, batchCost, portions, unitCost, percent, isEmpty } = recipeCost(lines, byItem, makes, price);
   const copyable = dishes.filter((d) => d.ingredients > 0 && d.item !== item);
 
   const update = (key: number, patch: Partial<Line>) => setLines((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));

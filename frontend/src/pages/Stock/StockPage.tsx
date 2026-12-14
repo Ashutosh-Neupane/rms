@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ClipboardCheck, ShoppingCart } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { Button, EmptyState, PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '@trevo/ui';
 import { useBranchContext } from '../../context/BranchContext';
 import { WastageReport } from '../../components/stock/WastageReport';
 import { UsageTab } from '../../components/stock/UsageTab';
 import { StockNotices } from '../../components/stock/StockNotices';
 import { IngredientList, RecipeList } from '../../components/stock/StockLists';
+import { StockHeaderActions } from '../../components/stock/StockHeaderActions';
 import { StockToolbar } from '../../components/stock/StockToolbar';
 import { StockDrawers, type Open } from '../../components/stock/StockDrawers';
+import { stockView } from '../../components/stock/stockView';
 import { useStockData } from '../../components/stock/useStockData';
 
 export function StockPage() {
@@ -27,14 +29,7 @@ export function StockPage() {
     void load();
   };
   const setParam = (next: Record<string, string>) => setParams(next, { replace: true });
-  const matches = (name: string) => name.toLowerCase().includes(search.trim().toLowerCase());
-
-  const ingredients = stock?.ingredients ?? [];
-  const bought = ingredients.filter((i) => !i.made);
-  const lowCount = ingredients.filter((i) => i.low).length;
-  const shownIngredients = ingredients.filter((i) => matches(i.name) && (!lowOnly || i.low));
-  const shownDishes = (dishes ?? []).filter((d) => matches(d.name));
-  const withoutRecipe = (dishes ?? []).filter((d) => !d.ingredients).length;
+  const { ingredients, bought, lowCount, shownIngredients, shownDishes, withoutRecipe } = stockView(stock, dishes, search, lowOnly);
   const details = open?.kind === 'details' ? ingredients.find((i) => i.item === open.item) : undefined;
 
   if (error) {
@@ -47,14 +42,7 @@ export function StockPage() {
         className="mb-0"
         title="Stock & recipes"
         description="Buying adds stock. Every paid bill takes out what its recipes use."
-        actions={
-          bought.length > 0 && (
-            <>
-              <Button variant="outline" className="gap-1.5" onClick={() => setOpen({ kind: 'count' })}><ClipboardCheck className="h-4 w-4" /> {stock?.day_end_check ? 'Day-end count' : 'Count'}</Button>
-              <Button className="gap-1.5" onClick={() => setOpen({ kind: 'buy' })}><ShoppingCart className="h-4 w-4" /> Add purchase</Button>
-            </>
-          )
-        }
+        actions={bought.length > 0 && <StockHeaderActions dayEnd={!!stock?.day_end_check} onCount={() => setOpen({ kind: 'count' })} onBuy={() => setOpen({ kind: 'buy' })} />}
       />
 
       {stock && <StockNotices stock={stock} hasBought={bought.length > 0} onCount={() => setOpen({ kind: 'count' })} onSample={() => navigate('/settings/sample')} onRetry={retry} />}
