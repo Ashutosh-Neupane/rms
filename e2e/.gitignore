@@ -1,0 +1,4 @@
+node_modules
+creds.json
+test-results
+creds.err
