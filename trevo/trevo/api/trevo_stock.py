@@ -226,13 +226,7 @@ def get_stock(branch=None):
 		)
 	return {
 		"day_end_check": day_end_check_on(),
-		"counted_today": bool(
-			frappe.db.sql(
-				f"""SELECT 1 FROM `tabStock Entry` WHERE docstatus = 1 AND posting_date = %s
-				AND {REASON_FIELD} IN (%s, %s) LIMIT 1""",
-				(today(), COUNT, OPENING),
-			)
-		),
+		"counted_today": frappe.db.get_default(_counted_key(counter.warehouse)) == str(today()),
 		"ingredients": out,
 		"suppliers": frappe.get_all("Supplier", filters={"disabled": 0}, pluck="supplier_name", order_by="supplier_name", limit=500),
 		"vat_rate": (_vat(counter.company) or {}).get("rate"),
@@ -600,6 +594,9 @@ def remove_stock(item, qty, reason, note=None, branch=None):
 def count_stock(counts, branch=None):
 	"""Set stock to what is really on the shelf. counts = [{item, qty in stock units}]."""
 	counter = _counter(branch)
+	# Bills paid a moment ago may not have left the shelf yet; counting first would show them as missing.
+	if [n for n in _pending_bills(counter.warehouse) if not use_ingredients(n)]:
+		frappe.throw(_("Some paid bills could not update stock yet. Fix that on the Stock page, then count again."))
 	more, less = [], []
 	for row in frappe.parse_json(counts) or []:
 		item = _bought(row.get("item"))
@@ -626,6 +623,8 @@ def count_stock(counts, branch=None):
 				_stock_entry(counter, reason, rows, incoming=True)
 	if less:
 		_stock_entry(counter, COUNT, less)
+	# A count where everything matched writes no stock entry, so remember the day itself.
+	frappe.defaults.set_global_default(_counted_key(counter.warehouse), str(today()))
 	return {"changed": len(more) + len(less)}
 
 
@@ -844,6 +843,10 @@ def get_usage(start_date, end_date, branch=None):
 	for row in rows.values():
 		row["end"] = row["start"] + row["bought"] - row["sold"] - row["wasted"] + row["counted"]
 	return [r for k, r in rows.items() if k in moved or r["start"]]
+
+
+def _counted_key(warehouse):
+	return f"trevo_counted::{warehouse}"
 
 
 def day_end_check_on():
