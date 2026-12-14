@@ -1986,10 +1986,14 @@ def cancel_order(invoice_id, reason):
 
     try:
         cancel_kot(invoice_id)
-
-    except Exception as e:
-        # If an exception occurs (e.g., "kot" app not found), it will be caught here without effecting execution
-        pass
+    except Exception:
+        # The order must still be cancellable, but never silently: the kitchen may still be cooking it.
+        frappe.log_error(title="Cancel order: kitchen was not told", message=frappe.get_traceback())
+        frappe.msgprint(
+            _("Order {0} is cancelled, but the kitchen could not be told. Please tell the kitchen to stop this order.").format(invoice_id),
+            title=_("Tell the kitchen"),
+            indicator="orange",
+        )
 
     # Use standard Frappe cancel workflow instead of raw SQL. (A merge once left an
     # unconditional pos_invoice.cancel() here, which failed for every unpaid order:
