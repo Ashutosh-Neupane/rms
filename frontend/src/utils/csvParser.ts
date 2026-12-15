@@ -5,7 +5,7 @@ export interface ParsedMenuRow {
 }
 
 /** Splits a single CSV line into raw cell values, honoring double-quoted fields (with "" escapes). */
-export function parseCsvLine(line: string): string[] {
+function parseCsvLine(line: string): string[] {
   const cells: string[] = [];
   let current = '';
   let inQuotes = false;
@@ -112,7 +112,7 @@ const HEADS: Record<keyof SheetDish, string[]> = {
  * Returns the rows and the columns it could not find, so the screen can say so.
  */
 export function parseDishSheet(text: string): { rows: SheetDish[]; missing: string[] } {
-  const lines = text.replace(/^﻿/, '').split(/\r\n|\r|\n/).filter((line) => line.trim().length > 0);
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).filter((line) => line.trim().length > 0);
   if (lines.length === 0) return { rows: [], missing: [] };
   const header = parseCsvLine(lines[0]).map((cell) => cell.toLowerCase());
   const at = (key: keyof SheetDish) => header.findIndex((cell) => HEADS[key].includes(cell));

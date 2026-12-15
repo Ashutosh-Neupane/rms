@@ -114,7 +114,7 @@ export function changeTable(id: string, table: string): void {
 let flushing = false;
 
 /** Send waiting orders one by one. Stops at the first network failure. */
-export async function flush(): Promise<void> {
+async function flush(): Promise<void> {
   if (flushing) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return; // offline: keep everything waiting
   flushing = true;

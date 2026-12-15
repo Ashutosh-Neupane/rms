@@ -11,7 +11,7 @@ interface BranchAggregatorData {
   custom_aggregator_settings?: AggregatorSetting[];
 }
 
-export const AggregatorPage: React.FC = () => {
+const AggregatorPage: React.FC = () => {
   const { activeBranchId, branches } = useBranchContext();
   const [aggregators, setAggregators] = useState<AggregatorSetting[]>([]);
   const [loading, setLoading] = useState<boolean>(true);

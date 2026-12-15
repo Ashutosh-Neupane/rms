@@ -15,7 +15,7 @@ export interface BranchData {
   custom_avg_table_time_last_week?: number;
 }
 
-export interface RoomMenuRecord {
+interface RoomMenuRecord {
   name?: string;
   room?: string;
   trevo_room?: string;
@@ -23,7 +23,7 @@ export interface RoomMenuRecord {
   trevo_menu?: string;
 }
 
-export interface OrderTypeMenuRecord {
+interface OrderTypeMenuRecord {
   name?: string;
   order_type: string;
   menu?: string;

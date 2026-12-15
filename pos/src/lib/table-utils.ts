@@ -1,6 +1,6 @@
 import type { Table, TableReservation } from './table-api';
 
-export function parseMergedWith(mergedWith: string | null | undefined): string[] {
+function parseMergedWith(mergedWith: string | null | undefined): string[] {
   if (!mergedWith) return [];
   return mergedWith
     .split(',')

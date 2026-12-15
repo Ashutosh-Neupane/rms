@@ -13,7 +13,7 @@ interface SideDrawerProps {
   footer?: React.ReactNode;
 }
 
-export const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, title, children, size = 'md', footer }) => {
+const SideDrawer: React.FC<SideDrawerProps> = ({ isOpen, onClose, title, children, size = 'md', footer }) => {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent

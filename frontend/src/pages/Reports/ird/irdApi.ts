@@ -4,14 +4,14 @@ const API = 'trevo.trevo.report_api.ird';
 
 export type IrdReportKey = 'sales' | 'sales_return' | 'cancellation' | 'materialized' | 'vat_summary';
 
-export interface IrdCompany {
+interface IrdCompany {
   name: string | null;
   company_name: string | null;
   pan: string | null;
   pan_missing: boolean;
 }
 
-export interface IrdPeriod {
+interface IrdPeriod {
   from_date: string;
   to_date: string;
   from_bs: string;
@@ -19,7 +19,7 @@ export interface IrdPeriod {
   fiscal_year: string;
 }
 
-export interface IrdMonth {
+interface IrdMonth {
   bs_year: number;
   bs_month: number;
   name: string;
@@ -28,7 +28,7 @@ export interface IrdMonth {
   to_date: string;
 }
 
-export interface IrdFiscalYear {
+interface IrdFiscalYear {
   start_year: number;
   label: string;
   from_date: string;

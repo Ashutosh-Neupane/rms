@@ -7,7 +7,7 @@ Hour 0 is ERPNext's normal calendar day.
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, add_to_date, cint, get_datetime, now_datetime
+from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 
 MAX_DAY_END_HOUR = 6
 MANAGING_ROLES = {"Trevo Manager", "Trevo Admin", "System Manager"}

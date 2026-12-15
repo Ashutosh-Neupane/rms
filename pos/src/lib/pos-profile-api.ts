@@ -2,7 +2,7 @@ import { DOCTYPES } from '../data/doctypes';
 import { call, db } from '@trevo/core';
 
 // Limited fields response
-export interface PosProfileLimited {
+interface PosProfileLimited {
   pos_profile: string;
   branch: string;
   company: string;
@@ -23,7 +23,7 @@ export interface PosProfileLimited {
   edit_order_type?: number;
 }
 
-export interface PosProfileLimitedResponse {
+interface PosProfileLimitedResponse {
   message: PosProfileLimited;
 }
 
@@ -43,7 +43,7 @@ interface RolePermission {
 }
 
 // Full POS Profile response
-export interface PosProfileFull {
+interface PosProfileFull {
   name: string;
   owner: string;
   creation: string;
@@ -98,16 +98,12 @@ export interface Currency {
   number_format: string;
 }
 
-export interface PosProfileFullResponse {
-  message: PosProfileFull;
-}
-
-export async function getPosProfileLimitedFields(): Promise<PosProfileLimited> {
+async function getPosProfileLimitedFields(): Promise<PosProfileLimited> {
   const res = await call.get<PosProfileLimitedResponse>('trevo.trevo_pos.api.getPosProfile');
   return res.message;
 }
 
-export async function getPosProfileFull(posProfileName: string): Promise<PosProfileFull> {
+async function getPosProfileFull(posProfileName: string): Promise<PosProfileFull> {
   const doc = await db.getDoc(DOCTYPES.POS_PROFILE, posProfileName);
   return doc;
 }

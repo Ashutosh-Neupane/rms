@@ -1,35 +1,6 @@
 import { DOCTYPES } from '../data/doctypes';
 import { db, call } from '@trevo/core';
 
-export interface Customer {
-  name: string;
-  owner: string;
-  creation: string;
-  modified: string;
-  modified_by: string;
-  docstatus: number;
-  idx: number;
-  naming_series: string;
-  customer_name: string;
-  customer_type: string;
-  mobile_number: string;
-  customer_group: string;
-  territory: string;
-  is_internal_customer: number;
-  language: string;
-  default_commission_rate: number;
-  so_required: number;
-  dn_required: number;
-  is_frozen: number;
-  disabled: number;
-  doctype: string;
-  companies: Array<{ company: string; default_account?: string }>;
-  credit_limits: Array<{ company: string; credit_limit: number }>;
-  accounts: Array<{ company: string; account: string }>;
-  sales_team: Array<{ sales_person: string; allocated_percentage: number }>;
-  portal_users: Array<{ user: string }>;
-}
-
 export interface CustomerSearchResult {
   name: string;
   customer_name?: string;

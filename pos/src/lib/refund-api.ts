@@ -1,13 +1,13 @@
 import { call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 
-export interface RefundItemOption {
+interface RefundItemOption {
   name: string;
   item_name: string;
   qty: number;
 }
 
-export interface RefundManagerOption {
+interface RefundManagerOption {
   user: string;
   full_name: string;
 }

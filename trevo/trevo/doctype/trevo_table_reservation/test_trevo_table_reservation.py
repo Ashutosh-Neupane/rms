@@ -3,19 +3,14 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import now_datetime, add_to_date, get_datetime
+from frappe.utils import now_datetime
 from datetime import timedelta
 from trevo.trevo.api.table_reservation import (
     create_table_reservation,
     update_table_reservation,
     update_reservation_status,
-    check_table_reservation,
-    get_branch_reservation_settings,
 )
 from trevo.trevo.api.reservation_scheduler import process_reservation_no_shows
-from trevo.trevo.report.average_table_time.average_table_time import (
-    get_branch_reservation_duration,
-)
 
 
 class TestTrevoTableReservation(FrappeTestCase):

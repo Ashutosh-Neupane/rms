@@ -43,7 +43,7 @@ export const DEFAULT_PAYMENT_MODE="Cash"
 export type OrderStatusType = "Draft" | "Unbilled" | "Recently Paid" | "Paid" | "Consolidated" | "Return";
 
 // Base status types that are always available
-export const BASE_ORDER_STATUS_TYPES = [
+const BASE_ORDER_STATUS_TYPES = [
     {
         label: "Open",
         value: "Draft"
@@ -51,7 +51,7 @@ export const BASE_ORDER_STATUS_TYPES = [
 ];
 
 // Recently Paid status; POS Profile.paid_limit sets how many are listed
-export const RECENTLY_PAID_STATUS_TYPE = [
+const RECENTLY_PAID_STATUS_TYPE = [
     {
         label: "Recently Paid",
         value: "Recently Paid"
@@ -59,7 +59,7 @@ export const RECENTLY_PAID_STATUS_TYPE = [
 ];
 
 // Extended status types that are only available when view_all_status is enabled
-export const EXTENDED_ORDER_STATUS_TYPES = [
+const EXTENDED_ORDER_STATUS_TYPES = [
     {
         label: "Paid",
         value: "Paid"
@@ -88,6 +88,3 @@ export const getOrderStatusTypes = (viewAllStatus?: number) => {
     
     return statusTypes;
 };
-
-// Legacy export for backward compatibility
-export const ORDER_STATUS_TYPES = BASE_ORDER_STATUS_TYPES;

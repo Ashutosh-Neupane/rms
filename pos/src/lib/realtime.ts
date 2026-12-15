@@ -5,7 +5,6 @@ import { io, type Socket } from 'socket.io-client';
 // site, so we resolve the site name from the backend before connecting.
 let socket: Socket | null = null;
 let socketPromise: Promise<Socket> | null = null;
-let globalSiteName = '';
 
 async function fetchSiteName(): Promise<string> {
   try {
@@ -35,7 +34,6 @@ async function createSocket(): Promise<Socket> {
   const url = port ? `${protocol}//${host}:${port}` : `${protocol}//${host}`;
   const siteUrl = `${url}/${site}`;
 
-  globalSiteName = site;
   const newSocket = io(siteUrl, { withCredentials: true });
 
   newSocket.on('connect_error', (err) => {
@@ -68,10 +66,6 @@ export function getRealtimeSocket(): Promise<Socket> {
       });
   }
   return socketPromise;
-}
-
-export function getGlobalSiteName(): string {
-  return globalSiteName;
 }
 
 export type KotErrorPayload = Record<string, unknown>;
@@ -109,26 +103,6 @@ export function subscribeToChannels<P = unknown>(
     attached = null;
     channels.forEach((channel) => s?.off(channel, handler));
   };
-}
-
-/**
- * Subscribes to the "kot_error_<branch>_<production>" realtime channel
- * (added by backend task B3) for the lifetime of the mounted component.
- *
- * NOTE: this is a distinct channel from "kot_update_...", which carries
- * incompatible payloads and must not be used here.
- */
-export function useKotErrorChannel(
-  branch: string,
-  production: string,
-  onError: (payload: KotErrorPayload) => void,
-): void {
-  useEffect(() => {
-    if (!branch || !production) {
-      return;
-    }
-    return subscribeToChannels([`kot_error_${branch}_${production}`], onError);
-  }, [branch, production, onError]);
 }
 
 /**

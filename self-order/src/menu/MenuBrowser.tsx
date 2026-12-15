@@ -10,7 +10,7 @@ import { Clock, Search, Star, X } from 'lucide-react'
  * `renderAction`, by QR table ordering to add dishes to the cart.
  */
 
-export type FoodType = 'Veg' | 'Non-Veg' | 'Egg' | null
+type FoodType = 'Veg' | 'Non-Veg' | 'Egg' | null
 
 export interface Dish {
   item: string
@@ -32,7 +32,7 @@ const FOOD_COLOURS: Record<string, string> = {
   Egg: 'border-amber-500 text-amber-500',
 }
 
-export function FoodMark({ type }: { type: FoodType }) {
+function FoodMark({ type }: { type: FoodType }) {
   if (!type) return null
   return (
     <span

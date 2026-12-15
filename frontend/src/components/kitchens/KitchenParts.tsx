@@ -5,7 +5,7 @@ import { Button, Input, showToast } from '@trevo/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { createEmptyItemGroupRow } from './kitchenModel';
 
-export interface ItemGroupRecord {
+interface ItemGroupRecord {
   item_group: string;
 }
 

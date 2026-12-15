@@ -301,7 +301,6 @@ def check_table_reservation(table):
         for res in reservations:
             res_time = get_datetime(res.reserved_at)
             lock_start = res_time - timedelta(minutes=buffer_mins)
-            grace_end = res_time + timedelta(minutes=grace_mins)
 
             if now >= lock_start:
                 res["is_lock_window_active"] = True
@@ -744,7 +743,6 @@ def get_active_reservations(branch=None, date=None):
 
             res_time = get_datetime(res.reserved_at)
             lock_start = res_time - timedelta(minutes=buf)
-            grace_end = res_time + timedelta(minutes=grace)
 
             is_active_status = res.get("status") in ("Confirmed", "Active")
             res["is_lock_window_active"] = is_active_status and (now >= lock_start)

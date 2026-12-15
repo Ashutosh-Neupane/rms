@@ -20,7 +20,7 @@ export interface KotReadyPayload {
   items?: KotReadyItem[];
 }
 
-export interface KotAlert {
+interface KotAlert {
   id: string;
   receivedAt: number;
   read: boolean;

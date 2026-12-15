@@ -4,13 +4,11 @@ import frappe
 from trevo.trevo_pos.api import merge_bills
 from trevo.trevo_pos.api import create_customer
 from frappe.tests.utils import FrappeTestCase
-from unittest.mock import patch, MagicMock
 from trevo.trevo_pos.api import searchPosInvoice
 from trevo.trevo_pos.api import get_split_group, getPosInvoiceItems
-from trevo.trevo_pos.api import getRestaurantMenu, resolve_restaurant_menu
+from trevo.trevo_pos.api import getRestaurantMenu
 from trevo.trevo_pos.api import submit_checklist
 import json
-from datetime import date
 
 
 class TestGetRestaurantMenuPhase1(unittest.TestCase):
@@ -284,9 +282,7 @@ class TestTrevoPosAPI(FrappeTestCase):
         with self.assertRaises(frappe.PermissionError) as context:
             getPosInvoiceItems("POS-INV-001")
         self.assertIn("outside your active branch", str(context.exception))
-import frappe
 import unittest
-from trevo.trevo_pos.api import create_customer
 
 class TestTrevoPosApi(unittest.TestCase):
     def setUp(self):

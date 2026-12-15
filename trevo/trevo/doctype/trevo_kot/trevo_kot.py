@@ -2,7 +2,6 @@
 # For license information, please see license.txt
 
 import frappe
-import requests
 import json
 from frappe.utils.print_format import print_by_server
 from frappe.model.document import Document

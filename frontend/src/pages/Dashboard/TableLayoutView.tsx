@@ -5,8 +5,6 @@ import { useCanvasView } from '../../components/tables/layout/useCanvasView';
 import { useTableOrders } from '../../components/tables/layout/useTableOrders';
 import { arrangeTables, t, updateTableLayout, type PositionedTable, type Table } from '../../components/tables/layout/layoutModel';
 
-export type { Table } from '../../components/tables/layout/layoutModel';
-
 interface Props {
   selectedRoom: string;
   branch?: string;

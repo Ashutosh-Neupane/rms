@@ -2,7 +2,7 @@ import { call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 import type { ConfigureSubmission } from '../context/ConfigureContext';
 
-export interface SetupOption {
+interface SetupOption {
   label?: string;
   name?: string;
   symbol?: string;

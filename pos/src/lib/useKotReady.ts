@@ -5,14 +5,14 @@ import { pushKotReady, type KotReadyPayload } from './kot-alerts';
 import { refreshWaiting } from './kot-delivery';
 
 /** Realtime event published by the backend to the order's waiter (user room). */
-export const KOT_READY_EVENT = 'trevo_kot_ready';
+const KOT_READY_EVENT = 'trevo_kot_ready';
 /** The server gave up making a kitchen ticket after retrying. */
-export const KOT_FAILED_EVENT = 'trevo_kot_failed';
+const KOT_FAILED_EVENT = 'trevo_kot_failed';
 
 let audioCtx: AudioContext | null = null;
 
 /** Two-note chime via WebAudio (no asset). Silently no-ops if audio is locked. */
-export function playChime(): void {
+function playChime(): void {
   try {
     const Ctor: typeof AudioContext | undefined =
       window.AudioContext ??

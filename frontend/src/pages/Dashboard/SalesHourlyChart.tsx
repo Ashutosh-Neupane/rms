@@ -32,7 +32,7 @@ interface Props {
 }
 
 /** Hour-by-hour sales today, with yesterday as a dashed line for reference. */
-export const SalesHourlyChart: React.FC<Props> = ({ comparison, loading }) => {
+const SalesHourlyChart: React.FC<Props> = ({ comparison, loading }) => {
   const points = React.useMemo(() => {
     if (!comparison) return [];
     const { today, yesterday, currentHour } = comparison;

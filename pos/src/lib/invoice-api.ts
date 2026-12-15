@@ -126,21 +126,6 @@ export async function getPOSInvoiceItems(invoiceId: string) {
   }
 }
 
-export async function updateInvoiceStatus(
-  invoice: string,
-  status: POSInvoice['status']
-) {
-  try {
-    await call.post('trevo.trevo_pos.api.updatePosInvoiceStatus', {
-      invoice,
-      status,
-    });
-  } catch (error) {
-    console.error('Error updating invoice status:', error);
-    throw new Error('Failed to update invoice status');
-  }
-}
-
 export async function searchPosInvoice(
   query: string,
   status: string,
@@ -251,7 +236,7 @@ export async function updatePrintStatus(orderId: string) {
   await call.post('trevo.trevo.api.trevo_print.qz_print_update', { invoice: orderId });
 }
 
-export const MERGED_POS_INVOICE_PRINT_FORMAT = 'Merged POS Invoice Format';
+const MERGED_POS_INVOICE_PRINT_FORMAT = 'Merged POS Invoice Format';
 
 export interface MergeBillCandidate {
   name: string;
@@ -308,7 +293,7 @@ export function resolvePrintFormat(
   return defaultFormat as string;
 }
 
-export const MERGE_CANDIDATE_PAGE_SIZE = 10;
+const MERGE_CANDIDATE_PAGE_SIZE = 10;
 
 const MERGE_CANDIDATE_FIELDS = [
   'name',

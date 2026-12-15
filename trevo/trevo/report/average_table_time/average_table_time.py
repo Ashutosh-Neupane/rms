@@ -3,7 +3,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate, nowdate, add_days
+from frappe.utils import flt
 
 
 def execute(filters=None):
@@ -164,7 +164,7 @@ def get_average_table_time(branch=None, from_date=None, to_date=None):
 
 
 from datetime import timedelta
-from frappe.utils import flt, getdate, nowdate, add_days, get_datetime
+from frappe.utils import get_datetime
 
 
 def get_completed_pos_sessions(branch, limit=None):

@@ -65,7 +65,7 @@ export async function loadDishVariants(menu: string, dish: string): Promise<Vari
   return r.message.filter((v) => !v.disabled).map((v) => ({ ...newVariantRow(v.label, String(v.rate), v.food_type || ''), item: v.item }));
 }
 
-export async function saveVariants(menu: string, dish: string, rows: VariantRow[]): Promise<void> {
+async function saveVariants(menu: string, dish: string, rows: VariantRow[]): Promise<void> {
   await call.post(`${VARIANTS_API}.save_dish_variants`, {
     menu,
     dish,

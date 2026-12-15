@@ -3,7 +3,7 @@ import { call } from '@trevo/core';
 const API = 'trevo.trevo.api.trevo_payments';
 
 /** One way to pay at the till: an ERPNext Mode of Payment on the billing counters. */
-export interface PaymentMethod {
+interface PaymentMethod {
   name: string;
   /** On every active billing counter. */
   on: boolean;

@@ -1,5 +1,4 @@
 import frappe
-import json
 
 from frappe import _
 from frappe.utils import get_datetime, datetime

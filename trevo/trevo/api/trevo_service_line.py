@@ -1,6 +1,6 @@
 import frappe
 
-from frappe.utils import get_datetime, add_to_date, today
+from frappe.utils import get_datetime, today
 
 
 @frappe.whitelist(methods=["GET"])

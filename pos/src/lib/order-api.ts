@@ -1,7 +1,7 @@
 import { call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 
-export interface POSInvoiceItem {
+interface POSInvoiceItem {
   name: string;
   item_code: string;
   item_name: string;
@@ -98,7 +98,7 @@ export interface SyncOrderRequest {
  * when the backend rejects the write (e.g. stale last_modified_time, table already
  * occupied, or an already-billed invoice).
  */
-export type SyncOrderResponse = POSInvoice | { status: 'Failure' };
+type SyncOrderResponse = POSInvoice | { status: 'Failure' };
 
 export const syncOrder = async (data: SyncOrderRequest) => {
   return call.post('trevo.trevo.doctype.trevo_order.trevo_order.sync_order', data) as Promise<{ message: SyncOrderResponse }>;

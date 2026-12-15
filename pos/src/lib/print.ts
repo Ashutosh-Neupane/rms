@@ -8,7 +8,7 @@ import {
 import { PosProfileCombined } from './pos-profile-api';
 
 export const DEFAULT_BILL_PRINT_FORMAT = 'Trevo Receipt';
-export const DEFAULT_ESTIMATE_PRINT_FORMAT = 'Trevo Estimate';
+const DEFAULT_ESTIMATE_PRINT_FORMAT = 'Trevo Estimate';
 
 /**
  * 'bill' prints the final bill and needs a paid order; 'estimate' prints a provisional,
@@ -24,20 +24,20 @@ interface PrintOrderParams {
   kind?: PrintKind;
 }
 
-export function resolveBillFormat(
+function resolveBillFormat(
   posProfile: Pick<PosProfileCombined, 'print_format'>,
   override?: string | null
 ): string {
   return override || posProfile.print_format || DEFAULT_BILL_PRINT_FORMAT;
 }
 
-export function resolveEstimateFormat(
+function resolveEstimateFormat(
   posProfile: { custom_estimate_print_format?: string | null }
 ): string {
   return posProfile.custom_estimate_print_format || DEFAULT_ESTIMATE_PRINT_FORMAT;
 }
 
-export function buildPrintViewUrl(doctype: string, name: string, format: string, autoPrint: boolean): string {
+function buildPrintViewUrl(doctype: string, name: string, format: string, autoPrint: boolean): string {
   const params: Array<[string, string]> = [
     ['doctype', doctype],
     ['name', name],

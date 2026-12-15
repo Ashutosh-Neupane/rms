@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** Today's best sellers, with a bar showing each dish's share of the leader. */
-export const TopDishes: React.FC<Props> = ({ items, loading }) => {
+const TopDishes: React.FC<Props> = ({ items, loading }) => {
   const max = Math.max(1, ...items.map((i) => i.amount));
   return (
     <Card padding="none" className="rounded-xl shadow-xs">

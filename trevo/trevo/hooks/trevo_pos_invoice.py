@@ -1,6 +1,5 @@
 import frappe
-from datetime import datetime
-from frappe.utils import now_datetime, get_time, now, get_datetime
+from frappe.utils import now_datetime, get_datetime
 from trevo.trevo.doctype.trevo_order.trevo_order import release_tables_if_settled
 
 
@@ -94,9 +93,7 @@ def validate_invoice(doc, method):
 def validate_customer(doc, method):
     if doc.customer_name == None or doc.customer_name == "":
         frappe.throw(
-            (" Failed to load data , Please Refresh the page ").format(
-                doc.customer_name
-            )
+            " Failed to load data , Please Refresh the page "
         )
 
 

@@ -54,7 +54,7 @@ export interface MenuResponse {
   courses?: string[]
 }
 
-export interface OrderItem {
+interface OrderItem {
   item_code: string
   item_name: string
   qty: number
@@ -76,14 +76,6 @@ export interface CustomerOrder {
   billed: boolean
 }
 
-export interface OrderStatus {
-  session_status: string
-  invoice: string | null
-  billed?: boolean
-  submitted?: boolean
-  open_requests?: { name: string; request_type: string; status: string }[]
-}
-
 // Persist the full ordering context (not just the opaque session token)
 // across the browser session — a page refresh/resume must not force a
 // customer to rescan, and must not lose capabilities/table/layout either
@@ -91,10 +83,6 @@ export interface OrderStatus {
 // round trip the backend doesn't offer for an already-open session).
 const SESSION_KEY = 'trevo_order_session'
 const CONTEXT_KEY = 'trevo_order_context'
-
-export function getStoredSession(): string | null {
-  return sessionStorage.getItem(SESSION_KEY)
-}
 
 export function getStoredContext(): OrderingContext | null {
   const raw = sessionStorage.getItem(CONTEXT_KEY)
@@ -140,22 +128,6 @@ export async function bootstrapDevice(deviceId: string, deviceCredential: string
   return response.message
 }
 
-export async function assignDeviceTable(
-  deviceId: string,
-  deviceCredential: string,
-  staffPin: string,
-  table: string,
-): Promise<OrderingContext> {
-  const response = await call.post<FrappeResponse<OrderingContext>>(`${M}.assign_device_table`, {
-    device_id: deviceId,
-    device_credential: deviceCredential,
-    staff_pin: staffPin,
-    table,
-  })
-  storeContext(response.message)
-  return response.message
-}
-
 export async function getMenu(session: string): Promise<MenuResponse> {
   const response = await call.get<FrappeResponse<MenuResponse>>(`${M}.get_customer_menu`, { session })
   return response.message
@@ -182,11 +154,6 @@ export async function requestBill(session: string): Promise<{ status: string; re
   return response.message
 }
 
-export async function getStatus(session: string): Promise<OrderStatus> {
-  const response = await call.get<FrappeResponse<OrderStatus>>(`${M}.get_order_status`, { session })
-  return response.message
-}
-
 export interface PaymentRequestResult {
   payment_request: string
   amount: number
@@ -195,29 +162,7 @@ export interface PaymentRequestResult {
   status: string
 }
 
-export interface PaymentStatusResult {
-  status: string | null
-  payment_request?: string
-  amount?: number
-}
-
 export async function createPaymentRequest(session: string): Promise<PaymentRequestResult> {
   const response = await call.post<FrappeResponse<PaymentRequestResult>>(`${M}.create_payment_request`, { session })
-  return response.message
-}
-
-export async function getPaymentStatus(session: string): Promise<PaymentStatusResult> {
-  const response = await call.get<FrappeResponse<PaymentStatusResult>>(`${M}.get_payment_status`, { session })
-  return response.message
-}
-
-export async function sharePaymentLink(
-  session: string,
-  recipient: string,
-): Promise<{ status: string; payment_request: string }> {
-  const response = await call.post<FrappeResponse<{ status: string; payment_request: string }>>(
-    `${M}.share_payment_link`,
-    { session, recipient },
-  )
   return response.message
 }

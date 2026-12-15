@@ -12,7 +12,6 @@ from trevo.trevo_pos.api import getBranch, getBranchRoom, getRoom, posOpening
 from trevo.trevo.api.trevo_kot_generate import kot_execute
 from trevo.trevo.api.trevo_kot_generate import process_items_for_cancel_kot
 
-from frappe import cache
 
 
 class TrevoOrder(Document):
@@ -2123,7 +2122,7 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
         if state == 2:
             frappe.throw(_("This order was cancelled."))
 
-    order_type =  invoice_name = frappe.get_value("POS Invoice",invoice , "order_type")
+    order_type = frappe.get_value("POS Invoice", invoice, "order_type")
     invoice = get_order_invoice(table, invoice, order_type, "Payments")
 
     if table:

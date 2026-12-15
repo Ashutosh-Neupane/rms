@@ -1,4 +1,3 @@
-import React from 'react';
 import { Switch } from '@trevo/ui';
 
 export function ToggleRow({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {

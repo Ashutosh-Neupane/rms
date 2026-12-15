@@ -14,39 +14,39 @@ export interface DashboardSummary {
   total_menu_items: number;
 }
 
-export interface ChartSalesTrend {
+interface ChartSalesTrend {
   date: string;
   sales: number;
 }
 
-export interface ChartHourlySales {
+interface ChartHourlySales {
   hour: string;
   sales: number;
 }
 
-export interface ChartPaymentMethod {
+interface ChartPaymentMethod {
   method: string;
   total: number;
 }
 
-export interface ChartOrderType {
+interface ChartOrderType {
   order_type: string;
   count: number;
   total: number;
 }
 
-export interface ChartTopItem {
+interface ChartTopItem {
   item_name: string;
   total_qty: number;
   total_amount: number;
 }
 
-export interface ChartRevenueByBranch {
+interface ChartRevenueByBranch {
   branch: string;
   total: number;
 }
 
-export interface ChartSalesByCourse {
+interface ChartSalesByCourse {
   course: string;
   total: number;
 }

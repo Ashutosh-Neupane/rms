@@ -35,13 +35,6 @@ def order_delay_notification(id):
     order_id = invoice_id[-5:]
     kot_type = frappe.db.get_value("Trevo KOT", id, "type")
     pos_profile = frappe.db.get_value("Trevo KOT", id, "pos_profile")
-    items = frappe.get_all(
-        "Trevo KOT Items",
-        fields=["item_name", "quantity"],
-        filters={"parent": id, "parenttype": "Trevo KOT"},
-        order_by="idx",
-    )
-
     subject = f"""Order # {order_id} Delayed"""
 
     message = f"""

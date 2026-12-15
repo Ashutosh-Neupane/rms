@@ -43,20 +43,6 @@ export interface Offer extends OfferInput {
   coupon_used: number;
 }
 
-/** A code typed on the payment screen: the bill's new totals. */
-export interface CouponState {
-  code: string | null;
-  title: string | null;
-  grand_total: number;
-  discount_amount: number;
-}
-
-export const couponService = {
-  get: (invoice: string) => get<CouponState>(`${OFFERS}.get_coupon`, { invoice }),
-  apply: (invoice: string, code: string) => post<CouponState>(`${OFFERS}.apply_coupon`, { invoice, code }),
-  remove: (invoice: string) => post<CouponState>(`${OFFERS}.remove_coupon`, { invoice }),
-};
-
 export interface OfferDish {
   item: string;
   item_name: string;

@@ -1,7 +1,6 @@
 import { DOCTYPES } from '../data/doctypes';
 import { db, call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
-import type { MenuItem as POSMenuItem } from './menu-api';
 
 export interface Room {
   name: string;
@@ -50,15 +49,6 @@ export interface TableReservation {
   lock_start_time?: string;
 }
 
-
-export async function getRestaurantMenu(posProfile: string, room?: string | null) {
-  const params: Record<string, string> = { pos_profile: posProfile };
-  if (room) {
-    params.room = room;
-  }
-  const res = await call.get<FrappeResponse<{ items: POSMenuItem[] }>>('trevo.trevo_pos.api.getRestaurantMenu', params);
-  return res.message;
-}
 
 export async function getRooms(branch: string): Promise<Room[]> {
   const rooms = await db.getDocList(DOCTYPES.TREVO_ROOM, {

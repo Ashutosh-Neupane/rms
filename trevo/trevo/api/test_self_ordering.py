@@ -9,8 +9,6 @@
 # bench as part of this track's acceptance criteria.
 
 import base64
-import hmac
-import hashlib
 import unittest
 from unittest.mock import patch, MagicMock
 

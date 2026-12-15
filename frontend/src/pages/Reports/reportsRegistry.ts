@@ -67,10 +67,6 @@ export const reportsRegistry: ReportEntry[] = [
   { id: 'ird-vat-summary', label: 'Monthly VAT summary', group: 'IRD / VAT (Nepal)', path: 'ird/vat-summary', hint: 'Taxable sales and VAT per month', icon: Landmark, kind: 'financial' },
 ];
 
-export function splitFeatured(reports: ReportEntry[]): { featured: ReportEntry[]; more: ReportEntry[] } {
-  return { featured: reports.filter((r) => r.featured), more: reports.filter((r) => !r.featured) };
-}
-
 export function groupReports(reports: ReportEntry[]): Record<string, ReportEntry[]> {
   return reports.reduce<Record<string, ReportEntry[]>>((acc, report) => {
     if (!acc[report.group]) {

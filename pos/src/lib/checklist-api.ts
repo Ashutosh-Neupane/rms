@@ -5,7 +5,7 @@ export interface ChecklistItem {
   is_mandatory: boolean;
 }
 
-export interface ChecklistResponse {
+interface ChecklistResponse {
   message: {
     items: ChecklistItem[];
     log_name: string | null;
@@ -19,7 +19,7 @@ export interface SubmitChecklistItem {
   remarks: string;
 }
 
-export interface SubmitChecklistResponse {
+interface SubmitChecklistResponse {
   message: {
     status: string;
     name: string;

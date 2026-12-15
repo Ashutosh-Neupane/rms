@@ -10,7 +10,7 @@ import { BottomNav } from './BottomNav';
  * sidebar opens as a drawer from the menu button, and a bottom tab bar holds the
  * screens used most (the RestroX mobile pattern).
  */
-export const DashboardLayout: React.FC = () => {
+const DashboardLayout: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
 

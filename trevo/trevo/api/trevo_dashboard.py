@@ -1,7 +1,7 @@
 import frappe
 from trevo.trevo.api.trevo_business_day import business_day_start
 
-from frappe.utils import get_datetime, datetime, add_to_date, today
+from frappe.utils import get_datetime, add_to_date, today
 
 from trevo.trevo.api.trevo_closing import SUPERVISOR_ROLES
 from trevo.trevo.api.trevo_setup import check_branch

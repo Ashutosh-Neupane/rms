@@ -1,4 +1,3 @@
-import click
 import frappe
 
 from trevo.setup_customizations import before_uninstall as remove_custom_fields

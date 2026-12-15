@@ -57,7 +57,7 @@ function buildSocketUrl(): string {
  * Frappe realtime server.  The same socket instance is reused across the
  * entire SPA lifetime.
  */
-export function getSetupSocket(): Promise<Socket> {
+function getSetupSocket(): Promise<Socket> {
   if (socket?.connected) {
     return Promise.resolve(socket);
   }

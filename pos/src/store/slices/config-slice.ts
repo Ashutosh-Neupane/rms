@@ -17,7 +17,7 @@ interface RolePermission {
   doctype: string;
 }
 
-export interface ConfigState {
+interface ConfigState {
   allowedRoles: string[];
   isLoading: boolean;
   error: string | null;
@@ -62,7 +62,7 @@ const deriveAllowedRoles = (
   return Array.from(new Set([...TREVO_POS_ROLES, ...configuredRoles]));
 };
 
-export interface ConfigActions {
+interface ConfigActions {
   checkAccess: () => void;
   setAllowedRoles: (roles: string[]) => void;
   fetchPosProfile: (forceRefresh?: boolean) => Promise<void>;

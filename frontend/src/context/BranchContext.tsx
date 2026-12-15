@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 
-export interface Branch {
+interface Branch {
   id: string;
   name: string;
   code?: string;
@@ -10,7 +10,7 @@ export interface Branch {
   address?: string;
 }
 
-export interface BranchFilterContext {
+interface BranchFilterContext {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   statusFilter: string;
@@ -162,5 +162,3 @@ export const useBranchContext = (): BranchContextType => {
   }
   return context;
 };
-
-export const useBranch = useBranchContext;

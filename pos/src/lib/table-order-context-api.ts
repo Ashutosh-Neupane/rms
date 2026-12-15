@@ -22,14 +22,14 @@ export interface TableOrderPermissions {
   cancel: boolean;
 }
 
-export interface TableOrderContextTable {
+interface TableOrderContextTable {
   name: string;
   branch?: string;
   restaurant_room?: string;
   [key: string]: unknown;
 }
 
-export interface TableOrderContextAssignment {
+interface TableOrderContextAssignment {
   waiter: string | null;
   is_mine: boolean;
 }
@@ -42,7 +42,7 @@ export interface TableOrderContext {
   permissions: TableOrderPermissions;
 }
 
-export interface TableOrderContextResponse {
+interface TableOrderContextResponse {
   message: TableOrderContext;
 }
 

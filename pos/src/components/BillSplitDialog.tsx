@@ -16,7 +16,7 @@ import { t } from '../i18n';
 import { CustomerPicker } from './CustomerPicker';
 import type { Customer } from '../store/pos-store';
 
-export interface BillSplitItem {
+interface BillSplitItem {
   name: string;
   item_name: string;
   qty: number;

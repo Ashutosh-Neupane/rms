@@ -6,7 +6,7 @@ run past midnight), so both dashboards always show the same numbers.
 """
 
 import frappe
-from frappe.utils import add_days, add_to_date, flt, getdate, today
+from frappe.utils import add_days, flt, getdate, today
 
 from trevo.trevo.api.trevo_dashboard import _business_day_bounds
 

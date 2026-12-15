@@ -12,7 +12,6 @@ from frappe import _
 from frappe.utils import flt
 
 from trevo.trevo.api import trevo_stock as stock
-from trevo.trevo.api.trevo_menu import FOOD_TYPES
 from trevo.trevo.api.trevo_sample import _dish_group, _restaurant
 
 MAX_ROWS = 500

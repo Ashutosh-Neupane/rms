@@ -21,12 +21,12 @@ export interface PosProfileRecord {
   payments?: PaymentMode[];
 }
 
-export interface PaymentMode {
+interface PaymentMode {
   mode_of_payment?: string;
   default?: number;
 }
 
-export interface ApplicableUser {
+interface ApplicableUser {
   name?: string;
   user?: string;
   default?: number;

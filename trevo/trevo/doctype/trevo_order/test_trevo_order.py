@@ -10,7 +10,6 @@ from unittest.mock import patch, MagicMock
 
 from trevo.trevo.doctype.trevo_order.trevo_order import sync_order, price_items_for_invoice
 
-from unittest.mock import patch, MagicMock
 from trevo.trevo.doctype.trevo_order.trevo_order import get_order_invoice
 from trevo.trevo.doctype.trevo_order.trevo_order import get_table_order_context, get_captain_context
 from trevo.trevo.doctype.trevo_order.trevo_order import table_transfer, captain_transfer

@@ -468,7 +468,7 @@ def _build_workbook(data):
 
 	row = 6
 	if layout.get("groups"):
-		col, sub = 1, 0
+		col = 1
 		for title, span in layout["groups"]:
 			if span == 1:
 				ws.merge_cells(start_row=row, start_column=col, end_row=row + 1, end_column=col)

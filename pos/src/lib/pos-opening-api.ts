@@ -17,23 +17,23 @@ export interface POSCloseValidationResponse {
   message: string;
 }
 
-export interface POSOpeningAllowedProfile {
+interface POSOpeningAllowedProfile {
   name: string;
   label?: string;
 }
 
-export interface POSOpeningPaymentMode {
+interface POSOpeningPaymentMode {
   mode_of_payment: string;
   opening_amount?: number;
 }
 
-export interface POSOpeningMultiCashierFlags {
+interface POSOpeningMultiCashierFlags {
   enabled: boolean;
   main_cashier_open: boolean;
   main_cashier_configured: boolean;
 }
 
-export interface POSOpeningPermissions {
+interface POSOpeningPermissions {
   create: boolean;
   submit: boolean;
 }
@@ -56,11 +56,11 @@ export interface POSOpeningContext {
   permissions: POSOpeningPermissions;
 }
 
-export interface POSOpeningContextResponse {
+interface POSOpeningContextResponse {
   message: POSOpeningContext;
 }
 
-export interface POSOpeningBalanceDetail {
+interface POSOpeningBalanceDetail {
   mode_of_payment: string;
   opening_amount: number;
 }
@@ -87,7 +87,7 @@ export interface POSOpeningEntry {
   balance_details?: POSOpeningBalanceDetail[];
 }
 
-export interface POSOpeningCreateResponse {
+interface POSOpeningCreateResponse {
   message: POSOpeningEntry;
 }
 

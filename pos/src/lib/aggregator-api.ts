@@ -4,7 +4,7 @@ export interface Aggregator {
   customer: string;
 }
 
-export interface GetAggregatorsResponse {
+interface GetAggregatorsResponse {
   message: Aggregator[];
 }
 

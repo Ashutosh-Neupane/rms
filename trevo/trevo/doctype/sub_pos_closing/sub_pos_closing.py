@@ -1,14 +1,10 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt, get_datetime
-from datetime import datetime, timedelta
+from frappe.utils import get_datetime
 from frappe.model.document import Document
-import json
-import requests
-from datetime import datetime
 from trevo.trevo_pos.api import getBranch
-from frappe.utils import  get_datetime,now
+from frappe.utils import  now
 
 
 class SubPOSClosing(Document):

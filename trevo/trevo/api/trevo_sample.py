@@ -10,7 +10,6 @@ import os
 import frappe
 import requests
 from frappe import _
-from frappe.utils import cint
 
 from trevo.trevo.api import trevo_stock as stock
 from trevo.trevo.api.trevo_setup import check_branch

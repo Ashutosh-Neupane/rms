@@ -146,7 +146,7 @@ const IrdSummary: React.FC<{ report: IrdReportKey; data: IrdResponse<AnyRow, Any
 );
 
 /** Nepal IRD report screen. Data comes from the IRD report API; shows a clear state when it is not reachable. */
-export function IrdReportPage({ report }: { report: IrdReportKey }) {
+function IrdReportPage({ report }: { report: IrdReportKey }) {
   const def = DEFS[report];
   const { activeBranchId, isMultiBranch } = useBranchContext();
   const { periods, period, setPeriod, data, error, offline, loading, range, branch } = useIrdReport(def, activeBranchId, isMultiBranch);

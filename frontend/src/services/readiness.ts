@@ -1,7 +1,7 @@
 import { call } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 
-export interface ReadyLine {
+interface ReadyLine {
   id: string;
   group: string;
   title: string;

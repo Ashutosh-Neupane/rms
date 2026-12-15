@@ -3,7 +3,7 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from trevo.trevo.doctype.sub_pos_closing.sub_pos_closing import get_pos_invoices
 
 class TestSubPOSClosingSEC09(FrappeTestCase):

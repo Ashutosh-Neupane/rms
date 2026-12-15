@@ -45,7 +45,7 @@ function Figure({ label, value, className }: { label: string; value: React.React
  * One panel answers "how is today going": sales on the left, the other numbers beside it.
  * A single border and hairlines instead of five equal boxes.
  */
-export const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }) => {
+const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }) => {
   if (loading && !summary) {
     return <SkeletonCard hero />;
   }

@@ -19,7 +19,7 @@ interface ReportWidgetsProps {
   loading: boolean;
 }
 
-export const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loading }) => {
+const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loading }) => {
   return (
     <div className="space-y-6">
       {/* Live POS Transactions */}

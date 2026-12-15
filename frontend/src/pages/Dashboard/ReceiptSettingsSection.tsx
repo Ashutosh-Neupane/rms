@@ -4,9 +4,9 @@ import { SegmentedControl } from '@trevo/ui';
 import { call } from '@trevo/core';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
 
-export type ReceiptField = 'print_format' | 'custom_estimate_print_format' | 'custom_kot_print_format';
+type ReceiptField = 'print_format' | 'custom_estimate_print_format' | 'custom_kot_print_format';
 
-export interface ReceiptValues {
+interface ReceiptValues {
   print_format: string;
   custom_estimate_print_format: string;
   custom_kot_print_format: string;

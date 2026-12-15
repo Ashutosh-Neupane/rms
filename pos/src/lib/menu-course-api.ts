@@ -6,7 +6,7 @@ export interface MenuCourse {
   icon?: string;
 }
 
-export interface MenuCourseResponse {
+interface MenuCourseResponse {
   message: MenuCourse[];
 }
 

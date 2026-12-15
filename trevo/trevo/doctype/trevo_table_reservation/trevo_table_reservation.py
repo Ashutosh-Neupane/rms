@@ -4,7 +4,7 @@
 import frappe
 from frappe.model.document import Document
 from frappe import _
-from frappe.utils import now_datetime, get_datetime
+from frappe.utils import now_datetime
 
 
 class TrevoTableReservation(Document):

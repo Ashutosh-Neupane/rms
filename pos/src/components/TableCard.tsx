@@ -64,7 +64,7 @@ export function minutesSince(iso: string | null | undefined, now: number): numbe
 }
 
 /** How long the order has been open, in words a waiter reads at a glance. */
-export function formatRunning(mins: number | null): string {
+function formatRunning(mins: number | null): string {
   if (mins === null) return '—';
   if (mins < 1) return 'just now';
   if (mins < 60) return `${mins} min`;

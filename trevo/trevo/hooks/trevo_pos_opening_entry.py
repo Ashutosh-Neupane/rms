@@ -1,7 +1,6 @@
 import frappe
 from trevo.trevo.api.trevo_business_day import business_day_start
-from frappe.utils import today
-from frappe.utils import  get_datetime,today,now
+from frappe.utils import  now
 
 def validate(doc,method):
     set_cashier_room(doc,method)

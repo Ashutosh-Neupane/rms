@@ -7,7 +7,7 @@
  * with no distinct uppercase initials) rather than emitting an empty/blank
  * prefix, which would produce table names like "-01".
  */
-export function shortCode(name: string, maxLen = 5): string {
+function shortCode(name: string, maxLen = 5): string {
   const cleaned = (name || '').trim();
   if (!cleaned) return 'T';
 

@@ -133,7 +133,6 @@ const TableMergeDialog = ({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('tables.search_table_placeholder')}
                 className="mb-3"
-                disabled={phase === 'merging'}
               />
             </div>
 

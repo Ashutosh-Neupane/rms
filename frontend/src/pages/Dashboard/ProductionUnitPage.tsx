@@ -15,7 +15,7 @@ interface ProductionUnitForm {
   item_groups: string[];
 }
 
-export const ProductionUnitPage: React.FC = () => {
+const ProductionUnitPage: React.FC = () => {
   const { activeBranchId, isMultiBranch } = useBranchContext();
   const [units, setUnits] = useState<ProductionUnitRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);

@@ -4,7 +4,7 @@ import { call } from '@trevo/core';
 import { getPOSInvoices, getPOSInvoiceItems, getSplitGroup, mapSplitGroupInvoiceToPOSInvoice, POSInvoiceItem, POSInvoiceTax } from '../../lib/invoice-api';
 import { searchPosInvoice } from '../../lib/invoice-api';
 
-export interface POSInvoice {
+interface POSInvoice {
   name: string;
   invoice_printed: number;
   grand_total: number;
@@ -32,7 +32,7 @@ export interface POSInvoice {
   discount_amount?: number;
 }
 
-export interface OrdersState {
+interface OrdersState {
   orders: POSInvoice[];
   orderLoading: boolean;
   error: string | null;
@@ -50,7 +50,7 @@ export interface OrdersState {
   orderSearchQuery: string;
 }
 
-export interface OrdersActions {
+interface OrdersActions {
   fetchOrders: (page?: number) => Promise<void>;
   updateOrderStatus: (orderId: string, status: POSInvoice['status']) => Promise<void>;
   goToNextPage: () => Promise<void>;

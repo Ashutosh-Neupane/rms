@@ -59,13 +59,7 @@ export interface OrderItem extends MenuItem {
   comment?: string;
 }
 
-export interface PaymentMode {
-  id: string;
-  name: string;
-  enabled: boolean;
-}
-
-export interface Category {
+interface Category {
   name: string;
   label: string;
   icon?: string;

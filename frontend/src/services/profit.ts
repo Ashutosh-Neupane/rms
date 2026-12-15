@@ -2,7 +2,7 @@ import { call } from '@trevo/core';
 
 const API = 'trevo.trevo.api.trevo_pnl';
 
-export interface DayCost {
+interface DayCost {
   name: string;
   expense_date: string;
   branch: string | null;

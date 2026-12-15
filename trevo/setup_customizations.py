@@ -1,7 +1,4 @@
 import frappe
-import os
-import click
-from frappe import _
 
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from trevo.role_permissions import setup_role_permissions
@@ -220,7 +217,6 @@ def get_custom_fields():
 					"fieldname": "order_type",
 					"fieldtype": "Select",
 					"default": "Dine In",
-					"options": "Trevo Restaurant",
 					"fetch_from": "customer.mobile_number",
 					"label": "Order Type",
 					"options": "\nDine In\nTake Away\nDelivery\nPhone In\nAggregators",

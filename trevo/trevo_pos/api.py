@@ -2,7 +2,7 @@ import frappe
 from trevo.trevo.api.trevo_business_day import business_day_start
 import json
 from frappe import _
-from datetime import date, datetime
+from datetime import date
 from frappe.utils import validate_phone_number
 
 

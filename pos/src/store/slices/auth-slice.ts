@@ -1,19 +1,19 @@
 import { StateCreator } from 'zustand';
 import { getLoggedUser, getUserRoles } from '@trevo/core';
 
-export interface User {
+interface User {
   name: string; // This stores the user ID
   roles: string[];
   full_name?: string;
 }
 
-export interface AuthState {
+interface AuthState {
   user: User | null;
   isLoading: boolean;
   error: string | null;
 }
 
-export interface AuthActions {
+interface AuthActions {
   checkAuth: () => Promise<void>;
   setUser: (user: User | null) => void;
   clearAuth: () => void;

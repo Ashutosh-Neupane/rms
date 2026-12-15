@@ -9,7 +9,7 @@ import KitchenPicker from './KitchenPicker';
  * existing kitchen tablets keep working). It is a separate entry from the cashier
  * POS: kitchen staff need a login, but no POS opening, no till and no wide screen.
  */
-export const KITCHEN_BASES = ['/kitchen', '/mosaic'];
+const KITCHEN_BASES = ['/kitchen', '/mosaic'];
 
 export const isKitchenPath = (path = window.location.pathname) =>
   KITCHEN_BASES.some((b) => path === b || path.startsWith(`${b}/`));
