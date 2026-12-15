@@ -97,6 +97,7 @@ const GROUPS: SettingGroup[] = [
     text: 'Install and try things out',
     tone: 'bg-violet-50 text-violet-700',
     items: [
+      { title: 'First-day guide', hint: 'Five steps from a new Trevo to your first day', to: '/settings/start', icon: Route },
       { title: 'Ready to open?', hint: 'What is still missing before a real day', to: '/settings/ready', icon: ListChecks },
       { title: 'Install the app', hint: 'Put Trevo on a phone or computer', to: '/settings/install', icon: Download },
       { title: 'Sample restaurant', hint: 'A starter menu to try, removable any time', to: '/settings/sample', icon: Sparkles },

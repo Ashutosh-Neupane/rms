@@ -74,7 +74,10 @@ const chapters = [
     ${fig('qr', 'QR codes: print one for each table so guests can see the menu and order.')}
     <p>Pick a role for each person: <b>Manager</b>, <b>Waiter</b>, <b>Cashier</b> or <b>Kitchen</b>. Do not give the manager role to people who do not need it.</p>`],
 
-  ['3b. Before the first real day: Ready to open?', `
+  ['3b. Your first day: the guide and Ready to open?', `
+    <p>New to Trevo? Open <b>Settings → First-day guide</b>. It has five steps in order: your restaurant, your menu, your people, money, and keeping it safe. A step ticks itself off when its work is done. The step you should do next has a coloured frame and a button that takes you to the right page.</p>
+    ${fig('first-day-guide', 'First-day guide: finished steps are green, the next step is framed.')}
+    <p>The guide and the list below use the same checks, so they always agree.</p>
     <p>Open <b>Settings → Ready to open?</b>. Trevo looks at your restaurant and lists what is still missing: your PAN number, real prices, recipes, staff for each role, a recent backup, a secure address for phones, and that background jobs are running.</p>
     ${fig('ready-to-open', 'Ready to open?: a green tick means done, an amber warning means do it before you open. Tap <b>Fix</b> to go to the right page.')}
     ${steps(['Work down the amber lines. Each one says what to do and has a <b>Fix</b> button.', 'Tap <b>Check again</b>. The count at the top goes down.', 'When it says <b>Ready to open</b>, do the real-world checks that a screen cannot do: print a bill, use a waiter phone on the shop Wi-Fi and take one full order.'])}

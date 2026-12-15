@@ -20,10 +20,10 @@ throwaway copy, and the copy is deleted afterwards.
 **Not covered by the suite (test by hand or on the real device):** real printers, real Fonepay (needs bank UAT access),
 iPhone install, offline use on a phone.
 
-Last run (15 Dec 2026, clean copy of the real site, after kitchen steps, offers and pay later):
-- Browser suite: 54 of 54 passed in 5.4 minutes (includes the restaurant from simple to hard, offers and guest points, the kitchen steps, closing the day into the books, the phone with no internet and the README tutorial).
-- Python tests: payment terminal 6, self ordering 27, dashboard 29, kitchen steps 8, kitchen display 8, kitchen reprint 4, refunds 3, service line 12, waiter print 19, Fonepay 41, stock 11, profit and day costs 11, offers, guest points and pay later 35. All 214 passed (1 skipped: it needs a kitchen-only user).
-- Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems.
+Last run (15 Dec 2026, clean copy of the real site, after kitchen steps, offers with codes, Ready to open? and menu import):
+- Browser suite: 59 of 59 passed in 6.0 minutes (includes the restaurant from simple to hard, offers, codes and guest points, the kitchen steps, Ready to open?, the first-day guide, menu import, closing the day into the books, the phone with no internet and the README tutorial).
+- Python tests: payment terminal 6, self ordering 27, dashboard 29, kitchen steps 8, kitchen display 8, kitchen reprint 4, refunds 3, service line 12, waiter print 19, Fonepay 41, stock 11, profit and day costs 11, Ready to open? 8, menu import 8, offers, guest points, pay later and codes 47. All 242 passed (1 skipped: it needs a kitchen-only user).
+- Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems (the first waiter and cashier runs found the refund screen asking the server for more than was sold; the screen now says "Only N can be returned" itself, and both runs are clean).
 
 Keep the Mac awake while tests run (lid open or plugged in). A Mac that sleeps pauses Docker, and every test then fails with a time-out that has nothing to do with Trevo.
 - Random-click tester, 90 s per role (manager, waiter, cashier, kitchen): 0 problems found.

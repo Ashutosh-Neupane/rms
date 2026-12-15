@@ -60,6 +60,9 @@ the fix and passes after it.
   the open bill only if it really lowers it. ERPNext checks the dates and the limit, counts one use when the bill is
   paid and does not count again at the day's merge. Free-dish offers cannot have a code (the kitchen would not see
   the free plate at that moment). A code that was used cannot be changed.
+- **Ready to open?** (`trevo_readiness.py`) only reads: PAN, VAT, tables, kitchen, sample dishes, prices, recipes, staff per role, Fonepay, fiscal year, backup age, https, scheduler. Manager only. Each line says todo / ok / info and links to the page that fixes it.
+- **First-day guide** is a screen only (`StartPage.tsx`): its five steps are the groups of the Ready to open? checks, so the two cannot disagree.
+- **Menu import** (`trevo_menu_import.py`): the browser reads the CSV; the server checks every row (`check_import`, writes nothing), then `import_menu` writes only the good rows in one transaction. New dishes go to the branch kitchen's item group; existing dishes get the new price and food type. Max 500 rows.
 - **Ways to pay** (Settings → Payments): eSewa, Khalti, card, bank transfer or any other name become an ERPNext
   Mode of Payment with its own Bank ledger and are added to every till. Fonepay stays separate: it needs the
   merchant details from the bank and is confirmed by Fonepay itself.

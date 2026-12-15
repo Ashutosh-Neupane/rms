@@ -57,7 +57,8 @@ await shot('workflow-hotel', async () => {
 await p.setViewportSize({ width: 1280, height: 800 });
 // the demo is a restaurant: put its steps back
 await ctx.request.post(B + '/api/method/trevo.trevo.api.trevo_kitchen_flow.save_kitchen_flow', { form: { template: 'Restaurant' }, headers: { 'X-Frappe-CSRF-Token': token } });
-await shot('ready-to-open', async () => { await p.setViewportSize({ width: 1280, height: 1100 }); await p.goto(B + '/trevo/settings/ready'); await settle(); });
+await shot('first-day-guide', async () => { await p.setViewportSize({ width: 1280, height: 1250 }); await p.goto(B + '/trevo/settings/start'); await settle(); });
+await shot('ready-to-open', async () => { await p.setViewportSize({ width: 1280, height: 1500 }); await p.goto(B + '/trevo/settings/ready'); await settle(); });
 await shot('import-menu', async () => {
   // only checks the file: nothing is imported
   await p.setViewportSize({ width: 1280, height: 900 });

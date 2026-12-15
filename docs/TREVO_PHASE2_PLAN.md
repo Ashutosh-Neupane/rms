@@ -9,9 +9,9 @@ Phase 2 has four tracks, in this order. Each track ends with tests on a throwawa
 ## Track A: Go-live readiness (first, protects the real restaurant)
 | # | What | Needs from outside |
 |---|---|---|
-| A1 | **Ready to open?** page (Settings): one list that checks the site for a real day: PAN, VAT, real prices, staff roles, recipes, day-end hour, backup age, https, scheduler, fiscal year. Each line says what to do and links to the page that fixes it. Replaces most of `GO_LIVE_CHECKLIST.md` section A. | nothing |
-| A2 | **Menu import** from a spreadsheet (CSV): dishes, courses, prices, food type, in one go, with a preview and a clear list of rows that were refused. | nothing |
-| A3 | **First-day guide** for a new restaurant: the Getting started group becomes a short guided path (restaurant details, tables, menu, staff, ways to pay, open the day). | nothing |
+| A1 (done) | **Ready to open?** page (Settings): one list that checks the site for a real day: PAN, VAT, real prices, staff roles, recipes, day-end hour, backup age, https, scheduler, fiscal year. Each line says what to do and links to the page that fixes it. Replaces most of `GO_LIVE_CHECKLIST.md` section A. | nothing |
+| A2 (done) | **Menu import** from a spreadsheet (CSV): dishes, courses, prices, food type, in one go, with a preview and a clear list of rows that were refused. | nothing |
+| A3 (done) | **First-day guide** for a new restaurant: the Getting started group becomes a short guided path (restaurant details, tables, menu, staff, ways to pay, open the day). | nothing |
 | A4 | **Fonepay live test** with the bank's UAT access (`TREVO_FONEPAY_TESTING.md` already lists the steps). | bank test access |
 | A5 | **IRD CBMS live sync**: send each bill to the tax office, show sync state per bill, retry. | CBMS credentials |
 | A6 | **Real devices**: printers, phone on shop Wi-Fi over https, add to home screen (checklist D and E). | the restaurant |

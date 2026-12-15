@@ -50,6 +50,11 @@ export default function RefundDialog({
         .filter((item) => Number.isFinite(item.qty) && item.qty > 0),
     [quantities],
   );
+  // Asking for more than was sold is refused by the server; say so on the dish instead of calling it.
+  const tooMany = useMemo(
+    () => new Set((options?.items ?? []).filter((item) => Number(quantities[item.name]) > item.qty).map((item) => item.name)),
+    [options, quantities],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -85,7 +90,7 @@ export default function RefundDialog({
   }, [invoice, open]);
 
   useEffect(() => {
-    if (!open || createdInvoice || selectedItems.length === 0) {
+    if (!open || createdInvoice || selectedItems.length === 0 || tooMany.size > 0) {
       setPreviewAmount(null);
       setPreviewLoading(false);
       return;
@@ -116,7 +121,7 @@ export default function RefundDialog({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [createdInvoice, invoice, open, selectedItems]);
+  }, [createdInvoice, invoice, open, selectedItems, tooMany]);
 
   const cashAvailable = options?.cash_available === true;
   const originalAvailable = options?.original_available === true;
@@ -228,7 +233,9 @@ export default function RefundDialog({
                     <label key={item.name} className="flex items-center justify-between gap-4 p-3">
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium text-gray-900">{item.item_name}</span>
-                        <span className="text-xs text-gray-500">{t('refund.remaining_qty', { qty: item.qty })}</span>
+                        <span className={tooMany.has(item.name) ? 'text-xs font-medium text-red-700' : 'text-xs text-gray-500'}>
+                          {tooMany.has(item.name) ? t('refund.too_many', { qty: item.qty }) : t('refund.remaining_qty', { qty: item.qty })}
+                        </span>
                       </span>
                       <Input
                         aria-label={t('refund.qty_to_return', { item: item.item_name })}

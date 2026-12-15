@@ -88,6 +88,7 @@
     "nothing_left": "All dishes on this bill have already been returned.",
     "dishes": "Dishes to return",
     "remaining_qty": "Available to return: {{qty}}",
+    "too_many": "Only {{qty}} can be returned.",
     "qty_to_return": "{{item}} quantity to return",
     "estimated_refund": "Refund amount",
     "calculated_note": "Includes the original bill's tax and discounts.",

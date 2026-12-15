@@ -1,28 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { call, parseFrappeError } from '@trevo/core';
-import type { FrappeResponse } from '@trevo/core';
+import { parseFrappeError } from '@trevo/core';
 import { Button, Card, SkeletonCard, cn, showToast } from '@trevo/ui';
 import { AlertTriangle, CheckCircle2, Info, RefreshCw } from 'lucide-react';
+import { fetchReadiness, type Readiness } from '../../services/readiness';
 import { SettingsHeader } from './SettingsHome';
-
-const API = 'trevo.trevo.api.trevo_readiness';
-
-interface Line {
-  id: string;
-  group: string;
-  title: string;
-  status: 'ok' | 'todo' | 'info';
-  detail: string;
-  to: string | null;
-}
-interface Readiness {
-  lines: Line[];
-  todo: number;
-  done: number;
-  total: number;
-  ready: boolean;
-}
 
 const ICON = {
   ok: <CheckCircle2 className="h-5 w-5 text-green-600" aria-label="Done" />,
@@ -38,8 +20,7 @@ export const ReadyPage: React.FC = () => {
   const load = useCallback(async () => {
     setBusy(true);
     try {
-      const r = await call.get<FrappeResponse<Readiness>>(`${API}.get_readiness`);
-      setData(r.message);
+      setData(await fetchReadiness());
     } catch (e) {
       showToast.error(parseFrappeError(e));
     } finally {

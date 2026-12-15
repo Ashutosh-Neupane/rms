@@ -16,7 +16,11 @@ import {
   Moon,
   ChefHat,
   Download,
+  FileSpreadsheet,
+  ListChecks,
   Percent,
+  Route,
+  Sparkles,
   ShieldCheck,
   Package,
   Tag,
@@ -75,6 +79,10 @@ export const SETTINGS_PAGES: NavEntry[] = [
   { label: 'Kitchen to table', path: '/settings/workflow', icon: ChefHat },
   { label: 'Tax (VAT)', path: '/settings/tax', icon: Percent },
   { label: 'Install the app', path: '/settings/install', icon: Download },
+  { label: 'First-day guide', path: '/settings/start', icon: Route },
+  { label: 'Ready to open?', path: '/settings/ready', icon: ListChecks },
+  { label: 'Import menu', path: '/settings/import-menu', icon: FileSpreadsheet },
+  { label: 'Sample restaurant', path: '/settings/sample', icon: Sparkles },
 ];
 
 /** Breadcrumb labels by first path segment. */
