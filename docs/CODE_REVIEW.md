@@ -74,12 +74,21 @@ the fix and passes after it.
 - Settings home is grouped (restaurant, money, guests, kitchen, getting started) with search; the POS side rail is
   wide enough for "Dashboard".
 
+- **Kitchen to table** (Settings → Kitchen to table) is a Frappe **Workflow**, "Trevo Kitchen Flow", on the kitchen
+  ticket (`Trevo KOT.workflow_state`). The manager picks Counter or cafe, Restaurant, Hotel or fine dining (a head
+  chef's quality check) or Takeaway and delivery, and may rename, add (up to five) or remove steps and say whether
+  the kitchen or only a manager takes each one. Trevo writes the states and transitions; Frappe checks the role of
+  every step and `track_changes` keeps who did it and when. `advance_kot` takes the next step; `serve_kot` (Ready)
+  refuses to skip a manager's step; `mark_delivered` sets Served. The kitchen role got the *submit* right on the
+  ticket because Frappe asks for it to update a submitted document. Old presets move to the new templates on migrate.
+
 ## Demo year of sales
 
 `sh e2e/make_copy.sh demo` then `e2e/demo_year.py` fill **trevo-demo.localhost** (never the real site) with a year
 of bills through ERPNext: about 4,400 bills each with its own Sales Invoice on its own date, 80 named guests, four
 waiters and two cashiers, dine-in / takeaway / delivery, festival peaks, 65 refunds, 13 cancelled bills and weekly
-supplier bills. Every report, including the IRD registers, has numbers to check.
+supplier bills (dairy and grocery suppliers charge 13% VAT, fresh vegetables and meat do not, so the VAT return
+shows both output and input VAT). Every report, including the IRD registers, has numbers to check.
 
 ## How it was tested (simple to hard)
 

@@ -13,7 +13,7 @@ E2E_BASE_URL=http://trevo-e2e.localhost:8050 npx playwright test
 `creds.json` holds the test users' passwords: it is in `.gitignore`; never commit it. Delete the copy afterwards
 (see docs/QA_PROCESS.md).
 
-## What the 47 tests check
+## What the 54 tests check
 - 17 manager pages open with no script errors and no failed requests.
 - Profit: add a cost, see it count, remove it; Save stays off until a reason and an amount are typed.
 - Waiter, cashier and kitchen cannot read Profit data (403).
@@ -22,6 +22,8 @@ E2E_BASE_URL=http://trevo-e2e.localhost:8050 npx playwright test
 - A phone with no internet (`offline.spec.ts`): the offline banner shows, an order is kept on the phone, the app still opens after a reload, the order reaches the server once when the internet is back and is not sent twice, and Pay is switched off with a clear message while offline.
 - A restaurant from simple to hard (`restaurant.spec.ts`), through the same server calls as the POS, as real staff: take-away; dine in with more dishes later; cash plus QR; too little money, wrong PAN, discount, paying twice; moving a table (manager only) and splitting a bill; a busy table, the same order sent twice, a negative line, cancel with a reason; refund with the manager PIN; 12 orders from 3 waiters at once.
 - Closing the day (`z-close.spec.ts`, runs last): every bill and refund is in a Sales Invoice or credit note, each balances in the ledger, each dish took its ingredients, a day cost is a Journal Entry.
+- Offers and guest points (`guest-points-offers.spec.ts`): an offer made on the Offers page lowers the bill and stops when switched off; Buy 1 get 1 (Lassi BOGO); guest points earned and used.
+- Kitchen to table (`kitchen-steps.spec.ts`, and the cook's step in `day.spec.ts`): pick a kind of place, the steps are saved as the Frappe Workflow "Trevo Kitchen Flow"; add your own step and it stays after a reload; a step named like a fixed one is refused; the kitchen cook taps Start cooking and the ticket shows Cooking.
 - Sample restaurant: add, add photos, remove (it starts clean if the copy already has the sample).
 - The README tutorial (`tutorial.spec.ts`): sample is 42 dishes and 6 tables, Stock has Add purchase, Count and Recipes, Profit has Add a cost, Day end and Today's Sales open, Settings → Payments has the Fonepay fields.
 
