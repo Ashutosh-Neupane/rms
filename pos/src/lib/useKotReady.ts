@@ -12,7 +12,7 @@ const KOT_FAILED_EVENT = 'trevo_kot_failed';
 let audioCtx: AudioContext | null = null;
 
 /** Two-note chime via WebAudio (no asset). Silently no-ops if audio is locked. */
-function playChime(): void {
+export function playChime(): void {
   try {
     const Ctor: typeof AudioContext | undefined =
       window.AudioContext ??

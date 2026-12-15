@@ -19,7 +19,7 @@ Phase 2 has four tracks, in this order. Each track ends with tests on a throwawa
 ## Track B: Grow sales
 | # | What |
 |---|---|
-| B1 | Guests order from the table QR and pay by Fonepay (self ordering exists; add pay-at-table). |
+| B1 | Guests order from the table QR. **Ordering protections done:** a waiter opens the table first, the first order waits for the waiter to accept it, and limits on dishes and money. Pay-at-table by Fonepay, pickup, delivery and home orders are left for later. |
 | B2 | Online and delivery orders: one list for Foodmandu, Pathao and phone orders, with a rider name and status. |
 | B3 | Table reservations: date, time, party size, a reminder, shown on the tables screen. |
 | B4 | Guest feedback after payment (a short QR form) and a low-score alert to the manager. |

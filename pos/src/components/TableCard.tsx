@@ -1,5 +1,5 @@
 import { type MouseEvent } from 'react';
-import { BellRing, CalendarClock, Eye, Loader2, Printer, Receipt, Users } from 'lucide-react';
+import { BellRing, CalendarClock, Eye, Loader2, Printer, QrCode, Receipt, Users } from 'lucide-react';
 import { Badge, Button, cn } from '@trevo/ui';
 import { formatCurrency } from '@trevo/core';
 import type { Table, TableReservation } from '../lib/table-api';
@@ -98,6 +98,10 @@ interface TableCardProps {
   isPrinting: boolean;
   onReserve?: () => void;
   isRestricted?: boolean;
+  guestOrdering?: boolean;
+  /** The waiter opened this table: guests can order from its QR. */
+  guestsOpen?: boolean;
+  onToggleGuests?: () => void;
 }
 
 const TableCard = ({
@@ -125,6 +129,9 @@ const TableCard = ({
   isPrinting,
   onReserve,
   isRestricted = false,
+  guestOrdering = false,
+  guestsOpen = false,
+  onToggleGuests,
 }: TableCardProps) => {
   const occupied = table.occupied === 1;
   const style = STATUS_STYLES[status];
@@ -194,6 +201,9 @@ const TableCard = ({
           onTransferCaptain={onTransferCaptain}
           showCaptainTransfer={showCaptainTransfer}
           onReserve={onReserve}
+          guestOrdering={guestOrdering}
+          guestsOpen={guestsOpen}
+          onToggleGuests={onToggleGuests}
         />
       </div>
 
@@ -215,6 +225,11 @@ const TableCard = ({
             <BellRing className="h-3 w-3 shrink-0" />
             <span className="truncate">Ready<span className="max-[419px]:hidden"> · tap when served</span></span>
           </Button>
+        )}
+        {guestsOpen && (
+          <Badge variant="outline" className="gap-1 border-amber-300 bg-amber-50 text-amber-800">
+            <QrCode className="h-3 w-3" /> Guests can order
+          </Badge>
         )}
         {locked && (
           <Badge variant="outline" className="gap-1 border-primary-200 bg-primary-50 text-primary-800">

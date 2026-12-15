@@ -74,6 +74,18 @@ const chapters = [
     ${fig('qr', 'QR codes: print one for each table so guests can see the menu and order.')}
     <p>Pick a role for each person: <b>Manager</b>, <b>Waiter</b>, <b>Cashier</b> or <b>Kitchen</b>. Do not give the manager role to people who do not need it.</p>`],
 
+  ['3a. Guests ordering from the table QR', `
+    <p>Guests can scan the QR on their table and order from their phone. Because anyone could scan a photo of that QR from home, Trevo protects you in three ways. You set them in <b>Settings → Guest ordering</b>.</p>
+    ${fig('guest-ordering', 'Settings → Guest ordering: the three protections.')}
+    <h3>1. The table must be open</h3>
+    <p>On a free table the QR only shows the menu. When guests sit down, the waiter taps the <b>⋮</b> on the table and chooses <b>Let guests order</b>. The table shows <b>Guests can order</b> for 90 minutes (you can change the time), or until the waiter taps <b>Stop guest ordering</b>. A table that already has a running order is open by itself.</p>
+    <h3>2. The waiter accepts the order</h3>
+    <p>The guest sends the order and sees <b>Waiting for your waiter to confirm</b>. The waiter's phone buzzes and the Tables page shows <b>Guest orders waiting for you</b> with <b>Accept</b> and <b>Decline</b>. Only after Accept does the order go to the kitchen. If the waiter declines, the guest sees the reason the waiter typed. If nobody answers in 15 minutes the order is dropped and the guest is asked to send it again, so nothing is ever cooked by surprise.</p>
+    <p>You choose when a waiter must accept: <b>First order of a table</b> (the default: later orders of the same table go straight to the kitchen), <b>Every order</b>, or <b>Never</b>.</p>
+    <h3>3. Limits</h3>
+    <p>Set the most dishes and the most money in one guest order. A bigger order is refused with a clear message, and the guest asks the waiter. Enter 0 for no limit.</p>
+    ${tip('Kitchen tablets and table tablets that you place yourself are not affected. Pickup, delivery and orders from home, and paying at the table by Fonepay, are not part of this yet.')}`],
+
   ['3b. Your first day: the guide and Ready to open?', `
     <p>New to Trevo? Open <b>Settings → First-day guide</b>. It has five steps in order: your restaurant, your menu, your people, money, and keeping it safe. A step ticks itself off when its work is done. The step you should do next has a coloured frame and a button that takes you to the right page.</p>
     ${fig('first-day-guide', 'First-day guide: finished steps are green, the next step is framed.')}

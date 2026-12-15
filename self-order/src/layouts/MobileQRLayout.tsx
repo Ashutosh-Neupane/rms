@@ -6,6 +6,7 @@ import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { MenuItem, OrderingContext } from '../lib/api'
 import MenuBrowser, { type Dish } from '../menu/MenuBrowser'
 import RestaurantHeader from '../menu/RestaurantHeader'
+import PendingBanner from './shared/PendingBanner'
 
 interface LayoutProps {
   initialContext?: OrderingContext
@@ -48,6 +49,9 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
     cartItems,
     cartCount,
     cartTotal,
+    pending,
+    cancelPending,
+    dismissPending,
   } = useOrderingSession(initialContext)
   const [cartOpen, setCartOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -140,7 +144,9 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
         }
       />
 
-      {error && <div className="mx-4 mt-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
+      {error && <div className="mx-4 mt-3 rounded-xl bg-destructive/10 p-3 text-sm text-destructive" role="alert">{error}</div>}
+
+      {pending && <PendingBanner pending={pending} onCancel={cancelPending} onDismiss={dismissPending} />}
 
       {hasOrder && (
         <section className="mx-4 mt-4 rounded-2xl border bg-card p-4 shadow-sm">

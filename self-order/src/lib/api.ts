@@ -63,6 +63,15 @@ interface OrderItem {
   amount: number
 }
 
+/** A guest order that is not on the kitchen yet: waiting for the waiter, or turned down / not answered. */
+export interface PendingOrder {
+  request: string
+  status: 'Waiting' | 'Declined' | 'Expired'
+  summary: string
+  amount: number
+  reason: string
+}
+
 export interface CustomerOrder {
   invoice: string | null
   table?: string | null
@@ -74,6 +83,7 @@ export interface CustomerOrder {
   items: OrderItem[]
   grand_total: number
   billed: boolean
+  pending?: PendingOrder | null
 }
 
 // Persist the full ordering context (not just the opaque session token)
@@ -147,6 +157,10 @@ export async function addItems(
     items: JSON.stringify(items),
   })
   return response.message
+}
+
+export async function cancelPendingOrder(session: string): Promise<void> {
+  await call.post(`${M}.cancel_pending_order`, { session })
 }
 
 export async function requestBill(session: string): Promise<{ status: string; request: string }> {

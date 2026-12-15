@@ -22,4 +22,8 @@ p.custom_enable_discount = 1; p.save()
 for name in frappe.get_all("POS Invoice", filters={"docstatus": 0}, pluck="name"):
     frappe.delete_doc("POS Invoice", name, force=True, ignore_permissions=True)
 frappe.db.set_value("Trevo Table", {"occupied": 1}, "occupied", 0)
+# Guest QR ordering for the tests: the Nepal Street profile on, with the usual rules (copy only).
+cust = frappe.db.get_value("Customer", {"disabled": 0}, "name")
+frappe.db.set_value("Trevo Self Ordering Profile", "Nepal Street QR", {"enabled": 1, "enable_qr_table_ordering": 1, "default_customer": cust,
+    "require_open_table": 1, "guest_order_check": "First order of a table", "waiting_minutes": 15, "max_dishes_per_order": 30, "max_order_amount": 0})
 frappe.db.commit(); print(json.dumps(out))

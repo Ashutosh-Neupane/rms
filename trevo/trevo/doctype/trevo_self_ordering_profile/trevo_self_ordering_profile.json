@@ -37,7 +37,17 @@
   "session_section",
   "session_idle_timeout_minutes",
   "qr_signing_secret",
-  "staff_pin"
+  "staff_pin",
+  "guest_safety_section",
+  "require_open_table",
+  "table_open_minutes",
+  "column_break_guest_safety",
+  "guest_order_check",
+  "waiting_minutes",
+  "limits_section",
+  "max_dishes_per_order",
+  "column_break_limits",
+  "max_order_amount"
  ],
  "fields": [
   {
@@ -218,11 +228,69 @@
    "no_copy": 1,
    "print_hide": 1,
    "report_hide": 1
+  },
+  {
+   "fieldname": "guest_safety_section",
+   "fieldtype": "Section Break",
+   "label": "Guest orders: keeping out fake orders"
+  },
+  {
+   "fieldname": "require_open_table",
+   "fieldtype": "Check",
+   "default": "1",
+   "label": "Table must be opened by staff before guests can order",
+   "description": "A waiter opens the table (Let guests order). A table with an order already open also works. Stops orders from home."
+  },
+  {
+   "fieldname": "table_open_minutes",
+   "fieldtype": "Int",
+   "default": "90",
+   "label": "Minutes a table stays open for guests"
+  },
+  {
+   "fieldname": "column_break_guest_safety",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "guest_order_check",
+   "fieldtype": "Select",
+   "default": "First order of a table",
+   "options": "Every order\nFirst order of a table\nNever",
+   "label": "Waiter must accept"
+  },
+  {
+   "fieldname": "waiting_minutes",
+   "fieldtype": "Int",
+   "default": "15",
+   "label": "Minutes a guest order waits for a waiter"
+  },
+  {
+   "fieldname": "limits_section",
+   "fieldtype": "Section Break",
+   "label": "Guest order limits"
+  },
+  {
+   "fieldname": "max_dishes_per_order",
+   "fieldtype": "Int",
+   "default": "30",
+   "label": "Most dishes in one guest order",
+   "description": "0 means no limit."
+  },
+  {
+   "fieldname": "column_break_limits",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "max_order_amount",
+   "fieldtype": "Currency",
+   "default": "0",
+   "label": "Most money in one guest order",
+   "description": "0 means no limit."
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-15 09:00:00.000000",
+ "modified": "2026-12-16 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Trevo",
  "name": "Trevo Self Ordering Profile",

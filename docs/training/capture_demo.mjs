@@ -67,6 +67,7 @@ await shot('import-menu', async () => {
   await p.getByLabel('Menu file').setInputFiles({ name: 'my-menu.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await p.getByRole('status').waitFor(); await settle(800);
 });
+await shot('guest-ordering', async () => { await p.setViewportSize({ width: 1280, height: 1100 }); await p.goto(B + '/trevo/settings/guest-ordering'); await settle(); });
 await p.setViewportSize({ width: 1280, height: 800 });
 await shot('guest-points', async () => { await p.goto(B + '/trevo/settings/guest-points'); await settle(); });
 await shot('payments', async () => { await p.goto(B + '/trevo/settings/payments'); await settle(); });

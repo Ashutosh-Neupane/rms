@@ -68,6 +68,13 @@ the fix and passes after it.
   merchant details from the bank and is confirmed by Fonepay itself.
 - **Pay later** uses ERPNext partial payment (`POS Profile.allow_partial_payment`), only when the cashier chooses it
   and only for a named guest. **Guest accounts** lists what is owed and takes the payment as a Payment Entry.
+- **Guest ordering from the table QR** (Settings → Guest ordering; `trevo_guest_orders.py`, `self_ordering.py`): a
+  guest on a phone is not trusted. (1) The table must be open: a waiter taps *Let guests order* (a time window,
+  `guests_open_until` on the table) or the table already has a running order. (2) The guest's order is saved as a
+  **Trevo Guest Order** and waits; it reaches the kitchen only when a waiter accepts it (`_place_items`, the same code
+  as before). Modes: every order, the first order of a table (default), never. Waiting orders expire, one waits per
+  table, and the guest can cancel. (3) Limits on dishes and money per order, and a rate limit on the public calls.
+  Kiosk and table tablets belong to the restaurant and skip all three. Pickup and Fonepay pay-at-table are left for later.
 - **Guest points** (Settings → Guest points) are an ERPNext **Loyalty Program**: a named guest earns points on a
   paid bill and spends them on the payment screen; ERPNext books the points spent as an expense and carries them
   into the day's Sales Invoice. The shared walk-in guest never earns or spends points.

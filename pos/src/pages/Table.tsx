@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Layout, Square } from 'lucide-react';
 import { Button, cn, SegmentedControl } from '@trevo/ui';
 import { markDelivered, useWaitingDelivery } from '../lib/kot-delivery';
+import { setTableOpenForGuests, useGuestOrders } from '../lib/guest-orders';
+import GuestOrdersPanel from '../components/GuestOrdersPanel';
 import { usePOSStore } from '../store/pos-store';
 import { useRootStore } from '../store/root-store';
 import {
@@ -26,7 +28,7 @@ import { Spinner } from '@trevo/ui';
 import { DINE_IN } from '../data/order-types';
 import { captainTransfer, getTableOrder, tableTransfer } from '../lib/order-api';
 import { printOrder } from '../lib/print';
-import { call, canCaptainTransfer, isUserRestrictedFromTableOrders } from '@trevo/core';
+import { call, canCaptainTransfer, isUserRestrictedFromTableOrders, parseFrappeError } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 import { showToast } from '@trevo/ui';
 import { t } from '../i18n';
@@ -68,6 +70,7 @@ const TableView = () => {
   const [now, setNow] = useState(() => Date.now());
   const [statusFilter, setStatusFilter] = useState<'all' | TableStatus>('all');
   const waitingKots = useWaitingDelivery();
+  const guests = useGuestOrders();
   const readyTables = new Set(waitingKots.map((k) => k.table).filter((x): x is string => !!x));
   const [mergeSourceTable, setMergeSourceTable] = useState<Table | null>(null);
   const [unmergeSourceTable, setUnmergeSourceTable] = useState<Table | null>(null);
@@ -662,6 +665,9 @@ const TableView = () => {
         onTransferCaptain={() => void handleOpenCaptainTransfer(table)}
         showCaptainTransfer={showCaptainTransfer}
         onReserve={isReservationEnabled ? () => setReservationTable(table) : undefined}
+        guestOrdering={guests.on}
+        guestsOpen={guests.openTables.includes(table.name)}
+        onToggleGuests={() => void handleToggleGuests(table.name, !guests.openTables.includes(table.name))}
         onNavigate={() => handleNavigateToPOS(table.name)}
         onPreview={(event) => handlePreviewTable(table, event)}
         onPrint={(event) => handlePrintTable(table, event)}
@@ -670,6 +676,15 @@ const TableView = () => {
       />
     );
   };
+
+  async function handleToggleGuests(table: string, open: boolean) {
+    try {
+      await setTableOpenForGuests(table, open);
+      showToast.success(open ? `Table ${table}: guests can order from the QR now` : `Table ${table}: guest ordering stopped`);
+    } catch (err) {
+      showToast.error(parseFrappeError(err, 'Could not change guest ordering'));
+    }
+  }
 
   const counts = useMemo(() => {
     const c: Record<'all' | TableStatus, number> = { all: tables.length, free: 0, occupied: 0, billed: 0, reserved: 0 };
@@ -729,6 +744,7 @@ const TableView = () => {
 
   return (
     <div className="flex flex-col h-full">
+      <GuestOrdersPanel />
       {/* Header: room tabs (only when several), status filter, legend */}
       <div className="border-b border-gray-200 bg-white px-4 py-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

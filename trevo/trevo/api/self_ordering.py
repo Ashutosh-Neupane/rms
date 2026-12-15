@@ -30,7 +30,7 @@ import json
 import frappe
 from frappe.rate_limiter import rate_limit
 from frappe import _
-from frappe.utils import add_to_date, now_datetime
+from frappe.utils import add_to_date, cint, flt, now_datetime
 from frappe.utils.password import get_decrypted_password
 
 from trevo.trevo_pos.api import resolve_restaurant_menu
@@ -312,6 +312,7 @@ def _ordering_context_response(raw_session_token, source, profile, table, layout
 
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(limit=60, seconds=60)  # per IP: a restaurant's Wi-Fi shares one, so this is generous
 def get_ordering_context(token=None, device_id=None, device_credential=None):
     """Entry point for every customer-facing surface. Resolves a QR token
     or a device credential into a fresh ordering session and returns only
@@ -496,13 +497,171 @@ def _sanitize_invoice_for_customer(invoice):
 @frappe.whitelist(allow_guest=True)
 def get_customer_order(session):
     session = _resolve_session(session)
-    if not session.invoice:
-        return {"invoice": None, "pickup_code": None, "items": [], "grand_total": 0, "billed": False}
+    return {**_current_order_for(session), "pending": _pending_of(session)}
 
+
+# ---------------------------------------------------------------------------
+# Keeping out fake orders: open table, limits, waiter accepts
+# ---------------------------------------------------------------------------
+
+DEFAULT_CHECK = "First order of a table"
+DEFAULT_WAITING_MINUTES = 15
+
+
+def _open_order_on(table):
+    """Name of the unpaid, unprinted order on this table (or merged into it), or None."""
+    rows = frappe.get_all(
+        "POS Invoice",
+        filters={"docstatus": 0, "invoice_printed": 0},
+        or_filters={"restaurant_table": table, "custom_merged_tables": ["like", f"%{table}%"]},
+        limit=1,
+        pluck="name",
+    )
+    return rows[0] if rows else None
+
+
+def _guard_table_open(session, profile):
+    """A QR on a table nobody opened cannot order: stops orders from home. Open = the waiter opened it for guests
+    (guests_open_until in the future) or an order is already running on it."""
+    if session.source != "QR Table" or not session.table or not profile.require_open_table:
+        return  # a kiosk or table tablet is a staff-controlled device: only the guest's own phone needs this
     with _elevated():
-        invoice = frappe.get_doc("POS Invoice", session.invoice)
+        until = frappe.db.get_value("Trevo Table", session.table, "guests_open_until")
+        if until and until > now_datetime():
+            return
+        if _open_order_on(session.table):
+            return
+    frappe.throw(
+        _("This table is not open for ordering yet. Please ask your waiter to open it."),
+        frappe.ValidationError,
+    )
 
-    return _sanitize_invoice_for_customer(invoice)
+
+def _guard_limits(profile, clean_items, menu_rates):
+    """Most dishes and most money in one guest order (0 = no limit)."""
+    most_dishes = cint(profile.max_dishes_per_order)
+    dishes = sum(row["qty"] for row in clean_items)
+    if most_dishes and dishes > most_dishes:
+        frappe.throw(
+            _("One order can have at most {0} dishes. You asked for {1}. Please ask your waiter for a bigger order.").format(
+                most_dishes, cint(dishes)
+            ),
+            frappe.ValidationError,
+        )
+    most_money = flt(profile.max_order_amount)
+    amount = sum(row["qty"] * flt(menu_rates.get(row["item"])) for row in clean_items)
+    if most_money and amount > most_money:
+        frappe.throw(
+            _("One order can be at most {0}. Please ask your waiter for a bigger order.").format(most_money),
+            frappe.ValidationError,
+        )
+    return amount
+
+
+def _needs_waiter(session, profile):
+    """Does this order wait for a waiter's Accept? 'Every order', or 'First order of a table' (no order open on it yet).
+    Pickup orders have no table and no waiter to ask."""
+    if session.source != "QR Table" or not session.table:
+        return False
+    mode = profile.guest_order_check or DEFAULT_CHECK
+    if mode == "Never":
+        return False
+    if mode == "Every order":
+        return True
+    with _elevated():
+        return not _open_order_on(session.table)
+
+
+def _waiting_minutes(profile):
+    return cint(profile.waiting_minutes) or DEFAULT_WAITING_MINUTES
+
+
+def _expire_old_requests(table=None):
+    """Orders nobody answered in time stop waiting (they are never cooked later by surprise)."""
+    with _elevated():
+        rows = frappe.get_all(
+            "Trevo Guest Order",
+            filters={"status": "Waiting", **({"table": table} if table else {})},
+            fields=["name", "ordering_profile", "requested_at"],
+        )
+        profiles = {}
+        for r in rows:
+            minutes = profiles.setdefault(
+                r.ordering_profile,
+                _waiting_minutes(frappe.get_cached_doc("Trevo Self Ordering Profile", r.ordering_profile)),
+            )
+            if r.requested_at and r.requested_at < add_to_date(now_datetime(), minutes=-minutes):
+                frappe.db.set_value("Trevo Guest Order", r.name, {"status": "Expired", "decided_at": now_datetime()})
+
+
+def _pending_of(session):
+    """What the guest's phone should show about an order that is not on the kitchen yet: waiting, or turned down."""
+    if not session.table:
+        return None
+    _expire_old_requests(session.table)
+    with _elevated():
+        rows = frappe.get_all(
+            "Trevo Guest Order",
+            filters={"session": session.name, "status": ["in", ["Waiting", "Declined", "Expired"]]},
+            fields=["name", "status", "summary", "amount", "reason", "requested_at"],
+            order_by="creation desc",
+            limit=1,
+        )
+    if not rows:
+        return None
+    row = rows[0]
+    return {
+        "request": row.name,
+        "status": row.status,
+        "summary": row.summary,
+        "amount": flt(row.amount),
+        "reason": row.reason or "",
+    }
+
+
+def _hold_for_waiter(session, profile, clean_items, amount):
+    """Keep the order as a request: nothing reaches the kitchen or the bill until a waiter accepts."""
+    with _elevated():
+        _expire_old_requests(session.table)
+        if frappe.db.exists("Trevo Guest Order", {"table": session.table, "status": "Waiting"}):
+            frappe.throw(
+                _("An order from this table is already waiting for the waiter. Please wait for it or cancel it first."),
+                frappe.ValidationError,
+            )
+        summary = ", ".join(f"{cint(r['qty']) if float(r['qty']).is_integer() else r['qty']} x {r['item']}" for r in clean_items)
+        request = frappe.get_doc(
+            {
+                "doctype": "Trevo Guest Order",
+                "table": session.table,
+                "status": "Waiting",
+                "ordering_profile": profile.name,
+                "session": session.name,
+                "summary": summary[:500],
+                "dish_count": sum(r["qty"] for r in clean_items),
+                "amount": amount,
+                "requested_at": now_datetime(),
+                "items": json.dumps(clean_items),
+            }
+        )
+        request.insert(ignore_permissions=True)
+        frappe.publish_realtime(
+            "trevo_guest_order",
+            {"request": request.name, "table": session.table, "summary": summary[:200], "amount": amount, "branch": profile.branch},
+            after_commit=True,
+        )
+    return request.name
+
+
+@frappe.whitelist(allow_guest=True)
+@rate_limit(key="session", limit=10, seconds=300)
+def cancel_pending_order(session):
+    """The guest takes back an order that is still waiting for the waiter."""
+    session = _resolve_session(session)
+    with _elevated():
+        waiting = frappe.get_all("Trevo Guest Order", filters={"session": session.name, "status": "Waiting"}, pluck="name")
+        for name in waiting:
+            frappe.db.set_value("Trevo Guest Order", name, {"status": "Cancelled", "decided_at": now_datetime()})
+    return {"cancelled": len(waiting)}
 
 
 @frappe.whitelist(allow_guest=True)
@@ -547,6 +706,8 @@ def add_customer_items(session, items):
                 frappe.ValidationError,
             )
 
+    _guard_table_open(session, profile)
+
     if isinstance(items, str):
         items = json.loads(items)
     if not items or not isinstance(items, list):
@@ -555,15 +716,14 @@ def add_customer_items(session, items):
         frappe.throw(_("Too many items in a single request"), frappe.ValidationError)
 
     with _elevated():
-        menu_names = {
-            m.get("item")
-            for m in resolve_restaurant_menu(
-                branch=profile.branch,
-                room=None,
-                order_type="Dine In" if session.table else "Take Away",
-                cashier=False,
-            )["items"]
-        }
+        menu_items = resolve_restaurant_menu(
+            branch=profile.branch,
+            room=None,
+            order_type="Dine In" if session.table else "Take Away",
+            cashier=False,
+        )["items"]
+        menu_names = {m.get("item") for m in menu_items}
+        menu_rates = {m.get("item"): m.get("rate") for m in menu_items}
 
     clean_items = []
     for raw in items:
@@ -582,6 +742,26 @@ def add_customer_items(session, items):
 
         clean_items.append({"item": item_code, "item_name": item_code, "qty": qty, "comment": comment})
 
+    amount = _guard_limits(profile, clean_items, menu_rates)
+
+    if _needs_waiter(session, profile):
+        _hold_for_waiter(session, profile, clean_items, amount)
+        return {**_current_order_for(session), "pending": _pending_of(session)}
+
+    return _place_items(session, profile, clean_items)
+
+
+def _current_order_for(session):
+    """The guest's running order, or an empty one before anything was accepted."""
+    if not session.invoice:
+        return {"invoice": None, "pickup_code": None, "items": [], "grand_total": 0, "billed": False}
+    with _elevated():
+        return _sanitize_invoice_for_customer(frappe.get_doc("POS Invoice", session.invoice))
+
+
+def _place_items(session, profile, clean_items):
+    """Put dishes on the table's order and send the new ones to the kitchen (the part that is the same for a guest
+    order that needed no waiter and one a waiter accepted)."""
     order_type = "Dine In" if session.table else "Take Away"
 
     with _elevated():

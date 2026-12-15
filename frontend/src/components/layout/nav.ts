@@ -79,6 +79,7 @@ export const SETTINGS_PAGES: NavEntry[] = [
   { label: 'Kitchen to table', path: '/settings/workflow', icon: ChefHat },
   { label: 'Tax (VAT)', path: '/settings/tax', icon: Percent },
   { label: 'Install the app', path: '/settings/install', icon: Download },
+  { label: 'Guest ordering', path: '/settings/guest-ordering', icon: QrCode },
   { label: 'First-day guide', path: '/settings/start', icon: Route },
   { label: 'Ready to open?', path: '/settings/ready', icon: ListChecks },
   { label: 'Import menu', path: '/settings/import-menu', icon: FileSpreadsheet },

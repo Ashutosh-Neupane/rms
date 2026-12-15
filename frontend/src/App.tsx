@@ -24,6 +24,7 @@ import { InstallPage } from './pages/Settings/InstallPage';
 import { TaxPage } from './pages/Settings/TaxPage';
 import { ReadyPage } from './pages/Settings/ReadyPage';
 import { StartPage } from './pages/Settings/StartPage';
+import { GuestOrderingPage } from './pages/Settings/GuestOrderingPage';
 import { ImportMenuPage } from './pages/Settings/ImportMenuPage';
 import { SamplePage } from './pages/Settings/SamplePage';
 import { WorkflowPage } from './pages/Settings/WorkflowPage';
@@ -169,6 +170,7 @@ function App() {
           <Route path="settings/tax" element={<TaxPage />} />
           <Route path="settings/ready" element={<ReadyPage />} />
           <Route path="settings/start" element={<StartPage />} />
+          <Route path="settings/guest-ordering" element={<GuestOrderingPage />} />
           <Route path="settings/import-menu" element={<ImportMenuPage />} />
           <Route path="settings/sample" element={<SamplePage />} />
           <Route path="settings/workflow" element={<WorkflowPage />} />

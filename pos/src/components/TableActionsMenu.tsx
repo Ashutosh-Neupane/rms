@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Calendar, Link2, MoreVertical, Unlink, UserRound } from 'lucide-react';
+import { ArrowRightLeft, Calendar, Link2, MoreVertical, QrCode, Unlink, UserRound } from 'lucide-react';
 import {
   Button,
   DropdownMenu,
@@ -20,6 +20,10 @@ interface TableActionsMenuProps {
   onTransferCaptain?: () => void;
   showCaptainTransfer?: boolean;
   onReserve?: () => void;
+  /** Guest QR ordering is on: the waiter can open this table for guests, or stop it. */
+  guestOrdering?: boolean;
+  guestsOpen?: boolean;
+  onToggleGuests?: () => void;
 }
 
 /** Overflow menu on a table tile: merge, move, hand over, reserve. */
@@ -32,6 +36,9 @@ const TableActionsMenu = ({
   onTransferCaptain,
   showCaptainTransfer = false,
   onReserve,
+  guestOrdering = false,
+  guestsOpen = false,
+  onToggleGuests,
 }: TableActionsMenuProps) => {
   const isAvailable = table.occupied === 0;
   const canUnmerge = isMergedTable(table) && isAvailable;
@@ -39,7 +46,9 @@ const TableActionsMenu = ({
   const canMove = !!onTransferTable;
   const canHandOver = showCaptainTransfer && !!onTransferCaptain;
 
-  if (!onMerge && !canReserve && !canMove && !canHandOver && !canUnmerge) return null;
+  const canToggleGuests = guestOrdering && !!onToggleGuests && (isAvailable || guestsOpen);
+
+  if (!onMerge && !canReserve && !canMove && !canHandOver && !canUnmerge && !canToggleGuests) return null;
 
   return (
     <DropdownMenu>
@@ -55,6 +64,11 @@ const TableActionsMenu = ({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52" onClick={(e) => e.stopPropagation()}>
+        {canToggleGuests && (
+          <DropdownMenuItem onSelect={() => onToggleGuests?.()}>
+            <QrCode /> {guestsOpen ? 'Stop guest ordering' : 'Let guests order'}
+          </DropdownMenuItem>
+        )}
         {canReserve && (
           <DropdownMenuItem onSelect={() => onReserve?.()}>
             <Calendar /> Reserve table

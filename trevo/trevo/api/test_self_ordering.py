@@ -107,6 +107,10 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
         profile = MagicMock()
         profile.enabled = 1
         profile.allow_add_to_running_table = 1
+        profile.require_open_table = 0
+        profile.guest_order_check = "Never"
+        profile.max_dishes_per_order = 0
+        profile.max_order_amount = 0
         profile.branch = "Branch A"
         profile.pos_profile = "POS Profile A"
         profile.default_customer = "Walk-in Customer"
@@ -207,6 +211,10 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
         profile = MagicMock()
         profile.enabled = 1
         profile.allow_add_to_running_table = 1
+        profile.require_open_table = 0
+        profile.guest_order_check = "Never"
+        profile.max_dishes_per_order = 0
+        profile.max_order_amount = 0
         profile.branch = "Branch A"
         profile.pos_profile = "POS Profile A"
         profile.default_customer = "Walk-in Customer"
@@ -280,6 +288,10 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
         profile = MagicMock()
         profile.enabled = 1
         profile.allow_add_to_running_table = 1
+        profile.require_open_table = 0
+        profile.guest_order_check = "Never"
+        profile.max_dishes_per_order = 0
+        profile.max_order_amount = 0
         profile.branch = "Branch A"
         profile.pos_profile = "POS Profile A"
         profile.default_customer = "Walk-in Customer"
@@ -351,6 +363,10 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
             profile = MagicMock()
             profile.enabled = 1
             profile.allow_add_to_running_table = 1
+            profile.require_open_table = 0
+            profile.guest_order_check = "Never"
+            profile.max_dishes_per_order = 0
+            profile.max_order_amount = 0
             profile.branch = "Branch A"
             mock_get_doc.return_value = profile
             mock_resolve_menu.return_value = {"items": [{"item": "Biryani"}]}
@@ -367,6 +383,10 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
             profile = MagicMock()
             profile.enabled = 1
             profile.allow_add_to_running_table = 0
+            profile.require_open_table = 0
+            profile.guest_order_check = "Never"
+            profile.max_dishes_per_order = 0
+            profile.max_order_amount = 0
             mock_get_doc.return_value = profile
 
             with self.assertRaises(frappe.ValidationError):
@@ -389,6 +409,10 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
             profile = MagicMock()
             profile.enabled = 1
             profile.allow_add_to_running_table = 0
+            profile.require_open_table = 0
+            profile.guest_order_check = "Never"
+            profile.max_dishes_per_order = 0
+            profile.max_order_amount = 0
             mock_get_doc.return_value = profile
 
             mock_get_all.return_value = [MagicMock(name="POS-INV-EXISTING")]
@@ -417,6 +441,10 @@ class TestAddCustomerItemsAppendOnly(unittest.TestCase):
             profile = MagicMock()
             profile.enabled = 1
             profile.allow_add_to_running_table = 0
+            profile.require_open_table = 0
+            profile.guest_order_check = "Never"
+            profile.max_dishes_per_order = 0
+            profile.max_order_amount = 0
             profile.branch = "Branch A"
             mock_get_doc.return_value = profile
             mock_resolve_menu.return_value = {"items": [{"item": "Biryani"}]}
@@ -768,6 +796,10 @@ class TestAssignDeviceTable(unittest.TestCase):
         profile.enable_payment_link = 0
         profile.enable_pay_at_counter = 1
         profile.allow_add_to_running_table = 1
+        profile.require_open_table = 0
+        profile.guest_order_check = "Never"
+        profile.max_dishes_per_order = 0
+        profile.max_order_amount = 0
         return profile
 
     @patch(f"{MOD}.get_decrypted_password", return_value="1234")
@@ -906,6 +938,10 @@ class TestQRPickup(unittest.TestCase):
         profile = MagicMock()
         profile.enabled = 1
         profile.allow_add_to_running_table = 1
+        profile.require_open_table = 0
+        profile.guest_order_check = "Never"
+        profile.max_dishes_per_order = 0
+        profile.max_order_amount = 0
         profile.branch = "Branch A"
         profile.pos_profile = "POS Profile A"
         profile.default_customer = "Walk-in Customer"
@@ -948,8 +984,9 @@ class TestQRPickup(unittest.TestCase):
         # Invoice name doubles as the pickup reference the customer sees.
         self.assertEqual(result["pickup_code"], "POS-INV-PICKUP")
 
+    @patch(f"{MOD}._pending_of", return_value=None)  # waiting guest orders are tested in test_trevo_guest_orders
     @patch(f"{MOD}._resolve_session")
-    def test_get_customer_order_pickup_code_present_before_order(self, mock_resolve_session):
+    def test_get_customer_order_pickup_code_present_before_order(self, mock_resolve_session, _pending):
         session = MagicMock()
         session.invoice = None
         mock_resolve_session.return_value = session

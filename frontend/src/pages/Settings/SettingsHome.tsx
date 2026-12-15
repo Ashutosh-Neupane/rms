@@ -81,6 +81,7 @@ const GROUPS: SettingGroup[] = [
       { title: 'Offers', hint: 'Buy 1 get 1, happy hour, festival deals', to: '/settings/offers', icon: Tag },
       { title: 'Guest points', hint: 'Regulars collect points and spend them', to: '/settings/guest-points', icon: Gift },
       { title: 'QR menu', hint: 'Menu QR and table cards', to: '/qr-codes', icon: QrCode },
+      { title: 'Guest ordering', hint: 'Rules for orders from the table QR', to: '/settings/guest-ordering', icon: QrCode },
     ],
   },
   {

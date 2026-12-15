@@ -1,7 +1,9 @@
+import { parseFrappeError } from '@trevo/core'
 import { useCallback, useEffect, useState } from 'react'
 import {
   addItems,
   bootstrap,
+  cancelPendingOrder,
   createPaymentRequest,
   getCurrentOrder,
   getMenu,
@@ -52,6 +54,8 @@ export function useOrderingSession(initialContext?: OrderingContext) {
   const [billRequested, setBillRequested] = useState(false)
   const [paymentRequest, setPaymentRequest] = useState<PaymentRequestResult | null>(null)
   const [payingOnline, setPayingOnline] = useState(false)
+  // A turned-down order the guest has already read stays hidden.
+  const [dismissed, setDismissed] = useState<string | null>(null)
 
   const loadOrder = useCallback(async (session: string) => {
     const current = await getCurrentOrder(session)
@@ -87,7 +91,7 @@ export function useOrderingSession(initialContext?: OrderingContext) {
       setMenuInfo({ restaurant: menuResponse.restaurant_card ?? null, courses: menuResponse.courses ?? [] })
       await loadOrder(ctx.session)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load the menu. Please rescan the QR code.')
+      setError(parseFrappeError(err, 'Unable to load the menu. Please rescan the QR code.'))
     } finally {
       setLoading(false)
     }
@@ -153,6 +157,29 @@ export function useOrderingSession(initialContext?: OrderingContext) {
     })
   }
 
+  const pending = order?.pending && order.pending.request !== dismissed ? order.pending : null
+  const waitingForWaiter = pending?.status === 'Waiting'
+  const session = context?.session
+
+  // While the waiter has not answered, look again every few seconds: the order appears (accepted) or the reason does.
+  useEffect(() => {
+    if (!waitingForWaiter || !session) return
+    const timer = window.setInterval(() => {
+      loadOrder(session).catch(() => undefined)
+    }, 4000)
+    return () => window.clearInterval(timer)
+  }, [waitingForWaiter, session, loadOrder])
+
+  async function cancelPending() {
+    if (!context) return
+    try {
+      await cancelPendingOrder(context.session)
+      await loadOrder(context.session)
+    } catch (err) {
+      setError(parseFrappeError(err, 'Could not cancel the order. Please ask your waiter.'))
+    }
+  }
+
   const cartItems = Object.values(cart)
   const cartCount = cartItems.reduce((sum, entry) => sum + entry.qty, 0)
   const cartTotal = cartItems.reduce((sum, entry) => sum + entry.qty * entry.item.rate, 0)
@@ -167,7 +194,7 @@ export function useOrderingSession(initialContext?: OrderingContext) {
       setOrder(updated)
       setCart({})
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not place the order. Please try again.')
+      setError(parseFrappeError(err, 'Could not place the order. Please try again.'))
     } finally {
       setSubmitting(false)
     }
@@ -179,7 +206,7 @@ export function useOrderingSession(initialContext?: OrderingContext) {
       await requestBill(context.session)
       setBillRequested(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not request the bill. Please ask staff for help.')
+      setError(parseFrappeError(err, 'Could not request the bill. Please ask staff for help.'))
     }
   }
 
@@ -196,7 +223,7 @@ export function useOrderingSession(initialContext?: OrderingContext) {
     } catch (err) {
       // Includes the graceful "online payment isn't set up yet" case from
       // the backend — surfaced as a normal error message, not a crash.
-      setError(err instanceof Error ? err.message : 'Could not start online payment. Please pay at the counter.')
+      setError(parseFrappeError(err, 'Could not start online payment. Please pay at the counter.'))
     } finally {
       setPayingOnline(false)
     }
@@ -223,5 +250,8 @@ export function useOrderingSession(initialContext?: OrderingContext) {
     cartItems,
     cartCount,
     cartTotal,
+    pending,
+    cancelPending,
+    dismissPending: () => setDismissed(order?.pending?.request ?? null),
   }
 }
