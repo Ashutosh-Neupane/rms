@@ -596,7 +596,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
             <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
               <div>
                 <h2 className="font-display text-lg font-bold">Recently done</h2>
-                <p className="text-xs text-gray-500">Last 3 hours. Recall puts an order back on the board.</p>
+                <p className="text-xs text-gray-500">Marked ready in the last 30 minutes. Recall puts an order back on the board.</p>
               </div>
               <Button variant="ghost" size="icon" type="button" onClick={() => setShowServed(false)} className="h-12 w-12" aria-label="Close">
                 <X className="h-5 w-5" />

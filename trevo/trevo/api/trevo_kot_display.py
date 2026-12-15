@@ -1,7 +1,7 @@
 import json
 import frappe
 from trevo.trevo_pos.api import getBranch
-from frappe.utils import get_datetime
+from frappe.utils import add_to_date, get_datetime, get_time, getdate, now_datetime
 from frappe import _
 from trevo.trevo.api.trevo_kot_events import check_kot_branch_access, notify_waiter_kot_ready
 
@@ -54,6 +54,27 @@ def start_kot(name):
         frappe.db.set_value("Trevo KOT", name, "start_time_prep", get_datetime().strftime("%H:%M:%S"))
 
 
+# How long after "Ready" a cook may still recall a ticket. Recall is for an accidental tap or food sent
+# back right away; after this the dish has long left the pass, and a remake is a new order (new KOT).
+RECALL_MINUTES = 30
+
+
+def served_at(kot):
+    """When the ticket was marked Ready. The KOT keeps only a time, so a ticket made before midnight and
+    finished after it belongs to the next day."""
+    if not kot.get("start_time_serv") or not kot.get("date"):
+        return None
+    day = getdate(kot.date)
+    if kot.get("time") and get_time(kot.start_time_serv) < get_time(kot.time):
+        day = add_to_date(day, days=1)
+    return get_datetime(f"{day} {get_time(kot.start_time_serv)}")
+
+
+def can_recall(kot):
+    done = served_at(kot)
+    return bool(done) and now_datetime() <= add_to_date(done, minutes=RECALL_MINUTES)
+
+
 # Undo an accidental "Served" tap on the kitchen display: the ticket goes back on the board.
 @frappe.whitelist(methods=["POST"])
 def recall_kot(name):
@@ -63,6 +84,11 @@ def recall_kot(name):
     if kot_doc.order_status != "Served":
         frappe.throw(_("Only a served KOT can be recalled"))
     check_kot_branch_access(kot_doc)
+    if not can_recall(kot_doc):
+        frappe.throw(
+            _("This order was marked ready more than {0} minutes ago. If it must be cooked again, the waiter adds it as a new order.").format(RECALL_MINUTES),
+            title=_("Too late to recall"),
+        )
 
     frappe.db.set_value(
         "Trevo KOT",
@@ -271,7 +297,8 @@ def served_kot_list():
                 if invoice_order_type not in allowed_order_types:
                     continue
 
-        invoice=frappe.db.get_value("Trevo KOT",kot.name,"invoice")
+        if not can_recall(kotdoc):
+            continue
         kotjson = json.loads(frappe.as_json(kotdoc))
         KOT.append(kotjson)
     return {

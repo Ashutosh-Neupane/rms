@@ -23,6 +23,8 @@ export interface TableOrderSummary {
   amount: number;
   pax: number;
   waiter?: string | null;
+  /** First name to show; the login (email) is never shown. */
+  waiter_name?: string | null;
   billed: boolean;
   since: string;
 }
@@ -61,10 +63,12 @@ export function minutesSince(iso: string | null | undefined, now: number): numbe
   return Math.max(0, Math.floor((now - ts) / 60000));
 }
 
+/** How long the order has been open, in words a waiter reads at a glance. */
 export function formatRunning(mins: number | null): string {
   if (mins === null) return '—';
-  if (mins < 60) return `${mins}m`;
-  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min`;
+  return `${Math.floor(mins / 60)} h ${mins % 60} min`;
 }
 
 interface TableCardProps {
@@ -228,8 +232,13 @@ const TableCard = ({
         <>
           <div className="mt-auto flex items-end justify-between pt-3">
             <div>
-              <p className="text-caption text-gray-500">{order?.waiter ? order.waiter.split('@')[0] : 'Running'}</p>
-              <p className={cn('text-base font-semibold tabular-nums', longRunning ? 'text-red-600' : 'text-gray-900')}>
+              <p className="text-caption text-gray-500">
+                {order?.waiter ? `Waiter: ${order.waiter_name || order.waiter.split('@')[0]}` : 'Order open'}
+              </p>
+              <p
+                className={cn('text-base font-semibold tabular-nums', longRunning ? 'text-red-600' : 'text-gray-900')}
+                title="How long this order has been open"
+              >
                 {formatRunning(mins)}
               </p>
             </div>

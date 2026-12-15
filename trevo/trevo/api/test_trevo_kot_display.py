@@ -103,3 +103,38 @@ class TestTrevoKOTDisplaySEC06(FrappeTestCase):
         self.assertEqual(mock_set_value.call_count, 2)
         mock_set_value.assert_any_call("Trevo KOT", "KOT-001", "verified", 1)
         mock_set_value.assert_any_call("Trevo KOT", "KOT-001", "verified_by", "Administrator")
+
+
+class TestRecallWindow(FrappeTestCase):
+    """A cook may recall a ticket only within RECALL_MINUTES of marking it ready."""
+
+    def kot(self, made, ready):
+        return frappe._dict(date="2026-12-15", time=made, start_time_serv=ready)
+
+    def at(self, when):
+        from unittest.mock import patch
+        from frappe.utils import get_datetime
+
+        return patch("trevo.trevo.api.trevo_kot_display.now_datetime", return_value=get_datetime(when))
+
+    def test_inside_and_outside_the_window(self):
+        from trevo.trevo.api.trevo_kot_display import can_recall
+
+        k = self.kot("12:00:00", "12:20:00")
+        with self.at("2026-12-15 12:45:00"):
+            self.assertTrue(can_recall(k))
+        with self.at("2026-12-15 12:51:00"):
+            self.assertFalse(can_recall(k))
+
+    def test_after_midnight_is_the_next_day(self):
+        from trevo.trevo.api.trevo_kot_display import can_recall, served_at
+
+        k = self.kot("23:50:00", "00:10:00")
+        self.assertEqual(str(served_at(k)), "2026-12-16 00:10:00")
+        with self.at("2026-12-16 00:20:00"):
+            self.assertTrue(can_recall(k))
+
+    def test_never_marked_ready(self):
+        from trevo.trevo.api.trevo_kot_display import can_recall
+
+        self.assertFalse(can_recall(self.kot("12:00:00", None)))

@@ -20,6 +20,14 @@ import { formatCurrency, call } from '@trevo/core';
 import POSClosingDialog from '../components/POSClosingDialog';
 import { usePOSStore } from '../store/pos-store';
 
+/** "Nepal Street T1" → "T1" when every table shares the branch name in front; long names are cut. */
+function shortTable(name: string, all: string[]): string {
+  const space = name.lastIndexOf(' ');
+  const prefix = space > 0 ? name.slice(0, space + 1) : '';
+  const short = prefix && all.every((t) => t.startsWith(prefix)) ? name.slice(prefix.length) : name;
+  return short.length > 8 ? `${short.slice(0, 7)}…` : short;
+}
+
 interface DashboardStats {
   todays_sales: number;
   orders_today: number;
@@ -335,7 +343,7 @@ export default function Dashboard() {
                     const h = row.minutes !== null ? Math.max(6, (row.minutes / maxMinutes) * 100) : 6;
                     return (
                       <div key={row.table} className="flex h-full min-w-10 flex-col items-center justify-end">
-                        {row.minutes !== null && <span className="mb-1 text-caption tabular-nums text-gray-500">{row.minutes}</span>}
+                        {row.minutes !== null && <span className="mb-1 text-caption tabular-nums text-gray-500" title={`${row.minutes} minutes`}>{row.minutes}m</span>}
                         <div className={cn('w-7 rounded-t', STAGE_COLOR[row.stage])} style={{ height: `${h}%` }} />
                       </div>
                     );
@@ -344,7 +352,7 @@ export default function Dashboard() {
                 <div className="flex gap-2 overflow-x-auto pt-1">
                   {serviceLine.data.map((row) => (
                     <span key={row.table} className="min-w-10 text-center text-caption text-gray-600" title={row.table}>
-                      {row.table.length > 8 ? `${row.table.slice(0, 7)}…` : row.table}
+                      {shortTable(row.table, serviceLine.data.map((r) => r.table))}
                     </span>
                   ))}
                 </div>
