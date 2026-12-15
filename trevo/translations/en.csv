@@ -4,14 +4,10 @@ Trevo Captain,Captain
 Trevo Cashier,Cashier
 Trevo Checklist Item,Checklist Item
 Trevo Checklist Log Item,Checklist Log Item
-Trevo Cost Of Goods,Cost Of Goods
-Trevo Daily P and L,Daily P and L
-Trevo Fixed Expenses,Fixed Expenses
 Trevo KOT,KOT
 Trevo KOT Error Log,KOT Error Log
 Trevo KOT Items,KOT Items
 Trevo Manager,Manager
-Trevo Materials,Materials
 Trevo Menu,Restaurant Menu
 Trevo Menu Course,Menu Course
 Trevo Menu Item,Restaurant Menu Item
@@ -21,8 +17,6 @@ Trevo Order,Restaurant Order
 Trevo Order Item,Restaurant Order Item
 Trevo Ordering Device,Ordering Device
 Trevo Ordering Session,Ordering Session
-Trevo P and L Breakup,P and L Breakup
-Trevo P and L Materials,P and L Materials
 Trevo POS,POS
 Trevo POS Checklist Log,POS Checklist Log
 Trevo Payment Terminal,Payment Terminal
@@ -38,5 +32,4 @@ Trevo Service Request,Service Request
 Trevo Table,Restaurant Table
 Trevo Table Reservation,Table Reservation
 Trevo User,Restaurant User
-Trevo Variable Expenses,Variable Expenses
 Trevo Waiter Order Slip,Waiter Order Slip

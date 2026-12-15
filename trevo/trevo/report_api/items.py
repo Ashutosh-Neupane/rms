@@ -118,13 +118,6 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 
 
 @frappe.whitelist()
-def get_item_groups():
-	"""Item groups for the Item Wise Sales filter dropdown."""
-	require_manager()
-	return frappe.get_all("Item Group", fields=["name"], order_by="name asc", limit_page_length=0)
-
-
-@frappe.whitelist()
 def get_item_wise_purchase_history(start_date, end_date, branch=None, page=1, page_size=50):
 	"""Item-level purchase (procurement) breakdown over a date range.
 

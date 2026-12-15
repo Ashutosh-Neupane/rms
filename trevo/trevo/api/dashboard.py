@@ -10,7 +10,8 @@ from frappe.utils import add_days, add_to_date, flt, getdate, today
 
 from trevo.trevo.api.trevo_dashboard import _business_day_bounds
 
-PAID = ("Paid", "Consolidated")
+# Submitted sales. A pay-later bill is "Partly Paid" / "Unpaid" / "Overdue" until the guest settles.
+PAID = ("Paid", "Consolidated", "Partly Paid", "Unpaid", "Overdue")
 
 
 def _branch(branch):

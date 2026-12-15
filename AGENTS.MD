@@ -79,8 +79,6 @@ trevo/
 │   ├── js/               ← Client-side JS injected via hooks.py
 │   │   ├── quick_entry.js            ← POS quick entry customisation
 │   │   ├── pos_print.js              ← Standard POS print customisation
-│   │   ├── pos_extend.js             ← Injected on /point-of-sale page
-│   │   ├── restrict_qty_edit_pos.js  ← Prevents qty edit in legacy POS
 │   │   ├── trevo_pos_kot.js            ← KOT related JS
 │   │   └── sign-message.js / jsrsasign-all-min.js  ← QZ Tray signing
 │   ├── pos/              ← Built React POS assets (output of `cd pos && yarn build`)
@@ -121,8 +119,6 @@ trevo/
 | `Aggregator Settings` | Delivery platform (Zomato, Swiggy) configuration. |
 | `Item Add On` | Modifier/add-on for a menu item. |
 | `POS Item Variants` | Size/variant options for a menu item. |
-| `Trevo Daily P and L` | Daily P&L report. |
-| `Trevo Cost of Goods` | COGS tracking doctype. |
 | `Sub POS Closing` | POS closing record per cashier. |
 
 **Custom fields added to standard ERPNext doctypes** (via `setup.py` + `fixtures/custom_field.json`):

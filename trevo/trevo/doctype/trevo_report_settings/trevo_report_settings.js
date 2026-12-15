@@ -3,25 +3,6 @@
 
 frappe.ui.form.on('Trevo Report Settings', {
 	refresh: function(frm) {
-        frm.page.wrapper.find(".comment-box").css({'display':'none'});
-		frm.set_query("buying_price_list", function() {
-            return {
-                "filters": {
-                    "buying":1
-                }
-            }
-        });
-        if(frm.doc.__islocal){
-            frm.clear_table('consumables');
-            frm.add_child('consumables', {
-                material:"Gas",
-                cost_per_unit: 0.0
-            });
-            frm.add_child('consumables', {
-                material:"Charcoal",
-                cost_per_unit: 0.0
-            });
-            frm.refresh_field('consumables');
-        }
+		frm.page.wrapper.find(".comment-box").css({'display':'none'});
 	}
 });

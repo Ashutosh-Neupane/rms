@@ -37,61 +37,6 @@ def get_branches():
     return [{"id": b.name, "name": b.branch, "tax_id": tax_id} for b in branches]
 
 @frappe.whitelist()
-def update_business_setup(branch=None, restaurant=None):
-    if frappe.session.user == "Guest":
-        frappe.throw("Not permitted")
-
-    if branch:
-        if isinstance(branch, str):
-            branch = frappe.parse_json(branch)
-            
-        branches_data = branch if isinstance(branch, list) else [branch]
-        
-        for b_data in branches_data:
-            # Check if we should update or create
-            branch_name = b_data.get("name") or b_data.get("branch")
-            tax_id = b_data.get("tax_id") or b_data.get("taxId")
-            if tax_id:
-                comp = frappe.defaults.get_user_default("Company") or frappe.db.get_value("Company", {}, "name")
-                if comp:
-                    frappe.db.set_value("Company", comp, "tax_id", tax_id)
-
-            if branch_name and frappe.db.exists("Branch", branch_name):
-                doc = frappe.get_doc("Branch", branch_name)
-                doc.update(b_data)
-                doc.save(ignore_permissions=True)
-            elif branch_name:
-                doc = frappe.new_doc("Branch")
-                doc.branch = branch_name
-                doc.update(b_data)
-                doc.insert(ignore_permissions=True)
-            
-    if restaurant:
-        if isinstance(restaurant, str):
-            restaurant = frappe.parse_json(restaurant)
-            
-        restaurants_data = restaurant if isinstance(restaurant, list) else [restaurant]
-        
-        company = frappe.get_all("Company", limit=1)
-        company_name = company[0].name if company else None
-        
-        for r_data in restaurants_data:
-            restaurant_name = r_data.get("name") or r_data.get("restaurant_name") or company_name
-            if restaurant_name and frappe.db.exists("Trevo Restaurant", restaurant_name):
-                rdoc = frappe.get_doc("Trevo Restaurant", restaurant_name)
-                rdoc.update(r_data)
-                rdoc.save(ignore_permissions=True)
-            elif restaurant_name:
-                rdoc = frappe.new_doc("Trevo Restaurant")
-                rdoc.name = restaurant_name
-                if not r_data.get("company"):
-                    rdoc.company = company_name
-                rdoc.update(r_data)
-                rdoc.insert(ignore_permissions=True)
-            
-    return {"status": "success"}
-
-@frappe.whitelist()
 def create_setup_user(email, name, password=None, role="Trevo Cashier"):
     if frappe.db.exists("User", email):
         return {"status": "exists", "email": email}

@@ -26,7 +26,7 @@ def get_dashboard_stats(branch=None):
 			WHERE
 				b.`branch` = %(branch)s
 				AND b.`docstatus` = 1
-				AND b.`status` IN ("Consolidated", "Paid")
+				AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 				AND (
 					((rs.`hours` IS NULL OR rs.`hours` = 0) AND b.`posting_date` = curdate())
 					OR (rs.`hours` > 0 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) <= TIMESTAMP(DATE_ADD(curdate(), INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')) AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= TIMESTAMP(curdate(), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
@@ -46,7 +46,7 @@ def get_dashboard_stats(branch=None):
 			LEFT JOIN `tabTrevo Report Settings` rs ON (rs.`branch` IS NULL)
 			WHERE
 				b.`docstatus` = 1
-				AND b.`status` IN ("Consolidated", "Paid")
+				AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 				AND (
 					((rs.`hours` IS NULL OR rs.`hours` = 0) AND b.`posting_date` = curdate())
 					OR (rs.`hours` > 0 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) <= TIMESTAMP(DATE_ADD(curdate(), INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')) AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= TIMESTAMP(curdate(), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
@@ -257,7 +257,7 @@ def get_shift_metrics(branch=None):
 
 	start, end = _business_day_bounds(branch)
 
-	conditions = "b.`docstatus` = 1 AND b.`status` IN ('Consolidated', 'Paid') AND TIMESTAMP(b.`posting_date`, b.`posting_time`) BETWEEN %(start)s AND %(end)s"
+	conditions = "b.`docstatus` = 1 AND b.`status` IN ('Consolidated', 'Paid', 'Partly Paid', 'Unpaid', 'Overdue') AND TIMESTAMP(b.`posting_date`, b.`posting_time`) BETWEEN %(start)s AND %(end)s"
 	params = {"start": start, "end": end}
 	if branch:
 		conditions += " AND b.`branch` = %(branch)s"
@@ -318,7 +318,7 @@ def get_baseline(branch=None, weeks=6):
 
 	conditions = """
 		b.`docstatus` = 1
-		AND b.`status` IN ('Consolidated', 'Paid')
+		AND b.`status` IN ('Consolidated', 'Paid', 'Partly Paid', 'Unpaid', 'Overdue')
 		AND WEEKDAY(b.`posting_date`) = %(weekday)s
 		AND HOUR(b.`posting_time`) BETWEEN %(hour_low)s AND %(hour_high)s
 		AND b.`posting_date` >= DATE_SUB(CURDATE(), INTERVAL %(weeks)s WEEK)
@@ -438,7 +438,17 @@ def get_table_orders(branch=None):
 			"amount": r.grand_total or 0,
 			"pax": r.no_of_pax or 0,
 			"waiter": r.waiter,
+			"waiter_name": _first_name(r.waiter),
 			"billed": bool(r.invoice_printed or r.custom_estimate_printed),
 			"since": str(r.creation),
 		}
 	return out
+
+
+def _first_name(user):
+	"""What the table card calls the waiter: a first name, never a login."""
+	if not user:
+		return None
+	if user == "Administrator":
+		return "Admin"
+	return frappe.get_cached_value("User", user, "first_name") or user.split("@")[0]

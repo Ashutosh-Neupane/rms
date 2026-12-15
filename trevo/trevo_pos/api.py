@@ -2,7 +2,7 @@ import frappe
 from trevo.trevo.api.trevo_business_day import business_day_start
 import json
 from frappe import _
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from frappe.utils import validate_phone_number
 
 
@@ -405,94 +405,6 @@ def get_split_group(invoice):
 
 
 @frappe.whitelist()
-def getInvoiceForCashier(status, cashier, limit, limit_start):
-    branch = getBranch()
-    updatedlist = []
-    limit = int(limit)+1
-    limit_start = int(limit_start)
-    if status == "Draft":
-        invoices = frappe.db.sql(
-            """
-            SELECT 
-                name, invoice_printed, grand_total, restaurant_table, custom_merged_tables,
-                cashier, waiter, net_total, posting_time, 
-                total_taxes_and_charges, customer, status, mobile_number, 
-                posting_date, rounded_total, order_type 
-            FROM `tabPOS Invoice` 
-            WHERE branch = %s AND status = %s AND cashier = %s
-            ORDER BY modified desc
-            LIMIT %s OFFSET %s
-            """,
-            (branch, status, cashier, limit,limit_start),
-            as_dict=True,
-        )
-        updatedlist.extend(invoices)
-    elif status == "Unbilled":
-        
-        docstatus = "Draft"
-        invoices = frappe.db.sql(
-            """
-            SELECT 
-                name, invoice_printed, grand_total, restaurant_table, custom_merged_tables,
-                cashier, waiter, net_total, posting_time, 
-                total_taxes_and_charges, customer, status, mobile_number, 
-                posting_date, rounded_total, order_type 
-            FROM `tabPOS Invoice` 
-            WHERE branch = %s AND status = %s AND cashier = %s
-            AND invoice_printed = 1
-            ORDER BY modified desc
-            LIMIT %s OFFSET %s
-            """,
-            (branch, docstatus, cashier, limit, limit_start),
-            as_dict=True,
-        )
-        updatedlist.extend(invoices)
-    elif status == "Recently Paid":
-        invoices = frappe.db.sql(
-            """
-            SELECT 
-                name, invoice_printed, grand_total, restaurant_table, custom_merged_tables,
-                cashier, waiter, net_total, posting_time, 
-                total_taxes_and_charges, customer, status, mobile_number,
-                posting_date, rounded_total, order_type,additional_discount_percentage,discount_amount 
-            FROM `tabPOS Invoice` 
-            WHERE branch = %s AND status IN ('Paid', 'Consolidated') AND cashier = %s
-            ORDER BY modified desc
-            LIMIT %s OFFSET %s
-            """,
-            (branch, cashier, limit, limit_start),
-            as_dict=True,
-        )
-        updatedlist.extend(invoices)    
-    else:
-        
-        invoices = frappe.db.sql(
-            """
-            SELECT 
-                name, invoice_printed, grand_total, restaurant_table, custom_merged_tables,
-                cashier, waiter, net_total, posting_time, 
-                total_taxes_and_charges, customer, status, mobile_number,
-                posting_date, rounded_total, order_type,additional_discount_percentage,discount_amount
-            FROM `tabPOS Invoice` 
-            WHERE branch = %s AND status = %s AND cashier = %s
-            ORDER BY modified desc
-            LIMIT %s OFFSET %s
-            """,
-            (branch, status, cashier, limit, limit_start),
-            as_dict=True,
-        )
-
-        updatedlist.extend(invoices)
-    if len(updatedlist) == limit and status != "Recently Paid":
-            next = True
-            updatedlist.pop()
-    else:
-            next = False   
-    return  { "data":updatedlist,"next":next}
-
-
-
-@frappe.whitelist()
 def getPosInvoice(status, limit, limit_start):
     branch = getBranch()
     updatedlist = []
@@ -552,7 +464,7 @@ def getPosInvoice(status, limit, limit_start):
                 discount_amount, custom_split_group, custom_split_from,
                 custom_merged_pos_invoice, custom_merged_total
             FROM `tabPOS Invoice` 
-            WHERE branch = %s AND status IN ('Paid', 'Consolidated') 
+            WHERE branch = %s AND status IN ('Paid', 'Consolidated', 'Partly Paid', 'Unpaid', 'Overdue') 
             ORDER BY modified desc
             LIMIT %s OFFSET %s
             """,
@@ -595,7 +507,7 @@ def searchPosInvoice(query,status):
     if not query:
         return {"data": [], "next": False}
     query = query.lower()
-    filters = {"status": ["in", ["Paid", "Consolidated"]] if status == "Recently Paid" else status}
+    filters = {"status": ["in", ["Paid", "Consolidated", "Partly Paid", "Unpaid", "Overdue"]] if status == "Recently Paid" else status}
     
     try:
         branch = getBranch()
@@ -658,15 +570,6 @@ def searchPosInvoice(query,status):
     
 
 @frappe.whitelist()
-def get_select_field_options():
-    options = frappe.get_meta("POS Invoice").get_field("order_type").options
-    if options:
-        return [{"name": option} for option in options.split("\n")]
-    else:
-        return []
-
-
-@frappe.whitelist()
 def fav_items(customer):
     if not frappe.has_permission("Customer", "read", customer):
         frappe.throw(_("Not permitted to access this Customer"), frappe.PermissionError)
@@ -698,28 +601,6 @@ def fav_items(customer):
         {"item_name": item_name, "qty": qty} for item_name, qty in item_qty.items()
     ]
     return favorite_items
-
-@frappe.whitelist()
-def getCashier(room):
-    branch = getBranch()
-    cashier = None
-    pos_opening_list = frappe.db.sql("""
-        SELECT DISTINCT `tabPOS Opening Entry`.name 
-        FROM `tabPOS Opening Entry`
-        INNER JOIN `tabMultiple Rooms` 
-        ON `tabMultiple Rooms`.parent = `tabPOS Opening Entry`.name
-        WHERE `tabPOS Opening Entry`.branch = %s
-        AND `tabPOS Opening Entry`.status = 'Open'
-        AND `tabPOS Opening Entry`.docstatus = 1
-        AND `tabMultiple Rooms`.room = %s
-    """, (branch, room), as_dict=True)
-    if pos_opening_list:
-        cashier = frappe.db.get_value(
-            "POS Opening Entry",
-            {"name": pos_opening_list[0].name},
-            "user",)
-    return cashier       
-    
 
 @frappe.whitelist()
 def getPosProfile():
@@ -925,20 +806,6 @@ def getAggregatorItem(aggregator):
     ]
     return aggregatorItemList
 
-@frappe.whitelist()
-def getAggregatorMOP(aggregator):
-    branchName = getBranch()
-    
-    modeOfPayment = frappe.db.get_value(
-        "Aggregator Settings",
-        {"customer": aggregator, "parent": branchName, "parenttype": "Branch"},
-        "mode_of_payments",
-    )
-    modeOfPaymentsList = []
-    modeOfPaymentsList.append(
-            {"mode_of_payment": modeOfPayment, "opening_amount": float(0)}
-    )
-    return modeOfPaymentsList
 @frappe.whitelist()
 def create_customer(customer_name, mobile_number=None, customer_group="Individual", territory="India"):
     if not frappe.has_permission("Customer", "create"):

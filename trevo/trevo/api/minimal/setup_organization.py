@@ -154,14 +154,6 @@ def _run_setup_complete(payload):
 
 
 @frappe.whitelist()
-def get_setup_progress_status():
-    """Latest setup_task payload for the current user (socket fallback)."""
-    if frappe.session.user == "Guest":
-        frappe.throw("Not permitted")
-    return frappe.cache.get_value(_progress_cache_key()) or {}
-
-
-@frappe.whitelist()
 def submit_setup(payload=None, **kwargs):
     from frappe.utils import cint
     if frappe.session.user == "Guest":

@@ -77,7 +77,7 @@ def get_customer_data(customer, start_date, end_date, branch=None, page=1, page_
 		{branch_filter}
 		b.`customer_name` = %(customer)s
 		AND b.`docstatus` = 1
-		AND b.`status` IN ("Consolidated", "Paid")
+		AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 		AND {condition}
 	"""
 
@@ -264,7 +264,7 @@ def get_repeated_customers(start_date, end_date, branch=None):
 				WHERE {prior_condition}
 					AND c.`customer` = d.`customer`
 					{prior_branch_filter}
-					AND c.`status` IN ("Consolidated", "Paid")
+					AND c.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 					AND c.`docstatus` = 1
 			) THEN d.`customer` END) AS new_customers
 		FROM {date_list}

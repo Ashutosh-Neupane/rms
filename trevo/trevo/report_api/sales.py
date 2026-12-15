@@ -54,7 +54,7 @@ def get_today_sales(branch=None, date=None):
 		WHERE
 			{branch_filter}
 			b.`docstatus` = 1
-			AND b.`status` IN ("Consolidated", "Paid")
+			AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 			AND {condition}
 		""",
 		params,
@@ -192,7 +192,7 @@ def get_daywise_invoices(start_date, end_date, branch=None, page=1, page_size=50
 	base_where = f"""
 		{branch_filter}
 		b.`docstatus` = 1
-		AND b.`status` IN ("Consolidated", "Paid")
+		AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 		AND {condition}
 	"""
 
@@ -387,7 +387,7 @@ def get_time_wise_sales(branch=None, date=None, bucket_size_hours=2):
 		WHERE `posting_date` = %(target_date)s
 			{branch_filter}
 			AND `docstatus` = 1
-			AND `status` IN ("Consolidated", "Paid")
+			AND `status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 		""",
 		params,
 		as_dict=True,
