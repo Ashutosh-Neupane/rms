@@ -18,4 +18,8 @@ for key, email, role in [("cashier","cashier@example.com",None),("waiter","qa.wa
 p = frappe.get_doc("POS Profile","Nepal Street")
 if "QA QR" not in [r.mode_of_payment for r in p.payments]: p.append("payments",{"mode_of_payment":"QA QR"})
 p.custom_enable_discount = 1; p.save()
+# Start from a free floor: an order left open on the real site must not sit on the tests' tables (copy only).
+for name in frappe.get_all("POS Invoice", filters={"docstatus": 0}, pluck="name"):
+    frappe.delete_doc("POS Invoice", name, force=True, ignore_permissions=True)
+frappe.db.set_value("Trevo Table", {"occupied": 1}, "occupied", 0)
 frappe.db.commit(); print(json.dumps(out))

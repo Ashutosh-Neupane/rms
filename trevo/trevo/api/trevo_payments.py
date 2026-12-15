@@ -294,12 +294,13 @@ def receive_payment(customer, amount, mode_of_payment="Cash", branch=None):
 	if amount <= 0:
 		frappe.throw(_("The amount must be more than zero."))
 
+	# One payment per guest at a time: lock the guest, then read what is still open.
+	frappe.db.get_value("Customer", customer, "name", for_update=True)
 	bills = frappe.get_all(
 		"Sales Invoice",
 		filters={"company": company, "customer": customer, "docstatus": 1, "outstanding_amount": (">", 0), "is_return": 0},
 		fields=["name", "outstanding_amount"],
 		order_by="posting_date asc, name asc",
-		for_update=True,
 	)
 	open_now = flt(sum(flt(b.outstanding_amount) for b in bills), 2)
 	if not bills:

@@ -70,3 +70,17 @@ def remove_tax(doc,method):
 
         
 
+
+
+def keep_a_payment_row(doc, method=None):
+	"""before_validate. ERPNext's merge of a POS bill drops Rs 0 payment rows, then refuses a POS Sales Invoice
+	with no payment row at all. That is a bill the guest paid nothing on now (pay later) or paid wholly with
+	points. Keep one Rs 0 row of the till's default way to pay, as on the POS bill; what is owed stays the
+	invoice's outstanding amount."""
+	if not (doc.is_pos and doc.get("is_consolidated")) or doc.get("payments") or not doc.pos_profile:
+		return
+	mode = frappe.db.get_value("POS Payment Method", {"parent": doc.pos_profile, "default": 1}, "mode_of_payment") or frappe.db.get_value(
+		"POS Payment Method", {"parent": doc.pos_profile}, "mode_of_payment"
+	)
+	if mode:
+		doc.append("payments", {"mode_of_payment": mode, "amount": 0, "base_amount": 0, "default": 1})

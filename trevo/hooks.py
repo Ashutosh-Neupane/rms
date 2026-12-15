@@ -175,6 +175,7 @@ doc_events = {
     "POS Profile": {"validate": "trevo.trevo.hooks.trevo_pos_profile.validate"},
     "Sales Invoice": {
         "before_insert": "trevo.trevo.hooks.trevo_sales_invoice.before_insert",
+        "before_validate": "trevo.trevo.hooks.trevo_sales_invoice.keep_a_payment_row",
         "on_update":"trevo.trevo.hooks.trevo_sales_invoice.on_update",
         },
     "Item": {"validate": "trevo.trevo.hooks.trevo_item.validate"},

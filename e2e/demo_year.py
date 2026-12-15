@@ -26,6 +26,12 @@ frappe.flags.mute_emails = True
 frappe.db.set_single_value("CBMS Setting", "base_url", "http://127.0.0.1:9")  # never reach the tax office
 
 rng = random.Random(2082)
+
+# VAT 13% added on top, set the way a manager does in Settings → Tax, unless the copy already has VAT on.
+from trevo.trevo.api.trevo_tax import get_tax_settings, resolve_tax_template, save_tax_settings
+
+if get_tax_settings()["mode"] == "off":
+	save_tax_settings("added", 13)
 PROFILE = frappe.get_doc("POS Profile", "Nepal Street")
 COMPANY, BRANCH = PROFILE.company, PROFILE.branch
 RESTAURANT = frappe.db.get_value("Trevo Restaurant", {"branch": BRANCH}, "name")
@@ -37,6 +43,7 @@ MENU = frappe.db.sql(
 )
 TABLES = frappe.get_all("Trevo Table", filters={"branch": BRANCH, "is_take_away": 0}, pluck="name") or [None]
 WALK_IN = PROFILE.customer or "Walk-in Customer"
+VAT = resolve_tax_template(RESTAURANT)
 
 # ------------------------------------------------------------------ setup: fiscal year, staff, guests
 
@@ -164,6 +171,11 @@ def make_bill(day, waiters, cashiers, people, weights):
 	inv.set_missing_values()
 	for row in inv.items:  # set_missing_values brings the list price; keep the menu price
 		row.price_list_rate = row.rate
+	if VAT:  # the till puts the restaurant's VAT on every order (trevo_tax.resolve_tax_template)
+		from erpnext.controllers.accounts_controller import get_taxes_and_charges
+
+		inv.taxes_and_charges = VAT
+		inv.set("taxes", get_taxes_and_charges("Sales Taxes and Charges Template", VAT))
 	if rng.random() < 0.06:
 		inv.additional_discount_percentage = rng.choice([5, 10])
 	inv.calculate_taxes_and_totals()
