@@ -59,9 +59,9 @@ Everything below exists in the code today. Features that are planned but not bui
 - **POS** (`/pos`): dine-in, takeaway, delivery and aggregator orders; table merge and transfer; table reservations; split and merged bills; cash and Fonepay QR payment; payment first, then the bill; opening and closing sessions with cash count; refunds; offline order taking (orders are saved on the device and sent when the internet returns).
 - **Kitchen screen** (`/kitchen`): live order queue, Ready button, kitchen order tickets (KOT) with reprint, routing to more than one kitchen when a branch has more than one.
 - **Self ordering**: guests order from their own phone at the table (separate app in `self-order/`).
-- **Manager app** (`/trevo`): dashboard with "needs attention", menu and variants, tables and rooms, staff and roles, stock and recipes (ingredients, purchases, counts, waste, running-low list), profit report, sales reports (today, day-wise, month-wise, time-wise, item-wise, employee-wise, customers, repeated customers, cancelled bills), settings and a sample restaurant.
+- **Manager app** (`/trevo`): dashboard with "needs attention", menu and variants, tables and rooms, staff and roles, stock and recipes (ingredients, purchases, counts, waste, running-low list), profit report, sales reports (today, day-wise, month-wise, time-wise, item-wise, employee-wise, customers, repeated customers, cancelled bills), offers (buy 1 get 1, happy hour, spend and save), guest points, ways to pay and pay later (guest accounts), settings, a sample restaurant and a demo year of sales for trying the reports (`e2e/demo_year.py`).
 - **Nepal**: VAT 13% included in prices, IRD fields on bills. Live IRD/CBMS sending is off until it is tested with the tax office.
-- **Linked with ERPNext**: every bill is a POS Invoice, so stock and accounting are standard ERPNext.
+- **Linked with ERPNext**: every bill is a POS Invoice, so stock and accounting are standard ERPNext. Offers are ERPNext Pricing Rules and guest points are an ERPNext Loyalty Program, both set up from the manager app (**Settings → Offers**, **Settings → Guest points**); the payment screen lets a regular guest spend points.
 
 For the longer list written for the original project, see [FEATURES.md](FEATURES.md). It may describe things Trevo does not have yet.
 

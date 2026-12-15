@@ -138,6 +138,39 @@ const chapters = [
     ${fig('dayend-check', 'Day-end check: should be, found, difference and what it is worth. (Numbers here are from a quiet test day.)')}
     <p>Last, a manager closes the POS session and counts the cash in the drawer.</p>`],
 
+  ['12. Offers: buy 1 get 1, happy hour, festival deals', `
+    <p>Open <b>Settings → Offers</b>. The bill applies an offer by itself; nobody types a discount. Free plates are added to the bill at Rs 0 and go to the kitchen too.</p>
+    ${fig('offers', 'Offers with what they give and when.')}
+    ${steps(['Tap <b>New offer</b> and pick a kind: Buy 1 get 1, Free dish with a dish, Happy hour, Day of the week, Percent off, Rupees off, Spend and save, or Spend and get a free dish.', 'Pick the dishes (a whole course with one switch).', 'Under <b>When</b>, pick the days and, for happy hour, the hours. Leave the dates empty to run it until you switch it off.', 'Tap <b>Save offer</b>. The switch on the list turns it off and on.'])}
+    ${fig('offer-kinds', 'The kinds of offer.')}
+    ${fig('offer-bogo', 'Buy 1 get 1: "Guest buys 1, gets 1 free". Buy 2 get 1 works the same way.')}
+    ${tip('Offers are ERPNext Pricing Rules, so the accounts and the IRD registers show the real price and the discount.')}`],
+
+  ['13. Guest points', `
+    <p>Regular guests (with a name and phone, never the walk-in guest) collect points on each bill and spend them on a later bill.</p>
+    ${fig('guest-points', 'Settings → Guest points: how much a guest spends for one point, and what a point is worth.')}
+    ${steps(['Switch <b>Guest points</b> on and set the numbers.', 'At the till, pick the guest by name or phone. The payment screen shows their points.', 'Tap <b>Use</b> to pay part of the bill with points.'])}`],
+
+  ['14. Ways to pay: eSewa, Khalti, card, pay later', `
+    <p><b>Settings → Payments</b> lists every way to pay. Switch on what you accept; the cashier then sees it on the payment screen. Each one gets its own account, so the day-end count shows how much came in each way.</p>
+    ${fig('payments', 'Ways to pay, Fonepay, and pay later.')}
+    <table>
+      <tr><th>Way</th><th>How it is checked</th></tr>
+      <tr><td>Cash</td><td>Counted at day end.</td></tr>
+      <tr><td>Fonepay</td><td>Trevo shows the QR and Fonepay confirms the payment itself. Needs the merchant details from your bank or Fonepay.</td></tr>
+      <tr><td>eSewa, Khalti, card, bank transfer</td><td>The cashier looks at the guest's phone or the card machine before saving. Checked against the statement later.</td></tr>
+      <tr><td>Pay later</td><td>Only for a named guest. The rest stays on their account until they pay.</td></tr>
+    </table>
+    ${fig('guest-accounts', 'Guest accounts: who owes money. Take payment saves it in ERPNext.')}`],
+
+  ['15. Reports', `
+    <p><b>Reports</b> has sales by day, month, hour and service; dishes; customers; staff; and the IRD / VAT registers for the tax office.</p>
+    ${fig('reports', 'All reports.')}
+    ${fig('report-month', 'Month by month.')}
+    ${fig('report-employee', 'Sales by waiter.')}
+    ${fig('report-sales-register', 'IRD sales register, with Nepali dates and PAN.')}
+    ${tip('The pictures come from a demo copy with a year of made-up sales, never from your real restaurant.')}`],
+
   ['If something goes wrong', `
     <table>
       <tr><th>What you see</th><th>What to do</th></tr>
@@ -146,6 +179,8 @@ const chapters = [
       <tr><td>A dish never reaches the kitchen</td><td>Its course must belong to a kitchen. Ask the manager to check Settings.</td></tr>
       <tr><td>Profit looks too high</td><td>Add the day's costs (gas, rent, wages) and check ingredient prices.</td></tr>
       <tr><td>Fonepay says "confirmed only 0"</td><td>Fonepay has not told Trevo the QR was paid. Wait, or take cash. Never type it in as paid.</td></tr>
+      <tr><td>"Too late to recall" in the kitchen</td><td>Recall works for 30 minutes after Ready. After that, the waiter adds the dish again as a new order.</td></tr>
+      <tr><td>"Not enough money"</td><td>Take the rest, or for a named regular guest switch on <b>Pay later</b>.</td></tr>
       <tr><td>Staff cannot see a page</td><td>Their role does not allow it. A manager can change the role.</td></tr>
     </table>`],
 ];

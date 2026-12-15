@@ -10,4 +10,6 @@ docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/p
 node capture.mjs
 node capture_late.mjs
 node capture_fonepay.mjs
+# Offers, payments and reports from the demo copy, if it exists (sh e2e/make_copy.sh demo; e2e/demo_year.py)
+[ -n "${DEMO_CREDS:-}" ] && node capture_demo.mjs || echo "no DEMO_CREDS: offers and reports pictures kept as they are"
 node build_pdf.mjs

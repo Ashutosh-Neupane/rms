@@ -1,0 +1,44 @@
+// Pictures of the year-of-sales demo copy (trevo-demo.localhost): offers, guest points, payments, reports.
+// Needs `sh e2e/make_copy.sh demo` and e2e/demo_year.py first, and a manager login in DEMO_CREDS (JSON file).
+import { chromium } from '../../e2e/node_modules/playwright-core/index.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(here, 'shots');
+const B = 'http://trevo-demo.localhost:8050';
+const creds = JSON.parse(fs.readFileSync(process.env.DEMO_CREDS, 'utf8'));
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+if (!(await ctx.request.post(B + '/api/method/login', { form: creds })).ok()) throw new Error('login');
+const csrf = async () => (await (await ctx.request.get(B + '/trevo/dashboard')).text()).match(/csrf_token\s*=\s*"([^"]+)"/)?.[1] ?? '';
+const p = await ctx.newPage();
+const settle = async (ms = 2000) => { await p.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(ms); };
+const failed = [];
+async function shot(name, fn) { try { await fn(); await p.screenshot({ path: path.join(OUT, name + '.png') }); } catch (e) { failed.push(name + ': ' + String(e.message).split('\n')[0]); } }
+
+// two example offers, so the list is not empty
+const token = await csrf();
+for (const o of [
+  { title: 'Momo: buy 1 get 1 free', kind: 'bogo', buy: 1, get: 1, dishes: JSON.stringify(['Veg Momo', 'Buff Steam Momo']) },
+  { title: 'Happy hour drinks', kind: 'percent', value: 20, dishes: JSON.stringify(['Lassi', 'Coffee', 'Milk Tea']), from_time: '15:00', to_time: '17:00' },
+]) {
+  const have = await (await ctx.request.get(B + '/api/method/trevo.trevo.api.trevo_offers.get_offers', { params: { branch: 'Nepal Street' } })).json();
+  if (!have.message.some((x) => x.title === o.title))
+    await ctx.request.post(B + '/api/method/trevo.trevo.api.trevo_offers.save_offer', { form: { ...o, branch: 'Nepal Street' }, headers: { 'X-Frappe-CSRF-Token': token } });
+}
+
+await shot('settings', async () => { await p.goto(B + '/trevo/settings'); await settle(); });
+await shot('offers', async () => { await p.goto(B + '/trevo/settings/offers'); await settle(); });
+await shot('offer-kinds', async () => { await p.getByRole('button', { name: 'New offer' }).click(); await settle(800); });
+await shot('offer-bogo', async () => { await p.getByRole('button', { name: /Buy 1 get 1 free/ }).first().click(); await settle(800); });
+await shot('guest-points', async () => { await p.goto(B + '/trevo/settings/guest-points'); await settle(); });
+await shot('payments', async () => { await p.goto(B + '/trevo/settings/payments'); await settle(); });
+await shot('guest-accounts', async () => { await p.goto(B + '/trevo/guest-accounts'); await settle(); });
+await shot('reports', async () => { await p.goto(B + '/trevo/reports'); await settle(); });
+await shot('report-month', async () => { await p.goto(B + '/trevo/reports/month-wise-sales'); await settle(3000); });
+await shot('report-employee', async () => { await p.goto(B + '/trevo/reports/employee-sales'); await settle(3000); });
+await shot('report-sales-register', async () => { await p.goto(B + '/trevo/reports/ird/sales'); await settle(3000); });
+await browser.close();
+console.log('demo pictures done', failed.length ? 'FAILED: ' + failed.join('; ') : '');

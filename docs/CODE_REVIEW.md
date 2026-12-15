@@ -34,6 +34,52 @@ the fix and passes after it.
 | 11 | A refund made in the same second as the payment was refused ("posting timestamp must be after"): the refund time dropped the fractions of a second | a fast cashier | the full time is kept |
 | 12 | Loading the sample again did not bring back a dish hidden by "Remove sample" | the manager | fixed (earlier today) |
 | 13 | An offline order was marked "not sent" after a reload | the waiter | fixed (earlier today) |
+| 14 | **Any signed-in user, even a waiter, could change the company's tax number and any branch's details** through an old, unused setup call (`update_business_setup`) that skipped permissions | an owner whose IRD details change | the call was removed (nothing used it) |
+| 15 | The tablet staff PIN sat in plain text in the database | anyone who can read the database or a backup | now a Frappe Password field, kept encrypted with the site key; an upgrade step moves the old PIN |
+| 16 | The "Daily P&L settings" page asked for rent, wages and electricity, but nothing used those numbers any more | an owner who typed costs there and saw them nowhere | the page and its 7 old URY tables are gone; costs go on the Profit page (and into the books) |
+
+## Removed because nothing used it
+
+- 7 old URY doctypes of the daily P and L (Frappe's migrate deletes a doctype whose files are gone) and the
+  report API that read them; the expense fields of Report Settings (its day-end hour stays, used by Day end).
+- The old P&L settings page in the manager app and 7 form layout files that no screen loaded.
+- 9 server calls that no screen, hook or test called (old URY POS lists, an old table merge, setup helpers).
+- The changes to ERPNext's own Desk POS page (`pos_extend.js`, `restrict_qty_edit_pos.js`): staff use Trevo's
+  POS, and changing ERPNext's page from outside breaks when ERPNext updates it.
+
+## ERPNext features now used from Trevo's screens
+
+- **Offers** (Settings → Offers) are ERPNext **Pricing Rules**: percent off, rupees off or a special price on
+  dishes; buy 1 get 1 (or buy X get Y) of the same dish and a free dish with a dish (Product rules, repeating);
+  spend Rs X for % off the bill or a free dish (Transaction rules). Any offer can be limited to dates, weekdays
+  and hours: Trevo stamps each bill with `custom_offer_clock` ("Tue 16:05") before ERPNext checks the rule's
+  Condition, which can read nothing else. ERPNext adds free plates as Rs 0 rows; `trevo_order` folds them into the
+  kitchen ticket and leaves them out of the "no reducing items" check.
+- **Ways to pay** (Settings → Payments): eSewa, Khalti, card, bank transfer or any other name become an ERPNext
+  Mode of Payment with its own Bank ledger and are added to every till. Fonepay stays separate: it needs the
+  merchant details from the bank and is confirmed by Fonepay itself.
+- **Pay later** uses ERPNext partial payment (`POS Profile.allow_partial_payment`), only when the cashier chooses it
+  and only for a named guest. **Guest accounts** lists what is owed and takes the payment as a Payment Entry.
+- **Guest points** (Settings → Guest points) are an ERPNext **Loyalty Program**: a named guest earns points on a
+  paid bill and spends them on the payment screen; ERPNext books the points spent as an expense and carries them
+  into the day's Sales Invoice. The shared walk-in guest never earns or spends points.
+
+## Smaller fixes in this round
+
+- Kitchen **recall** works for 30 minutes after Ready (`RECALL_MINUTES`); the "Recently done" list shows only those.
+  After that a remake is a new order, so the record of what was cooked stays true.
+- The table card says "Waiter: Sita" and "12 min" / "just now" instead of a login and "0m".
+- Reports count pay-later bills ("Partly Paid", "Unpaid", "Overdue") as sales. The unused `trevo/api/dashboard.py`
+  copy was removed.
+- Settings home is grouped (restaurant, money, guests, kitchen, getting started) with search; the POS side rail is
+  wide enough for "Dashboard".
+
+## Demo year of sales
+
+`sh e2e/make_copy.sh demo` then `e2e/demo_year.py` fill **trevo-demo.localhost** (never the real site) with a year
+of bills through ERPNext: about 4,400 bills each with its own Sales Invoice on its own date, 80 named guests, four
+waiters and two cashiers, dine-in / takeaway / delivery, festival peaks, 65 refunds, 13 cancelled bills and weekly
+supplier bills. Every report, including the IRD registers, has numbers to check.
 
 ## How it was tested (simple to hard)
 
@@ -54,7 +100,6 @@ every one balances in the ledger, every dish took its ingredients, and a day cos
 
 ## Recommended next (not changed yet, lower risk)
 
-- The tablet staff PIN is stored as plain text (the code says "MVP"); store it hashed like the refund PIN.
 - `trevo_order.py` is 2,200 lines from the old URY code, in a different style; split it into smaller files slowly,
   with tests around each part first.
 - 86 places skip Frappe's permission check (`ignore_permissions`). The ones read are behind Trevo's own role

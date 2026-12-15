@@ -70,13 +70,13 @@ From what other restaurant systems offer (QR ordering, kitchen screen, split bil
 | Supplier credit (pay later) | Purchase Invoice unpaid + Payment Entry | "who do I owe" list |
 | Several outlets' books | Cost Center per branch (already set on the till) | profit per branch in ERPNext |
 
-**Who decides:** you pick which, one at a time.
+**Done (15 Dec 2026):** Offers (Pricing Rule) and Guest points (Loyalty Program) have their own pages in the
+manager app, and the till's payment screen spends points. Next ones to pick: supplier credit, coupon codes.
 
 ## 6. Tidy the code
 
-- Old URY tables that the new screens replaced and that hold **no rows** on the real site: Trevo Daily P and L,
-  Trevo Fixed Expenses, Trevo Variable Expenses, Trevo Cost Of Goods, Trevo P and L Breakup. Step 1: hide them from
-  screens; step 2 (a later release): remove them with a patch.
+- **Done (15 Dec 2026):** the old URY daily P and L tables, the page that edited them, unused server calls and
+  the changes to ERPNext's Desk POS page were removed (see docs/CODE_REVIEW.md).
 - Check the 25 places that save to the database in the middle of a request (most are needed, e.g. Fonepay).
 - A JavaScript test runner (Vitest) so the two small front-end test files run; fix the 12 lint warnings.
 
