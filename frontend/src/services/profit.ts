@@ -7,8 +7,14 @@ export interface DayCost {
   expense_date: string;
   branch: string | null;
   title: string;
+  kind: CostKind | null;
   amount: number;
+  /** The ERPNext Journal Entry that puts this cost in the books. */
+  journal_entry: string | null;
 }
+
+export const COST_KINDS = ['Salary', 'Rent', 'Electricity, gas, water', 'Other'] as const;
+export type CostKind = (typeof COST_KINDS)[number];
 
 export interface Profit {
   bills: number;
@@ -31,6 +37,6 @@ const post = async <T>(method: string, args: Record<string, unknown>): Promise<T
 
 export const profitService = {
   profit: (branch: string, start_date: string, end_date: string) => get<Profit>('get_profit', { branch, start_date, end_date }),
-  addCost: (branch: string, values: { title: string; amount: number; expense_date: string }) => post<string>('add_expense', { branch, ...values }),
+  addCost: (branch: string, values: { title: string; kind: CostKind; amount: number; expense_date: string }) => post<string>('add_expense', { branch, ...values }),
   removeCost: (name: string) => post<void>('remove_expense', { name }),
 };

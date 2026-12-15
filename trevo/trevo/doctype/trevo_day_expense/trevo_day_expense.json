@@ -4,23 +4,107 @@
  "creation": "2026-12-14 10:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
- "field_order": ["expense_date", "branch", "title", "amount"],
+ "field_order": [
+  "expense_date",
+  "branch",
+  "title",
+  "kind",
+  "amount",
+  "accounts_section",
+  "company",
+  "expense_account",
+  "journal_entry"
+ ],
  "fields": [
-  {"fieldname": "expense_date", "fieldtype": "Date", "in_list_view": 1, "label": "Date", "reqd": 1},
-  {"fieldname": "branch", "fieldtype": "Link", "in_list_view": 1, "label": "Branch", "options": "Branch"},
-  {"fieldname": "title", "fieldtype": "Data", "in_list_view": 1, "label": "What for", "reqd": 1},
-  {"fieldname": "amount", "fieldtype": "Currency", "in_list_view": 1, "label": "Amount", "reqd": 1}
+  {
+   "fieldname": "expense_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Branch",
+   "options": "Branch"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "What for",
+   "reqd": 1
+  },
+  {
+   "default": "Other",
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "Salary\nRent\nElectricity, gas, water\nOther"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount",
+   "reqd": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "accounts_section",
+   "fieldtype": "Section Break",
+   "label": "In the books"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "description": "Chosen from the kind. An accountant can change it; the journal entry is then made again.",
+   "fieldname": "expense_account",
+   "fieldtype": "Link",
+   "label": "Expense account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "label": "Journal entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1,
+   "search_index": 1
+  }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-14 10:00:00.000000",
+ "modified": "2026-12-14 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Trevo",
  "name": "Trevo Day Expense",
  "owner": "Administrator",
  "permissions": [
-  {"create": 1, "delete": 1, "read": 1, "report": 1, "role": "System Manager", "write": 1},
-  {"create": 1, "delete": 1, "read": 1, "report": 1, "role": "Trevo Manager", "write": 1}
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Trevo Manager",
+   "write": 1
+  }
  ],
  "sort_field": "modified",
  "sort_order": "DESC",

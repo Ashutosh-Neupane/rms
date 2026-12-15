@@ -1,7 +1,8 @@
 """Simple profit report: sales (no VAT) - food used - food wasted - daily costs.
 
 Calculated live from paid bills, recipes and costs the manager types in.
-Nothing here needs Frappe Desk.
+Nothing here needs Frappe Desk. Each cost is also a Journal Entry (see Trevo Day Expense),
+so ERPNext's Profit and Loss shows the same costs.
 """
 
 import frappe
@@ -65,7 +66,7 @@ def get_profit(start_date, end_date, branch=None):
 			"expense_date": ["between", [start, end]],
 			**({"branch": ["in", branches or [""]]} if branches is not None else {}),
 		},
-		fields=["name", "expense_date", "branch", "title", "amount"],
+		fields=["name", "expense_date", "branch", "title", "kind", "amount", "journal_entry"],
 		order_by="expense_date desc, creation desc",
 	)
 	costs = sum(flt(e.amount) for e in expenses)
@@ -86,7 +87,7 @@ def get_profit(start_date, end_date, branch=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def add_expense(title, amount, expense_date=None, branch=None):
+def add_expense(title, amount, expense_date=None, branch=None, kind=None):
 	_check_manager()
 	amount = flt(amount)
 	if amount <= 0:
@@ -100,6 +101,7 @@ def add_expense(title, amount, expense_date=None, branch=None):
 		{
 			"doctype": "Trevo Day Expense",
 			"title": title.strip(),
+			"kind": kind or "Other",
 			"amount": amount,
 			"expense_date": getdate(expense_date) if expense_date else getdate(),
 			"branch": branch,

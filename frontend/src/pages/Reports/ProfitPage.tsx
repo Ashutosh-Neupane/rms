@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { endOfDay, startOfMonth } from 'date-fns';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatCurrency, parseFrappeError } from '@trevo/core';
-import { Button, EmptyState, Input, PageHeader, StatCard, cn, showToast } from '@trevo/ui';
+import { Button, EmptyState, Input, PageHeader, Select, SelectItem, StatCard, cn, showToast } from '@trevo/ui';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { Field, NumberField } from '../../components/stock/fields';
 import { toApiDate } from '../../lib/reportDate';
-import { profitService, type Profit } from '../../services/profit';
+import { COST_KINDS, profitService, type CostKind, type Profit } from '../../services/profit';
 
 function Line({ label, hint, amount, minus, strong }: { label: string; hint?: string; amount: number; minus?: boolean; strong?: boolean }) {
   return (
@@ -24,6 +24,7 @@ function Line({ label, hint, amount, minus, strong }: { label: string; hint?: st
 
 function CostForm({ branch, onClose, onSaved }: { branch: string; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState('');
+  const [kind, setKind] = useState<CostKind>('Other');
   const [amount, setAmount] = useState('');
   const [day, setDay] = useState(() => toApiDate(new Date()));
   const [saving, setSaving] = useState(false);
@@ -32,7 +33,7 @@ function CostForm({ branch, onClose, onSaved }: { branch: string; onClose: () =>
   const save = async () => {
     setSaving(true);
     try {
-      await profitService.addCost(branch, { title: title.trim(), amount: Number(amount), expense_date: day });
+      await profitService.addCost(branch, { title: title.trim(), kind, amount: Number(amount), expense_date: day });
       showToast.success('Cost saved');
       onSaved();
     } catch (err) {
@@ -57,6 +58,13 @@ function CostForm({ branch, onClose, onSaved }: { branch: string; onClose: () =>
       <div className="space-y-4">
         <Field label="What for" htmlFor="cost-title" hint="For example: Staff salary, Rent, Electricity, Gas">
           <Input id="cost-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </Field>
+        <Field label="Kind" htmlFor="cost-kind" hint="Puts the cost in the right account in your books">
+          <Select id="cost-kind" value={kind} onValueChange={(v) => setKind(v as CostKind)}>
+            {COST_KINDS.map((k) => (
+              <SelectItem key={k} value={k}>{k}</SelectItem>
+            ))}
+          </Select>
         </Field>
         <Field label="Amount" htmlFor="cost-amount">
           <NumberField id="cost-amount" value={amount} onChange={setAmount} suffix="Rs" />
@@ -137,7 +145,11 @@ export function ProfitPage() {
                 <li key={e.name} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-gray-900">{e.title}</p>
-                    <p className="text-xs text-gray-500">{e.expense_date}</p>
+                    <p className="text-xs text-gray-500">
+                      {e.expense_date}
+                      {e.kind ? ` · ${e.kind}` : ''}
+                      {e.journal_entry ? ' · in the books' : ' · not in the books yet'}
+                    </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="tabular-nums">{formatCurrency(e.amount)}</span>

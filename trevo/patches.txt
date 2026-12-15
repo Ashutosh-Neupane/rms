@@ -20,3 +20,4 @@ trevo.patches.v2_0.trevo_print_formats
 trevo.patches.v2_0.trevo_kot_series_rename
 trevo.patches.v2_0.trevo_payment_first
 trevo.patches.v2_0.trevo_recipes_stock
+trevo.patches.v2_0.trevo_day_expense_journal
