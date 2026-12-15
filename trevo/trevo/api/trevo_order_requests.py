@@ -59,6 +59,12 @@ def add_items_to_order(invoice, items, client_request_id=None):
 		frappe.throw(_("This order is already billed or closed. Start a new order for these dishes."))
 
 	new_items = json.loads(items) if isinstance(items, str) else items
+	if not isinstance(new_items, list) or not new_items:
+		frappe.throw(_("Add at least one dish."))
+	for it in new_items:
+		# only adds: a negative "added" dish would quietly take one off the order
+		if not isinstance(it, dict) or flt(it.get("qty")) <= 0:
+			frappe.throw(_("Each added dish needs a quantity more than zero."))
 	merged = {}
 	for row in doc.items:
 		key = (row.item_code, (row.get("comment") or "").strip())

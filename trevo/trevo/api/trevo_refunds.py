@@ -129,8 +129,9 @@ def _load_refundable_invoice(invoice_name, lock=False):
 	age_days = (getdate() - getdate(invoice.posting_date)).days
 	if age_days < 0 or age_days > REFUND_WINDOW_DAYS:
 		frappe.throw(_("A bill can be returned for up to 7 days after it was paid."))
-	if not invoice.consolidated_invoice:
-		frappe.throw(_("This bill is still being prepared. Try again in a moment."))
+	# The bill need not be a Sales Invoice yet. A refund is a POS Invoice return; at day close ERPNext merges
+	# a bill and its refund of the same session into a Sales Invoice and a credit note against it, and a refund
+	# of an earlier day's bill into a credit note against that day's Sales Invoice.
 
 	profile, opening = _current_opening(invoice)
 	return invoice, profile, opening
@@ -381,8 +382,11 @@ def _build_return_doc(
 	if not return_doc.items:
 		frappe.throw(_("Choose at least one dish to return."))
 
-	return_doc.posting_date = getdate()
-	return_doc.posting_time = now_datetime().strftime("%H:%M:%S")
+	# Full time, fractions of a second included: ERPNext refuses a return timed before its bill, and a bill
+	# paid at 07:35:52.4 is "after" a refund written as 07:35:52 in the same second.
+	now = now_datetime()
+	return_doc.posting_date = now.date()
+	return_doc.posting_time = now.strftime("%H:%M:%S.%f")
 	return_doc.pos_profile = profile.name
 	return_doc.branch = source.branch
 	return_doc.cashier = frappe.session.user

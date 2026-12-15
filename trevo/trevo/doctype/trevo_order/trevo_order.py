@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import json
+import math
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -136,7 +137,7 @@ def merge_tables_batch(anchor_table, tables):
         cluster
     )
 
-    frappe.db.commit()
+    # no commit: Frappe commits at the end of the request, so a later failure undoes this too
 
     return True
 def _append_merged_partner(table_name, partner):
@@ -380,7 +381,7 @@ def release_merge_cluster_tables(table_or_tables):
             update_modified=False,
         )
 
-    frappe.db.commit()
+    # no commit: Frappe commits at the end of the request, so a later failure undoes this too
 
 def release_tables_if_settled(restaurant_table, custom_merged_tables=None, ignore=()):
     """Free a table (and its merged partners) only when no other unpaid bill is left on it,
@@ -487,7 +488,7 @@ def unmerge_tables(table):
             None,
         )
 
-    frappe.db.commit()
+    # no commit: Frappe commits at the end of the request, so a later failure undoes this too
 
     return True
 
@@ -869,6 +870,10 @@ def price_items_for_invoice(items, price_list, pos_profile, branch, menu):
     priced_items = []
 
     for d in items:
+        # A negative line would lower the bill (and stock and reports) while the total stays positive.
+        qty = flt(d.get("qty"))
+        if not math.isfinite(qty) or qty <= 0:
+            frappe.throw(_("The quantity of {0} must be more than zero.").format(d.get("item_name") or d.get("item")))
 
         course = frappe.db.get_value("Trevo Menu Item", {"item": d.get("item"), "parent": menu}, "course")
 
@@ -1959,8 +1964,25 @@ def customer_favourite_item(customer_name):
     return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_order(invoice_id, reason):
+    """Cancel an unpaid order. A paid bill is never cancelled here: it is refunded
+    (trevo_refunds: manager PIN, reason, credit note), so money cannot leave the books unseen."""
+    if not isinstance(invoice_id, str) or not invoice_id.strip():
+        frappe.throw(_("Pick an order to cancel."))
+    reason = reason.strip() if isinstance(reason, str) else ""
+    if not reason:
+        frappe.throw(_("Type why the order is cancelled."))
+
+    # Lock the order first: a payment at the same moment waits, then sees it cancelled (and the other way round).
+    state = frappe.db.get_value("POS Invoice", invoice_id, "docstatus", for_update=True)
+    if state is None:
+        frappe.throw(_("This order no longer exists."))
+    if state == 1:
+        frappe.throw(_("This bill is already paid. Use Refund to give money back."))
+    if state == 2:
+        frappe.throw(_("This order is already cancelled."))
+
     pos_invoice = frappe.get_doc("POS Invoice", invoice_id)
 
     # Authorization gate: the session user must hold cancel rights on this
@@ -1995,27 +2017,14 @@ def cancel_order(invoice_id, reason):
             indicator="orange",
         )
 
-    # Use standard Frappe cancel workflow instead of raw SQL. (A merge once left an
-    # unconditional pos_invoice.cancel() here, which failed for every unpaid order:
-    # Frappe cannot move a draft straight to cancelled.)
-    if pos_invoice.docstatus == 1:
-        # Submitted invoice: cancel through the standard document workflow so
-        # on_cancel hooks run and GL/payment reversals and audit entries are
-        # produced (docstatus=2 on the invoice and its items).
-        pos_invoice.cancel()
-        pos_invoice.db_set("cancel_reason", reason)
-    else:
-        # Draft invoice: Frappe's standard workflow does not allow cancelling
-        # drafts, so update the status directly as before.
-        frappe.db.sql("""
-            UPDATE `tabPOS Invoice Item`
-            SET docstatus = 2
-            WHERE parent = %s
-        """, (invoice_id,))
-
-        frappe.db.set_value("POS Invoice", invoice_id, "docstatus", 2)
-        frappe.db.set_value("POS Invoice", invoice_id, "status", "Cancelled")
-        frappe.db.set_value("POS Invoice", invoice_id, "cancel_reason", reason)
+    # An unpaid order is a draft, and Frappe cannot move a draft to cancelled through
+    # doc.cancel(). It posted nothing (no ledger, no stock), so marking it cancelled is safe,
+    # and keeps the order and its reason for the cancelled-orders report.
+    item = frappe.qb.DocType("POS Invoice Item")
+    frappe.qb.update(item).set(item.docstatus, 2).where(item.parent == invoice_id).run()
+    frappe.db.set_value(
+        "POS Invoice", invoice_id, {"docstatus": 2, "status": "Cancelled", "cancel_reason": reason}
+    )
 
 # Roles permitted to authorize an additional discount when settling an order.
 DISCOUNT_ALLOWED_ROLES = frozenset(
@@ -2074,6 +2083,17 @@ def _validate_additional_discount(additional_discount, pos_profile):
 @frappe.whitelist()
 def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, buyer_pan=None):
     additionalDiscount = _validate_additional_discount(additionalDiscount, pos_profile)
+
+    # Paid already (double tap, or two cashiers on one bill): say so clearly, take no money twice.
+    # The row lock makes the second of two payments at the same moment wait and then see the first.
+    if invoice:
+        state = frappe.db.get_value("POS Invoice", invoice, "docstatus", for_update=True)
+        if state is None:
+            frappe.throw(_("This order no longer exists."))
+        if state == 1:
+            frappe.throw(_("This bill is already paid."))
+        if state == 2:
+            frappe.throw(_("This order was cancelled."))
 
     order_type =  invoice_name = frappe.get_value("POS Invoice",invoice , "order_type")
     invoice = get_order_invoice(table, invoice, order_type, "Payments")
@@ -2208,21 +2228,21 @@ def cancel_kot(invoice_id):
         items,
     )
 
-    # Set the KOTs associated with the invoice as canceled
-    kot_list = frappe.db.get_list(
+    # Cancel the order's kitchen tickets. The caller (cancel_order) already checked that this user may
+    # cancel this order in this branch; the tickets follow from that, whatever the user's KOT rights
+    # (a manager has none of their own, so before this the ticket stayed live on the kitchen screen).
+    for name in frappe.get_all(
         "Trevo KOT",
         filters={
             "invoice": invoice_id,
             "type": ("in", ("New Order", "Order Modified")),
             "docstatus": 1,
         },
-        fields=("*"),
-    )
-
-    for item in kot_list:
-        kot_doc = frappe.get_doc("Trevo KOT", item.name)
-        kot_doc.docstatus = 2
-        kot_doc.save()
+        pluck="name",
+    ):
+        kot_doc = frappe.get_doc("Trevo KOT", name)
+        kot_doc.flags.ignore_permissions = True
+        kot_doc.cancel()
 
 
 def change_table_in_kot(invoice, new_table, branch):
