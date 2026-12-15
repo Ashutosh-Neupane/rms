@@ -102,6 +102,9 @@ test.describe.serial('a day with three staff', () => {
     await settle(page, 2000);
     const card = page.locator('article').filter({ hasText: 'Buff Steam Momo' }).filter({ hasText: 'T1' }).first();
     await expect(card).toBeVisible();
+    // Restaurant steps: the cook takes the Frappe Workflow step first; the ticket shows it.
+    await card.getByRole('button', { name: 'Start cooking' }).click();
+    await expect(card.getByText('Cooking', { exact: true })).toBeVisible({ timeout: 10_000 });
     await card.getByRole('button', { name: 'Ready', exact: true }).click();
     await settle(page, 1500);
   });
