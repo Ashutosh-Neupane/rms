@@ -6,6 +6,8 @@ import { useAuth } from '../../store/useAuth';
 import {
   ArrowLeft,
   Building2,
+  FileSpreadsheet,
+  ListChecks,
   Map,
   ChefHat,
   ChevronDown,
@@ -55,6 +57,7 @@ const GROUPS: SettingGroup[] = [
     items: [
       { title: 'Restaurant & branches', hint: 'Name, address, logo, branches', to: '/branch', icon: Building2 },
       { title: 'Menu', hint: 'Dishes, prices, photos, variants', to: '/menu', icon: UtensilsCrossed },
+      { title: 'Import menu', hint: 'Add many dishes from a spreadsheet', to: '/settings/import-menu', icon: FileSpreadsheet },
       { title: 'Rooms & floors', hint: 'Dining areas your tables sit in', to: '/room', icon: Map },
       { title: 'Staff', hint: 'Your team, their roles and who sees what', to: '/user', icon: Users },
     ],
@@ -94,6 +97,7 @@ const GROUPS: SettingGroup[] = [
     text: 'Install and try things out',
     tone: 'bg-violet-50 text-violet-700',
     items: [
+      { title: 'Ready to open?', hint: 'What is still missing before a real day', to: '/settings/ready', icon: ListChecks },
       { title: 'Install the app', hint: 'Put Trevo on a phone or computer', to: '/settings/install', icon: Download },
       { title: 'Sample restaurant', hint: 'A starter menu to try, removable any time', to: '/settings/sample', icon: Sparkles },
     ],

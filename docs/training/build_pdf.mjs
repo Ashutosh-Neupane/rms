@@ -55,7 +55,11 @@ const chapters = [
     ${steps(['Tap a card to open the dish.', 'Change the name, price, course, or photo. Tap <b>Change photo</b> to use a new picture.', 'Switch <b>On the menu</b> off to hide a dish everywhere without deleting it.', 'Tap <b>Save changes</b>.'])}
     ${fig('dish', 'Changing a dish: photo, name, price, course, recipe.')}
     <p>Courses (Momo, Drinks, Desserts…) group dishes on the POS and the QR menu. Tap <b>Courses</b>, then <b>Change icon</b> on any course to pick a picture for it.</p>
-    ${fig('courses', 'Courses and their icons.')}`],
+    ${fig('courses', 'Courses and their icons.')}
+    <h3>Many dishes at once</h3>
+    <p>Have your menu in a spreadsheet? Open <b>Settings → Import menu</b>. Save the sheet as a CSV file with the columns <b>Dish</b>, <b>Course</b>, <b>Price</b> and <b>Food type</b> (Veg, Non-Veg or Egg; it may be empty). Tap <b>Example file</b> to see the layout.</p>
+    ${steps(['Tap <b>Choose CSV file</b>.', 'Trevo shows every row and what will happen: <i>New dish</i>, <i>Update</i> (the dish exists, so only its price changes) or <i>Not imported</i> with the reason.', 'Fix the rows marked <i>Not imported</i> in your sheet if you want them, or ignore them.', 'Tap <b>Import</b>. Nothing is saved before this.'])}
+    ${fig('import-menu', 'Import menu: the list is checked first. The red row has a price that is not a number, so it is left out.')}`],
 
   ['2. Set up once: stock and recipes', `
     <p>A <b>recipe</b> says what goes into one dish, for example 5 momos = flour, buff meat, onion. When a bill is paid, Trevo takes those ingredients out of stock by itself. Nobody types anything.</p>
@@ -69,6 +73,12 @@ const chapters = [
     ${fig('tables-setup', 'Tables. Add as many as you have.')}
     ${fig('qr', 'QR codes: print one for each table so guests can see the menu and order.')}
     <p>Pick a role for each person: <b>Manager</b>, <b>Waiter</b>, <b>Cashier</b> or <b>Kitchen</b>. Do not give the manager role to people who do not need it.</p>`],
+
+  ['3b. Before the first real day: Ready to open?', `
+    <p>Open <b>Settings → Ready to open?</b>. Trevo looks at your restaurant and lists what is still missing: your PAN number, real prices, recipes, staff for each role, a recent backup, a secure address for phones, and that background jobs are running.</p>
+    ${fig('ready-to-open', 'Ready to open?: a green tick means done, an amber warning means do it before you open. Tap <b>Fix</b> to go to the right page.')}
+    ${steps(['Work down the amber lines. Each one says what to do and has a <b>Fix</b> button.', 'Tap <b>Check again</b>. The count at the top goes down.', 'When it says <b>Ready to open</b>, do the real-world checks that a screen cannot do: print a bill, use a waiter phone on the shop Wi-Fi and take one full order.'])}
+    ${tip('Grey lines are only good to know, for example VAT being off. They never stop you from opening.')}`],
 
   ['4. Set up once: how food reaches the table', `
     ${fig('workflow', 'Settings → Kitchen to table. Pick the kind of place, then change the steps if you like.')}
@@ -204,6 +214,7 @@ const css = `
 body { font: 11pt/1.5 -apple-system, "Inter", "Segoe UI", sans-serif; color: #1f2937; margin: 0; }
 h1 { font-size: 30pt; margin: 0 0 4mm; color: #064e3b; }
 h2 { font-size: 17pt; color: #065f46; border-bottom: 2px solid #10b981; padding-bottom: 2mm; margin: 0 0 5mm; }
+h3 { font-size: 13pt; color: #065f46; margin: 6mm 0 2mm; }
 .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
 .cover .sub { font-size: 14pt; color: #4b5563; margin-bottom: 14mm; }
 .cover .meta { color: #6b7280; font-size: 10pt; }

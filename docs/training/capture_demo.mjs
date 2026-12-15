@@ -57,6 +57,16 @@ await shot('workflow-hotel', async () => {
 await p.setViewportSize({ width: 1280, height: 800 });
 // the demo is a restaurant: put its steps back
 await ctx.request.post(B + '/api/method/trevo.trevo.api.trevo_kitchen_flow.save_kitchen_flow', { form: { template: 'Restaurant' }, headers: { 'X-Frappe-CSRF-Token': token } });
+await shot('ready-to-open', async () => { await p.setViewportSize({ width: 1280, height: 1100 }); await p.goto(B + '/trevo/settings/ready'); await settle(); });
+await shot('import-menu', async () => {
+  // only checks the file: nothing is imported
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.goto(B + '/trevo/settings/import-menu'); await settle(800);
+  const csv = 'Dish,Course,Price,Food type\nVeg Momo,Momo,160,Veg\nPaneer Tikka,Starters,"420",Veg\nChicken Wings,Starters,480,Non-Veg\nMystery Plate,Starters,lots,\n';
+  await p.getByLabel('Menu file').setInputFiles({ name: 'my-menu.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await p.getByRole('status').waitFor(); await settle(800);
+});
+await p.setViewportSize({ width: 1280, height: 800 });
 await shot('guest-points', async () => { await p.goto(B + '/trevo/settings/guest-points'); await settle(); });
 await shot('payments', async () => { await p.goto(B + '/trevo/settings/payments'); await settle(); });
 await shot('guest-accounts', async () => { await p.goto(B + '/trevo/guest-accounts'); await settle(); });

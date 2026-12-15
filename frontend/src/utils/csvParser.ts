@@ -91,3 +91,43 @@ export function parseMenuCsv(text: string): ParsedMenuRow[] {
 
   return rows;
 }
+
+export interface SheetDish {
+  name: string;
+  course: string;
+  price: string;
+  food_type: string;
+}
+
+const HEADS: Record<keyof SheetDish, string[]> = {
+  name: ['dish', 'dish name', 'name', 'item', 'item name'],
+  course: ['course', 'category', 'group', 'section'],
+  price: ['price', 'rate', 'amount', 'rs'],
+  food_type: ['food type', 'type', 'veg', 'veg/non-veg'],
+};
+
+/**
+ * Reads a dish sheet by its header names (Dish, Course, Price, Food type; common other names work).
+ * Everything stays text: the server checks each row and says what is wrong with it.
+ * Returns the rows and the columns it could not find, so the screen can say so.
+ */
+export function parseDishSheet(text: string): { rows: SheetDish[]; missing: string[] } {
+  const lines = text.replace(/^﻿/, '').split(/\r\n|\r|\n/).filter((line) => line.trim().length > 0);
+  if (lines.length === 0) return { rows: [], missing: [] };
+  const header = parseCsvLine(lines[0]).map((cell) => cell.toLowerCase());
+  const at = (key: keyof SheetDish) => header.findIndex((cell) => HEADS[key].includes(cell));
+  const index = { name: at('name'), course: at('course'), price: at('price'), food_type: at('food_type') };
+  const missing = (['name', 'price'] as const).filter((key) => index[key] === -1).map((key) => (key === 'name' ? 'Dish' : 'Price'));
+  if (missing.length) return { rows: [], missing };
+  const cell = (cells: string[], i: number) => (i === -1 ? '' : (cells[i] ?? '').trim());
+  const rows = lines.slice(1).map((line) => {
+    const cells = parseCsvLine(line);
+    return {
+      name: cell(cells, index.name),
+      course: cell(cells, index.course),
+      price: cell(cells, index.price),
+      food_type: cell(cells, index.food_type),
+    };
+  });
+  return { rows, missing: [] };
+}

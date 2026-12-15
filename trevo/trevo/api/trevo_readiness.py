@@ -1,0 +1,212 @@
+"""Settings → Ready to open?  One list that looks at the site and says what is still missing before a real day.
+
+Each line is {id, group, title, status, detail, to}: status is "ok" (nothing to do), "todo" (do this before you
+open) or "info" (good to know, never blocks). `to` is the React page that fixes it. It only reads; nothing is changed.
+The list is the automatic part of docs/GO_LIVE_CHECKLIST.md section A.
+"""
+
+import os
+import re
+from datetime import datetime
+
+import frappe
+from frappe import _
+from frappe.utils import cint, flt, get_url, today
+
+MANAGER_ROLES = {"System Manager", "Trevo Admin", "Trevo Manager"}
+STAFF_ROLES = (  # role, what the line is called, who to add
+	("Trevo Manager", "Manager", "a manager"),
+	("Trevo Cashier", "Cashier", "a cashier"),
+	("Trevo Captain", "Waiter", "a waiter"),
+	("Trevo Kitchen", "Kitchen", "a kitchen user"),
+)
+PAN = re.compile(r"^\d{9}$")
+BACKUP_MAX_DAYS = 2
+RECIPE_ENOUGH = 0.8  # share of dishes with a recipe that makes Stock and Profit trustworthy
+
+
+def _line(id, group, title, status, detail, to=None):
+	return {"id": id, "group": group, "title": title, "status": status, "detail": detail, "to": to}
+
+
+def _check_manager():
+	if frappe.session.user != "Administrator" and not (MANAGER_ROLES & set(frappe.get_roles())):
+		frappe.throw(_("Only managers can see this list."), frappe.PermissionError)
+
+
+def _restaurant():
+	return frappe.db.get_value("Trevo Restaurant", {}, ["name", "company", "branch"], as_dict=True)
+
+
+# --------------------------------------------------------------------------------------------- the checks
+
+
+def _restaurant_checks(rest):
+	g = "Your restaurant"
+	if not rest:
+		return [_line("restaurant", g, "Add your restaurant", "todo", "No restaurant is set up yet.", "/branch")]
+	out = []
+	pan = (frappe.db.get_value("Company", rest.company, "tax_id") or "").strip()
+	if PAN.match(pan):
+		out.append(_line("pan", g, "PAN number", "ok", f"PAN {pan} is on the bills.", "/branch"))
+	else:
+		out.append(_line("pan", g, "PAN number", "todo", "Type your 9-digit PAN. The tax office registers and the bills need it.", "/branch"))
+
+	from trevo.trevo.api.trevo_tax import get_tax_settings
+
+	tax = get_tax_settings()
+	if tax["mode"] == "off":
+		out.append(_line("vat", g, "VAT", "info", "VAT is off. Switch it on if your restaurant is VAT registered.", "/settings/tax"))
+	else:
+		how = "inside the prices" if tax["mode"] == "included" else "added on top"
+		out.append(_line("vat", g, "VAT", "ok", f"VAT {flt(tax['rate']):g}% is {how}.", "/settings/tax"))
+
+	tables = frappe.db.count("Trevo Table", {"restaurant": rest.name}) if frappe.get_meta("Trevo Table").has_field("restaurant") else frappe.db.count("Trevo Table")
+	out.append(
+		_line("tables", g, "Tables", "ok" if tables else "todo", f"{tables} tables." if tables else "Add your tables (or the sample restaurant to try).", "/room")
+	)
+	kitchens = frappe.db.count("Trevo Production Unit", {"disable": 0})
+	out.append(
+		_line("kitchens", g, "Kitchen", "ok" if kitchens else "todo", f"{kitchens} kitchen(s)." if kitchens else "Add the kitchen where tickets are cooked.", "/production-unit")
+	)
+	return out
+
+
+def _menu_checks():
+	g = "Menu and stock"
+	out = []
+	if frappe.db.exists("Trevo Sample Record", {"ref_doctype": "Item"}):
+		out.append(_line("sample", g, "Sample dishes", "todo", "The sample menu is still in. Put your own dishes in, then remove the sample.", "/settings/sample"))
+	else:
+		out.append(_line("sample", g, "Sample dishes", "ok", "No sample dishes left.", "/settings/sample"))
+
+	dishes = frappe.get_all("Trevo Menu Item", filters={"disabled": 0}, fields=["item", "rate"])
+	if not dishes:
+		out.append(_line("menu", g, "Menu", "todo", "No dishes yet.", "/menu"))
+		return out
+	free = [d for d in dishes if flt(d.rate) <= 0]
+	out.append(
+		_line(
+			"menu",
+			g,
+			"Menu prices",
+			"todo" if free else "ok",
+			f"{len(free)} of {len(dishes)} dishes have no price." if free else f"{len(dishes)} dishes, all with a price. Check they are your real prices.",
+			"/menu",
+		)
+	)
+
+	with_recipe = set(
+		frappe.get_all("BOM", filters={"docstatus": 1, "is_active": 1, "is_default": 1, "item": ["in", [d.item for d in dishes]]}, pluck="item")
+	)
+	share = len(with_recipe) / len(dishes)
+	out.append(
+		_line(
+			"recipes",
+			g,
+			"Recipes",
+			"ok" if share >= RECIPE_ENOUGH else "todo",
+			f"{len(with_recipe)} of {len(dishes)} dishes have a recipe."
+			+ ("" if share >= RECIPE_ENOUGH else " Add recipes so Stock and Profit can be trusted."),
+			"/stock?tab=recipes",
+		)
+	)
+	return out
+
+
+def _staff_checks():
+	g = "People"
+	out = []
+	for role, name, label in STAFF_ROLES:
+		users = frappe.db.sql(
+			"""SELECT COUNT(DISTINCT u.name) FROM `tabUser` u JOIN `tabHas Role` r ON r.parent = u.name
+			WHERE u.enabled = 1 AND u.name NOT IN ('Administrator', 'Guest') AND r.role = %s""",
+			role,
+		)[0][0]
+		out.append(
+			_line(f"role-{role}", g, f"{name} sign-in", "ok" if users else "todo", f"{users} user(s)." if users else f"Add {label}.", "/user")
+		)
+	return out
+
+
+def _money_checks(rest):
+	g = "Money and the day"
+	out = []
+	from trevo.trevo.api.trevo_fonepay import get_config
+
+	if cint(get_config()["enabled"]):
+		out.append(_line("fonepay", g, "Fonepay", "ok", "Fonepay is on.", "/settings/payments"))
+	else:
+		out.append(_line("fonepay", g, "Fonepay", "info", "Fonepay is off. Switch it on after your bank gives test access.", "/settings/payments"))
+
+	if rest:
+		from trevo.trevo.api.trevo_business_day import day_end_hour
+
+		hour = day_end_hour(rest.branch)
+		out.append(_line("day-end", g, "Day end", "info", f"The business day ends at {hour:02d}:00. Change it if you close late.", "/settings/day-end"))
+
+	try:
+		from erpnext.accounts.utils import get_fiscal_year
+
+		get_fiscal_year(today(), company=rest.company if rest else None)
+		out.append(_line("fiscal", g, "Fiscal year", "ok", "Today is inside a fiscal year.", None))
+	except Exception:
+		frappe.clear_last_message()
+		out.append(_line("fiscal", g, "Fiscal year", "todo", "Today is not inside any fiscal year, so bills cannot be made. Ask your accountant to add it.", None))
+	return out
+
+
+def newest_backup_age_days():
+	"""Days since the newest database backup of this site, or None when there is none."""
+	folder = frappe.get_site_path("private", "backups")
+	newest = 0
+	if os.path.isdir(folder):
+		for name in os.listdir(folder):
+			if name.endswith("-database.sql.gz") or name.endswith(".sql.gz"):
+				newest = max(newest, os.path.getmtime(os.path.join(folder, name)))
+	if not newest:
+		return None
+	return (datetime.now() - datetime.fromtimestamp(newest)).total_seconds() / 86400
+
+
+def _server_checks():
+	g = "The server"
+	out = []
+	age = newest_backup_age_days()
+	if age is None:
+		out.append(_line("backup", g, "Backup", "todo", "No backup found. Ask your technician to make one and to schedule them.", None))
+	elif age > BACKUP_MAX_DAYS:
+		out.append(_line("backup", g, "Backup", "todo", f"The newest backup is {age:.0f} days old.", None))
+	else:
+		out.append(_line("backup", g, "Backup", "ok", "A backup was made in the last 2 days.", None))
+
+	url = get_url()
+	local = re.match(r"^https?://(localhost|127\.|10\.|192\.168\.|[^/]*\.localhost)", url) is not None
+	if url.startswith("https://") or local:
+		out.append(_line("https", g, "Secure address", "ok" if url.startswith("https://") else "info", "Phones open Trevo over https." if url.startswith("https://") else "You are on a local test address. Real phones need https.", "/settings/install"))
+	else:
+		out.append(_line("https", g, "Secure address", "todo", "Phones need https for Add to home screen and the camera. Ask your technician to set it up.", "/settings/install"))
+
+	from frappe.utils.scheduler import is_scheduler_inactive
+
+	if is_scheduler_inactive():
+		out.append(_line("scheduler", g, "Background jobs", "todo", "Background jobs are paused: Fonepay re-checks, stock updates and reminders will not run.", None))
+	else:
+		out.append(_line("scheduler", g, "Background jobs", "ok", "Background jobs are running.", None))
+	return out
+
+
+@frappe.whitelist(methods=["GET"])
+def get_readiness():
+	"""Everything to check before the first real day, in groups, with how many are left."""
+	_check_manager()
+	rest = _restaurant()
+	lines = [*_restaurant_checks(rest), *_menu_checks(), *_staff_checks(), *_money_checks(rest), *_server_checks()]
+	todo = sum(1 for x in lines if x["status"] == "todo")
+	return {
+		"lines": lines,
+		"todo": todo,
+		"done": sum(1 for x in lines if x["status"] == "ok"),
+		"total": len(lines),
+		"ready": todo == 0,
+	}

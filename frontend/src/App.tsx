@@ -22,6 +22,8 @@ import { GuestPointsPage } from './pages/Settings/GuestPointsPage';
 import { GuestAccountsPage } from './pages/GuestAccountsPage';
 import { InstallPage } from './pages/Settings/InstallPage';
 import { TaxPage } from './pages/Settings/TaxPage';
+import { ReadyPage } from './pages/Settings/ReadyPage';
+import { ImportMenuPage } from './pages/Settings/ImportMenuPage';
 import { SamplePage } from './pages/Settings/SamplePage';
 import { WorkflowPage } from './pages/Settings/WorkflowPage';
 import { ReportAccessPage } from './pages/Settings/ReportAccessPage';
@@ -164,6 +166,8 @@ function App() {
           <Route path="settings/guest-points" element={<GuestPointsPage />} />
           <Route path="settings/install" element={<InstallPage />} />
           <Route path="settings/tax" element={<TaxPage />} />
+          <Route path="settings/ready" element={<ReadyPage />} />
+          <Route path="settings/import-menu" element={<ImportMenuPage />} />
           <Route path="settings/sample" element={<SamplePage />} />
           <Route path="settings/workflow" element={<WorkflowPage />} />
           <Route path="settings/payments" element={<PaymentsSettingsPage />} />
