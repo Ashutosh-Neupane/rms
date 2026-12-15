@@ -41,6 +41,8 @@ ALL_KINDS = (*KINDS, *FREE_KINDS, *BILL_KINDS)
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 CLOCK = "custom_offer_clock"
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+CODE = re.compile(r"^[A-Z0-9][A-Z0-9-]{2,19}$")  # what a guest can type: WELCOME10, EID-2083
+POS_STAFF = {"System Manager", "Trevo Admin", "Trevo Manager", "Trevo Cashier", "Trevo Captain"}
 
 
 def ensure_custom_fields():
@@ -121,8 +123,22 @@ def _kind(doc):
 	return KIND_OF.get(doc.rate_or_discount, "percent")
 
 
-def _offer(doc):
+def _coupons_of(rules):
+	"""{pricing rule: Coupon Code row} for these rules, in one query."""
+	if not rules:
+		return {}
+	rows = frappe.get_all(
+		"Coupon Code",
+		filters={"pricing_rule": ("in", list(rules))},
+		fields=["name", "coupon_code", "maximum_use", "used", "pricing_rule"],
+	)
+	return {r.pricing_rule: r for r in rows}
+
+
+def _offer(doc, coupons=None):
 	kind = _kind(doc)
+	coupons = _coupons_of([doc.name]) if coupons is None else coupons
+	coupon = coupons.get(doc.name) if cint(doc.get("coupon_code_based")) else None
 	value = flt(doc.get(VALUE_FIELD[kind])) if kind in KINDS else flt(doc.discount_percentage) if kind == "bill_percent" else 0
 	return {
 		"name": doc.name,
@@ -138,6 +154,9 @@ def _offer(doc):
 		"get": cint(doc.free_qty) if doc.price_or_product_discount == "Product" else 0,
 		"free_dish": doc.free_item if kind in ("free_dish", "bill_free") else None,
 		"min_amount": flt(doc.min_amt) if kind in BILL_KINDS else 0,
+		"coupon": coupon.coupon_code if coupon else None,
+		"coupon_uses": cint(coupon.maximum_use) if coupon else 0,
+		"coupon_used": cint(coupon.used) if coupon else 0,
 		**_read_condition(doc.condition),
 	}
 
@@ -186,7 +205,42 @@ def get_offers(branch=None):
 		pluck="name",
 		order_by="disable asc, modified desc",
 	)
-	return [_offer(frappe.get_doc("Pricing Rule", n)) for n in names]
+	coupons = _coupons_of(names)
+	return [_offer(frappe.get_doc("Pricing Rule", n), coupons) for n in names]
+
+
+def _clean_code(code):
+	"""The code in capitals, or None when empty or not a code a guest could type."""
+	code = code.strip().upper() if isinstance(code, str) else ""
+	return code if CODE.match(code) else None
+
+
+def _sync_coupon(rule, code, uses):
+	"""Keep the ERPNext Coupon Code of this offer in line with the code typed on the Offers page."""
+	have = frappe.db.get_value("Coupon Code", {"pricing_rule": rule.name}, ["name", "coupon_code", "used"], as_dict=True)
+	if have and (not code or have.coupon_code != code):
+		if have.used:
+			frappe.throw(_("The code {0} was already used, so it cannot be changed. Switch the offer off and make a new one.").format(have.coupon_code))
+		frappe.delete_doc("Coupon Code", have.name, ignore_permissions=True)
+		have = None
+	if not code:
+		return
+	if not have and (frappe.db.exists("Coupon Code", {"coupon_code": code}) or frappe.db.exists("Coupon Code", code)):
+		frappe.throw(_("The code {0} is already used by another offer.").format(code))
+	coupon = frappe.get_doc("Coupon Code", have.name) if have else frappe.new_doc("Coupon Code")
+	coupon.update(
+		{
+			"coupon_name": code,
+			"coupon_code": code,
+			"coupon_type": "Promotional",
+			"pricing_rule": rule.name,
+			"valid_from": rule.valid_from,
+			"valid_upto": rule.valid_upto,
+			"maximum_use": uses,
+		}
+	)
+	coupon.flags.ignore_permissions = True
+	coupon.save()
 
 
 def _dish(name, label):
@@ -213,6 +267,8 @@ def save_offer(
 	days=None,
 	from_time=None,
 	to_time=None,
+	coupon=None,
+	coupon_uses=None,
 ):
 	"""Add an offer, or change one (`name`). See the module notes for the kinds."""
 	_check_manager()
@@ -264,6 +320,15 @@ def save_offer(
 	if from_time and (not HHMM.match(str(from_time)) or not HHMM.match(str(to_time)) or from_time == to_time):
 		frappe.throw(_("Times look like 16:00, and the end differs from the start."))
 
+	code = _clean_code(coupon)
+	if coupon and not code:
+		frappe.throw(_("A code is 3 to 20 letters, numbers or dashes, for example WELCOME10."))
+	if code and kind in (*FREE_KINDS, "bill_free"):
+		frappe.throw(_("A code works with money-off offers. For free dishes, make the offer without a code."))
+	uses = cint(coupon_uses)
+	if uses < 0:
+		frappe.throw(_("How many times a code can be used cannot be negative."))
+
 	doc = _own(name, company) if name else frappe.new_doc("Pricing Rule")
 	product = kind in (*FREE_KINDS, "bill_free")
 	doc.update(
@@ -291,11 +356,13 @@ def save_offer(
 			"valid_from": valid_from or None,
 			"valid_upto": valid_upto or None,
 			"condition": _condition(days, from_time, to_time),
+			"coupon_code_based": 1 if code else 0,
 		}
 	)
 	doc.set("items", [{"item_code": d} for d in dishes])
 	doc.flags.ignore_permissions = True
 	doc.save()
+	_sync_coupon(doc, code, uses)
 	return _offer(doc)
 
 
@@ -319,3 +386,78 @@ def delete_offer(name, branch=None):
 		frappe.clear_last_message()
 		frappe.throw(_("Bills already used this offer, so it stays on record. Switch it off instead."))
 	return {"deleted": doc.name}
+
+
+# ------------------------------------------------------------------ a code on the bill
+
+
+def _bill_for_code(invoice):
+	if not isinstance(invoice, str) or not invoice:
+		frappe.throw(_("Pick the bill first."))
+	doc = frappe.get_doc("POS Invoice", invoice)
+	if not (POS_STAFF & set(frappe.get_roles())) or not frappe.has_permission("POS Invoice", "write", doc=doc):
+		frappe.throw(_("You may not change this bill."), frappe.PermissionError)
+	if doc.docstatus != 0:
+		frappe.throw(_("This bill is already paid or cancelled."))
+	return doc
+
+
+def _numbers(doc):
+	return (flt(doc.grand_total, 2), flt(doc.discount_amount, 2), flt(doc.net_total, 2))
+
+
+def _code_state(doc):
+	coupon = doc.get("coupon_code")
+	rule = frappe.db.get_value("Coupon Code", coupon, "pricing_rule") if coupon else None
+	return {
+		"code": frappe.db.get_value("Coupon Code", coupon, "coupon_code") if coupon else None,
+		"title": frappe.db.get_value("Pricing Rule", rule, "title") if rule else None,
+		"grand_total": flt(doc.grand_total),
+		"discount_amount": flt(doc.discount_amount),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def apply_coupon(invoice, code):
+	"""The cashier types a guest's code. It sticks to the open bill only if it really lowers it."""
+	from erpnext.accounts.doctype.pricing_rule.utils import validate_coupon_code
+
+	typed = _clean_code(code)
+	if not typed:
+		frappe.throw(_("Type the code exactly as the guest has it."))
+	doc = _bill_for_code(invoice)
+	name = frappe.db.get_value("Coupon Code", {"coupon_code": typed}, "name")
+	if not name:
+		frappe.throw(_("The code {0} is not known. Check the letters and numbers.").format(typed), title=_("Code not found"))
+	validate_coupon_code(name, doc.customer)
+	rule = frappe.db.get_value("Coupon Code", name, "pricing_rule", as_dict=False)
+	row = frappe.db.get_value("Pricing Rule", rule, ["disable", "company"], as_dict=True) if rule else None
+	if not row or row.disable or row.company != doc.company:
+		frappe.throw(_("The offer behind {0} is switched off.").format(typed), title=_("Offer is off"))
+
+	before = _numbers(doc)
+	doc.coupon_code = name
+	doc.save()
+	if _numbers(doc) == before:
+		doc.coupon_code = None
+		doc.save()
+		frappe.throw(
+			_("{0} gives nothing on this bill yet. Check the smallest bill amount, the dishes, the days and the hours of the offer.").format(typed),
+			title=_("Code does not apply"),
+		)
+	return _code_state(doc)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_coupon(invoice):
+	"""The code already on this open bill, if any (the payment screen shows it so it can be taken off)."""
+	return _code_state(_bill_for_code(invoice))
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_coupon(invoice):
+	doc = _bill_for_code(invoice)
+	if doc.get("coupon_code"):
+		doc.coupon_code = None
+		doc.save()
+	return _code_state(doc)

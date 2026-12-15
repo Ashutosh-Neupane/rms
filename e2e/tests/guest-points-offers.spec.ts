@@ -47,7 +47,7 @@ async function offersOff(api: APIRequestContext) {
     title: string;
     active: boolean;
   }[];
-  for (const o of offers.filter((o) => ['Lassi week', 'Lassi BOGO'].includes(o.title) && o.active)) {
+  for (const o of offers.filter((o) => ['Lassi week', 'Lassi BOGO', 'Lassi code'].includes(o.title) && o.active)) {
     await call(api, 'trevo.trevo.api.trevo_offers.set_offer_active', {
       name: o.name,
       active: 0,
@@ -158,6 +158,58 @@ test.describe.serial('ERPNext offers and guest points from the manager app', () 
       const free = rows.filter((r) => r.is_free_item);
       expect(free.map((r) => [r.item_code, Number(r.qty), Number(r.amount)])).toEqual([['Lassi', 1, 0]]);
       await cancel(api, inv);
+    } finally {
+      await offersOff(api);
+    }
+  });
+
+  test('an offer with a code: made on the Offers page, the cashier types the code and the bill drops', async ({ browser }) => {
+    const { api, page, profile } = await manager(browser);
+    try {
+      await page.goto('/trevo/settings/offers');
+      await settle(page, 2000);
+      await page.getByRole('button', { name: 'New offer' }).click();
+      await settle(page, 800);
+      await page.getByRole('button', { name: /Percent off dishes/ }).click();
+      await settle(page, 800);
+      await page.locator('#offer-title').fill('Lassi code');
+      await page.locator('#offer-value').fill('10');
+      await page.getByRole('switch', { name: 'Lassi', exact: true }).click();
+      await page.getByRole('switch', { name: 'Guests need a code' }).click();
+      await page.locator('#offer-code').fill('lassi10');
+      await page.locator('#offer-code-uses').fill('5');
+      await page.getByRole('button', { name: 'Save offer' }).click();
+      await settle(page, 2000);
+      await expect(page.getByText('LASSI10').first()).toBeVisible();
+      await expect(page.getByText(/used 0 of 5/)).toBeVisible();
+
+      // no code, no discount
+      const inv = await order(api, profile, [['Lassi', 2]], undefined, TABLE);
+      expect(Number((await bill(api, inv)).items[0].rate)).toBeCloseTo(140, 2);
+
+      await page.goto('/pos/orders');
+      await settle(page, 2500);
+      await page.getByText(`Table ${TABLE}`).first().click();
+      await settle(page, 2000);
+      await page.getByRole('button', { name: 'Payment', exact: true }).click();
+      await settle(page, 1500);
+      const dialog = page.locator('[role=dialog]').last();
+      await dialog.getByLabel('Guest code').fill('WRONG1');
+      await dialog.getByRole('button', { name: 'Use code' }).click();
+      await expect(dialog.getByText(/not known/)).toBeVisible({ timeout: 10_000 });
+      await dialog.getByLabel('Guest code').fill('lassi10');
+      await dialog.getByRole('button', { name: 'Use code' }).click();
+      await expect(dialog.getByText(/applied/)).toBeVisible({ timeout: 10_000 });
+      await expect(dialog.getByText('LASSI10')).toBeVisible();
+      await dialog.getByRole('button', { name: /^Pay / }).click();
+      await settle(page, 5000);
+      await expect(page.locator('body')).toContainText('Payment successful');
+
+      const paid = await bill(api, inv);
+      expect(Number(paid.docstatus)).toBe(1);
+      expect(Number(paid.grand_total)).toBeCloseTo(252, 0); // 2 x 140 less 10%
+      const offers = (await call(api, 'trevo.trevo.api.trevo_offers.get_offers', {}, 'GET')) as { title: string; coupon_used: number }[];
+      expect(offers.find((o) => o.title === 'Lassi code')?.coupon_used).toBe(1);
     } finally {
       await offersOff(api);
     }

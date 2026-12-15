@@ -55,6 +55,11 @@ the fix and passes after it.
   and hours: Trevo stamps each bill with `custom_offer_clock` ("Tue 16:05") before ERPNext checks the rule's
   Condition, which can read nothing else. ERPNext adds free plates as Rs 0 rows; `trevo_order` folds them into the
   kitchen ticket and leaves them out of the "no reducing items" check.
+- **Offers with a code** are the same Pricing Rule with "coupon code based" plus an ERPNext **Coupon Code** (code,
+  dates of the offer, how many times). The cashier types the code on the payment screen (`apply_coupon`); it stays on
+  the open bill only if it really lowers it. ERPNext checks the dates and the limit, counts one use when the bill is
+  paid and does not count again at the day's merge. Free-dish offers cannot have a code (the kitchen would not see
+  the free plate at that moment). A code that was used cannot be changed.
 - **Ways to pay** (Settings → Payments): eSewa, Khalti, card, bank transfer or any other name become an ERPNext
   Mode of Payment with its own Bank ledger and are added to every till. Fonepay stays separate: it needs the
   merchant details from the bank and is confirmed by Fonepay itself.

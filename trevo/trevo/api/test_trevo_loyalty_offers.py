@@ -294,6 +294,125 @@ class TestOffers(Restaurant):
 				self.offer()
 
 
+class TestCoupons(Restaurant):
+	"""An offer that needs a code: an ERPNext Coupon Code tied to a Pricing Rule with "coupon code based"."""
+
+	def offer(self, **kw):
+		args = {"title": "Code offer", "kind": "percent", "value": 10, "dishes": [self.dish], "branch": self.branch, "coupon": "WELCOME10"}
+		args.update(kw)
+		return trevo_offers.save_offer(**args)
+
+	def total(self, bill):
+		return flt(frappe.db.get_value("POS Invoice", bill.name, "grand_total"))
+
+	def test_the_offer_waits_for_its_code(self):
+		offer = self.offer()
+		self.assertEqual((offer["coupon"], offer["coupon_used"]), ("WELCOME10", 0))
+		bill = self.order(qty=2)
+		self.assertAlmostEqual(flt(bill.items[0].rate), flt(self.price), places=2)  # no code, no discount
+		state = trevo_offers.apply_coupon(bill.name, "welcome10")  # capitals do not matter
+		self.assertEqual(state["code"], "WELCOME10")
+		self.assertAlmostEqual(self.total(bill), flt(bill.grand_total) * 0.9, places=1)
+
+	def test_the_code_works_on_a_whole_bill_too(self):
+		self.offer(kind="bill_percent", value=20, min_amount=1, dishes=None)
+		bill = self.order(qty=2)
+		before = self.total(bill)
+		trevo_offers.apply_coupon(bill.name, "WELCOME10")
+		self.assertAlmostEqual(self.total(bill), before * 0.8, places=1)
+
+	def test_taking_the_code_off_gives_the_price_back(self):
+		self.offer()
+		bill = self.order(qty=2)
+		before = self.total(bill)
+		trevo_offers.apply_coupon(bill.name, "WELCOME10")
+		self.assertLess(self.total(bill), before)
+		trevo_offers.remove_coupon(bill.name)
+		self.assertAlmostEqual(self.total(bill), before, places=2)
+		self.assertFalse(frappe.db.get_value("POS Invoice", bill.name, "coupon_code"))
+
+	def test_unknown_and_empty_codes_are_refused(self):
+		self.offer()
+		bill = self.order()
+		for code in ("NOPE123", "", "  ", "a b", None, ["WELCOME10"]):
+			with self.assertRaises(frappe.ValidationError, msg=str(code)):
+				trevo_offers.apply_coupon(bill.name, code)
+
+	def test_a_code_that_gives_nothing_is_not_kept(self):
+		self.offer(kind="bill_percent", value=10, min_amount=100000, dishes=None)
+		bill = self.order()
+		before = self.total(bill)
+		with self.assertRaises(frappe.ValidationError):
+			trevo_offers.apply_coupon(bill.name, "WELCOME10")
+		self.assertFalse(frappe.db.get_value("POS Invoice", bill.name, "coupon_code"))
+		self.assertAlmostEqual(self.total(bill), before, places=2)
+
+	def test_a_switched_off_or_out_of_date_code_is_refused(self):
+		offer = self.offer()
+		trevo_offers.set_offer_active(offer["name"], 0, branch=self.branch)
+		with self.assertRaises(frappe.ValidationError):
+			trevo_offers.apply_coupon(self.order().name, "WELCOME10")
+		trevo_offers.set_offer_active(offer["name"], 1, branch=self.branch)
+		frappe.db.set_value("Coupon Code", "WELCOME10", "valid_upto", add_days(today(), -1))
+		with self.assertRaises(frappe.ValidationError):
+			trevo_offers.apply_coupon(self.order().name, "WELCOME10")
+
+	def test_a_code_with_one_use_is_used_once_and_counted(self):
+		offer = self.offer(coupon_uses=1)
+		self.assertEqual(offer["coupon_uses"], 1)
+		first = self.order()
+		trevo_offers.apply_coupon(first.name, "WELCOME10")
+		self.pay(first)
+		self.assertEqual(frappe.db.get_value("Coupon Code", "WELCOME10", "used"), 1)
+		with self.assertRaises(frappe.ValidationError):
+			trevo_offers.apply_coupon(self.order().name, "WELCOME10")
+		shown = [o for o in trevo_offers.get_offers(self.branch) if o["name"] == offer["name"]][0]
+		self.assertEqual((shown["coupon_used"], shown["coupon_uses"]), (1, 1))
+
+	def test_a_paid_bill_cannot_take_a_code(self):
+		self.offer()
+		bill = self.pay(self.order())
+		with self.assertRaises(frappe.ValidationError):
+			trevo_offers.apply_coupon(bill.name, "WELCOME10")
+
+	def test_bad_codes_and_free_dish_offers_are_refused(self):
+		for kw in ({"coupon": "ab"}, {"coupon": "has space"}, {"coupon": "x" * 21}, {"coupon_uses": -1}, {"kind": "bogo", "buy": 1, "get": 1, "value": 0}):
+			with self.assertRaises(frappe.ValidationError, msg=str(kw)):
+				self.offer(**kw)
+
+	def test_a_code_belongs_to_one_offer_and_a_used_code_stays(self):
+		first = self.offer()
+		with self.assertRaises(frappe.ValidationError):
+			self.offer(title="Another")
+		self.pay_with_code("WELCOME10")
+		with self.assertRaises(frappe.ValidationError):  # used: the code cannot be swapped or removed
+			self.offer(name=first["name"], coupon="OTHER20")
+		with self.assertRaises(frappe.ValidationError):
+			self.offer(name=first["name"], coupon=None)
+
+	def pay_with_code(self, code):
+		bill = self.order()
+		trevo_offers.apply_coupon(bill.name, code)
+		self.pay(bill)
+
+	def test_an_unused_code_can_be_changed_or_removed(self):
+		offer = self.offer()
+		changed = self.offer(name=offer["name"], coupon="EID-2083")
+		self.assertEqual(changed["coupon"], "EID-2083")
+		self.assertFalse(frappe.db.exists("Coupon Code", "WELCOME10"))
+		plain = self.offer(name=offer["name"], coupon=None)
+		self.assertIsNone(plain["coupon"])
+		self.assertFalse(frappe.db.exists("Coupon Code", {"pricing_rule": offer["name"]}))
+		self.assertAlmostEqual(flt(self.order().items[0].rate), flt(self.price) * 0.9, places=2)  # now for everyone
+
+	def test_only_bill_staff_may_use_a_code(self):
+		self.offer()
+		bill = self.order()
+		with patch("frappe.get_roles", return_value=["Trevo Kitchen"]):
+			with self.assertRaises(frappe.PermissionError):
+				trevo_offers.apply_coupon(bill.name, "WELCOME10")
+
+
 class TestPayLater(Restaurant):
 	"""Pay later (guest account): ERPNext partial payment, only on request and only for a named guest."""
 

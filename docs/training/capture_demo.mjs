@@ -22,6 +22,7 @@ async function shot(name, fn) { try { await fn(); await p.screenshot({ path: pat
 const token = await csrf();
 for (const o of [
   { title: 'Momo: buy 1 get 1 free', kind: 'bogo', buy: 1, get: 1, dishes: JSON.stringify(['Veg Momo', 'Buff Steam Momo']) },
+  { title: 'Welcome 10% off', kind: 'bill_percent', value: 10, min_amount: 500, coupon: 'WELCOME10', coupon_uses: 100 },
   { title: 'Happy hour drinks', kind: 'percent', value: 20, dishes: JSON.stringify(['Lassi', 'Coffee', 'Milk Tea']), from_time: '15:00', to_time: '17:00' },
 ]) {
   const have = await (await ctx.request.get(B + '/api/method/trevo.trevo.api.trevo_offers.get_offers', { params: { branch: 'Nepal Street' } })).json();
@@ -33,6 +34,17 @@ await shot('settings', async () => { await p.goto(B + '/trevo/settings'); await 
 await shot('offers', async () => { await p.goto(B + '/trevo/settings/offers'); await settle(); });
 await shot('offer-kinds', async () => { await p.getByRole('button', { name: 'New offer' }).click(); await settle(800); });
 await shot('offer-bogo', async () => { await p.getByRole('button', { name: /Buy 1 get 1 free/ }).first().click(); await settle(800); });
+await shot('offer-code', async () => {
+  await p.goto(B + '/trevo/settings/offers'); await settle();
+  await p.getByRole('button', { name: 'New offer' }).click(); await settle(800);
+  await p.getByRole('button', { name: /Percent off dishes/ }).first().click(); await settle(800);
+  await p.locator('#offer-title').fill('Festival code');
+  await p.locator('#offer-value').fill('15');
+  await p.getByRole('switch', { name: 'Guests need a code' }).click();
+  await p.locator('#offer-code').fill('DASHAIN15');
+  await p.locator('#offer-code-uses').fill('200');
+  await settle(500);
+});
 await shot('workflow-hotel', async () => {
   await ctx.request.post(B + '/api/method/trevo.trevo.api.trevo_kitchen_flow.save_kitchen_flow', { form: { template: 'Hotel or fine dining' }, headers: { 'X-Frappe-CSRF-Token': token } });
   await p.setViewportSize({ width: 1280, height: 1150 }); // tall, so both steps and who taps them show

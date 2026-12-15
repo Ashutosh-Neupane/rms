@@ -153,7 +153,11 @@ const chapters = [
     ${steps(['Tap <b>New offer</b> and pick a kind: Buy 1 get 1, Free dish with a dish, Happy hour, Day of the week, Percent off, Rupees off, Spend and save, or Spend and get a free dish.', 'Pick the dishes (a whole course with one switch).', 'Under <b>When</b>, pick the days and, for happy hour, the hours. Leave the dates empty to run it until you switch it off.', 'Tap <b>Save offer</b>. The switch on the list turns it off and on.'])}
     ${fig('offer-kinds', 'The kinds of offer.')}
     ${fig('offer-bogo', 'Buy 1 get 1: "Guest buys 1, gets 1 free". Buy 2 get 1 works the same way.')}
-    ${tip('Offers are ERPNext Pricing Rules, so the accounts and the IRD registers show the real price and the discount.')}`],
+    <p><b>Offers with a code.</b> For a voucher, a flyer or a message to regular guests, switch on <b>Guests need a code</b> inside a money-off offer (percent off, rupees off, special price, or spend and save). Type a code such as <b>WELCOME10</b> and, if you like, how many times it can be used. Free-dish offers have no code option.</p>
+    ${fig('offer-code', 'An offer that needs a code. The list shows the code and how many times it was used.')}
+    ${steps(['At the till, open the bill and tap <b>Payment</b>.', 'Under <b>Guest code</b>, type the guest\'s code and tap <b>Use code</b>.', 'The bill drops at once and shows <b>applied</b>, with what was saved. Tap <b>Take off</b> if the guest changes their mind.', 'Tap <b>Pay</b> as usual.'])}
+    <p>Trevo says so clearly when a code is not known, has run out, is out of date, or gives nothing on this bill (for example the bill is below the smallest amount). A code counts once per bill, even if the bill is paid in parts or merged into the day's invoice.</p>
+    ${tip('Offers are ERPNext Pricing Rules and codes are ERPNext Coupon Codes, so the accounts and the IRD registers show the real price and the discount.')}`],
 
   ['13. Guest points', `
     <p>Regular guests (with a name and phone, never the walk-in guest) collect points on each bill and spend them on a later bill.</p>

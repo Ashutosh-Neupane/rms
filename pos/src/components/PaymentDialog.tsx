@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, Printer, X, Percent, Coins, QrCode, Gift, NotebookPen } from 'lucide-react';
+import { CheckCircle2, Printer, X, Percent, Coins, QrCode, Gift, NotebookPen, Ticket } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
 import { formatCurrency, call, parseFrappeError } from '@trevo/core';
 import { Button, Input, Dialog, DialogContent, Switch, showToast } from '@trevo/ui';
@@ -70,6 +70,11 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   // Guest points (ERPNext Loyalty Program): what the guest has and how many the cashier uses here.
   const [guestPoints, setGuestPoints] = useState<GuestPoints | null>(null);
   const [pointsInput, setPointsInput] = useState('');
+  // A code the guest gives (ERPNext Coupon Code): once applied the bill's totals come from the server.
+  const [coupon, setCoupon] = useState<{ code: string; title: string | null; grand_total: number; discount_amount: number; saved: number | null } | null>(null);
+  const [codeInput, setCodeInput] = useState('');
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
   // Pay later (guest account): the rest stays owed by this named guest.
   const [payLater, setPayLater] = useState(false);
   const [owedLater, setOwedLater] = useState(0);
@@ -98,8 +103,63 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     };
   }, [customer, posProfile]);
 
+  // A code already on this open bill (the cashier closed the screen before paying) is shown, so it can be taken off.
+  useEffect(() => {
+    let live = true;
+    call
+      .get('trevo.trevo.api.trevo_offers.get_coupon', { invoice })
+      .then((raw) => {
+        const m = (raw as { message?: { code: string | null; title: string | null; grand_total: number; discount_amount: number } })?.message;
+        if (live && m?.code) setCoupon({ code: m.code, title: m.title, grand_total: m.grand_total, discount_amount: m.discount_amount, saved: null });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [invoice]);
+
+  // With a code on the bill, the server's totals win over what the order list knew.
+  const billTotal = coupon ? coupon.grand_total : grandTotal;
+  const billDiscount = coupon ? coupon.discount_amount : discountAmount || 0;
+
+  const applyCode = async () => {
+    const typed = codeInput.trim();
+    if (!typed) return;
+    setCodeBusy(true);
+    setCodeError(null);
+    try {
+      const r = (await call.post('trevo.trevo.api.trevo_offers.apply_coupon', { invoice, code: typed })) as {
+        message: { code: string; title: string | null; grand_total: number; discount_amount: number };
+      };
+      const m = r.message;
+      setCoupon({ ...m, saved: Math.max(0, Math.round((grandTotal - m.grand_total) * 100) / 100) });
+      setAppliedDiscount(m.discount_amount);
+      setCodeInput('');
+      void fetchOrders();
+    } catch (err) {
+      setCodeError(parseFrappeError(err, 'Could not use this code'));
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
+  const removeCode = async () => {
+    setCodeBusy(true);
+    setCodeError(null);
+    try {
+      const r = (await call.post('trevo.trevo.api.trevo_offers.remove_coupon', { invoice })) as { message: { grand_total: number; discount_amount: number } };
+      setCoupon(null);
+      setAppliedDiscount(r.message.discount_amount);
+      void fetchOrders();
+    } catch (err) {
+      setCodeError(parseFrappeError(err, 'Could not take the code off'));
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
   // baseTotal represents the amount before any invoice-level discount (like pricing rule or manual discount)
-  const baseTotal = grandTotal + (discountAmount || 0);
+  const baseTotal = billTotal + billDiscount;
 
   const handleApplyDiscount = () => {
     const value = parseFloat(discountValue);
@@ -339,6 +399,50 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
               </div>
             </div>
           )}
+
+          {/* Code from the guest */}
+          <div className="space-y-2 mb-6 rounded-lg border border-gray-200 p-4">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <Ticket className="w-5 h-5" />
+              Guest code
+            </h3>
+            {coupon ? (
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <p className="text-gray-800">
+                  <span className="rounded bg-green-100 px-1.5 py-0.5 font-mono font-semibold text-green-800">{coupon.code}</span>
+                  {coupon.title ? ` ${coupon.title}` : ''} applied
+                  {coupon.saved ? `, saves ${formatCurrency(coupon.saved)}` : ''}
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={() => void removeCode()} disabled={codeBusy || isProcessing}>
+                  Take off
+                </Button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Input
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void applyCode();
+                  }}
+                  aria-label="Guest code"
+                  placeholder="Type the guest's code"
+                  autoCapitalize="characters"
+                  maxLength={20}
+                  className="flex-1"
+                  disabled={codeBusy || isProcessing}
+                />
+                <Button type="button" variant="outline" onClick={() => void applyCode()} disabled={codeBusy || isProcessing || !codeInput.trim()}>
+                  {codeBusy ? 'Checking…' : 'Use code'}
+                </Button>
+              </div>
+            )}
+            {codeError && (
+              <p role="alert" className="text-sm text-red-600">
+                {codeError}
+              </p>
+            )}
+          </div>
 
           {/* Guest points: only a named guest with points sees this */}
           {guestPoints && guestPoints.points > 0 && maxPoints > 0 && (

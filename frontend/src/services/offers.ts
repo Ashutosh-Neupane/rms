@@ -30,13 +30,32 @@ export interface OfferInput {
   /** HH:MM, both or neither (happy hour). */
   from_time: string | null;
   to_time: string | null;
+  /** A code the guest gives the cashier (money-off offers only); empty: the offer is for everyone. */
+  coupon: string | null;
+  /** How many bills may use the code; 0 = no limit. */
+  coupon_uses: number;
 }
 
 /** An ERPNext Pricing Rule, as the Offers page shows it. */
 export interface Offer extends OfferInput {
   name: string;
   active: boolean;
+  coupon_used: number;
 }
+
+/** A code typed on the payment screen: the bill's new totals. */
+export interface CouponState {
+  code: string | null;
+  title: string | null;
+  grand_total: number;
+  discount_amount: number;
+}
+
+export const couponService = {
+  get: (invoice: string) => get<CouponState>(`${OFFERS}.get_coupon`, { invoice }),
+  apply: (invoice: string, code: string) => post<CouponState>(`${OFFERS}.apply_coupon`, { invoice, code }),
+  remove: (invoice: string) => post<CouponState>(`${OFFERS}.remove_coupon`, { invoice }),
+};
 
 export interface OfferDish {
   item: string;

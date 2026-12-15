@@ -70,6 +70,8 @@ function blank(start: Partial<OfferInput> & { kind: OfferKind }): OfferInput {
     days: ALL_DAYS,
     from_time: null,
     to_time: null,
+    coupon: null,
+    coupon_uses: 0,
     ...start,
   };
 }
@@ -155,6 +157,7 @@ function OfferForm({
   const [f, setF] = useState<OfferInput>(start);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(start.dishes));
   const [limitHours, setLimitHours] = useState(Boolean(start.from_time));
+  const [needsCode, setNeedsCode] = useState(Boolean(start.coupon));
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof OfferInput>(key: K, value: OfferInput[K]) => setF((prev) => ({ ...prev, [key]: value }));
 
@@ -180,7 +183,9 @@ function OfferForm({
                     ? 'Pick at least one day.'
                     : limitHours && (!f.from_time || !f.to_time || f.from_time === f.to_time)
                       ? 'Set the start and end time.'
-                      : null;
+                      : needsCode && (f.coupon ?? '').length < 3
+                        ? 'The code needs at least 3 letters or numbers.'
+                        : null;
 
   const save = async () => {
     setSaving(true);
@@ -189,6 +194,8 @@ function OfferForm({
         ...f,
         title: f.title.trim(),
         dishes: onDishes ? [...picked] : [],
+        coupon: needsCode ? f.coupon : null,
+        coupon_uses: needsCode ? f.coupon_uses : 0,
         from_time: limitHours ? f.from_time : null,
         to_time: limitHours ? f.to_time : null,
       });
@@ -331,6 +338,39 @@ function OfferForm({
           </div>
         </section>
 
+        {f.kind !== 'bogo' && f.kind !== 'free_dish' && f.kind !== 'bill_free' && (
+          <section className="space-y-3">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-gray-900">
+              <Switch
+                checked={needsCode}
+                onCheckedChange={(v: boolean) => {
+                  setNeedsCode(v);
+                  if (!v) setF((p) => ({ ...p, coupon: null, coupon_uses: 0 }));
+                }}
+                aria-label="Guests need a code"
+              />
+              Guests need a code
+            </label>
+            {needsCode && (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Code" htmlFor="offer-code" hint="Letters, numbers, dashes. Example: WELCOME10">
+                  <Input
+                    id="offer-code"
+                    value={f.coupon ?? ''}
+                    maxLength={20}
+                    autoCapitalize="characters"
+                    placeholder="WELCOME10"
+                    onChange={(e) => set('coupon', e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '') || null)}
+                  />
+                </Field>
+                <Field label="Times it can be used" htmlFor="offer-code-uses" hint="Empty: no limit">
+                  <NumberField id="offer-code-uses" value={f.coupon_uses ? String(f.coupon_uses) : ''} onChange={(v) => set('coupon_uses', Number(v))} />
+                </Field>
+              </div>
+            )}
+          </section>
+        )}
+
         {onDishes && (
           <div>
             <p className="mb-1.5 text-sm font-semibold text-gray-900">
@@ -429,6 +469,12 @@ export function OffersPage() {
                 {offer.min_qty > 1 && !FREE.includes(offer.kind) ? `, for ${offer.min_qty} or more` : ''}
               </p>
               <p className="text-xs text-gray-500">{when(offer)}</p>
+              {offer.coupon && (
+                <p className="text-xs font-semibold text-gray-700">
+                  Code <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono">{offer.coupon}</span> · used {offer.coupon_used}
+                  {offer.coupon_uses ? ` of ${offer.coupon_uses}` : ' times'}
+                </p>
+              )}
               {offer.dishes.length > 0 && <p className="truncate text-xs text-gray-500">{offer.dishes.map(name).join(', ')}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
