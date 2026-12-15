@@ -256,36 +256,58 @@ def extras(start, days):
 	print("extras:", done, flush=True)
 
 
+# (kind, what they sell, charges 13% VAT). Fresh vegetables and meat are VAT-free in Nepal; a wholesale shop
+# and a dairy selling butter and paneer charge VAT, so the VAT return has input VAT to claim.
 SUPPLIERS = {
-	"Kalimati Vegetable Traders": ("Vegetables", ["Onion", "Tomato", "Potato", "Cabbage", "Garlic", "Ginger", "Green Chilli", "Coriander", "Lemon"]),
-	"Himalayan Meat House": ("Meat", ["Chicken", "Buff", "Mutton", "Eggs"]),
-	"DDC Dairy Depot": ("Dairy", ["Milk", "Curd", "Paneer", "Butter"]),
-	"Bhatbhateni Wholesale": ("Grocery", ["Rice", "Flour", "Lentils", "Cooking Oil", "Sugar", "Tea Leaves", "Salt", "Momo Masala"]),
+	"Kalimati Vegetable Traders": ("Vegetables", ["Onion", "Tomato", "Potato", "Cabbage", "Garlic", "Ginger", "Green Chilli", "Coriander", "Lemon"], False),
+	"Himalayan Meat House": ("Meat", ["Chicken", "Buff", "Mutton", "Eggs"], False),
+	"DDC Dairy Depot": ("Dairy", ["Milk", "Curd", "Paneer", "Butter"], True),
+	"Bhatbhateni Wholesale": ("Grocery", ["Rice", "Flour", "Lentils", "Cooking Oil", "Sugar", "Tea Leaves", "Salt", "Momo Masala"], True),
 }
 
 
+def purchase_vat_template():
+	"""The company's purchase VAT (13% on top), the one ERPNext made with the company."""
+	return frappe.db.get_value(
+		"Purchase Taxes and Charges Template", {"company": COMPANY, "disabled": 0}, "name", order_by="is_default desc"
+	)
+
+
 def purchases(start, days):
-	"""Weekly supplier bills, so purchase reports have numbers too. Once only."""
+	"""Weekly supplier bills, so purchase reports and the VAT return have numbers too. Safe to run again:
+	a supplier that already has bills is skipped, and bills of a VAT supplier made without VAT are remade."""
+	from erpnext.controllers.accounts_controller import get_taxes_and_charges
 	from trevo.trevo.sample_menu import INGREDIENTS
 
-	if frappe.db.exists("Purchase Invoice", {"company": COMPANY, "docstatus": 1}):
-		return
 	price = {name: p for name, (_unit, p, _open) in INGREDIENTS.items()}
 	codes = {frappe.db.get_value("Item", {"item_name": n}) or n: p for n, p in price.items() if frappe.db.exists("Item", {"item_name": n})}
-	pick = random.Random(11)
 	group = frappe.db.get_value("Supplier Group", {"is_group": 0})
+	template = purchase_vat_template()
 	made = 0
-	for supplier, (_kind, wanted) in SUPPLIERS.items():
+	for supplier, (kind, wanted, vat) in SUPPLIERS.items():
+		if vat and template:
+			for old in frappe.get_all("Purchase Invoice", filters={"supplier": supplier, "docstatus": 1, "total_taxes_and_charges": 0}, pluck="name"):
+				doc = frappe.get_doc("Purchase Invoice", old)
+				doc.flags.ignore_permissions = True
+				doc.cancel()
+				frappe.delete_doc("Purchase Invoice", old, ignore_permissions=True, force=True)
+		if frappe.db.exists("Purchase Invoice", {"supplier": supplier, "docstatus": 1}):
+			continue
 		if not frappe.db.exists("Supplier", supplier):
 			frappe.get_doc({"doctype": "Supplier", "supplier_name": supplier, "supplier_group": group}).insert(ignore_permissions=True)
+		pick = random.Random(supplier)
 		stock = [c for c in codes if any(w.lower() in c.lower() for w in wanted)] or list(codes)
-		for week in range(0, days, 7 if _kind != "Grocery" else 14):
+		for week in range(0, days, 7 if kind != "Grocery" else 14):
 			day = getdate(add_days(start, week + pick.randint(0, 2)))
 			pi = frappe.new_doc("Purchase Invoice")
 			pi.update({"company": COMPANY, "supplier": supplier, "set_posting_time": 1, "posting_date": day, "bill_date": day,
 			           "bill_no": f"{supplier[:3].upper()}-{day:%y%m%d}", "update_stock": 0, "due_date": day})
 			for code in pick.sample(stock, min(len(stock), pick.randint(2, 5))):
 				pi.append("items", {"item_code": code, "qty": pick.randint(5, 40), "rate": codes[code]})
+			if vat and template:
+				pi.taxes_and_charges = template
+				for row in get_taxes_and_charges("Purchase Taxes and Charges Template", template):
+					pi.append("taxes", row)
 			pi.flags.ignore_permissions = True
 			pi.insert()
 			pi.submit()
