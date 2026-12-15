@@ -37,14 +37,18 @@ await shot('offer-bogo', async () => { await p.getByRole('button', { name: /Buy 
 await shot('offer-code', async () => {
   await p.goto(B + '/trevo/settings/offers'); await settle();
   await p.getByRole('button', { name: 'New offer' }).click(); await settle(800);
+  await p.setViewportSize({ width: 1280, height: 1250 }); // tall, so the code boxes show above the buttons
   await p.getByRole('button', { name: /Percent off dishes/ }).first().click(); await settle(800);
   await p.locator('#offer-title').fill('Festival code');
+  await p.getByRole('switch', { name: 'Lassi', exact: true }).click();
   await p.locator('#offer-value').fill('15');
   await p.getByRole('switch', { name: 'Guests need a code' }).click();
   await p.locator('#offer-code').fill('DASHAIN15');
   await p.locator('#offer-code-uses').fill('200');
+  await p.locator('#offer-code-uses').scrollIntoViewIfNeeded();
   await settle(500);
 });
+await p.setViewportSize({ width: 1280, height: 800 });
 await shot('workflow-hotel', async () => {
   await ctx.request.post(B + '/api/method/trevo.trevo.api.trevo_kitchen_flow.save_kitchen_flow', { form: { template: 'Hotel or fine dining' }, headers: { 'X-Frappe-CSRF-Token': token } });
   await p.setViewportSize({ width: 1280, height: 1150 }); // tall, so both steps and who taps them show

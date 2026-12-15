@@ -208,7 +208,16 @@ function OfferForm({
     }
   };
 
-  const kindLabel = TEMPLATES.find((t) => t.start.kind === f.kind)?.title ?? 'Offer';
+  const kindLabel =
+    f.kind === 'percent'
+      ? f.from_time
+        ? 'Happy hour'
+        : f.days.length < 7
+          ? 'Day of the week'
+          : 'Percent off dishes'
+      : f.kind === 'amount' || f.kind === 'price'
+        ? 'Rupees off or special price'
+        : (TEMPLATES.find((t) => t.start.kind === f.kind)?.title ?? 'Offer');
 
   return (
     <SideDrawer
