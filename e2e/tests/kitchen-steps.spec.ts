@@ -13,19 +13,35 @@ async function manager(page: Page) {
   expect(res.ok(), 'manager login').toBeTruthy();
 }
 
-type Flow = { steps: { state: string; action: string; who: string }[]; template: string; workflow: string | null };
+type Flow = {
+  steps: { state: string; action: string; who: string }[];
+  template: string;
+  workflow: string | null;
+  notify_waiter: number;
+  track_delivery: number;
+  serve_before_payment: number;
+};
 const readFlow = async (page: Page) => ((await (await page.request.get(`${FLOW}.get_kitchen_flow`)).json()).message as Flow);
 
 test.describe.serial('Kitchen to table', () => {
   let original: Flow;
 
+  // Put the settings back through the server (not the page), so the next spec sees the same kitchen as before.
   test.afterAll(async ({ browser }) => {
     if (!original) return;
-    const page = await (await browser.newContext()).newPage();
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
     await manager(page);
-    await page.goto('/trevo/settings/workflow');
-    const back = page.getByRole('radio', { name: new RegExp(original.template) });
-    if (await back.count()) await back.first().click();
+    const body = {
+      template: original.template,
+      steps: JSON.stringify(original.steps),
+      notify_waiter: original.notify_waiter,
+      track_delivery: original.track_delivery,
+      serve_before_payment: original.serve_before_payment,
+    };
+    const res = await page.request.post(`${FLOW}.save_kitchen_flow`, { form: body });
+    expect(res.ok(), 'settings put back').toBeTruthy();
+    await ctx.close();
   });
 
   test('pick a kind of place: the steps change and are kept as a Frappe Workflow', async ({ page }) => {
@@ -37,7 +53,7 @@ test.describe.serial('Kitchen to table', () => {
 
     await page.getByRole('radio', { name: /Hotel or fine dining/ }).click();
     await expect.poll(async () => (await readFlow(page)).template, { timeout: 15_000 }).toBe('Hotel or fine dining');
-    await expect(page.getByText('Quality check').first()).toBeVisible();
+    await expect(page.getByPlaceholder('Cooking').nth(1)).toHaveValue('Quality check', { timeout: 10_000 });
     const now = await readFlow(page);
     expect(now.workflow).toBe('Trevo Kitchen Flow');
     expect(now.steps.map((s) => s.state)).toEqual(['Cooking', 'Quality check']);
