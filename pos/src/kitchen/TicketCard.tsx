@@ -177,9 +177,6 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
             <span className="truncate">{next.action}</span>
           </Button>
         )}
-        {!cancel && steps.length > 0 && !next && step && (
-          <span className="flex h-14 flex-1 items-center justify-center border-t border-e text-base font-semibold text-gray-600">{step}</span>
-        )}
         <Button
           disabled={busy || (!cancel && waitingCheck)}
           title={!cancel && waitingCheck ? 'Waiting for the manager’s check' : undefined}
