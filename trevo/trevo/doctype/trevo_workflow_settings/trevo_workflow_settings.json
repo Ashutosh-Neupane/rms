@@ -5,21 +5,67 @@
  "issingle": 1,
  "engine": "InnoDB",
  "creation": "2026-12-10 10:00:00.000000",
- "modified": "2026-12-10 10:00:00.000000",
+ "modified": "2026-12-15 13:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "description": "How food moves from the kitchen to the guest: simple or strict.",
- "field_order": ["preset", "notify_waiter", "track_delivery", "serve_before_payment"],
+ "field_order": [
+  "preset",
+  "notify_waiter",
+  "track_delivery",
+  "serve_before_payment",
+  "kitchen_steps"
+ ],
  "fields": [
-  {"fieldname": "preset", "fieldtype": "Select", "label": "Preset", "options": "Simple cafe\nRestaurant\nHotel strict\nCustom", "default": "Restaurant"},
-  {"fieldname": "notify_waiter", "fieldtype": "Check", "label": "Tell the waiter when the kitchen marks Ready", "default": "1"},
-  {"fieldname": "track_delivery", "fieldtype": "Check", "label": "Waiter confirms the food reached the table", "default": "1"},
-  {"fieldname": "serve_before_payment", "fieldtype": "Check", "label": "Payment only after the food is served", "default": "0"}
+  {
+   "fieldname": "preset",
+   "fieldtype": "Select",
+   "label": "Preset",
+   "options": "Counter or cafe\nRestaurant\nHotel or fine dining\nTakeaway and delivery\nSimple cafe\nHotel strict\nCustom",
+   "default": "Restaurant"
+  },
+  {
+   "fieldname": "notify_waiter",
+   "fieldtype": "Check",
+   "label": "Tell the waiter when the kitchen marks Ready",
+   "default": "1"
+  },
+  {
+   "fieldname": "track_delivery",
+   "fieldtype": "Check",
+   "label": "Waiter confirms the food reached the table",
+   "default": "1"
+  },
+  {
+   "fieldname": "serve_before_payment",
+   "fieldtype": "Check",
+   "label": "Payment only after the food is served",
+   "default": "0"
+  },
+  {
+   "fieldname": "kitchen_steps",
+   "fieldtype": "Long Text",
+   "label": "Kitchen steps",
+   "hidden": 1,
+   "description": "JSON list of the kitchen steps between Ordered and Ready, written by Settings \u2192 Kitchen to table."
+  }
  ],
  "permissions": [
-  {"role": "System Manager", "read": 1, "write": 1},
-  {"role": "Trevo Manager", "read": 1, "write": 1},
-  {"role": "Trevo Admin", "read": 1, "write": 1}
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Trevo Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Trevo Admin",
+   "read": 1,
+   "write": 1
+  }
  ],
  "sort_field": "modified",
  "sort_order": "DESC"

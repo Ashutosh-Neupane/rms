@@ -26,6 +26,13 @@ def serve_kot(name, time=None):
     
     server_time_str = current_time.strftime("%H:%M:%S")
     
+    from trevo.trevo.api.trevo_kitchen_flow import READY, kitchen_steps_left, mark
+
+    # Ready may skip kitchen steps nobody tapped, but never a manager's check (e.g. the head chef's).
+    check = [s for s in kitchen_steps_left(kot_doc) if s["who"] == "manager"]
+    if check:
+        frappe.throw(_("Waiting for {0}: a manager must approve it first.").format(check[0]["state"]), title=_("Not ready yet"))
+    mark(name, READY)
     frappe.db.set_value("Trevo KOT", name, "start_time_serv", server_time_str)
     frappe.db.set_value("Trevo KOT", name, "production_time", production_time_minutes)
     if not kot_doc.start_time_prep:
@@ -95,6 +102,9 @@ def recall_kot(name):
         name,
         {"order_status": "Ready For Prepare", "start_time_serv": None, "production_time": None},
     )
+    from trevo.trevo.api.trevo_kitchen_flow import last_kitchen_state, mark
+
+    mark(name, last_kitchen_state())
 
 
 # Function to mark it as verified in a cancel type KOT.

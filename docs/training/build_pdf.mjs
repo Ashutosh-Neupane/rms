@@ -71,13 +71,15 @@ const chapters = [
     <p>Pick a role for each person: <b>Manager</b>, <b>Waiter</b>, <b>Cashier</b> or <b>Kitchen</b>. Do not give the manager role to people who do not need it.</p>`],
 
   ['4. Set up once: how food reaches the table', `
-    ${fig('workflow', 'Settings → Kitchen to table. Pick the level that fits your place.')}
+    ${fig('workflow', 'Settings → Kitchen to table. Pick the kind of place, then change the steps if you like.')}
     <table>
-      <tr><th>Level</th><th>What happens</th></tr>
-      <tr><td><b>Simple cafe</b></td><td>The kitchen taps Ready and the waiter is told. Nothing more.</td></tr>
-      <tr><td><b>Restaurant</b></td><td>The waiter is told, then taps when the food is on the table.</td></tr>
-      <tr><td><b>Hotel strict</b></td><td>As Restaurant, and the bill can be paid only after the food is served. The day-end stock check is also switched on.</td></tr>
+      <tr><th>Kind of place</th><th>Steps on a kitchen ticket</th></tr>
+      <tr><td><b>Counter or cafe</b></td><td>Ordered → Ready. The waiter is told. Nothing more.</td></tr>
+      <tr><td><b>Restaurant</b></td><td>Ordered → Cooking → Ready → Served. The waiter taps Served when the food is on the table.</td></tr>
+      <tr><td><b>Hotel or fine dining</b></td><td>Ordered → Cooking → Quality check → Ready → Served. Only the head chef or a manager passes the check. The bill is paid only after Served, and the day-end stock check is switched on.</td></tr>
+      <tr><td><b>Takeaway and delivery</b></td><td>Ordered → Cooking → Packed → Ready.</td></tr>
     </table>
+    <p>Under <b>Your steps</b> you can rename a step, add up to five, remove one, and say who taps it: the kitchen, or only a manager or head chef. Ordered and Ready are always there. Trevo saves the steps as a Frappe Workflow on the kitchen ticket, so each step is kept with who did it and when.</p>
     ${fig('dayend-settings', 'Settings → Day end: when one business day ends, and the day-end stock check switch.')}
     ${tip('A small cafe can leave the stock check off. A big hotel kitchen should turn it on.')}`],
 
@@ -96,11 +98,16 @@ const chapters = [
   ['7. Kitchen: make the food', `
     ${fig('kitchen', 'The kitchen screen. New orders appear by table with a timer.')}
     <p>Tap <b>Ready</b> when the food is done. The waiter is told at once.</p>
-    ${fig('kitchen-ready', 'Ready. The order moves out of the list.')}`],
+    ${fig('kitchen-ready', 'Ready. The order moves out of the list.')}
+    <p>Free plates from an offer (for example Buy 1 get 1) are on the ticket too, with a note such as "offer: 1 free on the bill". Cook them like any other plate.</p>
+    <p>The left button on each ticket takes the next step set in chapter 4 (for example <b>Start cooking</b>, then <b>Pack</b>). The step shows at the top of the ticket. If a step needs the head chef, <b>Ready</b> stays grey until they pass it.</p>
+    ${tip('Tapped Ready by mistake? Open <b>Recall</b> at the top. Orders marked ready in the last <b>30 minutes</b> can be put back on the board. After that, the waiter adds the dish again as a new order.')}`],
 
   ['8. Cashier: take the money', `
     ${fig('cashier-orders', 'Orders: every open table and its total.')}
-    ${steps(['Tap the table.', 'Check the bill. Tap <b>Payment</b>.', 'Choose Cash, QR or another way. Tap <b>Pay</b>.'])}
+    ${steps(['Tap the table.', 'Check the bill. Tap <b>Payment</b>.', 'Choose Cash, Fonepay, eSewa, card or another way the manager switched on. Tap <b>Pay</b>.'])}
+    <p><b>Regular guests.</b> Pick the guest by name or phone before paying. Then the payment screen also shows:</p>
+    <ul><li><b>Guest points</b>: tap <b>Use</b> to pay part of the bill with points.</li><li><b>Pay later</b>: switch it on if the guest pays part or nothing now. The rest stays on their account (see chapter 14). It is never offered for the walk-in guest.</li></ul>
     ${fig('cashier-bill', 'The bill, with the VAT already inside the price.')}
     ${fig('cashier-payment', 'Payment. Mixed payments (some cash, some QR) are allowed.')}
     ${fig('cashier-paid', 'Done. Print the bill from here.')}

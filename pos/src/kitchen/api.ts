@@ -25,6 +25,8 @@ export interface Kot {
   time: string;
   type: KotType;
   order_status: string;
+  /** Step in the Frappe Workflow "Trevo Kitchen Flow" (Ordered, Cooking, … Ready, Served). */
+  workflow_state?: string | null;
   production: string;
   comments?: string | null;
   order_no?: string | null;
@@ -76,6 +78,30 @@ export const serveKot = (name: string) =>
 
 export const startKot = (name: string) =>
   call.post('trevo.trevo.api.trevo_kot_display.start_kot', { name });
+
+/** A kitchen step between Ordered and Ready, as set in Settings → Kitchen to table. */
+export interface KitchenStep {
+  state: string;
+  action: string;
+  who: 'kitchen' | 'manager';
+}
+
+export async function fetchKitchenSteps(): Promise<KitchenStep[]> {
+  const r = unwrap<{ steps: KitchenStep[] }>(await call.get('trevo.trevo.api.trevo_kitchen_flow.get_kitchen_flow', {}));
+  return r?.steps ?? [];
+}
+
+/** Take the ticket's next kitchen step (the Frappe Workflow checks who may). */
+export const advanceKot = async (name: string) =>
+  unwrap<{ state: string }>(await call.post('trevo.trevo.api.trevo_kitchen_flow.advance_kot', { name }));
+
+/** The next kitchen step for a ticket, or null when only Ready is left. */
+export function nextKitchenStep(kot: Kot, steps: KitchenStep[]): KitchenStep | null {
+  const current = kot.workflow_state || 'Ordered';
+  if (current === 'Ordered') return steps[0] ?? null;
+  const i = steps.findIndex((s) => s.state === current);
+  return i >= 0 ? (steps[i + 1] ?? null) : null;
+}
 
 export const recallKot = (name: string) =>
   call.post('trevo.trevo.api.trevo_kot_display.recall_kot', { name });

@@ -97,7 +97,7 @@ export const DayEndPage: React.FC = () => {
             <label htmlFor="day-end-check" className="block font-semibold text-gray-900">Count the stock at day end</label>
             <p className="mt-1 text-sm text-gray-500">
               At closing, someone counts the shelf. Trevo compares it with what should be there and shows what went missing or was wasted.
-              It starts switched on for the Hotel strict level in Kitchen to table, and off for a cafe or restaurant. You can change it here at any time.
+              It starts switched on for Hotel or fine dining in Kitchen to table, and off for a cafe or restaurant. You can change it here at any time.
             </p>
           </div>
           <Switch id="day-end-check" checked={check} onCheckedChange={(v) => void toggleCheck(v)} aria-label="Count the stock at day end" />

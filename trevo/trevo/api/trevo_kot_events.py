@@ -169,6 +169,9 @@ def mark_delivered(kot):
     frappe.db.set_value(
         "Trevo KOT", kot, {"delivered_at": frappe.utils.now_datetime(), "delivered_by": frappe.session.user}
     )
+    from trevo.trevo.api.trevo_kitchen_flow import SERVED, mark
+
+    mark(kot, SERVED)
 
 
 # ------------------------------------------------------ retry a lost kitchen ticket

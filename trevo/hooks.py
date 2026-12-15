@@ -199,6 +199,7 @@ after_migrate = [
     "trevo.trevo.api.trevo_refunds.ensure_custom_fields",
     "trevo.trevo.api.trevo_order_requests.ensure_custom_fields",
     "trevo.trevo.api.trevo_offers.ensure_custom_fields",
+    "trevo.trevo.api.trevo_kitchen_flow.ensure_workflow",
 ]
 
 # Scheduled Tasks
@@ -206,7 +207,10 @@ after_migrate = [
 
 scheduler_events = {
     "hourly": ["trevo.trevo.api.trevo_stock.retry_pending"],
-    "daily": ["trevo.trevo.doctype.trevo_fonepay_log.trevo_fonepay_log.delete_old_logs"],
+    "daily": [
+        "trevo.trevo.doctype.trevo_fonepay_log.trevo_fonepay_log.delete_old_logs",
+        "trevo.trevo.api.trevo_kitchen_flow.delete_old_workflow_actions",
+    ],
     "cron":{
 		"*/10 * * * *":[
 			"trevo.trevo.api.trevo_fonepay.recheck_unfinished"

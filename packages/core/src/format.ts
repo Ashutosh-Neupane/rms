@@ -21,7 +21,12 @@ export function getCurrencySymbol(): string {
 export function formatCurrency(amount: number): string {
   const symbol = getCurrencySymbol();
   const roundedAmount = flt(amount, 2);
-  const formattedVal = typeof roundedAmount === 'number' && !isNaN(roundedAmount) ? roundedAmount.toLocaleString('en-IN') : roundedAmount;
+  // Whole rupees without decimals (Rs 1,250); with paisa always two places (Rs 1,250.50, never Rs 1,250.5).
+  const paisa = !Number.isInteger(roundedAmount);
+  const formattedVal =
+    typeof roundedAmount === 'number' && !isNaN(roundedAmount)
+      ? roundedAmount.toLocaleString('en-IN', { minimumFractionDigits: paisa ? 2 : 0, maximumFractionDigits: 2 })
+      : roundedAmount;
   return `${symbol} ${formattedVal}`;
 }
 

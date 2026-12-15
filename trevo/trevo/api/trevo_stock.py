@@ -863,12 +863,12 @@ def sample_prices_in_use():
 
 
 def day_end_check_on():
-	"""The day-end stock check follows the kitchen-to-table level: on for "Hotel strict" (the most
+	"""The day-end stock check follows the kitchen-to-table level: on for "Hotel or fine dining" (the most
 	complex), off for a simple cafe or restaurant. Switching it by hand in Settings overrides this."""
 	chosen = frappe.db.get_default(CHECK_KEY)
 	if chosen in ("0", "1"):
 		return chosen == "1"
-	return frappe.db.get_single_value("Trevo Workflow Settings", "preset") == "Hotel strict"
+	return frappe.db.get_single_value("Trevo Workflow Settings", "preset") in ("Hotel or fine dining", "Hotel strict")
 
 
 @frappe.whitelist(methods=["POST"])

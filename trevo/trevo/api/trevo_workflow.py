@@ -1,9 +1,7 @@
 """Workflow switches: how food moves from the kitchen to the guest.
 
-Presets set the switches; the owner may also set them one by one (preset becomes Custom).
-  Simple cafe   kitchen marks Ready, the waiter is told, nothing more to confirm.
-  Restaurant    the waiter is told and confirms the food reached the table.
-  Hotel strict  as Restaurant, and the bill can only be paid after the food was served.
+The kitchen steps and their templates live in trevo_kitchen_flow (a Frappe Workflow on Trevo KOT);
+this module keeps the three switches and the check that food was served before payment.
 """
 
 import frappe
@@ -38,32 +36,27 @@ def _check_manager():
 
 @frappe.whitelist(methods=["GET"])
 def get_workflow():
+	"""Old name, kept for callers: see trevo_kitchen_flow.get_kitchen_flow."""
 	_check_manager()
-	s = frappe.get_doc(SETTINGS)
-	return {"preset": s.preset or "Restaurant", **get_switches(), "presets": list(PRESETS)}
+	from trevo.trevo.api.trevo_kitchen_flow import get_kitchen_flow
+
+	return {**get_kitchen_flow(), "preset": frappe.db.get_single_value(SETTINGS, "preset") or "Restaurant"}
 
 
 @frappe.whitelist(methods=["POST"])
 def save_workflow(preset, notify_waiter=None, track_delivery=None, serve_before_payment=None):
-	_check_manager()
-	s = frappe.get_doc(SETTINGS)
-	if preset in PRESETS:
-		values, name = PRESETS[preset], preset
-	else:
-		values = {
-			"notify_waiter": cint(notify_waiter),
-			"track_delivery": cint(track_delivery),
-			"serve_before_payment": cint(serve_before_payment),
-		}
-		name = next((p for p, v in PRESETS.items() if v == values), "Custom")
-	if values["serve_before_payment"] and not values["track_delivery"]:
-		frappe.throw(_("Payment after serving needs the waiter to confirm the food reached the table."))
-	s.preset = name
-	for k, v in values.items():
-		s.set(k, v)
-	s.save(ignore_permissions=True)
-	frappe.clear_cache(doctype=SETTINGS)
-	return get_workflow()
+	"""Old name, kept for callers: the old preset names map to the new templates."""
+	from trevo.trevo.api.trevo_kitchen_flow import OLD_PRESETS, TEMPLATES, _steps_saved, save_kitchen_flow
+
+	template = OLD_PRESETS.get(preset, preset)
+	if template in TEMPLATES:
+		return save_kitchen_flow(template=template)
+	return save_kitchen_flow(
+		steps=frappe.as_json(_steps_saved()),
+		notify_waiter=notify_waiter,
+		track_delivery=track_delivery,
+		serve_before_payment=serve_before_payment,
+	)
 
 
 def check_served_before_payment(doc, method=None):

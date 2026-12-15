@@ -29,6 +29,9 @@ import {
   orderNumber,
   recallKot,
   serveKot,
+  advanceKot,
+  fetchKitchenSteps,
+  type KitchenStep,
   finishKotOnExit,
   startKot,
   tableLabel,
@@ -369,6 +372,28 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
     syncPending();
   };
 
+  // Kitchen steps from Settings → Kitchen to table (a Frappe Workflow on the ticket). Empty = Start / Ready only.
+  const [steps, setSteps] = useState<KitchenStep[]>([]);
+  useEffect(() => {
+    fetchKitchenSteps()
+      .then(setSteps)
+      .catch(() => setSteps([]));
+  }, []);
+
+  const advance = useCallback(async (k: Kot) => {
+    setBusy(k.name);
+    try {
+      const r = await advanceKot(k.name);
+      started.current.add(k.name);
+      setStartedNames((prev) => new Set(prev).add(k.name));
+      setKots((prev) => prev.map((x) => (x.name === k.name ? { ...x, workflow_state: r?.state ?? x.workflow_state } : x)));
+    } catch (err) {
+      showToast.error(errorText(err, 'Could not move the ticket to the next step'));
+    } finally {
+      setBusy(null);
+    }
+  }, []);
+
   const recall = async (k: Kot) => {
     try {
       await recallKot(k.name);
@@ -568,6 +593,8 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
                 strikes={strikes}
                 onStrike={toggleStrike}
                 onDone={done}
+                steps={steps}
+                onAdvance={advance}
               />
             ))}
           </div>

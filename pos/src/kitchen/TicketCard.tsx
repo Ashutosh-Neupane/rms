@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Button, cn } from '@trevo/ui';
 import { Check, Flame, MessageSquareWarning, ShieldCheck } from 'lucide-react';
-import { isCancelType, isTakeaway, itemQty, orderNumber, tableLabel, type Kot } from './api';
+import { isCancelType, isTakeaway, itemQty, nextKitchenStep, orderNumber, tableLabel, type KitchenStep, type Kot } from './api';
 import { formatClock, splitNote, type Density } from './kitchenUtils';
 
 const STRIKE_KEY = (kot: string, item: string) => `${kot}_${item}_strike`;
@@ -41,9 +41,12 @@ interface Props {
   strikes: Record<string, boolean>;
   onStrike: (kot: Kot, item: string) => void;
   onDone: (kot: Kot) => void;
+  /** Kitchen steps between Ordered and Ready (Frappe Workflow); empty for a counter or cafe. */
+  steps: KitchenStep[];
+  onAdvance: (kot: Kot) => void;
 }
 
-function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, course, busy, isStarted, fresh, onStart, strikes, onStrike, onDone }: Props) {
+function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, course, busy, isStarted, fresh, onStart, strikes, onStrike, onDone, steps, onAdvance }: Props) {
   const tv = density === 'tv';
   const age = now - startedAt;
   const late = age >= alertMs;
@@ -52,6 +55,10 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
   const pct = Math.min(100, Math.round((age / alertMs) * 100));
   const items = [...k.kot_items].sort((a, b) => (a.serve_priority ?? 0) - (b.serve_priority ?? 0));
   const multiCourse = new Set(items.map((i) => i.course || '')).size > 1;
+  const next = steps.length ? nextKitchenStep(k, steps) : null;
+  const step = steps.length && k.workflow_state && k.workflow_state !== 'Ordered' ? k.workflow_state : null;
+  // Ready waits for a manager's check (the server says so too); kitchen steps nobody tapped may be skipped.
+  const waitingCheck = next !== null && steps.slice(steps.indexOf(next)).some((s) => s.who === 'manager');
 
   const headTone = cancel
     ? 'bg-red-100 text-red-900'
@@ -91,6 +98,7 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
         <div className="shrink-0 text-end">
           <p className={cn('font-bold tabular-nums leading-none', tv ? 'text-[40px]' : 'text-[32px]')}>{formatClock(age)}</p>
           <p className="mt-1 text-xs font-extrabold uppercase tracking-wide">{typeLabel}</p>
+          {step && <p className="mt-1 inline-block rounded-full bg-white/80 px-2 py-0.5 text-xs font-bold text-gray-900">{step}</p>}
         </div>
       </div>
       <div className="h-2 bg-gray-200" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Time used">
@@ -142,7 +150,7 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
       </ul>
 
       <div className="mt-auto flex">
-        {!cancel && (
+        {!cancel && steps.length === 0 && (
           <Button
             type="button"
             variant="outline"
@@ -155,8 +163,26 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, cou
             {isStarted ? 'Cooking' : 'Start'}
           </Button>
         )}
+        {!cancel && next && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={busy}
+            onClick={() => onAdvance(k)}
+            title={next.who === 'manager' ? 'A manager approves this step' : undefined}
+            className="h-14 flex-1 rounded-none border-0 border-t border-e text-lg font-bold"
+          >
+            {next.who === 'manager' ? <ShieldCheck className="me-2 h-5 w-5" /> : <Flame className="me-2 h-5 w-5" />}
+            <span className="truncate">{next.action}</span>
+          </Button>
+        )}
+        {!cancel && steps.length > 0 && !next && step && (
+          <span className="flex h-14 flex-1 items-center justify-center border-t border-e text-base font-semibold text-gray-600">{step}</span>
+        )}
         <Button
-          disabled={busy}
+          disabled={busy || (!cancel && waitingCheck)}
+          title={!cancel && waitingCheck ? 'Waiting for the manager’s check' : undefined}
           onClick={() => onDone(k)}
           variant={cancel ? 'danger' : 'default'}
           size="lg"

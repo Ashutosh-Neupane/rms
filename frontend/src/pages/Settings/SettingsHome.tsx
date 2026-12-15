@@ -86,7 +86,7 @@ const GROUPS: SettingGroup[] = [
     tone: 'bg-sky-50 text-sky-700',
     items: [
       { title: 'Kitchens & printers', hint: 'Which dishes go to which kitchen', to: '/production-unit', icon: ChefHat },
-      { title: 'Kitchen to table', hint: 'Simple cafe, restaurant or strict hotel steps', to: '/settings/workflow', icon: Route },
+      { title: 'Kitchen to table', hint: 'Kitchen steps for a cafe, restaurant, hotel or takeaway', to: '/settings/workflow', icon: Route },
     ],
   },
   {
