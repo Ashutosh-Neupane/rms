@@ -28,14 +28,17 @@ interface PieChartContentsProps {
   dataKey: string;
   nameKey: string;
   phone: boolean;
+  /** Set by the ResponsiveContainer around the chart; must reach the chart or it draws at size 0. */
+  width?: number;
+  height?: number;
 }
 
 const LazyPieChart = lazy(async () => {
   const { Cell, Pie, PieChart } = await import("recharts");
   return {
-    default: function PieChartContents({ data, dataKey, nameKey, phone }: PieChartContentsProps) {
+    default: function PieChartContents({ data, dataKey, nameKey, phone, width, height }: PieChartContentsProps) {
       return (
-        <PieChart>
+        <PieChart width={width} height={height}>
           <ChartTooltip
             content={<ChartTooltipContent hideLabel valueFormatter={(value) => formatCurrency(Number(value))} />}
           />

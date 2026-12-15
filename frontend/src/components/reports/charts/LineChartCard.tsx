@@ -29,6 +29,9 @@ export interface LineChartCardProps {
 }
 
 interface LineChartContentsProps {
+  /** Set by the ResponsiveContainer around the chart; must reach the chart or it draws at size 0. */
+  width?: number;
+  height?: number;
   data: object[];
   xKey: string;
   yKeys: string[];
@@ -40,6 +43,8 @@ const LazyLineChart = lazy(async () => {
   const { CartesianGrid, Line, LineChart, XAxis, YAxis } = await import("recharts");
   return {
     default: function LineChartContents({
+      width,
+      height,
       data,
       xKey,
       yKeys,
@@ -48,7 +53,9 @@ const LazyLineChart = lazy(async () => {
     }: LineChartContentsProps) {
       const showDots = data.length > 0 && data.length < 20;
       return (
-        <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <LineChart
+          width={width}
+          height={height} data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} strokeDasharray="3 3" />
           <XAxis
             dataKey={xKey}

@@ -6,7 +6,8 @@ real documents. Run after `sh e2e/make_copy.sh demo`:
 
 docker exec -i -w /home/frappe/frappe-bench/sites trevo-v16-bench-1 ../env/bin/python -W ignore - < e2e/demo_year.py
 
-Safe to run again: days that already have bills are skipped.
+Safe to run again: days that already have bills are skipped. Run it again on a later day to fill the days
+since, and to make "today" look busy (paid bills so far and a few tables still eating).
 """
 
 import random
@@ -281,6 +282,42 @@ def purchases(start, days):
 	print("supplier bills:", made, flush=True)
 
 
+def live_today(waiters, cashiers, people, weights):
+	"""Today so far: paid bills from the morning until now, and a few tables still eating (real orders with
+	kitchen tickets), so the dashboard, POS and kitchen look like a working day. Once per day."""
+	from trevo.trevo.doctype.trevo_order.trevo_order import sync_order
+
+	day, now = getdate(today()), frappe.utils.now_datetime()
+	if frappe.db.count("POS Invoice", {"posting_date": day, "docstatus": 1, "branch": BRANCH}) >= 5:
+		return
+	opened = now.hour * 60 + now.minute - 7 * 60  # minutes since 07:00
+	share = max(0.1, min(1, opened / (14 * 60)))
+	made = 0
+	for _ in range(max(3, int(bills_on(day) * share))):
+		inv = make_bill(day, waiters, cashiers, people, weights)
+		at = (datetime.combine(day, time(7)) + timedelta(minutes=rng.randint(0, max(1, opened - 5)))).time()
+		frappe.db.set_value("POS Invoice", inv.name, {"posting_time": at, "creation": datetime.combine(day, at)}, update_modified=False)
+		to_sales_invoice(inv.name)
+		made += 1
+	frappe.db.commit()
+
+	busy = set(frappe.get_all("POS Invoice", filters={"docstatus": 0, "restaurant_table": ("is", "set")}, pluck="restaurant_table"))
+	free = [t for t in TABLES if t and t not in busy][:3]
+	for table in free:
+		waiter = rng.choice(waiters)
+		frappe.set_user(waiter)
+		lines = basket()
+		sync_order(
+			items=[{"item": l["item_code"], "item_name": l["item_code"], "qty": l["qty"], "rate": l["rate"]} for l in lines],
+			cashier=waiter, owner=waiter, mode_of_payment="Cash", customer=WALK_IN, no_of_pax=rng.randint(2, 5),
+			last_invoice=None, waiter=waiter, pos_profile=PROFILE.name, order_type="Dine In", table=table,
+			client_request_id=frappe.generate_hash(),
+		)
+		frappe.set_user("Administrator")
+		frappe.db.commit()
+	print("today:", made, "paid bills,", len(free), "tables eating", flush=True)
+
+
 # Trevo's live checks are for the till (an open counter today, food served, stock from recipes). Old bills skip them.
 QUIET = [
 	patch("trevo.trevo.api.trevo_business_day.TrevoPOSInvoice.validate_pos_opening_entry", lambda self: None),
@@ -321,6 +358,7 @@ def main(days=365):
 			frappe.db.set_value("Customer", customer, "creation", when, update_modified=False)
 	frappe.db.commit()
 	print("done:", total, "new bills")
+	live_today(waiters, cashiers, people, weights)
 	extras(start, days)
 	try:
 		purchases(start, days)

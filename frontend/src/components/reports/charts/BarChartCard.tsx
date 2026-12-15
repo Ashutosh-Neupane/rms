@@ -28,6 +28,9 @@ export interface BarChartCardProps {
 }
 
 interface BarChartContentsProps {
+  /** Set by the ResponsiveContainer around the chart; must reach the chart or it draws at size 0. */
+  width?: number;
+  height?: number;
   data: object[];
   xKey: string;
   yKeys: string[];
@@ -41,6 +44,8 @@ const LazyBarChart = lazy(async () => {
   const { Bar, BarChart, CartesianGrid, XAxis, YAxis } = await import("recharts");
   return {
     default: function BarChartContents({
+      width,
+      height,
       data,
       xKey,
       yKeys,
@@ -51,6 +56,8 @@ const LazyBarChart = lazy(async () => {
     }: BarChartContentsProps) {
       return (
         <BarChart
+          width={width}
+          height={height}
           data={data}
           layout={horizontal ? "vertical" : "horizontal"}
           margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
