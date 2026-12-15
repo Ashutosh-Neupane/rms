@@ -28,6 +28,7 @@ import hmac
 import json
 
 import frappe
+from frappe.rate_limiter import rate_limit
 from frappe import _
 from frappe.utils import add_to_date, now_datetime
 
@@ -331,6 +332,7 @@ def get_ordering_context(token=None, device_id=None, device_credential=None):
 
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(key="device_id", limit=5, seconds=300)  # the staff PIN cannot be guessed from the tablet
 def assign_device_table(device_id, device_credential, staff_pin, table):
     """Bind a shared/portable tablet (`table_mode = "Selectable"`) to a
     table for the duration of a session. Used by `PortableTabletAssignment`
@@ -503,6 +505,7 @@ def get_customer_order(session):
 
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(key="session", limit=30, seconds=60)
 def add_customer_items(session, items):
     """Append-only customer order mutation. `items` is a list of
     {"item": <item_code>, "qty": <number>, "comment": <optional str>} —
@@ -711,6 +714,7 @@ def add_customer_items(session, items):
 # ---------------------------------------------------------------------------
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(key="session", limit=10, seconds=300)
 def request_bill(session):
     session = _resolve_session(session)
     profile = frappe.get_doc("Trevo Self Ordering Profile", session.ordering_profile)
@@ -790,6 +794,7 @@ def get_order_status(session):
 # ---------------------------------------------------------------------------
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(key="session", limit=10, seconds=600)
 def create_payment_request(session):
     session = _resolve_session(session)
     profile = frappe.get_doc("Trevo Self Ordering Profile", session.ordering_profile)
@@ -911,6 +916,7 @@ def register_communication_provider(fn):
 
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(key="session", limit=3, seconds=600)  # sends a message to an address the guest types
 def share_payment_link(session, recipient):
     """Send the current Payment Request's link to `recipient` (whatever
     format the active communication provider expects — a phone number for
