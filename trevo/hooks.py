@@ -26,7 +26,6 @@ app_include_js = [
     "/assets/trevo/js/setup_redirect.js",
     "/assets/trevo/js/quick_entry.js",
     "/assets/trevo/js/pos_print.js",
-    "/assets/trevo/js/restrict_qty_edit_pos.js",
     "/assets/trevo/js/trevo_pos_kot.js"
 ]
 
@@ -43,7 +42,7 @@ web_include_css = ["/assets/trevo/css/trevo-web.css"]
 # webform_include_css = {"doctype": "public/css/doctype.css"}
 
 # include js in page
-page_js = {"point-of-sale": ["public/js/pos_extend.js"]}
+# page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
 # doctype_js = {"POS Invoive" : "public/js/pos_print.js"}
@@ -148,6 +147,7 @@ extend_doctype_class = {
 doc_events = {
     "POS Invoice": {
         "before_insert": "trevo.trevo.hooks.trevo_pos_invoice.before_insert",
+        "before_validate": "trevo.trevo.api.trevo_offers.stamp_offer_clock",
         "validate": [
             "trevo.trevo.api.trevo_refunds.reject_unapproved_return",
             "trevo.trevo.hooks.trevo_pos_invoice.validate",
@@ -197,6 +197,7 @@ doc_events = {
 after_migrate = [
     "trevo.trevo.api.trevo_refunds.ensure_custom_fields",
     "trevo.trevo.api.trevo_order_requests.ensure_custom_fields",
+    "trevo.trevo.api.trevo_offers.ensure_custom_fields",
 ]
 
 # Scheduled Tasks

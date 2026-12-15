@@ -5,6 +5,7 @@ import { QrCode } from 'lucide-react';
 import { Switch } from '../../components/ui/switch';
 import { SettingsHeader } from './SettingsHome';
 import { FonepayFields } from '../../components/payments/FonepayFields';
+import { WaysToPay } from '../../components/payments/WaysToPay';
 import { fonepayIncomplete, fonepayService, toFonepayForm, type FonepayForm, type FonepaySettings } from '../../services/fonepay';
 
 export const PaymentsSettingsPage: React.FC = () => {
@@ -54,6 +55,8 @@ export const PaymentsSettingsPage: React.FC = () => {
     <div className="mx-auto max-w-3xl space-y-5">
       <SettingsHeader title="Payments" subtitle="How guests can pay at the counter besides cash." />
 
+      <WaysToPay fonepayOn={Boolean(saved.enabled)} />
+
       <Card className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex gap-3">
@@ -65,6 +68,12 @@ export const PaymentsSettingsPage: React.FC = () => {
               <p className="mt-0.5 text-sm text-gray-500">
                 The POS shows a QR with the exact bill amount. The bill settles by itself when Fonepay confirms the payment.
               </p>
+              {!saved.enabled && (
+                <p className="mt-2 text-sm text-amber-800">
+                  Off. To switch it on you need a Fonepay merchant account: ask your bank or Fonepay for the merchant code, API
+                  username, password and secret key (and test details to try it first with Test mode).
+                </p>
+              )}
             </div>
           </div>
           <Switch checked={form.enabled} onCheckedChange={(v: boolean) => set({ enabled: v })} aria-label="Fonepay on or off" />

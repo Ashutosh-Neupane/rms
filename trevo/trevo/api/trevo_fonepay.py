@@ -640,16 +640,7 @@ def save_settings(values):
 
 
 def _ensure_mode_account(mode, company):
-	"""A POS payment mode needs a ledger account per company; use the company's bank."""
-	if frappe.db.exists("Mode of Payment Account", {"parent": mode, "company": company}):
-		return
-	account = frappe.db.get_value("Company", company, "default_bank_account") or frappe.db.get_value(
-		"Account", {"company": company, "account_type": "Bank", "is_group": 0}, "name"
-	)
-	if not account:
-		frappe.throw(
-			_("Company {0} has no bank account for Fonepay money. Add a Bank account in its chart of accounts first.").format(company)
-		)
-	mop = frappe.get_doc("Mode of Payment", mode)
-	mop.append("accounts", {"company": company, "default_account": account})
-	mop.save(ignore_permissions=True)
+	"""A POS payment mode needs a ledger account per company: Fonepay gets its own under Bank Accounts."""
+	from trevo.trevo.api.trevo_payments import ensure_mode_account
+
+	ensure_mode_account(mode, company)

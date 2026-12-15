@@ -7,7 +7,6 @@ import {
   Building2,
   SlidersHorizontal,
   Users,
-  FileText,
   Settings,
   Store,
   BarChart3,
@@ -20,6 +19,9 @@ import {
   Percent,
   ShieldCheck,
   Package,
+  Tag,
+  Gift,
+  NotebookPen,
 } from 'lucide-react';
 
 export interface NavEntry {
@@ -47,7 +49,13 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'QR Codes', path: '/qr-codes', icon: QrCode, managerOnly: true },
     ],
   },
-  { label: 'Insights', items: [{ label: 'Reports', path: '/reports', icon: BarChart3, managerOnly: true }] },
+  {
+    label: 'Insights',
+    items: [
+      { label: 'Reports', path: '/reports', icon: BarChart3, managerOnly: true },
+      { label: 'Guest accounts', path: '/guest-accounts', icon: NotebookPen, managerOnly: true },
+    ],
+  },
   { label: 'Manage', items: [{ label: 'Settings', path: '/settings', icon: Settings }] },
 ];
 
@@ -56,11 +64,12 @@ export const SETTINGS_PAGES: NavEntry[] = [
   { label: 'Billing counters', path: '/pos-profile', icon: SlidersHorizontal },
   { label: 'Staff', path: '/user', icon: Users },
   { label: 'Delivery apps', path: '/aggregator', icon: Store },
-  { label: 'Daily P&L settings', path: '/report-settings', icon: FileText },
   { label: 'Kitchens & printers', path: '/production-unit', icon: Grid },
   { label: 'Branches', path: '/branch', icon: Building2, multiBranchOnly: true },
   { label: 'Rooms', path: '/room', icon: Map },
   { label: 'Payments', path: '/settings/payments', icon: CreditCard },
+  { label: 'Offers', path: '/settings/offers', icon: Tag },
+  { label: 'Guest points', path: '/settings/guest-points', icon: Gift },
   { label: 'Report access', path: '/settings/report-access', icon: ShieldCheck },
   { label: 'Day end', path: '/settings/day-end', icon: Moon },
   { label: 'Kitchen to table', path: '/settings/workflow', icon: ChefHat },

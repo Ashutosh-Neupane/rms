@@ -6,7 +6,7 @@ import math
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt
+from frappe.utils import cint, flt
 from erpnext.controllers.queries import item_query
 from trevo.trevo_pos.api import getBranch, getBranchRoom, getRoom, posOpening
 from trevo.trevo.api.trevo_kot_generate import kot_execute
@@ -17,12 +17,6 @@ from frappe import cache
 
 class TrevoOrder(Document):
     pass
-
-@frappe.whitelist()
-def merge_free_tables(table1, table2):
-    """Merges two tables in the same room; allows one occupied and one free."""
-    return merge_tables_batch(table1, [table2])
-
 
 @frappe.whitelist()
 def merge_tables_batch(anchor_table, tables):
@@ -1567,8 +1561,13 @@ def sync_order(
         )
         invoice.invoice_created = 1
 
+    # Free plates from an offer (ERPNext adds them on save) are not something the waiter ordered:
+    # keep them out of the "no reducing items" check, but remember them for the kitchen ticket.
+    past_free = _free_rows(invoice)
     past_item = []
     for item in invoice.items:
+        if item.is_free_item:
+            continue
         previous_item = {
             "item_code": item.item_code,
             "item_name": item.item_name,
@@ -1631,6 +1630,10 @@ def sync_order(
 
     from trevo.trevo.api.trevo_kot_events import count_kots, retry_kot_later
 
+    # The kitchen must cook the free plates too: add them to what was ordered, before and after this save.
+    items = _with_free(items, _free_rows(invoice))
+    past_item = _with_free(past_item, past_free)
+
     kot_problem = False
     kots_before = count_kots(invoice.name)
     try:
@@ -1656,6 +1659,31 @@ def sync_order(
     if kot_problem:
         result["kot_problem"] = True
     return result
+
+
+def _free_rows(invoice):
+    """Free plates ERPNext added from a 'buy X get Y free' offer: {item_code: qty}."""
+    free = {}
+    for row in invoice.items:
+        if row.is_free_item:
+            free[row.item_code] = free.get(row.item_code, 0) + cint(row.qty)
+    return free
+
+
+def _with_free(rows, free):
+    """The order lines with the free plates folded into the first line of the same dish."""
+    out, left = [dict(r) for r in (rows or [])], dict(free)
+    for row in out:
+        code = row.get("item") or row.get("item_code")
+        extra = left.pop(code, 0)
+        if extra:
+            row["qty"] = cint(row["qty"]) + extra
+            note = row.get("comment") or row.get("comments") or ""
+            row["comment"] = row["comments"] = f"{note} · offer: {extra} free on the bill".strip(" ·")
+    for code, qty in left.items():
+        name = frappe.db.get_value("Item", code, "item_name") or code
+        out.append({"item_code": code, "item_name": name, "qty": qty, "comments": "free (offer)"})
+    return out
 
 
 @frappe.whitelist()
@@ -2081,7 +2109,7 @@ def _validate_additional_discount(additional_discount, pos_profile):
 
 # Method for Trevo POS
 @frappe.whitelist()
-def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, buyer_pan=None):
+def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, buyer_pan=None, redeem_points=None, pay_later=None):
     additionalDiscount = _validate_additional_discount(additionalDiscount, pos_profile)
 
     # Paid already (double tap, or two cashiers on one bill): say so clearly, take no money twice.
@@ -2104,6 +2132,10 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
 
     invoice.customer = customer
     invoice.pos_profile = pos_profile
+
+    # Guest points (ERPNext Loyalty Program): a named guest earns on this bill and may spend points.
+    from trevo.trevo.api.trevo_loyalty import apply_to_bill
+    apply_to_bill(invoice, redeem_points)
 
     # Optional buyer PAN for the IRD sales register (Nepal PAN/VAT numbers are 9 digits).
     buyer_pan = (buyer_pan or "").strip()
@@ -2160,6 +2192,10 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
             invoice.append(
                 "payments", dict(mode_of_payment=d["mode_of_payment"], amount=d["amount"])
             )
+
+    # Short payment only as an explicit Pay later for a named guest (ERPNext allows any when the counter permits).
+    from trevo.trevo.api.trevo_payments import check_pay_later
+    check_pay_later(invoice, pay_later)
 
     # invoice.owner = owner
     invoice.save()

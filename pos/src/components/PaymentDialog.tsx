@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, Printer, X, Percent, Coins, QrCode } from 'lucide-react';
+import { CheckCircle2, Printer, X, Percent, Coins, QrCode, Gift, NotebookPen } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
 import { formatCurrency, call, parseFrappeError } from '@trevo/core';
-import { Button, Input, Dialog, DialogContent, showToast } from '@trevo/ui';
+import { Button, Input, Dialog, DialogContent, Switch, showToast } from '@trevo/ui';
 import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
 import { printOrder } from '../lib/print';
@@ -10,6 +10,7 @@ import { useConnectionState } from '../lib/useConnectionState';
 import FonepayQRDialog from './FonepayQRDialog';
 import { getFonepayConfig } from '../lib/fonepayConfig';
 import { getCashModes } from '../lib/payment-api';
+import { getGuestPoints, type GuestPoints } from '../lib/guest-points';
 
 
 interface PaymentDialogProps {
@@ -66,6 +67,12 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   // The prefilled cash amount follows the other methods until the cashier types in it.
   const [cashEdited, setCashEdited] = useState(false);
   const [cashModes, setCashModes] = useState<string[]>([]);
+  // Guest points (ERPNext Loyalty Program): what the guest has and how many the cashier uses here.
+  const [guestPoints, setGuestPoints] = useState<GuestPoints | null>(null);
+  const [pointsInput, setPointsInput] = useState('');
+  // Pay later (guest account): the rest stays owed by this named guest.
+  const [payLater, setPayLater] = useState(false);
+  const [owedLater, setOwedLater] = useState(0);
 
   // Fonepay: money entered against its mode is collected by a dynamic QR first.
   const offline = useConnectionState() === 'offline';
@@ -80,6 +87,16 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     // The server enforces the same rule, so a failed lookup only loses the early warning.
     getCashModes().then(setCashModes).catch(() => setCashModes([]));
   }, [fetchPaymentModes]);
+
+  useEffect(() => {
+    let live = true;
+    getGuestPoints(customer, posProfile)
+      .then((p) => live && setGuestPoints(p))
+      .catch(() => live && setGuestPoints(null));
+    return () => {
+      live = false;
+    };
+  }, [customer, posProfile]);
 
   // baseTotal represents the amount before any invoice-level discount (like pricing rule or manual discount)
   const baseTotal = grandTotal + (discountAmount || 0);
@@ -106,6 +123,13 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   // If discount is applied, round up; else, round normally
   const finalTotal = appliedDiscount > 0 ? Math.ceil(discountedTotal) : Math.round(discountedTotal);
 
+  // Points pay part of the bill; never more than the guest has or the bill is worth.
+  const pointValue = guestPoints?.point_value ?? 0;
+  const maxPoints = guestPoints && pointValue > 0 ? Math.min(guestPoints.points, Math.floor(finalTotal / pointValue)) : 0;
+  const pointsUsed = Math.min(Math.max(0, Math.floor(Number(pointsInput) || 0)), maxPoints);
+  const pointsAmount = Math.round(pointsUsed * pointValue * 100) / 100;
+  const amountDue = Math.max(0, Math.round((finalTotal - pointsAmount) * 100) / 100);
+
   // Calculate split payment total
   const payments = paymentModes
     .map((mode) => {
@@ -114,14 +138,16 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     })
     .filter((payment): payment is { mode_of_payment: string; amount: number } => payment !== null);
   const paymentsTotal = payments.reduce((sum, payment) => sum + payment.amount, 0);
-  const shortfall = finalTotal - paymentsTotal;
+  const shortfall = amountDue - paymentsTotal;
   const isShort = shortfall > 0.005;
 
   const nonCashTotal = payments
     .filter((payment) => !cashModes.includes(payment.mode_of_payment))
     .reduce((sum, payment) => sum + payment.amount, 0);
-  const isNonCashOver = cashModes.length > 0 && nonCashTotal - finalTotal > 0.005;
-  const cannotPay = payments.length === 0 || isShort || isNonCashOver;
+  const isNonCashOver = cashModes.length > 0 && nonCashTotal - amountDue > 0.005;
+  const canPayLater = Boolean(guestPoints?.pay_later);
+  const laterAmount = payLater && isShort ? Math.round(shortfall * 100) / 100 : 0;
+  const cannotPay = (!payLater && ((payments.length === 0 && amountDue > 0) || isShort)) || isNonCashOver;
 
   const finalAdjustment = finalTotal - discountedTotal;
   const roundedFinalAdjustment = Math.round(finalAdjustment * 100) / 100;
@@ -131,21 +157,21 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     const defaultPaymentModePresent=paymentModes.find((mode)=>mode===DEFAULT_PAYMENT_MODE)
     //only one payment mode should be present, then autofill the final amount, if not do not fill
     const otherPaymentModesNotEntered=Object.keys(paymentInputs).length<=1;
-    if(finalTotal && paymentModes && DEFAULT_PAYMENT_MODE && defaultPaymentModePresent && otherPaymentModesNotEntered){
+    if(!payLater && paymentModes && DEFAULT_PAYMENT_MODE && defaultPaymentModePresent && otherPaymentModesNotEntered){
       //check if default payment mode is present in paymentModes
       setPaymentInputs((prev)=>({ 
         ...prev,
-        [DEFAULT_PAYMENT_MODE]:String(finalTotal) 
+        [DEFAULT_PAYMENT_MODE]: amountDue > 0 ? String(amountDue) : ''
       }))
     }
-  },[finalTotal,paymentModes])
+  },[amountDue,paymentModes,payLater])
 
   // Helper to calculate remaining balance
   const getRemainingBalance = (currentId: string) => {
     const totalEntered = Object.entries(paymentInputs)
       .filter(([id]) => id !== currentId)
       .reduce((sum, [, val]) => sum + (parseFloat(val) || 0), 0);
-    return Math.max(0, finalTotal - totalEntered);
+    return Math.max(0, amountDue - totalEntered);
   };
 
   // Handler for input focus to auto-fill remaining balance. The filled amount is
@@ -170,7 +196,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         const others = Object.entries(next)
           .filter(([mode]) => mode !== DEFAULT_PAYMENT_MODE)
           .reduce((sum, [, amount]) => sum + (parseFloat(amount) || 0), 0);
-        const rest = Math.round(Math.max(0, finalTotal - others) * 100) / 100;
+        const rest = Math.round(Math.max(0, amountDue - others) * 100) / 100;
         next[DEFAULT_PAYMENT_MODE] = rest > 0 ? String(rest) : '';
       }
       return next;
@@ -195,10 +221,14 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         customer,
         invoice,
         owner,
-        payments,
+        // ERPNext needs one payment row even when points pay the whole bill.
+        payments: payments.length ? payments : [{ mode_of_payment: paymentModes.includes(DEFAULT_PAYMENT_MODE) ? DEFAULT_PAYMENT_MODE : paymentModes[0], amount: 0 }],
         pos_profile: posProfile,
         table,
+        redeem_points: pointsUsed || null,
+        pay_later: laterAmount > 0 ? 1 : null,
       });
+      setOwedLater(laterAmount);
       setPaidAmount(paymentsTotal);
     } catch (err) {
       console.error('Payment failed:', err);
@@ -238,12 +268,17 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   }, [settleAfterFonepay, needsFonepayQR]);
 
   if (paidAmount !== null) {
-    const change = paidAmount - finalTotal;
+    const change = owedLater > 0 ? 0 : paidAmount - amountDue;
     return (
       <Dialog open={true} onOpenChange={finish}>
         <DialogContent className="w-full max-w-md bg-white p-6 text-center" showCloseButton={false}>
           <CheckCircle2 className="mx-auto h-14 w-14 text-primary" aria-hidden="true" />
           <h2 className="text-title mt-3 text-gray-900">{t('payment.success', { amount: formatCurrency(paidAmount) })}</h2>
+          {owedLater > 0 && (
+            <p className="mt-1 text-lg font-semibold text-amber-700">
+              {formatCurrency(owedLater)} is on {customer}'s account
+            </p>
+          )}
           {change > 0.005 && (
             <p className="mt-1 text-lg font-semibold text-amber-700">
               {t('payment.change_due', { amount: formatCurrency(change) })}
@@ -305,6 +340,36 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
             </div>
           )}
 
+          {/* Guest points: only a named guest with points sees this */}
+          {guestPoints && guestPoints.points > 0 && maxPoints > 0 && (
+            <div className="space-y-2 mb-6 rounded-lg border border-primary-200 bg-primary-50 p-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Gift className="w-5 h-5" />
+                Guest points
+              </h3>
+              <p className="text-sm text-gray-700">
+                {guestPoints.points} points, worth {formatCurrency(guestPoints.amount)}. Up to {maxPoints} can pay this bill.
+              </p>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputMode="numeric"
+                  value={pointsInput}
+                  onChange={(e) => setPointsInput(e.target.value)}
+                  aria-label="Points to use"
+                  placeholder="Points to use"
+                  className="flex-1"
+                  disabled={isProcessing}
+                />
+                <Button type="button" variant="outline" onClick={() => setPointsInput(String(maxPoints))} disabled={isProcessing}>
+                  Use {maxPoints}
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Payment Methods Section - Split Payment */}
           <div className="space-y-4 mb-6">
             <h3 className="text-lg font-semibold">{t('payment.payment_methods')}</h3>
@@ -334,28 +399,53 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
             <div className="flex justify-between mt-2 text-sm">
               <span className="font-medium">{t('payment.total_entered')}</span>
               <span className={`${isShort ? 'text-amber-700' : 'text-green-600'} font-semibold flex items-center gap-1`}>
-                {formatCurrency(paymentsTotal)} / {formatCurrency(finalTotal)}
-                {paymentsTotal > finalTotal && (
+                {formatCurrency(paymentsTotal)} / {formatCurrency(amountDue)}
+                {paymentsTotal > amountDue && (
                   <span className="text-yellow-700 font-semibold">
                     <Coins className="inline w-4 h-4 ml-1 text-yellow-500" />
-                    <span className="text-yellow-500 font-bold ml-1">{formatCurrency(paymentsTotal - finalTotal)}</span>
+                    <span className="text-yellow-500 font-bold ml-1">{formatCurrency(paymentsTotal - amountDue)}</span>
                   </span>
                 )}
               </span>
             </div>
-            {isShort && (
+            {isShort && !payLater && (
               <p role="status" className="text-amber-700 text-sm font-medium">
                 {t('payment.short_by', { amount: formatCurrency(shortfall) })}
               </p>
+            )}
+            {canPayLater && (
+              <div className="flex items-start justify-between gap-3 rounded-lg border border-gray-200 p-3">
+                <div>
+                  <p className="flex items-center gap-2 font-medium text-gray-900">
+                    <NotebookPen className="h-4 w-4" /> Pay later
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {payLater
+                      ? laterAmount > 0
+                        ? `${formatCurrency(laterAmount)} stays on ${customer}'s account. Take part now, or nothing.`
+                        : 'Enter what the guest pays now; the rest stays on their account.'
+                      : "The guest pays all or part later. Shown under Guest accounts."}
+                  </p>
+                </div>
+                <Switch
+                  checked={payLater}
+                  onCheckedChange={(v: boolean) => {
+                    setPayLater(v);
+                    if (v) setPaymentInputs({});
+                  }}
+                  aria-label="Pay later"
+                  disabled={isProcessing}
+                />
+              </div>
             )}
             {isNonCashOver && (
               <p role="alert" className="text-sm font-medium text-red-700">
                 {t('payment.non_cash_over')}
               </p>
             )}
-            {paymentsTotal > finalTotal && !isNonCashOver && (
+            {paymentsTotal > amountDue && !isNonCashOver && (
               <p className="text-yellow-700 text-sm font-medium">
-                {t('payment.change_due', { amount: formatCurrency(paymentsTotal - finalTotal) })}
+                {t('payment.change_due', { amount: formatCurrency(paymentsTotal - amountDue) })}
               </p>
             )}
           </div>
@@ -406,6 +496,18 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
                   <span>{formatCurrency(finalTotal)}</span>
                 </div>
               </div>
+              {pointsAmount > 0 && (
+                <>
+                  <div className="flex justify-between text-primary-700">
+                    <span>Paid with {pointsUsed} points</span>
+                    <span>-{formatCurrency(pointsAmount)}</span>
+                  </div>
+                  <div className="flex justify-between font-semibold">
+                    <span>To pay</span>
+                    <span>{formatCurrency(amountDue)}</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -418,12 +520,14 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           >
             {isProcessing ? (
               t('payment.processing')
+            ) : laterAmount > 0 ? (
+              `Save bill · ${formatCurrency(laterAmount)} later`
             ) : needsFonepayQR ? (
               <span className="flex items-center gap-2">
                 <QrCode className="h-4 w-4" /> Show Fonepay QR · {formatCurrency(fonepayAmount)}
               </span>
             ) : (
-              t('payment.pay_button', { amount: formatCurrency(paymentsTotal > 0 ? paymentsTotal : finalTotal) })
+              t('payment.pay_button', { amount: formatCurrency(paymentsTotal > 0 ? paymentsTotal : amountDue) })
             )}
           </Button>
           {offline && (

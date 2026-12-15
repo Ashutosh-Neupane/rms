@@ -11,13 +11,15 @@ import { RoomPage } from './pages/Dashboard/RoomPage';
 import { PosProfilePage } from './pages/Dashboard/PosProfilePage';
 import { UserPage } from './pages/Dashboard/UserPage';
 import { BranchPage } from './pages/Dashboard/BranchPage';
-import { ReportSettingsPage } from './pages/Dashboard/ReportSettingsPage';
 import ProductionUnitPage from './pages/Dashboard/ProductionUnitPage';
 import AggregatorPage from './pages/Dashboard/AggregatorPage';
 import { QRCodesPage } from './pages/Dashboard/QRCodesPage';
 import { SettingsHome } from './pages/Settings/SettingsHome';
 import { PaymentsSettingsPage } from './pages/Settings/PaymentsSettingsPage';
 import { DayEndPage } from './pages/Settings/DayEndPage';
+import { OffersPage } from './pages/Settings/OffersPage';
+import { GuestPointsPage } from './pages/Settings/GuestPointsPage';
+import { GuestAccountsPage } from './pages/GuestAccountsPage';
 import { InstallPage } from './pages/Settings/InstallPage';
 import { TaxPage } from './pages/Settings/TaxPage';
 import { SamplePage } from './pages/Settings/SamplePage';
@@ -151,12 +153,15 @@ function App() {
           <Route path="pos-profile" element={<PosProfilePage />} />
           <Route path="user" element={<UserPage />} />
           <Route path="branch" element={<BranchPage />} />
-          <Route path="report-settings" element={<ReportSettingsPage />} />
+          <Route path="report-settings" element={<Navigate to="/settings/day-end" replace />} />
           <Route path="production-unit" element={<ProductionUnitPage />} />
           <Route path="aggregator" element={<AggregatorPage />} />
           <Route path="qr-codes" element={<QRCodesPage />} />
           <Route path="settings" element={<SettingsHome />} />
           <Route path="settings/day-end" element={<DayEndPage />} />
+          <Route path="settings/offers" element={<OffersPage />} />
+          <Route path="guest-accounts" element={<GuestAccountsPage />} />
+          <Route path="settings/guest-points" element={<GuestPointsPage />} />
           <Route path="settings/install" element={<InstallPage />} />
           <Route path="settings/tax" element={<TaxPage />} />
           <Route path="settings/sample" element={<SamplePage />} />

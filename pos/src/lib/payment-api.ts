@@ -10,21 +10,11 @@ interface PaymentModeResponse {
 }
 
 export const getPaymentModes = async (): Promise<string[]> => {
-  // Check session storage first
-  const cached = sessionStorage.getItem('payment_modes');
-  if (cached) {
-    return JSON.parse(cached);
-  }
-
+  // Asked fresh each time the payment screen opens (one small request), so a way to pay the manager
+  // switches on shows at once, without staff closing the tab.
   try {
     const response = await call.get<PaymentModeResponse>("trevo.trevo_pos.api.getModeOfPayment");
-
-    const paymentModes = response.message.map((mode:PaymentMode) => mode.mode_of_payment);
-    
-    // Cache in session storage
-    sessionStorage.setItem('payment_modes', JSON.stringify(paymentModes));
-    
-    return paymentModes;
+    return response.message.map((mode: PaymentMode) => mode.mode_of_payment);
   } catch (error) {
     console.error('Failed to fetch payment modes:', error);
     throw error;
