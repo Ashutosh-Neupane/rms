@@ -55,6 +55,22 @@ class TestTrevoStock(unittest.TestCase):
 		ts._use_ingredients(bill.name)
 		return bill
 
+	def test_a_lost_flag_never_takes_stock_twice(self):
+		"""ERPNext re-saves bills when it merges them at closing; a save that began before the stock job
+		finished writes the old 0 back. Running the job again must not take the ingredients again."""
+		ts.save_recipe(self.dish, [{"item": self.chicken, "qty": 150}])
+		bill = self.sell([(self.dish, 1)])
+		after = self.qty(self.chicken)
+		frappe.db.set_value("POS Invoice", bill.name, ts.DONE_FIELD, 0)
+		ts._use_ingredients(bill.name)
+		self.assertEqual(self.qty(self.chicken), after)
+		self.assertEqual(frappe.db.count("Stock Entry", {ts.INVOICE_FIELD: bill.name, "docstatus": 1}), 1)
+		self.assertEqual(frappe.db.get_value("POS Invoice", bill.name, ts.DONE_FIELD), 1)
+
+	def test_the_flag_may_change_after_the_bill_is_paid(self):
+		field = frappe.get_meta("POS Invoice").get_field(ts.DONE_FIELD)
+		self.assertEqual(field.allow_on_submit, 1)
+
 	def test_sale_takes_ingredients_once_and_cancel_returns_them(self):
 		ts.save_recipe(self.dish, [{"item": self.chicken, "qty": 150}, {"item": self.salt, "qty": 2}, {"item": self.lemon, "qty": 0.5}])
 		bill = self.sell([(self.dish, 2)])

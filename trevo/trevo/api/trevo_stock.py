@@ -667,6 +667,11 @@ def _use_ingredients(pos_invoice):
 	)
 	if not bill or bill.docstatus != 1 or bill.is_return or bill.get(DONE_FIELD):
 		return
+	# Already taken, but the flag was lost: ERPNext re-saves bills when it merges them at closing, and a save
+	# that started before this job finished writes the old 0 back. Never take the same bill twice.
+	if frappe.db.exists("Stock Entry", {INVOICE_FIELD: pos_invoice, "docstatus": 1}):
+		frappe.db.set_value("POS Invoice", pos_invoice, DONE_FIELD, 1, update_modified=False)
+		return
 	sold = frappe.get_all(
 		"POS Invoice Item", filters={"parent": pos_invoice, "parenttype": "POS Invoice"}, fields=["item_code", "stock_qty"]
 	)
@@ -1042,6 +1047,8 @@ def make_custom_fields():
 					"fieldtype": "Check",
 					"insert_after": "update_stock",
 					"read_only": 1,
+					# set by a background job after the bill is paid; ERPNext must not refuse a later re-save
+					"allow_on_submit": 1,
 					"hidden": 1,
 					"no_copy": 1,
 					"print_hide": 1,

@@ -157,6 +157,7 @@ def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str)
 	"""Close the till. `counted` is {mode of payment: amount}; `bills` is the number of paid
 	bills the cashier saw, so a bill paid meanwhile is not closed unseen."""
 	counted = json.loads(counted) if isinstance(counted, str) else counted
+	_finish_stock(pos_opening_entry)
 	opening = _get_opening(pos_opening_entry, for_update=True)
 	if opening.docstatus != 1 or opening.status != "Open":
 		frappe.throw(_("This session is already closed."))
@@ -221,6 +222,23 @@ def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str)
 		frappe.delete_doc("POS Closing Entry", draft, ignore_permissions=True)
 
 	return get_closing_status(closing.name)
+
+
+def _finish_stock(pos_opening_entry):
+	"""Take the ingredients of this session's paid bills whose stock job has not run yet, before the bills
+	are merged. Then the books are complete at closing, and no job changes a bill while ERPNext merges it.
+	Each bill is its own small step (use_ingredients commits it); a bill that fails is retried hourly as usual."""
+	from trevo.trevo.api.trevo_stock import DONE_FIELD, use_ingredients
+
+	profile = frappe.db.get_value("POS Opening Entry", pos_opening_entry, "pos_profile")
+	if not profile:
+		return
+	for name in frappe.get_all(
+		"POS Invoice",
+		filters={"pos_profile": profile, "docstatus": 1, "is_return": 0, DONE_FIELD: 0, "consolidated_invoice": ["is", "not set"]},
+		pluck="name",
+	):
+		use_ingredients(name)
 
 
 @frappe.whitelist(methods=["GET"])
