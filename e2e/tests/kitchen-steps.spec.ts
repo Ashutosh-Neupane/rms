@@ -53,7 +53,7 @@ test.describe.serial('Kitchen to table', () => {
 
     await page.getByRole('radio', { name: /Hotel or fine dining/ }).click();
     await expect.poll(async () => (await readFlow(page)).template, { timeout: 15_000 }).toBe('Hotel or fine dining');
-    await expect(page.getByPlaceholder('Cooking').nth(1)).toHaveValue('Quality check', { timeout: 10_000 });
+    await expect(page.getByPlaceholder('Cooking', { exact: true }).nth(1)).toHaveValue('Quality check', { timeout: 10_000 });
     const now = await readFlow(page);
     expect(now.workflow).toBe('Trevo Kitchen Flow');
     expect(now.steps.map((s) => s.state)).toEqual(['Cooking', 'Quality check']);
@@ -64,20 +64,20 @@ test.describe.serial('Kitchen to table', () => {
     await manager(page);
     await page.goto('/trevo/settings/workflow');
     await page.getByRole('button', { name: 'Add a kitchen step' }).click();
-    const names = page.getByPlaceholder('Cooking');
+    const names = page.getByPlaceholder('Cooking', { exact: true });
     await names.last().fill('Garnish');
     await page.getByPlaceholder('Start cooking').last().fill('Garnish plate');
     await page.getByRole('button', { name: 'Save steps' }).click();
     await expect.poll(async () => (await readFlow(page)).steps.map((s) => s.state), { timeout: 10_000 }).toContain('Garnish');
     await page.reload();
-    await expect(page.getByPlaceholder('Cooking').last()).toHaveValue('Garnish', { timeout: 15_000 });
+    await expect(page.getByPlaceholder('Cooking', { exact: true }).last()).toHaveValue('Garnish', { timeout: 15_000 });
   });
 
   test('a step name that is not allowed is refused with a clear message', async ({ page }) => {
     await manager(page);
     await page.goto('/trevo/settings/workflow');
     await page.getByRole('button', { name: 'Add a kitchen step' }).click();
-    await page.getByPlaceholder('Cooking').last().fill('Ready');
+    await page.getByPlaceholder('Cooking', { exact: true }).last().fill('Ready');
     await page.getByRole('button', { name: 'Save steps' }).click();
     await expect(page.getByText(/own name|fixed step/i).first()).toBeVisible({ timeout: 10_000 });
     expect((await readFlow(page)).steps.map((s) => s.state)).not.toContain('Ready');
