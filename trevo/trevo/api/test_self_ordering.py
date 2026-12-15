@@ -772,12 +772,13 @@ class TestAssignDeviceTable(unittest.TestCase):
         profile.allow_add_to_running_table = 1
         return profile
 
+    @patch(f"{MOD}.get_decrypted_password", return_value="1234")
     @patch(f"{MOD}._open_session")
     @patch(f"{MOD}.frappe.db.exists")
     @patch(f"{MOD}.frappe.db.get_value")
     @patch(f"{MOD}._resolve_device")
     def test_assign_device_table_valid_pin_opens_session(
-        self, mock_resolve_device, mock_db_get_value, mock_db_exists, mock_open_session,
+        self, mock_resolve_device, mock_db_get_value, mock_db_exists, mock_open_session, mock_pin,
     ):
         profile = self._profile()
         mock_resolve_device.return_value = (profile, None, "Kiosk", "DEVICE-1", "Tablet")
@@ -785,8 +786,6 @@ class TestAssignDeviceTable(unittest.TestCase):
         def get_value_side_effect(doctype, name=None, fieldname=None):
             if doctype == "Trevo Ordering Device":
                 return "Selectable"
-            if doctype == "Trevo Self Ordering Profile":
-                return "1234"
             if doctype == "Trevo Table":
                 return "Branch A"
             return None
@@ -801,17 +800,16 @@ class TestAssignDeviceTable(unittest.TestCase):
         self.assertEqual(result["table"], "Table 7")
         mock_open_session.assert_called_once_with(profile, "Kiosk", "Table 7", "DEVICE-1")
 
+    @patch(f"{MOD}.get_decrypted_password", return_value="1234")
     @patch(f"{MOD}.frappe.db.get_value")
     @patch(f"{MOD}._resolve_device")
-    def test_assign_device_table_wrong_pin_rejected(self, mock_resolve_device, mock_db_get_value):
+    def test_assign_device_table_wrong_pin_rejected(self, mock_resolve_device, mock_db_get_value, mock_pin):
         profile = self._profile()
         mock_resolve_device.return_value = (profile, None, "Kiosk", "DEVICE-1", "Tablet")
 
         def get_value_side_effect(doctype, name=None, fieldname=None):
             if doctype == "Trevo Ordering Device":
                 return "Selectable"
-            if doctype == "Trevo Self Ordering Profile":
-                return "1234"
             return None
 
         mock_db_get_value.side_effect = get_value_side_effect
@@ -832,11 +830,12 @@ class TestAssignDeviceTable(unittest.TestCase):
         with self.assertRaises(frappe.ValidationError):
             assign_device_table("DEVICE-1", "cred", "1234", "Table 7")
 
+    @patch(f"{MOD}.get_decrypted_password", return_value="1234")
     @patch(f"{MOD}.frappe.db.exists")
     @patch(f"{MOD}.frappe.db.get_value")
     @patch(f"{MOD}._resolve_device")
     def test_assign_device_table_rejects_unknown_table(
-        self, mock_resolve_device, mock_db_get_value, mock_db_exists,
+        self, mock_resolve_device, mock_db_get_value, mock_db_exists, mock_pin,
     ):
         profile = self._profile()
         mock_resolve_device.return_value = (profile, None, "Kiosk", "DEVICE-1", "Tablet")
@@ -844,8 +843,6 @@ class TestAssignDeviceTable(unittest.TestCase):
         def get_value_side_effect(doctype, name=None, fieldname=None):
             if doctype == "Trevo Ordering Device":
                 return "Selectable"
-            if doctype == "Trevo Self Ordering Profile":
-                return "1234"
             return None
 
         mock_db_get_value.side_effect = get_value_side_effect

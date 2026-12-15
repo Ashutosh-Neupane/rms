@@ -31,6 +31,7 @@ import frappe
 from frappe.rate_limiter import rate_limit
 from frappe import _
 from frappe.utils import add_to_date, now_datetime
+from frappe.utils.password import get_decrypted_password
 
 from trevo.trevo_pos.api import resolve_restaurant_menu
 from trevo.trevo.doctype.trevo_order.trevo_order import (
@@ -351,11 +352,11 @@ def assign_device_table(device_id, device_credential, staff_pin, table):
     if table_mode != "Selectable":
         frappe.throw(_("This device is not configured for table selection"), frappe.ValidationError)
 
-    configured_pin = frappe.db.get_value("Trevo Self Ordering Profile", profile.name, "staff_pin")
-    # Shared-secret equality check, not a password hash — acceptable for
-    # this MVP (see class/module docstring conventions elsewhere in this
-    # file for the same "don't over-engineer" bar). hmac.compare_digest
-    # avoids trivial short-circuit timing leaks at negligible cost.
+    # The PIN is a Password field: Frappe keeps it encrypted with the site key (in __Auth), never in
+    # the profile row. compare_digest avoids a timing leak; the rate limit above stops guessing.
+    configured_pin = get_decrypted_password(
+        "Trevo Self Ordering Profile", profile.name, "staff_pin", raise_exception=False
+    )
     if not configured_pin or not hmac.compare_digest(str(configured_pin), str(staff_pin or "")):
         frappe.throw(_("Incorrect staff PIN"), frappe.PermissionError)
 
