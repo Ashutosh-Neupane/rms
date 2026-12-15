@@ -79,6 +79,7 @@ const chapters = [
       <tr><td><b>Hotel or fine dining</b></td><td>Ordered → Cooking → Quality check → Ready → Served. Only the head chef or a manager passes the check. The bill is paid only after Served, and the day-end stock check is switched on.</td></tr>
       <tr><td><b>Takeaway and delivery</b></td><td>Ordered → Cooking → Packed → Ready.</td></tr>
     </table>
+    ${fig('workflow-hotel', 'A hotel kitchen: Cooking, then a Quality check that only the head chef or a manager can pass.')}
     <p>Under <b>Your steps</b> you can rename a step, add up to five, remove one, and say who taps it: the kitchen, or only a manager or head chef. Ordered and Ready are always there. Trevo saves the steps as a Frappe Workflow on the kitchen ticket, so each step is kept with who did it and when.</p>
     ${fig('dayend-settings', 'Settings → Day end: when one business day ends, and the day-end stock check switch.')}
     ${tip('A small cafe can leave the stock check off. A big hotel kitchen should turn it on.')}`],
@@ -96,7 +97,8 @@ const chapters = [
     ${phones([['waiter-cart', 'Check the order, then send.'], ['waiter-sent', 'Sent. The kitchen sees it right away.']])}`],
 
   ['7. Kitchen: make the food', `
-    ${fig('kitchen', 'The kitchen screen. New orders appear by table with a timer.')}
+    ${fig('kitchen', 'The kitchen screen. New orders appear by table with a timer. The left button is the next step (here: Start cooking).')}
+    ${fig('kitchen-cooking', 'After Start cooking the ticket shows its step, Cooking, at the top.')}
     <p>Tap <b>Ready</b> when the food is done. The waiter is told at once.</p>
     ${fig('kitchen-ready', 'Ready. The order moves out of the list.')}
     <p>Free plates from an offer (for example Buy 1 get 1) are on the ticket too, with a note such as "offer: 1 free on the bill". Cook them like any other plate.</p>

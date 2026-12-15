@@ -87,6 +87,7 @@ const k = await as('kitchen', DESK);
 await step('kitchen', async () => {
   const p = k.page; await p.goto(B + '/kitchen'); await settle(p, 2500); await shot(p, 'kitchen');
   const card = p.locator('article').filter({ hasText: 'Buff Steam Momo' }).first();
+  await card.getByRole('button', { name: 'Start cooking' }).click(); await settle(p, 1500); await shot(p, 'kitchen-cooking');
   await card.getByRole('button', { name: 'Ready', exact: true }).click(); await settle(p, 1500); await shot(p, 'kitchen-ready');
 });
 

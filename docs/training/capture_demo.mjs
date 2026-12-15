@@ -33,6 +33,14 @@ await shot('settings', async () => { await p.goto(B + '/trevo/settings'); await 
 await shot('offers', async () => { await p.goto(B + '/trevo/settings/offers'); await settle(); });
 await shot('offer-kinds', async () => { await p.getByRole('button', { name: 'New offer' }).click(); await settle(800); });
 await shot('offer-bogo', async () => { await p.getByRole('button', { name: /Buy 1 get 1 free/ }).first().click(); await settle(800); });
+await shot('workflow-hotel', async () => {
+  await ctx.request.post(B + '/api/method/trevo.trevo.api.trevo_kitchen_flow.save_kitchen_flow', { form: { template: 'Hotel or fine dining' }, headers: { 'X-Frappe-CSRF-Token': token } });
+  await p.setViewportSize({ width: 1280, height: 1150 }); // tall, so both steps and who taps them show
+  await p.goto(B + '/trevo/settings/workflow'); await settle();
+});
+await p.setViewportSize({ width: 1280, height: 800 });
+// the demo is a restaurant: put its steps back
+await ctx.request.post(B + '/api/method/trevo.trevo.api.trevo_kitchen_flow.save_kitchen_flow', { form: { template: 'Restaurant' }, headers: { 'X-Frappe-CSRF-Token': token } });
 await shot('guest-points', async () => { await p.goto(B + '/trevo/settings/guest-points'); await settle(); });
 await shot('payments', async () => { await p.goto(B + '/trevo/settings/payments'); await settle(); });
 await shot('guest-accounts', async () => { await p.goto(B + '/trevo/guest-accounts'); await settle(); });
