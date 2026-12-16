@@ -136,7 +136,7 @@ A paid bill is never cancelled; it is **refunded** with a *credit note*:
 
 1. Open the paid bill and choose **Refund**. Pick dishes and quantities (never more than were sold).
 2. A manager of the branch types their **PIN** (4 to 6 digits; five wrong tries lock it for five minutes).
-3. A return reason is saved on the credit note (the IRD return register shows it). Allowed for **7 days** after the bill date.
+3. A return reason (**up to 140 characters**, the screen counts them) is saved on the credit note. The IRD return register shows it. Allowed for **7 days** after the bill date.
 4. The credit note is tied to the cashier's session, so the day's cash count matches.
 5. Ingredients are **not** put back (the food was cooked). A **cancelled** unpaid bill does put them back.
 
@@ -181,9 +181,10 @@ What exists in Trevo:
 - **Five reports** (Reports → IRD / VAT, financial access): *Sales register*, *Sales return register*,
   *Cancellation register*, *Materialized view*, *Monthly VAT summary*, with BS dates and Excel export.
 - **trevo_compliance** (a separate app on the same server) is the layer that will send bills to the tax office (CBMS).
+  Chapter 5a explains it fully.
 
-What does **not** exist yet: live sending to the tax office. It is switched off until it is tested with the IRD, which needs
-the official API document and test access (chapter 13). Do not turn it on without the developer.
+What does **not** exist yet: live sending to the tax office. It is switched off until it is tested with the IRD (chapter 5a).
+Do not turn it on without the developer.
 
 ## 5.13 What lands in the ERPNext books, in one table
 

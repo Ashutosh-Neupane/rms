@@ -6,7 +6,7 @@ import glob, html, os, re, subprocess, datetime
 import markdown
 
 here = os.path.dirname(os.path.abspath(__file__))
-files = sorted(glob.glob(os.path.join(here, "[0-9][0-9]-*.md")))
+files = sorted(glob.glob(os.path.join(here, "[0-9][0-9]*-*.md")))
 try:
     rev = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=here).decode().strip()
 except Exception:
@@ -18,8 +18,8 @@ toc, body = [], []
 for f in files:
     text = open(f, encoding="utf-8").read()
     # links between chapters become in-page links
-    text = re.sub(r"\]\((\d\d)-[a-z0-9-]+\.md\)", r"](#ch\1)", text)
-    n = os.path.basename(f)[:2]
+    text = re.sub(r"\]\((\d\d[a-z]?)-[a-z0-9-]+\.md\)", r"](#ch\1)", text)
+    n = os.path.basename(f).split("-")[0]
     md.reset()
     h = md.convert(text)
     title = re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S).group(1)

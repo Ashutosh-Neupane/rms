@@ -8,6 +8,9 @@ from frappe.utils import cint, flt, getdate, now_datetime
 from frappe.utils.password import check_password, update_password
 
 REFUND_WINDOW_DAYS = 7
+# The credit note becomes a Sales Invoice at closing, and its Return Reason column holds 140 characters
+# (a Data field of the compliance app). A longer reason would stop that Sales Invoice from being made.
+REASON_MAX_LENGTH = 140
 PIN_MAX_ATTEMPTS = 5
 PIN_LOCK_SECONDS = 300
 PIN_FIELD = "trevo_pin"
@@ -408,7 +411,7 @@ def _build_return_doc(
 
 	if reason is not None:
 		if not return_doc.meta.has_field("custom_return_reason"):
-			frappe.throw(_("Return reasons are not configured. Update the compliance app first."))
+			frappe.throw(_("Return reasons are not set up on POS Invoice. Run bench migrate."))
 		return_doc.custom_return_reason = reason
 		return_doc.custom_return_requested_by = frappe.session.user
 		return_doc.custom_return_approved_by = manager
@@ -469,14 +472,21 @@ def preview_refund(invoice, items):
 	}
 
 
-@frappe.whitelist(methods=["POST"])
-def create_refund(invoice, items, reason, refund_method, manager, pin):
-	source, profile, opening = _load_refundable_invoice(invoice, lock=True)
+def clean_reason(reason):
 	reason = str(reason or "").strip()
 	if not reason:
 		frappe.throw(_("Enter a reason for this return."))
-	if len(reason) > 500:
-		frappe.throw(_("The return reason must be 500 characters or less."))
+	if len(reason) > REASON_MAX_LENGTH:
+		frappe.throw(
+			_("The return reason must be {0} characters or less (it is {1}).").format(REASON_MAX_LENGTH, len(reason))
+		)
+	return reason
+
+
+@frappe.whitelist(methods=["POST"])
+def create_refund(invoice, items, reason, refund_method, manager, pin):
+	source, profile, opening = _load_refundable_invoice(invoice, lock=True)
+	reason = clean_reason(reason)
 	if refund_method not in {"cash", "original"}:
 		frappe.throw(_("Choose Cash or the original payment methods."))
 

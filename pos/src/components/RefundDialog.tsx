@@ -11,6 +11,9 @@ import {
 } from '../lib/refund-api';
 import { t } from '../i18n';
 
+// The Sales Invoice made at closing holds a 140-character return reason (the server enforces the same).
+const REASON_MAX_LENGTH = 140;
+
 interface RefundDialogProps {
   open: boolean;
   invoice: string;
@@ -309,11 +312,12 @@ export default function RefundDialog({
                 id="refund-reason"
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                maxLength={500}
+                maxLength={REASON_MAX_LENGTH}
                 placeholder={t('refund.reason_placeholder')}
                 disabled={saving}
                 rows={3}
               />
+              <p className="text-right text-xs text-gray-500">{reason.length}/{REASON_MAX_LENGTH}</p>
             </div>
 
             <div className="space-y-1.5">

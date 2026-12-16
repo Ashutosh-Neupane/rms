@@ -22,6 +22,7 @@ Version this manual describes: **Trevo 3.0.0-beta.1** on **Frappe 16 and ERPNext
 3. [Setting up](03-setting-up.md): everything to do once, in the right order, and what each step really does.
 4. [Daily work](04-daily-work.md): opening the day, waiter, kitchen, cashier, manager, tables, cancel, refund, no internet.
 5. [Money](05-money.md): VAT, payment first, bills, sessions, closing, offers, points, pay later, Fonepay, tax office.
+5a. [The tax office app](05a-tax-office-compliance.md): what `trevo_compliance` does, how a bill reaches it, what is left before it can go live.
 6. [Kitchen, stock and profit](06-kitchen-stock-profit.md): kitchen tickets, kitchen steps, recipes, stock, profit.
 7. [Guests ordering on their phone](07-guest-ordering.md): the public menu, table QR ordering and its protections, tablets.
 8. [Every Settings page and report](08-settings-and-reports.md): one entry for each page, what it changes.

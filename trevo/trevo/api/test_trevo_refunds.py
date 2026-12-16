@@ -1,7 +1,9 @@
 import unittest
 from types import SimpleNamespace
 
-from trevo.trevo.api.trevo_refunds import allocate_original_payment_refund
+import frappe
+
+from trevo.trevo.api.trevo_refunds import REASON_MAX_LENGTH, allocate_original_payment_refund, clean_reason
 
 
 class TestRefundPaymentAllocation(unittest.TestCase):
@@ -42,3 +44,22 @@ class TestRefundPaymentAllocation(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class TestRefundReason(unittest.TestCase):
+	def test_reason_is_trimmed(self):
+		self.assertEqual(clean_reason("  wrong dish  "), "wrong dish")
+
+	def test_empty_reason_is_refused(self):
+		for empty in (None, "", "   "):
+			with self.assertRaises(frappe.ValidationError):
+				clean_reason(empty)
+
+	def test_reason_of_exactly_the_limit_is_accepted(self):
+		self.assertEqual(len(clean_reason("x" * REASON_MAX_LENGTH)), REASON_MAX_LENGTH)
+
+	def test_reason_over_the_limit_is_refused(self):
+		# the Sales Invoice made at closing holds 140 characters; longer would block it
+		self.assertEqual(REASON_MAX_LENGTH, 140)
+		with self.assertRaises(frappe.ValidationError):
+			clean_reason("x" * (REASON_MAX_LENGTH + 1))
