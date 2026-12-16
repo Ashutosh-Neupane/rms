@@ -1,0 +1,36 @@
+#!/bin/sh
+# The whole proof, on a throwaway copy of the real site, then the copy is deleted.
+#   sh e2e/full_round.sh            (about 25 minutes; keep the Mac awake)
+# Needs: the bench containers running. Never touches the real site except to read it for the copy.
+cd "$(dirname "$0")/.." || exit 1
+C=trevo-v16-bench-1
+BENCH="docker exec -w /home/frappe/frappe-bench $C bash -lc"
+SITES="docker exec -w /home/frappe/frappe-bench/sites $C ../env/bin/python -W ignore"
+
+if ! sh e2e/make_copy.sh | tail -1 | grep -q "copy created"; then
+  echo "Could not make the copy (does trevo-e2e.localhost already exist? run: sh e2e/drop_copy.sh)"; exit 1
+fi
+trap 'sh e2e/drop_copy.sh' EXIT
+
+$BENCH "bench --site trevo-e2e.localhost migrate --skip-search-index" >/dev/null 2>&1
+docker exec -i -w /home/frappe/frappe-bench/sites $C ../env/bin/python -W ignore - < e2e/setup_copy.py > e2e/creds.json 2>/dev/null
+$BENCH "bench --site trevo-e2e.localhost set-config allow_tests true" >/dev/null 2>&1
+
+echo "=== PYTHON TESTS"
+for t in payment_terminal self_ordering trevo_dashboard trevo_kitchen_flow trevo_kot_display trevo_kot_reprint trevo_refunds trevo_service_line trevo_waiter_print; do
+  printf "%-22s" $t
+  $BENCH "bench --site trevo-e2e.localhost run-tests --lightmode --skip-before-tests --module trevo.trevo.api.test_$t 2>&1" | grep -E "^Ran |^OK|^FAILED" | tr '\n' ' '; echo
+done
+# these use a rolled-back transaction and run as plain Python
+for t in trevo_guest_orders trevo_readiness trevo_menu_import trevo_fonepay trevo_stock trevo_pnl trevo_loyalty_offers; do
+  printf "%-22s" $t
+  $SITES -m trevo.trevo.api.test_$t trevo-e2e.localhost 2>&1 | grep -E "^Ran |^OK|^FAILED" | tr '\n' ' '; echo
+done
+
+echo "=== BROWSER SUITE"
+(cd e2e && E2E_BASE_URL=http://trevo-e2e.localhost:8050 npx playwright test --reporter=line 2>&1 | tail -6)
+
+echo "=== MONKEY (random clicks, 90 s each)"
+for who in manager waiter cashier kitchen; do
+  echo "--- $who"; (cd e2e && E2E_BASE_URL=http://trevo-e2e.localhost:8050 node monkey.mjs 90 7 $who 2>&1 | tail -14)
+done

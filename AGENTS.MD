@@ -6,8 +6,8 @@
 
 - **Publisher:** Tridz Technologies Pvt. Ltd
 - **Requires:** ERPNext (must be installed in the Frappe bench)
-- **Version:** 0.2.1
-- **License:** MIT
+- **Version:** 3.0.0-beta.1 (Frappe 16, ERPNext 16)
+- **License:** GNU AGPL v3 (see LICENSE)
 
 The system covers the full restaurant workflow: menu management, table management, order taking (POS), kitchen display (KOT), payments (integrated with ERPNext POS), P&L reporting, and multi-branch support.
 
@@ -25,11 +25,13 @@ trevo/                          ← repo root
 │   └── ui/                   ← @trevo/ui: shared React components + theme.css + Tailwind preset
 ├── pos/                      ← React 19 POS frontend (v2, current) — consumes @trevo/ui + @trevo/core
 ├── frontend/                 ← React 19 Trevo management frontend (served at /trevo) — consumes @trevo/ui + @trevo/core
-├── DEMO/                     ← Demo screenshots / assets
+├── self-order/               ← React guest ordering page (served at /order)
+├── e2e/                      ← Playwright browser tests, test-copy scripts
+├── docs/manual/              ← The full manual (start at docs/manual/README.md)
 ├── requirements.txt          ← Python dependencies
 ├── setup.py                  ← Python package setup
 ├── package.json              ← Yarn classic workspace root (workspaces: packages/*, pos, frontend)
-└── FEATURES.md / README.md   ← Human-readable documentation
+└── README.md                 ← Short human-readable intro
 ```
 
 Root `package.json` defines yarn classic **workspaces** for `packages/*`, `pos`, and `frontend` (single root `yarn.lock`, hoisted `node_modules`). The shared packages are source-linked (their `exports` point at TypeScript source; no per-package build step) and are consumed only by the React apps.
@@ -54,7 +56,7 @@ trevo/
 │                           createPaymentEntry, getInvoiceForCashier, etc.
 │
 ├── trevo/
-│   ├── doctype/          ← 35 custom Frappe doctypes (see §4)
+│   ├── doctype/          ← 54 custom Frappe doctypes (see §4)
 │   ├── hooks/            ← Document event handlers
 │   │   ├── trevo_pos_invoice.py        ← before_insert, validate, before_submit, on_cancel
 │   │   ├── trevo_pos_profile.py        ← validate

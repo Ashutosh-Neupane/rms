@@ -63,15 +63,13 @@ Everything below exists in the code today. Features that are planned but not bui
 - **Nepal**: VAT 13% included in prices, IRD fields on bills. Live IRD/CBMS sending is off until it is tested with the tax office.
 - **Linked with ERPNext**: every bill is a POS Invoice, so stock and accounting are standard ERPNext. Offers are ERPNext Pricing Rules and guest points are an ERPNext Loyalty Program, both set up from the manager app (**Settings → Offers**, **Settings → Guest points**); the payment screen lets a regular guest spend points.
 
-For the longer list written for the original project, see [FEATURES.md](FEATURES.md). It may describe things Trevo does not have yet.
+The full manual, in plain words, is in [docs/manual/](docs/manual/README.md): how to run a restaurant with Trevo, how the money and kitchen work, how it is built, how to run and test the server, and what is not built yet.
 
 ## Getting Started
 
-To start using Trevo, you need to first install Trevo and then setup your first restaurant.
-
-1. [Trevo Installation Guide](INSTALLATION.md).
-
-2. [Trevo Setup Instructions](SETUP.md).
+1. [Trevo Installation Guide](INSTALLATION.md): put Trevo on a bench.
+2. [Manual, chapter 3: Setting up](docs/manual/03-setting-up.md): the setup wizard and everything to do once.
+3. [Manual, chapter 4: Daily work](docs/manual/04-daily-work.md).
 
 ## About
 

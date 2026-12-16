@@ -5,7 +5,6 @@ import POS from './pages/POS';
 import Table from './pages/Table';
 import Reservations from './pages/Reservations';
 import Dashboard from './pages/Dashboard';
-import Settings from './pages/Settings';
 import AuthGuard from './components/AuthGuard';
 import POSOpeningProvider from './components/POSOpeningProvider';
 import KotAlertListener from './components/KotAlertListener';
@@ -69,7 +68,6 @@ function App() {
                   <Route path="/table" element={<Table />} />
                   <Route path="/orders" element={<Orders />} />
                   <Route path="/reservations" element={<Reservations />} />
-                  <Route path="/settings" element={<Settings />} />
                 </Route>
                 {/* The separate waiter app is gone: one POS serves every device. */}
                 <Route path="/order/*" element={<Navigate to="/pos" replace />} />

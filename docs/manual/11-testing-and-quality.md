@@ -1,0 +1,129 @@
+# 11. Testing and quality
+
+**Rule 1: the real site is for looking only.** Anything that saves, pays, closes, cancels or deletes is tested on a
+throwaway copy. The copy is deleted afterwards. The scripts refuse to run tests against the real site.
+
+## 11.1 The layers of proof
+
+| Layer | What it proves | Where |
+|---|---|---|
+| **Type check and lint** | The screens compile; no raw HTML controls where a shared component exists; the main bundle is small | Run by the build (`yarn build`) |
+| **Python tests** | The server rules: money, stock, refunds, kitchen, guest ordering, offers | `trevo/trevo/api/test_*.py` (16 modules, about 270 tests) |
+| **Browser tests** | The real screens, as real staff, end to end | `e2e/tests/*.spec.ts` (63 tests, Playwright) |
+| **Random-click tester** | Nothing crashes under odd input, per role | `e2e/monkey.mjs` |
+| **Real-world checklist** | Printer, phone, bank, a real day. Machines cannot do this. | `docs/GO_LIVE_CHECKLIST.md` |
+
+## 11.2 The one-command round
+
+```sh
+sh e2e/full_round.sh
+```
+
+About 25 minutes. Keep the Mac awake (a sleeping Mac pauses Docker, and every test then times out for no Trevo reason). It:
+
+1. makes a copy of the real site (`trevo-e2e.localhost`), migrates it, makes test users, turns tests on for the copy only;
+2. runs all Python tests;
+3. runs the browser suite;
+4. runs the random-click tester for manager, waiter, cashier and kitchen (90 seconds each);
+5. deletes the copy.
+
+If it says the copy already exists, run `sh e2e/drop_copy.sh` first.
+
+**Read the result like this:** every Python line ends with `OK`; the browser line says `63 passed`; every monkey line says
+`0 different problems`. Anything else: do not ship.
+
+## 11.3 Python tests
+
+| Module | Tests | Covers |
+|---|---:|---|
+| `payment_terminal` | 6 | Card terminal hook |
+| `self_ordering` | 27 | The guest API: tokens, sessions, menu, order, limits |
+| `trevo_guest_orders` | 27 | Table must be open, waiter accepts or declines, expiry, limits, who may do what, rules page |
+| `trevo_dashboard` | 29 | Dashboard numbers and the needs-attention list |
+| `trevo_kitchen_flow` | 8 | The kitchen steps as a Frappe Workflow |
+| `trevo_kot_display`, `trevo_kot_reprint` | 8, 4 | The kitchen screen API, reprint |
+| `trevo_refunds` | 3 | Refund rules |
+| `trevo_service_line`, `trevo_waiter_print` | 12, 19 | Service lines, waiter slip |
+| `trevo_readiness`, `trevo_menu_import` | 8, 8 | Ready to open?, CSV import |
+| `trevo_fonepay` | 41 | Fonepay against a pretend Fonepay |
+| `trevo_stock`, `trevo_pnl` | 11, 11 | Stock, recipes, profit and day costs |
+| `trevo_loyalty_offers` | 47 | Offers, codes, guest points |
+
+Run one by hand (turn tests on for the **copy** only):
+
+```sh
+bench --site trevo-e2e.localhost set-config allow_tests true
+bench --site trevo-e2e.localhost run-tests --lightmode --skip-before-tests --module trevo.trevo.api.test_self_ordering
+```
+
+`--lightmode --skip-before-tests` are needed on a copy of a real site: Frappe otherwise tries to create a fiscal year
+that overlaps the real one and stops before any test runs. A few modules (Fonepay, stock, profit, guest orders, readiness,
+menu import, offers) run as plain Python from `sites/`:
+
+```sh
+../env/bin/python -m trevo.trevo.api.test_trevo_stock trevo-e2e.localhost
+```
+
+Tests that must save for real (guest ordering opens a session and commits) put the settings back in `tearDown`.
+
+## 11.4 Browser tests (63)
+
+| File | Checks |
+|---|---|
+| `smoke.spec.ts` | 17 manager pages open with no script errors and no failed requests; Profit; waiter, cashier and kitchen cannot read Profit; the waiter POS opens on a phone |
+| `day.spec.ts` | A day with three new staff: waiter order on a phone, kitchen Ready, cashier payment, 13% VAT on the bill; opens the day |
+| `go-live.spec.ts` | Ready to open?, the First-day guide, menu import |
+| `guest-ordering.spec.ts` | A closed table refuses; the waiter opens it; the guest order waits; accept; decline with a reason; the rules page saves |
+| `offline.spec.ts` | A phone with no internet: banner, saved order, reload, sent once when back, Pay off |
+| `restaurant.spec.ts` | A restaurant from simple to hard (take-away, tables, split, discounts, cancels, refund with PIN, a busy evening) |
+| `guest-points-offers.spec.ts` | Offers lower a bill and stop when off; Buy 1 get 1; points earned and used |
+| `kitchen-steps.spec.ts` | Kitchen kinds, saved as the Frappe Workflow; your own step stays after reload |
+| `tutorial.spec.ts` | The README tutorial steps (sample = 42 dishes, 6 tables; Stock tabs; Fonepay fields) |
+| `z-close.spec.ts` | Runs last: every bill is in a Sales Invoice or credit note, each balances in the ledger, each dish took its ingredients, a day cost is a Journal Entry |
+
+Notes you will otherwise trip over:
+
+- **Use a fresh copy each time.** Re-running on a used copy collides with what the last run left (for example offers named the
+  same).
+- Test managers can create but not delete Items, so specs use names made unique per run.
+- The suite runs in file order; `z-close` is last because it closes the day.
+- If you changed Python, **restart the bench container first** (chapter 10.2).
+
+## 11.5 The random-click tester
+
+```sh
+cd e2e && E2E_BASE_URL=http://trevo-e2e.localhost:8050 node monkey.mjs 90 7 waiter
+```
+
+It clicks and types at random (odd text, huge numbers, Escape, Enter, Tab) for 90 seconds as the given role, and lists every
+page error, console error, server error and blank screen. The same seed repeats the same run. It refuses to run on the real
+site. Its first runs found the refund screen asking for more than was sold; it now says "Only N can be returned" itself.
+
+## 11.6 What the tests cannot check
+
+Real printers, real Fonepay (needs the bank's test access), installing on an iPhone, offline on a real phone, a real
+busy night. Do `docs/GO_LIVE_CHECKLIST.md` for these, **with cash only on the first day**.
+
+## 11.7 Last full result (16 Dec 2026, a clean copy of the real site)
+
+- Python: all modules `OK`.
+- Browser: 63 of 63 passed.
+- Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems.
+
+## 11.8 Code review rules we keep
+
+`docs/CODE_REVIEW.md` lists 16 bugs found in review and how they were fixed (money, security, speed). The rules behind it:
+
+1. **Money and stock first.** A silent mistake there is the worst kind. Fail loudly.
+2. **No half-saves.** No `commit()` in the middle of a request, except where a real reason is written next to it (a guest session
+   must exist before the reply; Fonepay marks).
+3. **Check types at the door.** A value that should be text but arrives as a filter list can bypass a check.
+4. **Lock before you change money.** Pay, cancel, mark-paid and accept all lock the row.
+5. **Each fix gets a test that failed before it and passes after.**
+6. **Never trust the phone** for a price, a branch or a user.
+7. **Remove what nothing uses**, because dead code hides real bugs. Removing it is part of the work.
+
+## 11.9 Keeping the training PDF true
+
+`sh docs/training/make_training.sh` makes a throwaway copy, walks a whole day, takes the pictures and rebuilds
+`Trevo-Training.pdf`, then deletes the copy. Rebuild it after any screen change.
