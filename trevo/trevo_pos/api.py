@@ -1080,8 +1080,6 @@ def get_pos_opening_screen_data() -> dict:
     if not company:
         company = frappe.db.get_default("Company")
 
-    allowed_profiles = _get_allowed_pos_profiles(company, user)
-
     # Resolve the active POS Profile. Prefer the existing Trevo helper; fall
     # back to the first allowed profile if the helper cannot resolve one.
     pos_profile_data = None
@@ -1092,6 +1090,13 @@ def get_pos_opening_screen_data() -> dict:
     except Exception:
         pos_profile_data = None
         pos_profile_name = None
+
+    # A branch of another company has its own company, currency and profiles: the counter decides, not the
+    # site's default company.
+    if pos_profile_data and pos_profile_data.get("company"):
+        company = pos_profile_data["company"]
+
+    allowed_profiles = _get_allowed_pos_profiles(company, user)
 
     if not pos_profile_name and allowed_profiles:
         pos_profile_name = allowed_profiles[0]["name"]

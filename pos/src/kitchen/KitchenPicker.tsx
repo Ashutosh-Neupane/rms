@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { cn, showToast, TrevoLogo } from '@trevo/ui';
+import { Badge, cn, EmptyState, PageHeader, showToast, Skeleton, TrevoLogo } from '@trevo/ui';
 import { ChefHat, ChevronRight } from 'lucide-react';
 import { PREF_KEYS, readPref } from './kitchenUtils';
 import KitchenBoard from './KitchenBoard';
@@ -9,15 +9,16 @@ import { errorText, fetchActiveKots, fetchProductionUnits, kotStartedAt, type Ko
 /** Same frame as the board header, shown while we work out which kitchen to open. */
 function KitchenLoader() {
   return (
-    <div className="min-h-screen bg-gray-100" role="status" aria-live="polite">
+    <div className="min-h-screen bg-gray-50" role="status" aria-live="polite">
       <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
-        <div className="flex items-center gap-3 px-4 py-2">
-          <TrevoLogo product="Kitchen" size="sm" className="hidden lg:inline-flex" />
-          <div className="h-8 w-48 animate-pulse rounded bg-gray-200" />
+        <div className="flex items-center gap-3 px-3 py-2 lg:px-5">
+          <TrevoLogo markOnly size="md" className="lg:hidden" />
+          <TrevoLogo product="Kitchen" size="md" className="hidden lg:inline-flex" />
+          <Skeleton className="h-8 w-48" />
         </div>
       </header>
-      <main className="p-4">
-        <p className="py-20 text-center text-gray-500">Loading orders…</p>
+      <main className="p-3 lg:p-5">
+        <p className="py-20 text-center text-muted-foreground">Loading orders…</p>
       </main>
     </div>
   );
@@ -68,22 +69,28 @@ export default function KitchenPicker() {
 
   const now = Date.now();
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="border-b border-gray-200 bg-white px-6 py-4">
-        <TrevoLogo product="Kitchen Display" />
+    <div className="min-h-screen bg-gray-50">
+      <header className="border-b border-gray-200 bg-white">
+        <div className="flex h-14 items-center px-3 lg:h-16 lg:px-5">
+          <TrevoLogo product="Kitchen Display" />
+        </div>
       </header>
-      <main className="mx-auto max-w-4xl p-6">
-        <h1 className="font-display text-2xl font-bold text-gray-900">Which kitchen is this screen for?</h1>
-        <p className="mt-1 text-gray-600">Each kitchen only sees the dishes it cooks. You can bookmark the page after choosing.</p>
+      <main className="mx-auto max-w-4xl p-3 pt-6 lg:p-6">
+        <PageHeader
+          title="Which kitchen is this screen for?"
+          description="Each kitchen only sees the dishes it cooks. You can bookmark the page after choosing."
+        />
 
         {loading ? (
-          <p className="py-16 text-center text-gray-500">Loading…</p>
+          <p className="py-16 text-center text-muted-foreground">Loading…</p>
         ) : units.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-600">
-            No kitchens are set up yet. Add one in Trevo Restaurant → Settings → Kitchens.
-          </div>
+          <EmptyState
+            icon={<ChefHat />}
+            title="No kitchens are set up yet"
+            text="Add one in Trevo Restaurant → Settings → Kitchens."
+          />
         ) : (
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2">
             {units.map((u) => {
               const mine = kots.filter((k) => k.production === u.name);
               const late = mine.filter((k) => now - kotStartedAt(k) >= alertMins * 60000).length;
@@ -94,21 +101,24 @@ export default function KitchenPicker() {
                     to={disabled ? '#' : `/${encodeURIComponent(u.name)}`}
                     aria-disabled={disabled}
                     className={cn(
-                      'flex min-h-12 items-center gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-primary hover:shadow-md',
+                      'flex min-h-20 items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35',
                       disabled && 'pointer-events-none opacity-50',
                     )}
                   >
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-100">
                       <ChefHat className="h-6 w-6" />
                     </span>
-                    <span className="flex-1">
-                      <span className="block font-display text-lg font-bold text-gray-900">{u.name}{u.name === last && <span className="ms-2 text-xs font-semibold text-primary">Last used</span>}</span>
-                      <span className="text-sm text-gray-500">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-heading text-foreground">{u.name}</span>
+                        {u.name === last && <Badge variant="success">Last used</Badge>}
+                      </span>
+                      <span className="mt-0.5 block text-body text-muted-foreground">
                         {disabled ? 'Turned off' : `${mine.length} open order${mine.length === 1 ? '' : 's'}`}
                         {late > 0 && <span className="font-semibold text-red-600"> · {late} late</span>}
                       </span>
                     </span>
-                    <ChevronRight className="h-5 w-5 text-gray-400" />
+                    <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" />
                   </Link>
                 </li>
               );

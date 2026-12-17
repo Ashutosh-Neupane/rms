@@ -131,11 +131,11 @@ test.describe.serial('guest orders from the table QR', () => {
     const dishes = page.getByLabel('Most dishes in one order');
     await dishes.fill('12');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText(/Saved/)).toBeVisible();
+    await expect(page.getByText(/Saved\. New guest orders follow these rules/)).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Most dishes in one order')).toHaveValue('12');
     await page.getByLabel('Most dishes in one order').fill('30');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText(/Saved/)).toBeVisible();
+    await expect(page.getByText(/Saved\. New guest orders follow these rules/)).toBeVisible();
   });
 });

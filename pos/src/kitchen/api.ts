@@ -45,6 +45,8 @@ export interface KotBoard {
   kot_alert_time: number | null;
   audio_alert: 0 | 1 | null;
   daily_order_number: 0 | 1 | null;
+  /** Sent with the served list: how long Recall works after an order is marked ready (manager setting). */
+  recall_minutes?: number;
 }
 
 export interface ProductionUnit {

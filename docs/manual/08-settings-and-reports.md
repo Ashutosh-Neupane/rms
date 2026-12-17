@@ -51,7 +51,7 @@ This is the reference. For each page: where it is, who may use it, and what it r
 | Page | Address | What it changes |
 |---|---|---|
 | **Kitchens & printers** | `/production-unit` | Kitchens: which item groups each cooks, which printer, switched off or on |
-| **Kitchen to table** | `/settings/workflow` | The kitchen steps and their switches (chapter 6.3), and the day-end stock check |
+| **Kitchen to table** | `/settings/workflow` | The kitchen steps and their switches (chapter 6.3), the **Recall time** (5 to 240 minutes, default 30), and the day-end stock check |
 
 ### Getting started
 
@@ -60,7 +60,7 @@ This is the reference. For each page: where it is, who may use it, and what it r
 | **First-day guide** | `/settings/start` | Five steps with automatic ticks. Reads only. |
 | **Ready to open?** | `/settings/ready` | The list of what is still missing (chapter 3). Reads only. |
 | **Install the app** | `/settings/install` | Install button, iPhone and Mac steps, QR codes for the apps |
-| **Sample restaurant** | `/settings/sample` | Add 42 dishes, 6 tables and recipes; add photos; remove it all (used dishes are hidden, not deleted) |
+| **Sample restaurant** | `/settings/sample` | **Add sample restaurant**: 42 dishes, 6 tables and recipes. **Add sample cafe**: 26 items (cakes, cookies and bottles served from the counter), 6 tables. Add photos; remove it all (used dishes are hidden, not deleted) |
 
 ### Advanced (hidden under "Advanced")
 

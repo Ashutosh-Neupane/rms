@@ -1,0 +1,278 @@
+# 14. A cafe, day by day
+
+The flow for an everyday cafe: coffee and tea made at the counter, a few light bites, and cakes, cookies and bottles
+taken straight from the shelf. It also explains the parts added on 17 Dec 2026: dishes that do not need the kitchen,
+clearing a table without payment, the Recall setting, and where to close the day.
+
+## 14.1 The idea in one picture
+
+```
+Guest orders  ->  Waiter or cashier takes the order on the POS
+                      |
+          +-----------+-------------------------------+
+          | needs making (coffee, toast)              | served from the counter (cake, cookie, bottle)
+          v                                           v
+   Ticket on the kitchen (barista) screen        NO ticket. The waiter hands it over.
+   Barista taps Ready                                  |
+          \_______________________________________/
+                      |
+                 Guest pays (payment first)  ->  bill prints  ->  table is free
+                      |
+            End of day: Close day (count the cash)  ->  the day goes into the books
+```
+
+## 14.2 Set up once (about 30 minutes)
+
+1. **Setup wizard** (`/trevo/setup-wizard`): company, branch, tables, staff, VAT, ways to pay.
+2. **Menu**: in Manager app → Settings → **Sample restaurant** press **Add sample cafe** to try it with 26 items and 6 tables
+   (coffee, tea, light bites, 4 cakes, 4 cookies and pastries, 3 bottled drinks). Change the prices, then **Remove sample** and
+   enter your own, or use **Import menu** (a CSV with a *Kitchen* column, see 14.4).
+3. **Kitchen**: one kitchen (the barista) is enough. Settings → **Kitchens & printers**: name it, pick the item groups it
+   makes. A cafe with no kitchen at all is fine too, if every dish is marked as served from the counter.
+4. **Kitchen to table**: Settings → Kitchen to table → pick **Counter or cafe**. A ticket then has only *Ordered* and *Ready*;
+   nobody has to confirm that the coffee reached the table.
+5. **Ready to open?** shows a line **Dishes reach a kitchen or the counter**. It must be green.
+6. **Staff**: a cashier (takes money, closes the day) and waiters (take orders). In a very small cafe one person is both:
+   give them the Cashier role.
+
+## 14.3 Dishes that do not need the kitchen
+
+**What it is.** Some items never need cooking: cakes, cookies, bottled drinks. They must not make a kitchen ticket, and
+the waiter must not see a warning every time.
+
+**How it works.** Trevo cooks by **item group**: a kitchen is told about the item groups it makes. An item group can be marked
+**Served from the counter (no kitchen ticket)**. Dishes in such a group are simply never sent to a kitchen.
+
+| The dish's group is... | What happens at ordering |
+|---|---|
+| in a kitchen | A ticket for that kitchen |
+| marked "served from the counter" | No ticket, no message |
+| in neither | No ticket, and an orange note "not in any production" (almost always a forgotten setting) |
+
+**What you do.** You never touch item groups. In **Menu**, add or edit a dish and use the switch **Needs the kitchen**
+(off for cakes, bottles). New dishes you add are put in the kitchen's group by default, so tickets reach the screen. Behind the
+switch, Trevo files the dish under the shared group **Counter Items** (made the first time you need it). Size variants of a dish
+move together with it.
+
+**Mixed orders.** Cappuccino + cake on one table: the kitchen gets a ticket for the Cappuccino only. Adding more cake later
+sends nothing to the kitchen. Cancelling a cake sends nothing either.
+
+**An order of only counter items** has no ticket at all. It is paid like any other, the table frees on payment, and stock,
+VAT and the books work as for every bill.
+
+**No kitchen at all.** If a branch has no kitchen and an order has only counter items, it works. If an order has a dish that
+needs a kitchen and there is none, Trevo says "Create Trevo Production unit", as before.
+
+**Safety net.** *Ready to open?* lists any dish whose group is in no kitchen and not marked counter ("N dishes would reach no
+kitchen: ..."). It also treats a menu where **every** dish is a counter dish as fine without a kitchen.
+
+## 14.4 CSV import for a cafe
+
+Add a column **Kitchen** (also named "needs kitchen"). **No**, **n**, **0**, **counter** or **none** means served from the counter.
+Empty or anything else means the kitchen. The check screen shows a **Goes to** column (Kitchen or Counter) before you press Import.
+
+```
+Dish,Course,Price,Food type,Kitchen
+Cappuccino,Coffee,200,,
+Chocolate Cake Slice,Cakes,180,Veg,No
+Water 1L,Drinks,30,,No
+```
+
+An existing dish only gets its new price, course and food type; its kitchen choice is changed in Menu.
+
+## 14.5 A normal day
+
+| When | Who | What |
+|---|---|---|
+| Morning | Cashier | Open the POS. **Open the day**: enter the opening cash (a float) and tick the opening checklist. |
+| Morning | Manager | **Ready to open?** is green; the stock count is done (Stock). |
+| Service | Waiter / cashier | Take-away: pick dishes, **Take Away**, send. Dine-in: pick the table, dishes, send. Counter items are handed over at once. |
+| Service | Barista | Kitchen screen: tap **Ready** when the drink is made (the *Counter or cafe* template has no other step). The waiter is told. |
+| Service | Cashier | **Pay**: cash, Fonepay QR or card. The bill prints **after** payment. The table frees. |
+| Service | Waiter | Guests leave without paying: **Clear table** (14.6). |
+| Service | Barista | Pressed Ready by mistake: **Recall** (14.7). |
+| Evening | Cashier | **Close day** (14.8): count the cash, press Close. |
+| Evening | Manager | Dashboard and **Reports → Today's Sales**, **Profit**; add day costs (gas, rent); Stock count if needed. |
+
+## 14.6 Clear a table without payment
+
+**When.** The guests left before paying, or an order was opened on the wrong table.
+
+**Where.** POS → **Tables** → the **⋮** menu on the table → **Clear table (no payment)**. Pick *Guests left*, *Opened by
+mistake* or *Wrong table*, or type a reason, then **Clear table**. The table is free at once.
+
+**Who and what is allowed**
+
+| Situation | Waiter | Cashier or manager |
+|---|---|---|
+| A table marked busy with no order (it got stuck) | Frees it | Frees it |
+| An order, nothing sent to the kitchen yet (only cakes, or not sent) | Cancels it with the reason, frees the table | Same |
+| An order the kitchen already has | **Refused**: "The kitchen already has the order... Ask a cashier or a manager." | Cancels it. The kitchen gets a *Cancelled* ticket. |
+| A paid bill | Nothing to clear (payment freed the table). Refunds have their own steps. | Same |
+
+The reason is required when the table has dishes (up to 140 characters) and is kept on the order, with who cleared it and when,
+in the **Cancelled Invoices** report. A merged group of tables is cleared together. Why waiters cannot clear food already
+sent: cooked food that disappears from the bill is lost money, so a cashier or manager must see it.
+
+If the Clear table button gives "...has no attribute clear_table", the server has not been restarted since the update
+(chapter 10.4).
+
+## 14.7 Recall: when it works
+
+**What it does.** The barista pressed **Ready** by mistake, or the drink must be remade at once. **Recall** (top of the kitchen
+screen) puts the ticket back on the board.
+
+**It works only when all of these are true**
+1. The ticket was marked **Ready** (state *Served* in the data).
+2. Less than the **recall time** has passed since Ready. The default is **30 minutes**. A manager changes it in
+   Settings → **Kitchen to table** → **Recall time (minutes)**, from 5 to 240.
+3. The bill is **still open**. Once it is paid or cancelled, Recall is refused: "This bill is already paid or cancelled. If it
+   must be cooked again, the waiter adds it as a new order."
+4. The ticket is on the kitchen screen of the same branch, within three hours of its creation.
+
+**After the window**, the dish has left the pass: the waiter adds it again as a new order. A recalled ticket does not ring the
+waiter a second time. The Recall list shows only the tickets that can still be recalled.
+
+## 14.8 Close day: where it is
+
+Closing the day counts the cash, posts the bills into the books (Sales Invoices) and ends the till session. It used to be
+hidden in the user menu; now it is in three places:
+
+1. **POS → Dashboard**: a card at the top, **The till is open since 10:32**, with paid bills, money sold, unpaid orders, and the
+   **Close day** button. This is the main place.
+2. **Manager app → Dashboard**: a **Close day** button next to *Open POS*. It opens the POS dashboard with the close screen ready
+   (`/pos/dashboard?close=1`).
+3. **POS → your name (top right) → Close day (count the cash)**, as before.
+
+**On the close screen:** the expected cash is the opening cash plus today's cash bills. Type what you counted for each way to
+pay. A difference is recorded, not blocked. Only the cashier who opened the day, or a manager, can close it.
+
+**Orders still unpaid when the day is closed.** A closed day leaves no open order and no busy table:
+1. The close screen says first: *"2 orders (Rs 650) are not paid. When you close the day they are cancelled and their tables are freed.
+   You can bring them back right after."*
+2. When you close, every unpaid order of that counter is **cancelled** with the reason *Day closed (POS-CLO-...)* (it shows in
+   **Cancelled Invoices**), and every table of the branch is freed. Nothing was posted for an unpaid order, so the books do not change.
+   The kitchen is told only for an order it may still be cooking.
+3. A screen then shows *"The day is closed. 2 unpaid orders were cancelled and their tables are free."* with two buttons:
+   **Bring them back** and **Done**.
+4. After the day is closed, the POS leaves the dashboard at once and shows **Open POS Session** (no old numbers, no old tables). This also
+   holds when the day is closed from the **Close day** card on the dashboard. **Bring them back** is also on the **Open the day** screen next morning ("The last closing cancelled 2 unpaid orders... Bring
+   them back if it was a mistake."). It makes the orders open again and the tables busy again.
+
+**Rules of "Bring them back"**: only for the **last** closing of that counter; only the cashier who closed it or a manager; an order
+whose table has a new order on it meanwhile stays cancelled (it is listed as skipped); the kitchen is not told again, so send the
+dishes again if they must be cooked. Orders cancelled by hand with a different reason are never touched.
+
+## 14.9 Weekly and monthly
+
+Weekly: Stock count (Stock), Reports → Item Wise Sales (what sells; take dead items off the menu), Profit. Monthly: Monthly
+VAT summary (Reports → IRD / VAT), refunds and cancelled orders for the manager, a restore test of the backup (chapter 10).
+
+## 14.10 What the server does for each action (for the technician)
+
+| Action | Server call (module) | Notes |
+|---|---|---|
+| Add a dish, kitchen or counter | `trevo_counter_items.get_dish_group`, `set_needs_kitchen`, `get_needs_kitchen` | Manager only. Custom field `Item Group.custom_no_kitchen`. |
+| Make a ticket | `trevo_kot_generate.process_items_for_kot` | Skips counter groups; throws only if a kitchen dish has no kitchen. |
+| Load the sample cafe | `trevo_sample.load_sample(branch, kind="cafe")` | `CAFE_DISHES` in `sample_menu.py`. |
+| Clear a table | `trevo_order.clear_table(table, reason)` | Row locks; branch scope; roles Captain, Cashier, Manager, Admin. |
+| Recall | `trevo_kot_display.recall_kot`, `can_recall`, `bill_is_open` | Window from `Trevo Workflow Settings.recall_minutes`. |
+| Change the recall time | `trevo_workflow.save_recall_minutes` | 5 to 240. |
+| Close day | `trevo_closing.get_till_session`, `get_closing_summary`, `close_session` | Unchanged; the screens now show it. |
+
+## 14.11 Several cafes (owner and accountant view)
+
+A group of cafes was tested on a copy of the real site: **three cafes in two companies** (Hotel A and Hotel B in one company,
+Hotel C in a second company with its own chart of accounts and VAT). Each had its own tables, menu, prices, counter,
+kitchen, warehouse, **cost center**, bill prefix and three users (manager, cashier, waiter). Cakes and bottles (counter items)
+were part of the mix. The tests are `test_trevo_multi_branch.py` (9 checks, run on every full round).
+
+**What works (checked with numbers)**
+
+| Check | Result |
+|---|---|
+| Every Sales Invoice, credit note, stock entry, purchase and day cost goes to the right company, branch, warehouse and cost center | Yes: 18 invoices, 35 lines, none wrong |
+| Profit per cafe equals the sum of that cafe's invoices; "All" equals the sum of the cafes | Yes (A 1,181.41; B 2,019.03; C 1,371.69) |
+| VAT 13%: invoice tax = ledger VAT = tax-office register, per cafe | Yes, to the paisa |
+| Cash and Fonepay per cafe equal that cafe's POS Closing Entry | Yes, difference 0 |
+| Trial Balance per company | Debit = credit |
+| Stock value: stock balance = stock ledger = ledger account | Yes |
+| Refund of a discounted item gives back what was paid; cancelled unpaid orders leave no ledger line | Yes |
+| A cafe's manager, cashier or waiter cannot see or touch another cafe's bills, sessions, tables, reports or costs | Yes (after the fixes below) |
+
+**Seven bugs found and fixed in this round**
+
+1. A **day cost** of Hotel C was booked in the other company's books on the main cost center. The branch now decides the company.
+2. **VAT lines** of bills, credit notes and day-close invoices went to the main cost center. They now follow the counter's cost center.
+3. A **stock purchase** went to the main cost center, and purchase VAT was refused for managers. Both fixed.
+4. A **manager limited to one cafe could read other cafes**: the tax-office registers, sales, item, customer and employee reports and the
+   dashboards. Reports now give a limited user only their cafe (chosen one, or they must pick if they have several).
+5. The **tax-office register** used one default company. It now uses the company of the picked cafe (name and PAN).
+6. **Profit for "All"** lost the food cost when cafes had different warehouses. It now adds cafe by cafe.
+7. The **POS opening screen** showed the default company and currency to a cashier of the other company.
+
+**What the owner must still decide or ask a technician (open)**
+
+- Adding a **second cafe** is now one step in the app (14.12). It copies the first branch, in the **same company**; a branch in a second
+  company (own chart of accounts) is still a technician job.
+- **Settings → Tax** changes the VAT of the first company only.
+- The tax-office "All" for an unlimited owner shows the default company only; the tax-office file is per PAN, so pick a cafe of the other company.
+- A manager given 2 of 3 cafes must pick one; there is no combined view for them.
+- A user in several cafes gets an arbitrary one in the POS until a branch switch exists.
+- Sales Invoice numbers are one series across companies; the bill number for the tax office needs the decision in chapter 5a.
+- *Ready to open?* checks the first company only. Items, recipes and suppliers are shared by all companies (fine in one currency).
+
+## 14.12 Adding a cafe branch (one step)
+
+**Where:** manager app → **Branches** → **Add branch**. Type the **name** and the **number of tables**. The bill prefix is made from the
+name (Lakeside Cafe becomes LC-) unless you type one. Only the owner (Trevo Admin or System Manager) can add a branch.
+
+**What the one step makes**, copied from your first branch, in one go (all or nothing):
+
+| Made | Why |
+|---|---|
+| The **branch** | Who works where, and every report's filter |
+| A **cost center** `<name> - <abbr>` | Its sales, VAT and costs stay apart in the books |
+| A **stock room** (warehouse) | Its bottles and ingredients, counted separately |
+| A **room** and the **tables** (`<name> T1`, `T2`, ...) | Dine-in, 4 seats each |
+| A **menu** `<name> Menu`, a copy of the first branch's menu | Prices can differ per branch afterwards |
+| The **restaurant** with its own bill prefix and the same VAT | Bill numbers never mix between branches |
+| The **billing counter** (POS profile): taxes, ways to pay, print formats, who may bill | Its own till and its own day close |
+
+**No kitchen is made.** Dishes in the group *Counter Items* (or marked *served from the counter*) need none (14.3). Staff are added in
+**Staff** with the branch picked: a person works in the branch they were added to, and sees only that branch.
+
+**Order of work for a new group of cafes:** (1) load the menu in the first branch (Settings → Sample restaurant → *Add sample cafe (no kitchen)*,
+or Import menu); (2) add the other branches, so they copy that menu; (3) add staff per branch; (4) Ready to open?; (5) open the day in each branch.
+
+## 14.13 The tested group (17 Dec 2026)
+
+Three cafes with no kitchen were built the way an owner would, on a copy of the real site, with `zz-cafe-branches.spec.ts`
+(7 steps, run three times in a row): the owner adds three branches; each branch gets its own staff who sign in to their own branch
+only; cakes, bottles and coffee sell with **no kitchen ticket**; a cafe cannot read or touch another cafe's tables, counter or session;
+closing each day cancels the unpaid order and frees the table; **Bring them back** works once, only for the last closing, and skips a table
+that has a new order; and in the books every Sales Invoice line and VAT line sits on that cafe's cost center, the ledger balances, VAT is
+13%, and the closing equals the bills. The test also found and fixed a real double posting: see 14.14.
+
+## 14.14 A bill posted twice (found and fixed)
+
+With *Sales Invoice: Right after payment*, a background job turns each paid bill into a Sales Invoice a few seconds after payment. If the
+cashier closed the day in those same seconds, the closing and the job could both post the same bill (its sales counted twice). Now the day
+close **locks the unpaid bills** and reads them as they are at that moment, and the job locks the bill first and skips it if it is already
+posted or if a closing is still posting the day.
+
+## 14.15 What was set up on the real site (17 Dec 2026)
+
+Done once, after a backup, by the same steps that passed on a test copy first:
+
+1. The open POS day was **closed** (2 unpaid orders were cancelled with the reason *Day closed*; they can be brought back from the Open the day screen).
+2. The **sample Nepali restaurant** was removed (60 records removed; 24 dishes already used on old bills were hidden, not deleted: old bills stay intact).
+3. The **sample cafe menu with no kitchen** was loaded: 26 items, all served from the counter, 6 tables.
+4. The old **kitchen was switched off**. *Ready to open?* shows no kitchen problem.
+5. Two branches were added in one step each, copied from the first: **Cafe Lakeside** and **Cafe Patan** (each with its own cost center, stock room,
+   6 tables, a copy of the menu, its own counter and bill prefix: CL- and CP-). The first branch stays **Nepal Street**.
+6. For each of the three branches: a **Manager**, a **Cashier** and a **Waiter** (9 accounts, e.g. `cashier.cafepatan@cafe.example.com`).
+   The passwords are in a private file, never in the code: change them at the first sign-in, and change the addresses to real ones if you wish.
+
+Still yours to do: put your own dishes and prices in (the sample prices are guesses), type the PAN, count and enter the real opening cash on the first
+day, and add a backup schedule (*Ready to open?* lists these).

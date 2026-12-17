@@ -97,6 +97,8 @@ export interface SheetDish {
   course: string;
   price: string;
   food_type: string;
+  /** Optional column: "No" (or "counter") for a cake or a bottle that does not go to the kitchen. */
+  kitchen: string;
 }
 
 const HEADS: Record<keyof SheetDish, string[]> = {
@@ -104,10 +106,11 @@ const HEADS: Record<keyof SheetDish, string[]> = {
   course: ['course', 'category', 'group', 'section'],
   price: ['price', 'rate', 'amount', 'rs'],
   food_type: ['food type', 'type', 'veg', 'veg/non-veg'],
+  kitchen: ['kitchen', 'needs kitchen', 'goes to kitchen'],
 };
 
 /**
- * Reads a dish sheet by its header names (Dish, Course, Price, Food type; common other names work).
+ * Reads a dish sheet by its header names (Dish, Course, Price, Food type, Kitchen; common other names work).
  * Everything stays text: the server checks each row and says what is wrong with it.
  * Returns the rows and the columns it could not find, so the screen can say so.
  */
@@ -116,7 +119,7 @@ export function parseDishSheet(text: string): { rows: SheetDish[]; missing: stri
   if (lines.length === 0) return { rows: [], missing: [] };
   const header = parseCsvLine(lines[0]).map((cell) => cell.toLowerCase());
   const at = (key: keyof SheetDish) => header.findIndex((cell) => HEADS[key].includes(cell));
-  const index = { name: at('name'), course: at('course'), price: at('price'), food_type: at('food_type') };
+  const index = { name: at('name'), course: at('course'), price: at('price'), food_type: at('food_type'), kitchen: at('kitchen') };
   const missing = (['name', 'price'] as const).filter((key) => index[key] === -1).map((key) => (key === 'name' ? 'Dish' : 'Price'));
   if (missing.length) return { rows: [], missing };
   const cell = (cells: string[], i: number) => (i === -1 ? '' : (cells[i] ?? '').trim());
@@ -127,6 +130,7 @@ export function parseDishSheet(text: string): { rows: SheetDish[]; missing: stri
       course: cell(cells, index.course),
       price: cell(cells, index.price),
       food_type: cell(cells, index.food_type),
+      kitchen: cell(cells, index.kitchen),
     };
   });
   return { rows, missing: [] };

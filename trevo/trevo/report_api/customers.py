@@ -1,4 +1,5 @@
 import frappe
+from trevo.trevo.api.trevo_setup import branch_scoped
 
 from trevo.trevo.report_api.utils import (
 	date_list_cte,
@@ -35,6 +36,7 @@ def search_customers(query, limit=10):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_customer_data(customer, start_date, end_date, branch=None, page=1, page_size=50):
 	"""Single-customer transaction history + summary over a date range.
 
@@ -154,6 +156,7 @@ def get_customer_data(customer, start_date, end_date, branch=None, page=1, page_
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_daywise_customer_details(start_date, end_date, branch=None):
 	"""Contact list of every distinct customer who visited within a date
 	range — primarily a marketing/outreach export.
@@ -212,6 +215,7 @@ def get_daywise_customer_details(start_date, end_date, branch=None):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_repeated_customers(start_date, end_date, branch=None):
 	"""Daily new-vs-repeat customer visit counts and repeat rate.
 

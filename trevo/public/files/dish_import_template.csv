@@ -1,5 +1,6 @@
-Dish,Course,Price,Food type
-Veg Momo,Momo,150,Veg
-Chicken Chowmein,Noodles,200,Non-Veg
-Masala Tea,Drinks,60,
-Egg Fried Rice,Rice,180,Egg
+Dish,Course,Price,Food type,Kitchen
+Veg Momo,Momo,150,Veg,
+Chicken Chowmein,Noodles,200,Non-Veg,
+Masala Tea,Drinks,60,,
+Chocolate Cake Slice,Cakes,180,Veg,No
+Water 1L,Drinks,30,,No

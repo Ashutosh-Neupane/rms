@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   Spinner,
+  showToast,
 } from '@trevo/ui';
 import { call, formatCurrency, parseFrappeError } from '@trevo/core';
 import { t } from '../i18n';
@@ -22,6 +23,7 @@ import {
   getClosingSummary,
   getOpenPosOpeningEntries,
   getSubCashierSummary,
+  reopenCancelledOrders,
   waitForPosting,
   type ClosingSummary,
   type OpenPosOpeningEntry,
@@ -43,7 +45,7 @@ interface Session {
   summary: ClosingSummary;
 }
 
-type Step = 'count' | 'confirm' | 'closing' | 'posting' | 'checklist';
+type Step = 'count' | 'confirm' | 'closing' | 'posting' | 'swept' | 'checklist';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -77,6 +79,8 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
   const [loadError, setLoadError] = useState<string | null>(null);
   const [counted, setCounted] = useState<Record<string, string>>({});
   const [step, setStep] = useState<Step>('count');
+  const [swept, setSwept] = useState<{ closing: string; count: number } | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const loadSession = useCallback(async (): Promise<Session | null> => {
@@ -150,6 +154,7 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
     setSubmitError(null);
 
     const amounts = Object.fromEntries(Object.entries(counted).map(([mode, value]) => [mode, Number(value) || 0]));
+    let swept: { closing: string; count: number } | null = null;
     try {
       if (session.isSubCashier) {
         await closeSubCashierSession(session.entry, session.end, session.summary, amounts);
@@ -161,6 +166,11 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
         }
         if (closing.status === 'Queued') throw new Error(t('pos_closing.still_posting'));
         if (closing.status === 'Failed') throw new Error(closing.error || t('pos_closing.posting_failed'));
+        if (closing.cancelled_orders) {
+          swept = { closing: closing.name, count: closing.cancelled_orders };
+          setSwept(swept);
+          setStep('swept');
+        }
       }
     } catch (error) {
       setSubmitError(parseFrappeError(error, t('pos_closing.submit_failed')));
@@ -172,9 +182,31 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
       return;
     }
 
+    if (swept) return;
+    await afterClosed();
+  };
+
+  const afterClosed = async () => {
+    if (!posProfile) return;
     const { logStatus } = await getChecklist(posProfile.name, 'Closing').catch(() => ({ logStatus: null }));
     if (logStatus === 'Complete') await finish();
     else setStep('checklist');
+  };
+
+  const bringBack = async () => {
+    if (!swept) return;
+    setRestoring(true);
+    try {
+      const r = await reopenCancelledOrders(swept.closing);
+      showToast.success(t('pos_closing.swept_restored', { count: r.restored.length }));
+      if (r.skipped.length) showToast.error(t('pos_closing.swept_skipped', { count: r.skipped.length }));
+      setSwept(null);
+      await afterClosed();
+    } catch (error) {
+      showToast.error(parseFrappeError(error, t('pos_closing.swept_failed')));
+    } finally {
+      setRestoring(false);
+    }
   };
 
   if (step === 'checklist' && posProfile) {
@@ -195,6 +227,29 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
   }
 
   const summary = session?.summary;
+
+  if (step === 'swept' && swept) {
+    return (
+      <Dialog open onOpenChange={() => undefined}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('pos_closing.swept_title')}</DialogTitle>
+            <DialogDescription>
+              {t(swept.count === 1 ? 'pos_closing.swept_one' : 'pos_closing.swept_many', { count: swept.count })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => void bringBack()} disabled={restoring}>
+              {restoring ? t('pos_closing.submitting') : t('pos_closing.swept_undo')}
+            </Button>
+            <Button onClick={() => void afterClosed()} disabled={restoring}>
+              {t('pos_closing.swept_done')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -239,7 +294,15 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
 
               {summary.unpaid_orders > 0 && (
                 <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                  {t(summary.unpaid_orders === 1 ? 'pos_closing.unpaid_one' : 'pos_closing.unpaid_many', {
+                  {t(
+                    session?.isSubCashier
+                      ? summary.unpaid_orders === 1
+                        ? 'pos_closing.unpaid_one'
+                        : 'pos_closing.unpaid_many'
+                      : summary.unpaid_orders === 1
+                        ? 'pos_closing.unpaid_sweep_one'
+                        : 'pos_closing.unpaid_sweep_many',
+                    {
                     count: summary.unpaid_orders,
                     total: formatCurrency(summary.unpaid_total),
                   })}

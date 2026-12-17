@@ -27,6 +27,11 @@ This repository is mounted into the containers as `apps/trevo`, so editing a fil
 | `ury.localhost` | `http://ury.localhost:8050` | **The real site.** The name is old on purpose: renaming a site is risky. It runs the `trevo` app. |
 | `trevo-e2e.localhost` | `http://trevo-e2e.localhost:8050` | A **throwaway test copy** of the real site. Made and deleted by the test scripts. |
 | `trevo-demo.localhost` | `http://trevo-demo.localhost:8050` | A kept copy with a made-up year of sales, used for the pictures in the training PDF |
+| `rms`, `trevo`, `trevo-qa`, `ury-report-demo` (`.localhost`) | same port | **Old experiments** from earlier work (an older RMS app, ERPNext demo companies, a report test). Nothing uses them. They can be deleted when you agree; they are not touched by anything. |
+
+**In plain words, which site do I use?** Only **`ury.localhost`**: it is your cafe group (Nepal Street, Cafe Lakeside, Cafe Patan). Open the
+demo site only to show someone reports with lots of numbers. The `trevo-e2e` copy exists only while tests run: never type anything there you
+want to keep. A site is a separate database, so what happens on one never shows on another.
 
 The apps on the real site: frappe 16.56, erpnext 16.55, hrms 16.54, trevo 3.0.0-beta.1, trevo_compliance 0.0.1.
 

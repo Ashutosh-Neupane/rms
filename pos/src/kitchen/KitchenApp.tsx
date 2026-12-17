@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { getLoggedUser } from '@trevo/core';
-import { ToastProvider } from '@trevo/ui';
+import { Spinner, ToastProvider } from '@trevo/ui';
 import KitchenPicker from './KitchenPicker';
 
 /**
@@ -30,7 +30,11 @@ export default function KitchenApp() {
   }, []);
 
   if (!ready) {
-    return <div className="flex min-h-screen items-center justify-center text-gray-500">Loading…</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <Spinner message="Loading…" />
+      </div>
+    );
   }
 
   return (

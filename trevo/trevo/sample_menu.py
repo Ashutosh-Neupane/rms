@@ -86,3 +86,31 @@ RECIPES = {
 }
 
 TABLES = ["T1", "T2", "T3", "T4", "T5", "T6"]
+
+# A neighbourhood cafe. PRICES ARE PLACEHOLDERS too. course -> [(dish, price in Rs, needs the kitchen)]
+# Hot food and barista drinks go to the kitchen (barista) screen; cakes, cookies and bottles are served from
+# the counter, so they never make a kitchen ticket.
+CAFE_DISHES = {
+	"Coffee": [
+		("Espresso", 120, True), ("Americano", 150, True), ("Cappuccino", 200, True), ("Cafe Latte", 210, True),
+		("Cafe Mocha", 240, True), ("Iced Coffee", 220, True),
+	],
+	"Tea and More": [
+		("Masala Tea Cup", 70, True), ("Green Tea Cup", 90, True), ("Hot Chocolate", 230, True), ("Lemon Iced Tea", 160, True),
+	],
+	"Light Bites": [
+		("Veg Sandwich", 220, True), ("Chicken Sandwich", 280, True), ("Grilled Cheese Toast", 240, True),
+		("French Fries Plate", 190, True), ("Veg Momo Plate", 180, True),
+	],
+	"Cakes": [
+		("Chocolate Cake Slice", 220, False), ("Cheesecake Slice", 260, False), ("Red Velvet Slice", 250, False),
+		("Banana Bread Slice", 150, False),
+	],
+	"Cookies and Pastry": [
+		("Choco Chip Cookie", 90, False), ("Butter Croissant", 130, False), ("Cinnamon Roll", 160, False),
+		("Brownie", 140, False),
+	],
+	"Bottled Drinks": [
+		("Water 1L Bottle", 40, False), ("Soft Drink Can", 90, False), ("Packed Juice", 100, False),
+	],
+}

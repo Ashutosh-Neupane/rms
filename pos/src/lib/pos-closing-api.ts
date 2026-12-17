@@ -37,6 +37,34 @@ export interface ClosingStatus {
   name: string;
   status: string;
   error: string | null;
+  /** Unpaid orders cancelled when the day was closed (they can be brought back). */
+  cancelled_orders?: number;
+}
+
+export interface LastSweep {
+  closing: string;
+  closed_at: string;
+  orders: number;
+  total: number;
+}
+
+/** The last closing of this till that cancelled unpaid orders, if it can still be undone. */
+export async function getLastSweep(): Promise<LastSweep | null> {
+  const response = await call.get<{ message?: LastSweep | null }>('trevo.trevo.api.trevo_closing.get_last_sweep');
+  return response.message ?? null;
+}
+
+export interface ReopenResult {
+  restored: string[];
+  skipped: string[];
+}
+
+/** Undo the cancelling of the unpaid orders of a closing: they are open again, their tables busy again. */
+export async function reopenCancelledOrders(closingEntry: string): Promise<ReopenResult> {
+  const response = await call.post<{ message: ReopenResult }>('trevo.trevo.api.trevo_closing.reopen_cancelled_orders', {
+    pos_closing_entry: closingEntry,
+  });
+  return response.message;
 }
 
 interface SubCashierInvoice {

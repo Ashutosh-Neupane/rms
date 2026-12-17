@@ -4,6 +4,9 @@ One source of truth for the UIs: multi-branch / multi-kitchen controls are only
 shown when the data the signed-in user may see really has more than one.
 """
 
+import functools
+import inspect
+
 import frappe
 
 _TTL = 30  # seconds; short on purpose so a newly added branch/kitchen shows up quickly
@@ -31,6 +34,40 @@ def check_branch(branch):
 			frappe.throw(frappe._("You do not have access to branch {0}").format(branch), frappe.PermissionError)
 		return [branch]
 	return allowed
+
+
+def scope_branch(branch):
+    """The branch a report or screen must use for this user.
+
+    Someone limited to some branches (User Permissions on Branch) may only ask for one of them, and "all branches"
+    means their only branch, or a refusal asking them to pick one when they have several (the numbers are
+    made branch by branch, so there is no safe total for them to see). Others are left as they are."""
+    allowed = permitted_branches()
+    if branch in (None, "", "all"):
+        if allowed is None:
+            return branch
+        if len(allowed) == 1:
+            return allowed[0]
+        frappe.throw(frappe._("Pick a branch first."), frappe.PermissionError)
+    if allowed is not None and branch not in allowed:
+        frappe.throw(frappe._("You do not have access to branch {0}").format(branch), frappe.PermissionError)
+    return branch
+
+
+def branch_scoped(fn):
+    """Decorator for a whitelisted report or screen with a `branch` argument: runs scope_branch on it first.
+    Put it under @frappe.whitelist()."""
+    signature = inspect.signature(fn)
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        bound = signature.bind_partial(*args, **kwargs)
+        scoped = scope_branch(bound.arguments.get("branch"))
+        if scoped != bound.arguments.get("branch"):
+            bound.arguments["branch"] = scoped
+        return fn(*bound.args, **bound.kwargs)
+
+    return wrapper
 
 
 def _count(doctype, extra=None, branch_field="branch"):

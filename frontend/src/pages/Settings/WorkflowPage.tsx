@@ -21,6 +21,7 @@ interface Flow {
   notify_waiter: number;
   track_delivery: number;
   serve_before_payment: number;
+  recall_minutes: number;
 }
 
 const SWITCHES: { key: 'notify_waiter' | 'track_delivery' | 'serve_before_payment'; label: string; hint: string }[] = [
@@ -30,6 +31,8 @@ const SWITCHES: { key: 'notify_waiter' | 'track_delivery' | 'serve_before_paymen
 ];
 
 const MAX_STEPS = 5;
+const RECALL_MIN = 5;
+const RECALL_MAX = 240;
 
 function Pill({ children, tone }: { children: React.ReactNode; tone: 'start' | 'mid' | 'end' }) {
   return (
@@ -50,10 +53,12 @@ export const WorkflowPage: React.FC = () => {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [steps, setSteps] = useState<Step[]>([]);
   const [busy, setBusy] = useState(false);
+  const [recall, setRecall] = useState('30');
 
   const take = (f: Flow) => {
     setFlow(f);
     setSteps(f.steps);
+    setRecall(String(f.recall_minutes ?? 30));
   };
 
   useEffect(() => {
@@ -83,6 +88,25 @@ export const WorkflowPage: React.FC = () => {
         <SkeletonCard />
       </div>
     );
+  }
+
+  const recallChanged = recall.trim() !== '' && Number(recall) !== flow.recall_minutes;
+  async function saveRecall() {
+    const minutes = Number(recall);
+    if (!Number.isInteger(minutes) || minutes < RECALL_MIN || minutes > RECALL_MAX) {
+      showToast.error(`Recall time must be a whole number from ${RECALL_MIN} to ${RECALL_MAX} minutes.`);
+      return;
+    }
+    setBusy(true);
+    try {
+      await call.post('trevo.trevo.api.trevo_workflow.save_recall_minutes', { minutes });
+      setFlow({ ...flow!, recall_minutes: minutes });
+      showToast.success('Saved');
+    } catch (e) {
+      showToast.error(parseFrappeError(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   const switches = {
@@ -233,6 +257,29 @@ export const WorkflowPage: React.FC = () => {
               />
             </div>
           ))}
+          <div className="flex flex-wrap items-center gap-4 px-4 py-3.5">
+            <div className="min-w-0 flex-1">
+              <label htmlFor="wf-recall" className="font-medium text-gray-900">
+                Recall time (minutes)
+              </label>
+              <p className="text-sm text-gray-500">
+                How long after Ready a cook can bring a ticket back to the board. A paid or cancelled bill cannot be recalled.
+              </p>
+            </div>
+            <Input
+              id="wf-recall"
+              type="number"
+              inputMode="numeric"
+              min={RECALL_MIN}
+              max={RECALL_MAX}
+              value={recall}
+              onChange={(e) => setRecall(e.target.value)}
+              className="w-24"
+            />
+            <Button variant="outline" disabled={busy || !recallChanged} onClick={() => void saveRecall()}>
+              Save
+            </Button>
+          </div>
         </Card>
       </section>
 

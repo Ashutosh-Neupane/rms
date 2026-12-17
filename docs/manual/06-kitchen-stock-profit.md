@@ -6,8 +6,10 @@ A **kitchen** is a `Trevo Production Unit`: a name, a branch, the **item groups*
 *Disabled* switch. A bar is a kitchen that cooks the "Drinks" item group.
 
 **Routing rule:** when an order is sent, each new dish goes to the kitchen that lists the dish's item group. Two kitchens
-means two tickets for one order. A dish whose item group has no kitchen goes nowhere. The Dashboard then shows
-*KOT generation issue(s)* and the error is saved in **Trevo KOT Error Log**.
+means two tickets for one order. A dish whose item group is marked **served from the counter** (cakes, cookies, bottles) is never
+sent to a kitchen, and that is fine (chapter 14.3). A dish whose group is in no kitchen and not marked counter makes no ticket and
+shows an orange note: it is a forgotten setting, and *Ready to open?* lists it. The Dashboard shows *KOT generation issue(s)* when a
+ticket could not be made, and the error is saved in **Trevo KOT Error Log**.
 
 ## 6.2 The kitchen ticket (KOT)
 

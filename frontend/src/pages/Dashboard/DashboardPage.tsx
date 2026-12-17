@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { PageHeader, SkeletonChart, buttonVariants, cn } from '@trevo/ui';
-import { ChefHat, MonitorSmartphone } from 'lucide-react';
+import { ChefHat, Lock, MonitorSmartphone } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import KPIGrid from './KPIGrid';
 import ReportWidgets from './ReportWidgets';
@@ -63,6 +63,10 @@ export const DashboardPage: React.FC = () => {
             <a href="/pos" className={launch}>
               <MonitorSmartphone className="me-1.5 h-4 w-4" />
               Open POS
+            </a>
+            <a href="/pos/dashboard?close=1" className={launch}>
+              <Lock className="me-1.5 h-4 w-4" />
+              Close day
             </a>
             <a href="/kitchen" className={launch}>
               <ChefHat className="me-1.5 h-4 w-4" />

@@ -3,7 +3,7 @@ import { showToast } from '@trevo/ui';
 import { parseFrappeError } from '@trevo/core';
 import type { MenuItemRecord } from '../components/menu/MenuItemViews';
 import { emptyNewItem, type DishItem, type TrevoMenuRecord, type VariantRow } from '../components/menu/menuTypes';
-import { loadDishVariants, uploadImageFile } from '../services/menu';
+import { loadDishVariants, loadNeedsKitchen, uploadImageFile } from '../services/menu';
 
 /** State of the add / edit dish form: the fields, the variants, the photo and what is being edited. */
 export function useDishForm(menus: TrevoMenuRecord[], selectedMenu: string, allItems: DishItem[]) {
@@ -47,7 +47,14 @@ export function useDishForm(menus: TrevoMenuRecord[], selectedMenu: string, allI
       food_type: matchedItem?.custom_food_type || '',
       prep_time: matchedItem?.custom_prep_time ? String(matchedItem.custom_prep_time) : '',
       description: matchedItem?.custom_guest_description || '',
+      needs_kitchen: null,
     });
+    if (item.item) {
+      const code = item.item;
+      loadNeedsKitchen([code])
+        .then((m) => setNewItem((prev) => (prev.item_name === (item.item_name || '') ? { ...prev, needs_kitchen: m[code] !== 0 } : prev)))
+        .catch(() => undefined); // stays unknown: saving then leaves the dish where it is
+    }
 
     setVariantRows([]);
     variantsDirty.current = false;

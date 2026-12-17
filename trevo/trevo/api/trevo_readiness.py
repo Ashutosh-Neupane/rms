@@ -41,6 +41,18 @@ def _restaurant():
 # --------------------------------------------------------------------------------------------- the checks
 
 
+def _every_dish_is_counter():
+	"""True when the menu has dishes and every one of them is in a counter group (no kitchen needed)."""
+	from trevo.trevo.api.trevo_counter_items import counter_groups
+
+	items = frappe.get_all("Trevo Menu Item", filters={"disabled": 0}, pluck="item")
+	if not items:
+		return False
+	counters = counter_groups()
+	groups = frappe.get_all("Item", filters={"name": ["in", items]}, pluck="item_group")
+	return bool(groups) and all(g in counters for g in groups)
+
+
 def _restaurant_checks(rest):
 	g = "Your restaurant"
 	if not rest:
@@ -66,9 +78,13 @@ def _restaurant_checks(rest):
 		_line("tables", g, "Tables", "ok" if tables else "todo", f"{tables} tables." if tables else "Add your tables (or the sample restaurant to try).", "/room")
 	)
 	kitchens = frappe.db.count("Trevo Production Unit", {"disable": 0})
-	out.append(
-		_line("kitchens", g, "Kitchen", "ok" if kitchens else "todo", f"{kitchens} kitchen(s)." if kitchens else "Add the kitchen where tickets are cooked.", "/production-unit")
-	)
+	if kitchens:
+		kitchen_line = ("ok", f"{kitchens} kitchen(s).")
+	elif _every_dish_is_counter():
+		kitchen_line = ("ok", "No kitchen: every dish is served from the counter.")
+	else:
+		kitchen_line = ("todo", "Add the kitchen where tickets are cooked (or mark dishes as served from the counter).")
+	out.append(_line("kitchens", g, "Kitchen", kitchen_line[0], kitchen_line[1], "/production-unit"))
 	return out
 
 
@@ -95,6 +111,25 @@ def _menu_checks():
 			"/menu",
 		)
 	)
+
+	branch = frappe.db.get_value("Trevo Restaurant", {}, "branch")
+	if branch:
+		from trevo.trevo.api.trevo_counter_items import unrouted_dishes
+
+		lost = unrouted_dishes(branch)
+		out.append(
+			_line(
+				"kitchen_routing",
+				g,
+				"Dishes reach a kitchen or the counter",
+				"todo" if lost else "ok",
+				(f"{len(lost)} dishes would reach no kitchen: {', '.join(lost[:5])}{'...' if len(lost) > 5 else ''}. "
+				 "Open each in Menu and set 'This dish needs the kitchen'.")
+				if lost
+				else "Every dish goes to a kitchen, or is marked as served from the counter.",
+				"/menu",
+			)
+		)
 
 	with_recipe = set(
 		frappe.get_all("BOM", filters={"docstatus": 1, "is_active": 1, "is_default": 1, "item": ["in", [d.item for d in dishes]]}, pluck="item")

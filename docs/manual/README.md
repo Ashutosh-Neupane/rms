@@ -31,6 +31,7 @@ Version this manual describes: **Trevo 3.0.0-beta.1** on **Frappe 16 and ERPNext
 11. [Testing and quality](11-testing-and-quality.md): how we prove it works, and how to run the proofs.
 12. [Problems, questions and words](12-problems-and-glossary.md): what to do when something is wrong, and what the words mean.
 13. [What is not built yet](13-not-built-yet.md): honest list of what is missing or waiting for someone else.
+14. [A cafe, day by day](14-cafe-flow.md): the everyday cafe flow, dishes with no kitchen, clearing a table without payment, Recall, and where to Close day.
 
 ## Other documents that stay
 
@@ -46,7 +47,7 @@ Version this manual describes: **Trevo 3.0.0-beta.1** on **Frappe 16 and ERPNext
 | `docs/TREVO_DESIGN_SYSTEM.md` | Colours, sizes and components for the screens |
 | `docs/training/` | The staff training PDF with pictures, and the tools that rebuild it |
 | `AGENTS.MD` | A map of the code for programmers and AI assistants |
-| `e2e/README.md` | What the 63 browser tests check |
+| `e2e/README.md` | What the 80 browser tests check |
 
 ## One rule to remember
 

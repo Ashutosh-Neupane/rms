@@ -148,6 +148,9 @@ interface POSState {
    * shown as an overlay without unmounting the app underneath it.
    */
   showVoluntaryClosing: boolean;
+  /** Goes up whenever something outside the opening provider changed the till (the day was closed from the
+   *  dashboard): the provider then asks the server again and shows the Open the day screen. */
+  openingCheckVersion: number;
 }
 
 interface POSStore extends POSState {
@@ -209,6 +212,7 @@ interface POSStore extends POSState {
    */
   updateItemComment: (uniqueId: string, comment: string) => void;
   setShowVoluntaryClosing: (show: boolean) => void;
+  requestOpeningCheck: () => void;
 }
 
 const generateUniqueId = (item: OrderItem): string => {
@@ -439,6 +443,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
   isUpdatingOrder: false,
   orderId: null,
   showVoluntaryClosing: false,
+  openingCheckVersion: 0,
   orderComment: '',
   noOfPax: 1,
   lastModifiedTime: null,
@@ -747,6 +752,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
   setOrderComment: (comment: string) => set({ orderComment: comment }),
   setNoOfPax: (pax: number) => set({ noOfPax: pax }),
   setShowVoluntaryClosing: (show: boolean) => set({ showVoluntaryClosing: show }),
+  requestOpeningCheck: () => set((s) => ({ openingCheckVersion: s.openingCheckVersion + 1 })),
 
   processPayment: async (paymentMode: string, amount: number) => {
     try {

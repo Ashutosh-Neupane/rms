@@ -17,6 +17,23 @@ import {
 } from '../components/menu/menuTypes';
 
 const VARIANTS_API = 'trevo.trevo.api.trevo_variants';
+const COUNTER_API = 'trevo.trevo.api.trevo_counter_items';
+
+/** The item group a new dish gets: the kitchen's group, or the counter group for cakes and bottles. */
+export async function getDishGroup(branch: string, kitchen: boolean): Promise<string> {
+  const r = await call.post<FrappeResponse<string>>(`${COUNTER_API}.get_dish_group`, { branch, kitchen: kitchen ? 1 : 0 });
+  return r.message;
+}
+
+/** Which of these dishes need the kitchen (false = served from the counter). */
+export async function loadNeedsKitchen(items: string[]): Promise<Record<string, number>> {
+  const r = await call.get<FrappeResponse<Record<string, number>>>(`${COUNTER_API}.get_needs_kitchen`, { items: JSON.stringify(items) });
+  return r.message;
+}
+
+async function setNeedsKitchen(item: string, kitchen: boolean, branch: string): Promise<void> {
+  await call.post(`${COUNTER_API}.set_needs_kitchen`, { item, kitchen: kitchen ? 1 : 0, branch });
+}
 
 export type CourseRecord = { name: string; icon?: string | null };
 
@@ -152,7 +169,7 @@ const dishDetails = (form: NewItemForm) => ({
 });
 
 /** Changes the menu row and the Item of an existing dish. Returns false if the row is gone. */
-export async function updateDish(editing: MenuItemRecord, form: NewItemForm, course: string, image: string, variantRows: VariantRow[], variantsDirty: boolean): Promise<boolean> {
+export async function updateDish(editing: MenuItemRecord, form: NewItemForm, course: string, image: string, variantRows: VariantRow[], variantsDirty: boolean, branch: string): Promise<boolean> {
   const res = await call<FrappeResponse<MenuDocument>>('frappe.client.get', { doctype: 'Trevo Menu', name: form.target_menu });
   const menuDoc = res.message;
   const menuItems = menuDoc.items || [];
@@ -177,19 +194,21 @@ export async function updateDish(editing: MenuItemRecord, form: NewItemForm, cou
     } catch (err) {
       console.error('Failed to update Item doc image', err);
     }
+    if (form.needs_kitchen !== null) await setNeedsKitchen(editing.item, form.needs_kitchen, branch);
     if (variantsDirty) await saveVariants(form.target_menu, editing.item, variantRows);
   }
   return true;
 }
 
 /** Creates the Item of a new dish and returns its code. */
-export async function createDishItem(form: NewItemForm, course: string, image: string): Promise<string> {
+export async function createDishItem(form: NewItemForm, course: string, image: string, branch: string): Promise<string> {
+  const itemGroup = await getDishGroup(branch, form.needs_kitchen !== false);
   const res = await call<FrappeResponse<DishItem>>('frappe.client.insert', {
     doc: {
       doctype: 'Item',
       item_code: form.item_name,
       item_name: form.item_name,
-      item_group: 'All Item Groups',
+      item_group: itemGroup,
       stock_uom: 'Nos',
       standard_rate: parseFloat(form.rate),
       is_sales_item: 1,
@@ -255,13 +274,13 @@ async function mapLimit<T, R>(entries: T[], limit: number, task: (entry: T) => P
   return results;
 }
 
-async function createBulkDish(row: BulkRow): Promise<DishItem> {
+async function createBulkDish(row: BulkRow, itemGroup: string): Promise<DishItem> {
   const res = await call<FrappeResponse<DishItem>>('frappe.client.insert', {
     doc: {
       doctype: 'Item',
       item_code: row.name,
       item_name: row.name,
-      item_group: 'All Item Groups',
+      item_group: itemGroup,
       stock_uom: 'Nos',
       standard_rate: row.price || 0,
       is_sales_item: 1,
@@ -281,6 +300,7 @@ export async function resolveBulkRows(
   allItems: DishItem[],
   existingRows: MenuItemRow[],
   courses: CourseRecord[],
+  branch: string,
 ): Promise<{ rows: MenuItemRow[]; createdCount: number }> {
   const lower = (text: string) => text.toLowerCase();
 
@@ -300,8 +320,9 @@ export async function resolveBulkRows(
     .filter((course) => !knownCourses.has(lower(course)));
   await Promise.all(newCourses.map((course) => createCourse(course).catch((err) => console.error('Failed to create course', err))));
 
-  // 3. New dishes, a few at a time.
-  const created = await mapLimit(plan, 4, async ({ row, existing }) => (existing ? existing : createBulkDish(row)));
+  // 3. New dishes, a few at a time. They go to the kitchen's item group so their tickets reach the kitchen screen.
+  const kitchenGroup = plan.some((p) => !p.existing) ? await getDishGroup(branch, true) : '';
+  const created = await mapLimit(plan, 4, async ({ row, existing }) => (existing ? existing : createBulkDish(row, kitchenGroup)));
 
   const rows = plan.map(({ row }, i): MenuItemRow => ({
     id: `row-${Math.random().toString(36).slice(2, 11)}`,

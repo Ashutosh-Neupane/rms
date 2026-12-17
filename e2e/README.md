@@ -13,12 +13,14 @@ E2E_BASE_URL=http://trevo-e2e.localhost:8050 npx playwright test
 `creds.json` holds the test users' passwords: it is in `.gitignore`; never commit it. Delete the copy afterwards
 (see docs/QA_PROCESS.md).
 
-## What the 63 tests check
+## What the 80 tests check
 - 17 manager pages open with no script errors and no failed requests.
 - Profit: add a cost, see it count, remove it; Save stays off until a reason and an amount are typed.
 - Waiter, cashier and kitchen cannot read Profit data (403).
 - The waiter POS opens on a phone.
 - Guest orders from the table QR (`guest-ordering.spec.ts`): a table nobody opened refuses the order, the waiter opens the table, the guest's order waits and the waiter accepts it, a declined order shows the reason on the guest's phone, and the manager's rules page saves.
+- Three cafes (`zz-cafe-branches.spec.ts`, last): the owner adds branches, staff sign in to their own branch, selling with no kitchen, closing the day cancels unpaid orders and frees tables (and "Bring them back" undoes it), the POS goes to Open POS Session after closing, and the books per cafe.
+- A cafe (`kitchen-less.spec.ts`): cakes and bottles never make a kitchen ticket, mixed orders send only the coffee, a waiter clears a table without payment (with a reason; food the kitchen already has needs a cashier or manager), Recall refuses a paid bill and follows the setting, Close day is on the POS and manager dashboards.
 - A day with three staff (`day.spec.ts`): manager adds staff and the sample menu and opens the day, the waiter takes an order on a phone, the kitchen marks it ready, the cashier takes the money and the bill has 13% VAT inside (Rs 180 = Rs 159.29 + Rs 20.71).
 - A phone with no internet (`offline.spec.ts`): the offline banner shows, an order is kept on the phone, the app still opens after a reload, the order reaches the server once when the internet is back and is not sent twice, and Pay is switched off with a clear message while offline.
 - A restaurant from simple to hard (`restaurant.spec.ts`), through the same server calls as the POS, as real staff: take-away; dine in with more dishes later; cash plus QR; too little money, wrong PAN, discount, paying twice; moving a table (manager only) and splitting a bill; a busy table, the same order sent twice, a negative line, cancel with a reason; refund with the manager PIN; 12 orders from 3 waiters at once.

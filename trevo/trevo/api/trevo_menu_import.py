@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import flt
 
 from trevo.trevo.api import trevo_stock as stock
+from trevo.trevo.api.trevo_counter_items import group_for
 from trevo.trevo.api.trevo_sample import _dish_group, _restaurant
 
 MAX_ROWS = 500
@@ -52,6 +53,14 @@ def _rows(rows):
 	return rows
 
 
+NO_WORDS = {"no", "n", "0", "false", "counter", "none", "no kitchen"}
+
+
+def _needs_kitchen(value):
+	"""The optional Kitchen column: empty means yes. 'No' / 'counter' marks a cake or bottle that skips the kitchen."""
+	return str(value if value is not None else "").strip().lower() not in NO_WORDS
+
+
 def _price(value):
 	text = str(value if value is not None else "").replace(",", "").replace("Rs", "").replace("रु", "").strip()
 	try:
@@ -70,7 +79,10 @@ def _plan(rows):
 		course = " ".join(str(raw.get("course") or "").split())
 		food = str(raw.get("food_type") or "").strip()
 		price = _price(raw.get("price"))
-		line = {"line": index, "name": name, "course": course, "price": price, "food_type": "", "action": "new", "problem": ""}
+		line = {
+			"line": index, "name": name, "course": course, "price": price, "food_type": "", "action": "new", "problem": "",
+			"kitchen": 1 if _needs_kitchen(raw.get("kitchen")) else 0,
+		}  # fmt: skip
 		if not name:
 			line["problem"] = _("No dish name.")
 		elif len(name) > 140:
@@ -116,7 +128,7 @@ def import_menu(rows, branch=None):
 	"""Add new dishes and update the price, course and food type of dishes that already exist."""
 	_check_manager()
 	branch, rest = _restaurant(_only_branch(branch))
-	group = _dish_group(branch)
+	groups = {1: _dish_group(branch), 0: None}
 	menu = frappe.get_doc("Trevo Menu", rest.active_menu)
 	plan = _plan(_rows(rows))
 	on_menu = {r.item: r for r in menu.items}
@@ -128,6 +140,9 @@ def import_menu(rows, branch=None):
 			frappe.get_doc({"doctype": "Trevo Menu Course", "course": p["course"]}).insert()
 		values = {"standard_rate": flt(p["price"]), "custom_food_type": p["food_type"] or None}
 		if p["action"] == "new":
+			if groups[p["kitchen"]] is None:
+				groups[0] = group_for(branch, 0)
+			group = groups[p["kitchen"]]
 			item = frappe.get_doc(
 				{
 					"doctype": "Item", "item_code": p["name"], "item_name": p["name"], "item_group": group,

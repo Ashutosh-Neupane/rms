@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Bell,
@@ -18,6 +18,8 @@ import {
 import { Button, cn, Skeleton } from '@trevo/ui';
 import { formatCurrency, call } from '@trevo/core';
 import POSClosingDialog from '../components/POSClosingDialog';
+import { getTillSession, type TillSession } from '../lib/pos-opening-api';
+import { getClosingSummary, type ClosingSummary } from '../lib/pos-closing-api';
 import { usePOSStore } from '../store/pos-store';
 
 /** "Nepal Street T1" → "T1" when every table shares the branch name in front; long names are cut. */
@@ -170,10 +172,12 @@ function KpiCard({
 }
 
 export default function Dashboard() {
-  const { posProfile } = usePOSStore();
+  const { posProfile, requestOpeningCheck } = usePOSStore();
   const navigate = useNavigate();
   const branch = posProfile?.branch;
   const [closingEntry, setClosingEntry] = useState<string | null>(null);
+  const [till, setTill] = useState<{ session: TillSession; summary: ClosingSummary | null } | null>(null);
+  const [params, setParams] = useSearchParams();
   const [reloadKey, setReloadKey] = useState(0);
   const [stats, setStats] = useState<Load<DashboardStats | null>>(initial(null));
   const [serviceLine, setServiceLine] = useState<Load<ServiceLineRow[]>>(initial([]));
@@ -182,6 +186,30 @@ export default function Dashboard() {
   const [runningLow, setRunningLow] = useState<Load<RunningLowItem[]>>(initial([]));
   const [attention, setAttention] = useState<Load<AttentionItem[]>>(initial([]));
   const [notifications, setNotifications] = useState<Load<NotificationRow[]>>(initial([]));
+
+  // The till: open since when, what it holds, and the way to close it (also opened by /pos/dashboard?close=1).
+  useEffect(() => {
+    let live = true;
+    getTillSession()
+      .then(async (session) => {
+        if (!live) return;
+        if (!session) return setTill(null);
+        const summary = await getClosingSummary(session.name).catch(() => null);
+        if (live) setTill({ session, summary });
+      })
+      .catch(() => live && setTill(null));
+    return () => {
+      live = false;
+    };
+  }, [reloadKey]);
+
+  useEffect(() => {
+    if (params.get('close') === '1' && till?.session.can_close) {
+      setClosingEntry(till.session.name);
+      params.delete('close');
+      setParams(params, { replace: true });
+    }
+  }, [params, till, setParams]);
 
   const run = useCallback(async <T,>(set: (l: Load<T>) => void, fallback: T, fn: () => Promise<T>) => {
     try {
@@ -261,6 +289,30 @@ export default function Dashboard() {
 
   return (
     <div className="h-full space-y-4 overflow-y-auto bg-zinc-50 p-4 pb-24 sm:space-y-5 sm:p-6">
+      {till && (
+        <section aria-label="Till" className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+            <Lock className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-gray-900">
+              The till is open since {(till.session.period_start_date ?? '').slice(11, 16)} ({(till.session.period_start_date ?? '').slice(0, 10)})
+            </p>
+            <p className="text-sm text-gray-600">
+              {till.summary
+                ? `${till.summary.bills - (till.summary.refunds ?? 0)} paid bills, ${formatCurrency(till.summary.grand_total)} sold${
+                    till.summary.unpaid_orders ? `, ${till.summary.unpaid_orders} order${till.summary.unpaid_orders === 1 ? '' : 's'} still unpaid` : ''
+                  }.`
+                : 'Close it at the end of the day: count the cash and the day goes into the books.'}
+            </p>
+          </div>
+          {till.session.can_close ? (
+            <Button onClick={() => setClosingEntry(till.session.name)}>Close day</Button>
+          ) : (
+            <span className="text-sm text-gray-500">Only the cashier or a manager can close it.</span>
+          )}
+        </section>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
         {kpis.map((k) => (
           <KpiCard key={k.label} {...k} loading={stats.loading} />
@@ -476,6 +528,8 @@ export default function Dashboard() {
           onClosingSubmitted={() => {
             setClosingEntry(null);
             setReloadKey((k) => k + 1);
+            // The day is closed: leave the dashboard and show "Open the day" instead of the old numbers.
+            requestOpeningCheck();
           }}
         />
       )}

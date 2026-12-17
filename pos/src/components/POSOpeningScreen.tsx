@@ -11,6 +11,7 @@ import {
 } from '../lib/pos-opening-api';
 import { t } from '../i18n';
 import POSOpeningPaymentTable from './POSOpeningPaymentTable';
+import { getLastSweep, reopenCancelledOrders, type LastSweep } from '../lib/pos-closing-api';
 
 type OpeningBlockingState =
   | 'permissionDenied'
@@ -37,6 +38,29 @@ type BlockingErrorKey =
 
 const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
   const { user } = useRootStore();
+  const [lastSweep, setLastSweep] = useState<LastSweep | null>(null);
+  const [bringingBack, setBringingBack] = useState(false);
+
+  useEffect(() => {
+    getLastSweep()
+      .then(setLastSweep)
+      .catch(() => setLastSweep(null));
+  }, []);
+
+  const bringBack = async () => {
+    if (!lastSweep) return;
+    setBringingBack(true);
+    try {
+      const r = await reopenCancelledOrders(lastSweep.closing);
+      showToast.success(t('pos_closing.swept_restored', { count: r.restored.length }));
+      if (r.skipped.length) showToast.error(t('pos_closing.swept_skipped', { count: r.skipped.length }));
+      setLastSweep(null);
+    } catch (error) {
+      showToast.error(parseFrappeError(error, t('pos_closing.swept_failed')));
+    } finally {
+      setBringingBack(false);
+    }
+  };
 
   const [context, setContext] = useState<POSOpeningContext | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -268,6 +292,16 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
         </div>
 
         <div className="px-8 py-6 space-y-8">
+          {lastSweep && (
+            <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 p-4">
+              <p className="min-w-0 flex-1 text-sm text-orange-800">
+                {t('pos_closing.last_sweep', { count: lastSweep.orders, total: formatCurrency(lastSweep.total) })}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => void bringBack()} disabled={bringingBack}>
+                {t('pos_closing.swept_undo')}
+              </Button>
+            </div>
+          )}
           {/* Session Details */}
           <section className="space-y-4">
             <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">

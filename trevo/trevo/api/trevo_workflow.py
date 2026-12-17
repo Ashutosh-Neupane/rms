@@ -16,6 +16,8 @@ PRESETS = {
 	"Hotel strict": {"notify_waiter": 1, "track_delivery": 1, "serve_before_payment": 1},
 }
 SWITCHES = ("notify_waiter", "track_delivery", "serve_before_payment")
+RECALL_DEFAULT = 30
+RECALL_LIMITS = (5, 240)  # minutes
 
 
 def get_switches():
@@ -29,9 +31,32 @@ def get_switches():
 	return {k: cint(s.get(k)) for k in SWITCHES}
 
 
+def get_recall_minutes():
+	"""How long after Ready a cook may bring a ticket back to the board."""
+	try:
+		minutes = cint(frappe.get_cached_doc(SETTINGS).get("recall_minutes"))
+	except Exception:
+		minutes = 0
+	low, high = RECALL_LIMITS
+	return minutes if low <= minutes <= high else RECALL_DEFAULT
+
+
 def _check_manager():
 	if frappe.session.user != "Administrator" and not (MANAGER_ROLES & set(frappe.get_roles())):
 		frappe.throw(_("Only managers can change the workflow."), frappe.PermissionError)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_recall_minutes(minutes):
+	"""Manager: how many minutes after Ready a cook can still recall a ticket."""
+	_check_manager()
+	low, high = RECALL_LIMITS
+	value = cint(minutes) if isinstance(minutes, (int, str)) and str(minutes).strip().lstrip("-").isdigit() else 0
+	if not low <= value <= high:
+		frappe.throw(_("Recall time must be between {0} and {1} minutes.").format(low, high))
+	frappe.db.set_single_value(SETTINGS, "recall_minutes", value)
+	frappe.clear_cache(doctype=SETTINGS)
+	return value
 
 
 @frappe.whitelist(methods=["GET"])

@@ -140,6 +140,11 @@ export async function mergeTablesBatch(anchor: string, tables: string[]) {
   });
 }
 
+/** Free a table without payment: its open orders are cancelled with the reason. */
+export async function clearTable(table: string, reason: string) {
+  return call.post('trevo.trevo.doctype.trevo_order.trevo_order.clear_table', { table, reason });
+}
+
 export async function unmergeTables(table: string) {
   return call.post('trevo.trevo.doctype.trevo_order.trevo_order.unmerge_tables', {
     table,

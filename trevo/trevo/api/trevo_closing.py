@@ -21,6 +21,9 @@ from erpnext.accounts.doctype.pos_closing_entry.pos_closing_entry import get_pay
 from trevo.trevo.api.trevo_invoicing import get_unposted_bills
 
 SUPERVISOR_ROLES = {"Trevo Manager", "Trevo Admin", "System Manager", "Accounts Manager"}
+# Orders still unpaid when the day is closed are cancelled with this reason (the closing's name goes in the
+# brackets), and a button can bring them back.
+SWEEP_REASON = "Day closed ({0})"
 
 
 class TrevoPOSClosingEntry(Document):
@@ -28,7 +31,7 @@ class TrevoPOSClosingEntry(Document):
 
 	def before_validate(self):
 		if frappe.db.get_single_value("POS Settings", "invoice_type") == "POS Invoice":
-			self.set("pos_invoices", get_unposted_bills(self.pos_profile))
+			self.set("pos_invoices", get_unposted_bills(self.pos_profile, lock=True))
 
 	def validate_pos_invoices(self):
 		"""ERPNext's check that each listed bill is submitted, unposted, of this till and
@@ -214,6 +217,7 @@ def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str)
 		)
 	closing.insert()
 	closing.submit()
+	_sweep_unpaid_orders(opening, closing.name)
 
 	# Drafts of this session can never be submitted any more.
 	for draft in frappe.get_all(
@@ -222,6 +226,96 @@ def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str)
 		frappe.delete_doc("POS Closing Entry", draft, ignore_permissions=True)
 
 	return get_closing_status(closing.name)
+
+
+def _sweep_unpaid_orders(opening, closing_name):
+	"""A closed day leaves no open order and no busy table: unpaid orders are cancelled (reason "Day closed (...)",
+	so the cancelled-orders report shows them) and the tables of the branch are freed. Nothing was posted for an
+	unpaid order, so nothing changes in the books. The kitchen is told only for an order it may still be cooking.
+	Runs in the closing's own transaction: if the closing fails, nothing is swept."""
+	from trevo.trevo.doctype.trevo_order.trevo_order import TABLE_RELEASE_FIELDS, _cancel_unpaid_order
+
+	reason = SWEEP_REASON.format(closing_name)
+	for name in frappe.get_all("POS Invoice", filters={"pos_profile": opening.pos_profile, "docstatus": 0}, pluck="name"):
+		# lock first, so a payment at the same moment either wins (and is not swept) or waits
+		if frappe.db.get_value("POS Invoice", name, "docstatus", for_update=True) != 0:
+			continue
+		cooking = frappe.db.exists(
+			"Trevo KOT",
+			{"invoice": name, "docstatus": 1, "type": ["in", ["New Order", "Order Modified"]], "order_status": ["!=", "Served"]},
+		)
+		_cancel_unpaid_order(frappe.get_doc("POS Invoice", name), reason, tell_kitchen=bool(cooking))
+
+	branch = frappe.db.get_value("POS Profile", opening.pos_profile, "branch")
+	if branch:
+		for table in frappe.get_all("Trevo Table", filters={"branch": branch, "occupied": 1}, pluck="name"):
+			frappe.db.set_value("Trevo Table", table, TABLE_RELEASE_FIELDS, update_modified=False)
+
+
+def _swept_orders(closing_name):
+	return frappe.get_all(
+		"POS Invoice",
+		filters={"docstatus": 2, "cancel_reason": SWEEP_REASON.format(closing_name)},
+		fields=["name", "restaurant_table", "custom_merged_tables", "grand_total"],
+		order_by="creation",
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def reopen_cancelled_orders(pos_closing_entry: str):
+	"""Undo the sweep of a closing: the cancelled orders become open orders again and their tables busy again.
+
+	Only for the till's latest closing (older days stay closed), and by whoever may close the till. An order whose
+	table has a new order on it meanwhile stays cancelled and is listed in `skipped`. The kitchen is not told again:
+	tickets that were cancelled stay cancelled, so send the dishes again if they must be cooked."""
+	closing = frappe.get_doc("POS Closing Entry", pos_closing_entry)
+	if closing.docstatus != 1 or not can_close(closing.user):
+		frappe.throw(_("You can only bring back the orders of your own closing."), frappe.PermissionError)
+	latest = frappe.db.get_value(
+		"POS Closing Entry", {"pos_profile": closing.pos_profile, "docstatus": 1}, "name", order_by="creation desc"
+	)
+	if latest != closing.name:
+		frappe.throw(_("Only the orders of the last closing can be brought back."))
+
+	from trevo.trevo.doctype.trevo_order.trevo_order import _get_table_group, _open_invoice_names_for_table
+
+	restored, skipped = [], []
+	for order in _swept_orders(closing.name):
+		frappe.db.get_value("POS Invoice", order.name, "docstatus", for_update=True)
+		tables = _get_table_group(order.restaurant_table, order.custom_merged_tables) if order.restaurant_table else []
+		if any(_open_invoice_names_for_table(t) for t in tables):
+			skipped.append(order.name)
+			continue
+		item = frappe.qb.DocType("POS Invoice Item")
+		frappe.qb.update(item).set(item.docstatus, 0).where(item.parent == order.name).run()
+		frappe.db.set_value("POS Invoice", order.name, {"docstatus": 0, "status": "Draft", "cancel_reason": None})
+		created = frappe.db.get_value("POS Invoice", order.name, "creation")
+		for t in tables:
+			frappe.db.set_value("Trevo Table", t, {"occupied": 1, "latest_invoice_time": created}, update_modified=False)
+		restored.append(order.name)
+	return {"restored": restored, "skipped": skipped}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_last_sweep():
+	"""The last closing of this user's till that cancelled unpaid orders, while it can still be undone.
+	Shown on the day-opening screen as "Bring back the orders of the last closing"."""
+	from trevo.trevo_pos.api import getBranch
+
+	profile = frappe.db.get_value("POS Profile", {"branch": getBranch(), "disabled": 0})
+	if not profile:
+		return None
+	closing = frappe.db.get_value(
+		"POS Closing Entry", {"pos_profile": profile, "docstatus": 1}, ["name", "user", "period_end_date"],
+		as_dict=True, order_by="creation desc",
+	)
+	if not closing or not can_close(closing.user):
+		return None
+	orders = _swept_orders(closing.name)
+	if not orders:
+		return None
+	return {"closing": closing.name, "closed_at": closing.period_end_date, "orders": len(orders),
+			"total": sum(flt(o.grand_total) for o in orders)}
 
 
 def _finish_stock(pos_opening_entry):
@@ -248,4 +342,9 @@ def get_closing_status(name: str):
 	closing = frappe.get_doc("POS Closing Entry", name)
 	if not can_close(closing.user):
 		frappe.throw(_("You can only close your own session."), frappe.PermissionError)
-	return {"name": closing.name, "status": closing.status, "error": closing.error_message}
+	return {
+		"name": closing.name,
+		"status": closing.status,
+		"error": closing.error_message,
+		"cancelled_orders": len(_swept_orders(closing.name)),
+	}

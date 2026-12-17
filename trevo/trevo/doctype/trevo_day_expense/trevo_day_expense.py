@@ -28,7 +28,9 @@ class TrevoDayExpense(Document):
 		if flt(self.amount) <= 0:
 			frappe.throw(_("Type an amount more than zero."))
 		self.kind = self.kind or "Other"
-		self.company = self.company or company_for(self.branch)
+		# The branch decides the company. A saved document may already hold the user's default company (Frappe
+		# fills empty Link fields from it), which is the wrong books for a branch of another company.
+		self.company = company_for(self.branch) if self.branch else (self.company or company_for(None))
 		# the kind picks the account, unless someone chose the account by hand
 		if not self.expense_account or (self.has_value_changed("kind") and not self.has_value_changed("expense_account")):
 			self.expense_account = expense_account_for(self.company, self.kind)

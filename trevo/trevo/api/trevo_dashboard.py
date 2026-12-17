@@ -1,4 +1,5 @@
 import frappe
+from trevo.trevo.api.trevo_setup import branch_scoped
 from trevo.trevo.api.trevo_business_day import business_day_start
 
 from frappe.utils import get_datetime, add_to_date, today
@@ -9,6 +10,7 @@ from trevo.trevo.api.trevo_stock import low_stock
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_dashboard_stats(branch=None):
 	cache_key = f"trevo_dashboard_stats:{branch}"
 	cached = frappe.cache().get_value(cache_key)
@@ -249,6 +251,7 @@ def _business_day_bounds(branch):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_shift_metrics(branch=None):
 	cache_key = f"trevo_dashboard_shift_metrics:{branch}"
 	cached = frappe.cache().get_value(cache_key)
@@ -308,6 +311,7 @@ def get_shift_metrics(branch=None):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_baseline(branch=None, weeks=6):
 	weekday = get_datetime().weekday()
 	hour = get_datetime().hour
@@ -369,6 +373,7 @@ def get_baseline(branch=None, weeks=6):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_floor_load(branch=None):
 	if not frappe.has_permission("Trevo Table", "read"):
 		frappe.throw(frappe._("Not permitted"), frappe.PermissionError)
@@ -411,6 +416,7 @@ def get_floor_load(branch=None):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_table_orders(branch=None):
 	"""Open order summary per occupied table: {table: {invoice, amount, pax, waiter, billed, since}}.
 

@@ -1,4 +1,5 @@
 import frappe
+from trevo.trevo.api.trevo_setup import branch_scoped
 
 from trevo.trevo.report_api.utils import (
 	date_list_cte,
@@ -10,6 +11,7 @@ from trevo.trevo.report_api.utils import (
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, search=None, page=1, page_size=50):
 	"""Item-level sales ranking over a date range.
 
@@ -118,6 +120,7 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_item_wise_purchase_history(start_date, end_date, branch=None, page=1, page_size=50):
 	"""Item-level purchase (procurement) breakdown over a date range.
 

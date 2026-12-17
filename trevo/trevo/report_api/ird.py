@@ -15,6 +15,7 @@ Dates are filtered on posting_date (AD) and shown in both AD and BS.
 import io
 
 import frappe
+from trevo.trevo.api.trevo_setup import branch_scoped
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
@@ -34,7 +35,14 @@ REPORTS = {
 # context helpers
 # ---------------------------------------------------------------------------
 
-def _company():
+def _company(branch=None):
+	"""The company a report is for: the branch's own company (each company has its own PAN and books), else the default."""
+	if branch:
+		name = frappe.db.get_value("POS Profile", {"branch": branch, "disabled": 0}, "company", order_by="creation") or frappe.db.get_value(
+			"Trevo Restaurant", {"branch": branch}, "company"
+		)
+		if name:
+			return name
 	name = frappe.defaults.get_user_default("Company") or frappe.db.get_single_value("Global Defaults", "default_company")
 	if not name:
 		name = frappe.db.get_value("Company", {}, "name", order_by="creation asc")
@@ -73,7 +81,7 @@ def _meta_has(doctype, fieldname):
 
 def _fetch_bills(from_date, to_date, branch=None, docstatuses=(1,), is_return=None):
 	"""All bills in the date range, from POS Invoice and (non-consolidated) Sales Invoice."""
-	company = _company()
+	company = _company(branch)
 	params = {"from_date": from_date, "to_date": to_date, "company": company, "docstatuses": tuple(docstatuses)}
 	if branch:
 		params["branch"] = branch
@@ -156,10 +164,10 @@ def _totals(rows, keys=("total_sales", "exempt", "taxable", "vat")):
 	return totals
 
 
-def _response(report, from_date, to_date, rows, totals, **extra):
+def _response(report, from_date, to_date, rows, totals, branch=None, **extra):
 	return {
 		"report": report,
-		"company": _company_info(_company()),
+		"company": _company_info(_company(branch)),
 		"period": _period(from_date, to_date),
 		"rows": rows,
 		"totals": totals,
@@ -174,7 +182,7 @@ def _response(report, from_date, to_date, rows, totals, **extra):
 def _sales_register(from_date, to_date, branch):
 	bills = _fetch_bills(from_date, to_date, branch, (1,), is_return=False)
 	rows = [_shape(b) for b in bills]
-	return _response("sales", from_date, to_date, rows, _totals(rows))
+	return _response("sales", from_date, to_date, rows, _totals(rows), branch=branch)
 
 
 def _sales_return_register(from_date, to_date, branch):
@@ -185,7 +193,7 @@ def _sales_return_register(from_date, to_date, branch):
 		r["return_against"] = b.return_against
 		r["reason"] = b.return_reason or ""
 		rows.append(r)
-	return _response("sales_return", from_date, to_date, rows, _totals(rows))
+	return _response("sales_return", from_date, to_date, rows, _totals(rows), branch=branch)
 
 
 def _cancellation_register(from_date, to_date, branch):
@@ -200,7 +208,7 @@ def _cancellation_register(from_date, to_date, branch):
 		rows.append(r)
 	totals = _totals(rows)
 	totals["printed"] = sum(1 for r in rows if r["printed"])
-	return _response("cancellation", from_date, to_date, rows, totals)
+	return _response("cancellation", from_date, to_date, rows, totals, branch=branch)
 
 
 def _materialized_view(from_date, to_date, branch):
@@ -241,7 +249,7 @@ def _materialized_view(from_date, to_date, branch):
 		"tax": flt(sum(r["tax"] for r in active), 2),
 		"total": flt(sum(r["total"] for r in active), 2),
 	}
-	return _response("materialized", from_date, to_date, rows, totals)
+	return _response("materialized", from_date, to_date, rows, totals, branch=branch)
 
 
 def _vat_summary(from_date, to_date, branch):
@@ -283,7 +291,7 @@ def _vat_summary(from_date, to_date, branch):
 	keys = ("bills", "taxable", "exempt", "vat", "total_sales", "return_bills", "return_taxable", "return_vat", "net_taxable", "net_vat")
 	totals = {k: flt(sum(r[k] for r in rows), 2) for k in keys}
 	totals["bills"], totals["return_bills"] = int(totals["bills"]), int(totals["return_bills"])
-	return _response("vat_summary", from_date, to_date, rows, totals)
+	return _response("vat_summary", from_date, to_date, rows, totals, branch=branch)
 
 
 _BUILDERS = {
@@ -296,6 +304,7 @@ _BUILDERS = {
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_sales_register(from_date, to_date, branch=None):
 	"""Sales register (IRD style): one row per tax invoice, returns excluded."""
 	require_manager("financial")
@@ -303,6 +312,7 @@ def get_sales_register(from_date, to_date, branch=None):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_sales_return_register(from_date, to_date, branch=None):
 	"""Sales return (credit note) register. Amounts are shown as positive credit-note values."""
 	require_manager("financial")
@@ -310,6 +320,7 @@ def get_sales_return_register(from_date, to_date, branch=None):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_cancellation_register(from_date, to_date, branch=None):
 	"""Cancelled bills with reason, who cancelled and when."""
 	require_manager("financial")
@@ -317,6 +328,7 @@ def get_cancellation_register(from_date, to_date, branch=None):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_materialized_view(from_date, to_date, branch=None):
 	"""Every issued bill (active and cancelled) in the IRD materialized-view layout."""
 	require_manager("financial")
@@ -324,6 +336,7 @@ def get_materialized_view(from_date, to_date, branch=None):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def get_vat_summary(from_date=None, to_date=None, fiscal_year=None, branch=None):
 	"""Monthly VAT summary. Give `fiscal_year` (BS start year, e.g. 2082 for 2082/83) or a date range."""
 	require_manager("financial")
@@ -528,6 +541,7 @@ def _build_workbook(data):
 
 
 @frappe.whitelist(methods=["GET"])
+@branch_scoped
 def download_ird_excel(report, from_date=None, to_date=None, fiscal_year=None, branch=None):
 	"""Download one of the IRD reports as an Excel file in IRD layout.
 

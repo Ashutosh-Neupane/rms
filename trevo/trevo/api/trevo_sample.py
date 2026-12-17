@@ -10,10 +10,11 @@ import os
 import frappe
 import requests
 from frappe import _
+from frappe.utils import cint
 
 from trevo.trevo.api import trevo_stock as stock
 from trevo.trevo.api.trevo_setup import check_branch
-from trevo.trevo.sample_menu import DISHES, INGREDIENTS, RECIPES, TABLES
+from trevo.trevo.sample_menu import CAFE_DISHES, DISHES, INGREDIENTS, RECIPES, TABLES
 
 RECORD = "Trevo Sample Record"
 
@@ -71,29 +72,55 @@ def get_status(branch=None):
 		"dishes": len(_sample_dishes()),
 		"tables": max(tables, counts.get("Trevo Table", 0)),
 		"will_add": {"dishes": sum(len(v) for v in DISHES.values()), "tables": len(TABLES), "recipes": len(RECIPES)},
+		"cafe_will_add": {
+			"dishes": sum(len(v) for v in CAFE_DISHES.values()),
+			"counter_dishes": sum(1 for v in CAFE_DISHES.values() for _d, _p, kitchen in v if not kitchen),
+			"tables": len(TABLES),
+		},
 	}
+
+
+def _all_dish_names():
+	"""The dishes of both samples: the Nepali restaurant and the cafe."""
+	return {d for v in DISHES.values() for d, _p in v} | {d for v in CAFE_DISHES.values() for d, _p, _k in v}
 
 
 def _sample_dishes():
 	names = frappe.get_all(RECORD, filters={"ref_doctype": "Item"}, pluck="ref_name")
-	dish_names = {d for v in DISHES.values() for d, _p in v}
+	dish_names = _all_dish_names()
 	return [n for n in names if n in dish_names]
 
 
 @frappe.whitelist(methods=["POST"])
-def load_sample(branch=None):
+def load_sample(branch=None, kind="restaurant", kitchen=1):
+	"""kind "restaurant": the Nepali restaurant (all dishes cooked, with recipes).
+	kind "cafe": coffee, tea, light bites (kitchen) and cakes, cookies, bottles (served from the counter).
+	With kitchen=0 every cafe item is served from the counter: a cafe with no kitchen at all."""
 	_check_manager()
+	if kind not in ("restaurant", "cafe"):
+		frappe.throw(_("Pick the restaurant sample or the cafe sample."))
 	branch, rest = _restaurant(branch)
-	group = _dish_group(branch)
+	from trevo.trevo.api.trevo_counter_items import group_for
+
+	kitchen_group = None  # found when a dish needs it, so a cafe with no kitchen can still load its counter dishes
 	menu = frappe.get_doc("Trevo Menu", rest.active_menu)
 	on_menu = {r.item for r in menu.items}
 	made = {"dishes": 0, "tables": 0, "recipes": 0, "skipped": 0}
+	# one list for both samples: (course, dish, price, needs the kitchen)
+	if kind == "cafe":
+		with_kitchen = bool(cint(kitchen))
+		plan = {c: [(d, p, k and with_kitchen) for d, p, k in v] for c, v in CAFE_DISHES.items()}
+	else:
+		plan = {c: [(d, p, True) for d, p in v] for c, v in DISHES.items()}
 
-	for course, dishes in DISHES.items():
+	for course, dishes in plan.items():
 		if not frappe.db.exists("Trevo Menu Course", course):
 			frappe.get_doc({"doctype": "Trevo Menu Course", "course": course}).insert(ignore_permissions=True)
 			_remember("Trevo Menu Course", course, branch)
-		for name, price in dishes:
+		for name, price, needs_kitchen in dishes:
+			if needs_kitchen:
+				kitchen_group = kitchen_group or _dish_group(branch)
+			group = kitchen_group if needs_kitchen else group_for(branch, 0)
 			if frappe.db.exists("Item", name):
 				if frappe.db.get_value("Item", name, "disabled"):
 					# Hidden when the sample was removed (it had been used on a bill): bring it back.
@@ -145,7 +172,7 @@ def load_sample(branch=None):
 			_remember("Trevo Table", table.name, branch)
 			made["tables"] += 1
 
-	made["recipes"], note = _load_recipes(branch)
+	made["recipes"], note = _load_recipes(branch) if kind == "restaurant" else (0, None)
 	frappe.db.commit()
 	return {**made, "note": note}
 
@@ -181,7 +208,7 @@ def remove_sample(branch=None):
 	branch, rest = _restaurant(branch)
 	out = {"removed": 0, "hidden": 0}
 	records = frappe.get_all(RECORD, fields=["name", "ref_doctype", "ref_name"], order_by="creation desc")
-	dish_names = {d for v in DISHES.values() for d, _p in v}
+	dish_names = _all_dish_names()
 	# dishes first: their recipes point at the ingredients, which can only go afterwards
 	items = sorted((r for r in records if r.ref_doctype == "Item"), key=lambda r: r.ref_name not in dish_names)
 	item_names = {r.ref_name for r in items}

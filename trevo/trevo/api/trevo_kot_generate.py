@@ -84,6 +84,12 @@ def create_kot_doc(
     kot_doc.submit()
     return kot_doc.name
 
+def counter_item_groups():
+    from trevo.trevo.api.trevo_counter_items import counter_groups
+
+    return counter_groups()
+
+
 # Function to get all production item groups for a given branch
 def get_all_production_item_groups(branch):
     productions = frappe.db.get_all(
@@ -129,12 +135,14 @@ def process_items_for_kot(
 
     if productions:
         all_production_item_groups = get_all_production_item_groups(pos_profile.branch)
-        
+        # Cakes and other counter items never go to a kitchen, and that is not a mistake.
+        counter_groups = counter_item_groups()
+
         # Iterate through each item and check if item group belongs to a production unit
         for item in kot_items:
             item_group = frappe.db.get_value("Item", item["item_code"], "item_group")
             item_code = item["item_code"]
-            if item_group not in all_production_item_groups:
+            if item_group not in all_production_item_groups and item_group not in counter_groups:
                 frappe.msgprint(
                     f"Item group '{item_group}' for item '{item_code}' is not in any production."
                 )
@@ -183,9 +191,15 @@ def process_items_for_kot(
                 )
                 created_kot_names.append(kot_name)
     else:
-        frappe.throw(
-            "Create Trevo Production unit against POS Profile: %s " % pos_profile.name
-        )
+        # A cafe that sells only cakes and bottles has no kitchen, and needs none.
+        counter_groups = counter_item_groups()
+        if any(
+            frappe.db.get_value("Item", item["item_code"], "item_group") not in counter_groups
+            for item in kot_items
+        ):
+            frappe.throw(
+                "Create Trevo Production unit against POS Profile: %s " % pos_profile.name
+            )
 
     return created_kot_names
 

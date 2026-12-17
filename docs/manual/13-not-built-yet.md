@@ -43,6 +43,12 @@ protections) is done.
 | **C, Owner tools** | Several branches side by side; a daily summary to the owner's phone; supplier purchase orders from low stock; staff attendance and wages into Profit; monthly expenses (rent, gas, repairs) |
 | **D, Code health** | Split the 2,200-line `trevo_order.py` into small files with tests around each part; review the places that skip Frappe's permission check; one price query per order instead of one per dish; cancel unpaid orders through Frappe's normal path |
 
+## 13.3a Open items for a group of cafes (found 17 Dec 2026)
+
+A kitchen for a new branch made in the same step as **Add branch** (the branch, cost center, stock room, tables, menu and counter are done: chapter 14.12); **Settings → Tax** per company;
+a branch switch for a user who works in several cafes; a combined tax-office view across companies; *Ready to open?* per company.
+Details and why: chapter 14.11.
+
 ## 13.4 Ideas not yet decided
 
 - **A server in the restaurant** (chapter 10.10), with a cloud copy of the backups. This is the main protection against an

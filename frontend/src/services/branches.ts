@@ -11,6 +11,7 @@ import {
 import type { AddBranchValues } from '../components/branches/AddBranchForm';
 
 const DETAILS_API = 'trevo.trevo.api.trevo_restaurant_details';
+const BRANCH_API = 'trevo.trevo.api.trevo_branches';
 
 interface BillDetails {
   address: string;
@@ -157,29 +158,15 @@ async function pickBranchUser(): Promise<string | null> {
   return userList.message?.[0]?.name || 'Administrator';
 }
 
-/** Creates the branch, its first room and its restaurant record. Returns false if no user could be found. */
+/** Makes the whole branch in one step (books, stock room, tables, menu, counter) on the server. */
 export async function createBranch(values: AddBranchValues): Promise<boolean> {
-  const user = await pickBranchUser();
-  if (!user) return false;
-  await call('frappe.client.insert', { doc: { doctype: 'Branch', branch: values.branchName, user: [{ user }] } });
-  const roomName = `Main Dining - ${values.branchName}`;
-  await call('frappe.client.insert', {
-    doc: { doctype: 'Trevo Room', name: roomName, room_name: 'Main Dining', branch: values.branchName },
+  await call.post(`${BRANCH_API}.add_branch`, {
+    branch_name: values.branchName,
+    tables: Number(values.tables) || 0,
+    invoice_prefix: values.invoicePrefix,
+    address: values.address,
+    tax_id: values.taxId,
   });
-  await call('frappe.client.insert', {
-    doc: {
-      doctype: 'Trevo Restaurant',
-      name: values.branchName + ' Restaurant',
-      company: values.company,
-      branch: values.branchName,
-      invoice_series_prefix: values.invoicePrefix,
-      aggregator_series_prefix: values.aggregatorPrefix,
-      default_room: roomName,
-    },
-  });
-  if (values.address.trim() || values.taxId.trim()) {
-    await call.post(`${DETAILS_API}.save_details`, { branch: values.branchName, address: values.address, pan: values.taxId });
-  }
   return true;
 }
 

@@ -1,4 +1,5 @@
 import frappe
+from trevo.trevo.api.trevo_setup import branch_scoped
 
 from trevo.trevo.report_api.utils import (
 	date_list_cte,
@@ -30,6 +31,7 @@ def search_employees(query, limit=10):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_employee_sales(start_date, end_date, branch=None, sort_by="sales_amount"):
 	"""Staff sales leaderboard over a date range.
 
@@ -98,6 +100,7 @@ def get_employee_sales(start_date, end_date, branch=None, sort_by="sales_amount"
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_employee_item_wise_sales(employee, start_date, end_date, branch=None):
 	"""Item-level sales breakdown for a single employee ("waiter") over a
 	date range — a drill-down, same pattern as get_customer_data.

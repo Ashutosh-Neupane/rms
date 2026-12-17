@@ -510,13 +510,15 @@ def _supplier(name):
 @frappe.whitelist(methods=["POST"])
 def add_purchase(lines, supplier=None, bill_no=None, paid=1, with_vat=0, branch=None):
 	"""Stock bought. lines = [{item, qty, price}] in buying units (kg, litre, piece), price before VAT."""
-	from erpnext.controllers.accounts_controller import get_taxes_and_charges
+	# The unchecked version: ERPNext's whitelisted one refuses a manager who has no Accounts role.
+	from erpnext.controllers.accounts_controller import _get_taxes_and_charges as get_taxes_and_charges
 
 	counter = _counter(branch)
 	company = frappe.get_cached_doc("Company", counter.company)
 	lines = frappe.parse_json(lines) or []
 	if not lines:
 		frappe.throw(_("Add at least one ingredient."))
+	cost_center = counter.cost_center or company.cost_center
 
 	doc = frappe.get_doc(
 		{
@@ -527,7 +529,7 @@ def add_purchase(lines, supplier=None, bill_no=None, paid=1, with_vat=0, branch=
 			"bill_date": today() if (bill_no or "").strip() else None,
 			"update_stock": 1,
 			"set_warehouse": counter.warehouse,
-			"cost_center": counter.cost_center or company.cost_center,
+			"cost_center": cost_center,
 			"disable_rounded_total": 1,
 			"ignore_pricing_rule": 1,
 		}
@@ -548,6 +550,9 @@ def add_purchase(lines, supplier=None, bill_no=None, paid=1, with_vat=0, branch=
 				"conversion_factor": factor,
 				"rate": _positive(row.get("price"), _("Enter the price of {0}.").format(item.item_name)),
 				"warehouse": counter.warehouse,
+				# Each line has its own cost center: left empty it takes the company's main one, and the stock
+				# of this branch's warehouse would be booked to head office.
+				"cost_center": cost_center,
 			},
 		)
 	if cint(with_vat):
@@ -556,6 +561,8 @@ def add_purchase(lines, supplier=None, bill_no=None, paid=1, with_vat=0, branch=
 			frappe.throw(_("No purchase VAT is set up."))
 		doc.taxes_and_charges = vat["template"]
 		for tax in get_taxes_and_charges("Purchase Taxes and Charges Template", vat["template"]):
+			if not tax.get("cost_center") or tax.get("cost_center") == company.cost_center:
+				tax["cost_center"] = cost_center  # the branch's, like the lines
 			doc.append("taxes", tax)
 	if cint(paid):
 		cash = company.default_cash_account or frappe.db.get_value(

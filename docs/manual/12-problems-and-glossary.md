@@ -13,7 +13,14 @@
 | *"QR and card payments add up to ... more than the bill"* | Non-cash money is over the total | Put the extra in the Cash row so change can be given |
 | **Pay is grey / "waiting to send"** | The phone has no connection | Orders are saved on the phone. Pay needs the server. Wait for the connection. |
 | A red item in the outbox | The table got another order meanwhile | Tap retry, or discard and take it on another table |
-| *"Too late to recall"* in the kitchen | Recall only works for 30 minutes after Ready | The waiter adds the dish again as a new order |
+| *"Too late to recall"* in the kitchen | Recall only works within the recall time after Ready (30 minutes by default) | The waiter adds the dish again as a new order. A manager can lengthen the time (Settings → Kitchen to table). |
+| *"This bill is already paid or cancelled"* on Recall | The bill is closed, so the ticket cannot return | The waiter adds the dish again as a new order |
+| The guests left and the table is still busy | Nobody paid | Waiter: Tables → ⋮ → **Clear table (no payment)**. If the kitchen already has the order: a cashier or manager clears it. |
+| *"The kitchen already has the order"* | A waiter cannot cancel food already sent | A cashier or manager clears the table |
+| The orders I left open were cancelled when I closed the day | By design: a closed day leaves no open order and no busy table | **Bring them back** (after closing, or on the Open the day screen). Only for the last closing. |
+| I cannot find where to close the day | It was in the user menu | POS → Dashboard → **Close day** card, or manager app Dashboard → **Close day** |
+| A cake or bottle shows an orange *"not in any production"* note | Its item group is in no kitchen and not marked counter | Menu → the dish → switch **Needs the kitchen** off (or on if it must be cooked) |
+| *"has no attribute clear_table"* (or any new button fails) | The server still runs the old Python | Backup, then restart (chapter 10.4) |
 | Cannot cancel an order | Waiters cannot cancel | Ask a cashier or manager. A reason is required. |
 | *"Only N can be returned"* | A refund asks for more than was sold | Lower the quantity |
 | Refund PIN refused | Wrong PIN, or the manager has no PIN | Five wrong tries lock it for five minutes. A manager sets a PIN in Settings → Staff. |

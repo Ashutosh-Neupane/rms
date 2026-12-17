@@ -85,7 +85,8 @@ The kitchen screen (`/kitchen`) shows one **ticket** per order and kitchen. It u
   then *Ready*. The step is written at the top of the ticket.
 - A step marked "chef only" stays grey for ordinary kitchen staff until the head chef or a manager passes it.
 - **Ready** tells the waiter at once.
-- **Recall** (top of the screen) brings back an order marked Ready in the last 30 minutes.
+- **Recall** (top of the screen) brings back an order marked Ready, within the recall time (30 minutes by default; a manager can change
+  it in Settings → Kitchen to table). It does not work once the bill is paid or cancelled (chapter 14.7).
 - If a kitchen has several screens, a picker asks which kitchen to show, and remembers the choice.
 
 ## 4.6 The cashier
@@ -103,6 +104,9 @@ The kitchen screen (`/kitchen`) shows one **ticket** per order and kitchen. It u
 **Discount.** A percentage, only if the counter has Enable discount on, and only for managers and cashiers.
 **Offers** apply by themselves. A **guest code** (for example WELCOME10) can be typed under *Guest code*.
 
+**Guests leave without paying.** Any waiter can free the table: Tables → ⋮ → **Clear table (no payment)** with a reason. It works while the
+kitchen has not been sent the order; after that a cashier or manager cancels it (chapter 14.6).
+
 **Cancelling an unpaid order.** A cashier or manager taps Cancel and must type a **reason**. The server locks the
 order first, so a payment and a cancel at the same instant cannot both win. The kitchen gets a *Cancelled* ticket, the
 table is freed, and the bill shows in **Cancelled Invoices** with its reason. A paid bill is never cancelled: it is
@@ -113,9 +117,13 @@ It makes a credit note for the cashier's session and puts the amounts back in th
 
 ## 4.7 Closing the day
 
+Where: **POS → Dashboard → the card "The till is open since..." → Close day**; or the manager app's Dashboard → **Close day**; or your
+name (top right) → **Close day (count the cash)**.
+
 1. If **Day-end stock check** is on (Settings → Kitchen to table), count the shelf first (Stock & recipes → Day-end count).
-2. Tap **Close session**. Count the cash for each way to pay and type it. The screen shows the *expected* amount next
-   to it, and the difference.
+2. Tap **Close day**. Count the cash for each way to pay and type it. The screen shows the *expected* amount next
+   to it, and the difference. **Unpaid orders are cancelled and their tables freed when you close** (the screen says so first); **Bring them back**
+   on the next screen, or on the Open the day screen, undoes it (chapter 14.8).
 3. Confirm. The server checks that the number of paid bills equals what you saw (if another bill was paid during the
    count, it asks you to check again).
 4. Trevo makes and submits the ERPNext **POS Closing Entry**, which posts every unposted bill of the counter. With ten

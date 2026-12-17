@@ -27,6 +27,15 @@ export function writePref(key: string, value: string): void {
   }
 }
 
+/** The table name without the branch in front ("Nepal Street T2" becomes "T2"), so it fits a ticket on a phone. */
+export function shortTable(label: string, branch?: string): string {
+  if (!branch) return label;
+  return label
+    .split(' + ')
+    .map((t) => (t.startsWith(`${branch} `) && t.length > branch.length + 1 ? t.slice(branch.length + 1) : t))
+    .join(' + ');
+}
+
 // ---- time --------------------------------------------------------------------
 
 export function formatClock(ms: number): string {

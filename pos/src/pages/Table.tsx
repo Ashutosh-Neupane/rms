@@ -34,6 +34,7 @@ import { showToast } from '@trevo/ui';
 import { t } from '../i18n';
 import LayoutView from '../components/LayoutView';
 import TableMergeDialog from '../components/TableMergeDialog';
+import ClearTableSheet from '../components/ClearTableSheet';
 import TableUnmergeDialog from '../components/TableUnmergeDialog';
 import TableTransferDialog from '../components/TableTransferDialog';
 import CaptainTransferDialog from '../components/CaptainTransferDialog';
@@ -74,6 +75,7 @@ const TableView = () => {
   const readyTables = new Set(waitingKots.map((k) => k.table).filter((x): x is string => !!x));
   const [mergeSourceTable, setMergeSourceTable] = useState<Table | null>(null);
   const [unmergeSourceTable, setUnmergeSourceTable] = useState<Table | null>(null);
+  const [clearTarget, setClearTarget] = useState<string | null>(null);
   const [transferSourceTable, setTransferSourceTable] = useState<Table | null>(null);
   const [transferInvoiceName, setTransferInvoiceName] = useState<string | null>(null);
   const [transferDestinationTables, setTransferDestinationTables] = useState<Table[]>([]);
@@ -668,6 +670,7 @@ const TableView = () => {
         guestOrdering={guests.on}
         guestsOpen={guests.openTables.includes(table.name)}
         onToggleGuests={() => void handleToggleGuests(table.name, !guests.openTables.includes(table.name))}
+        onClear={() => setClearTarget(table.name)}
         onNavigate={() => handleNavigateToPOS(table.name)}
         onPreview={(event) => handlePreviewTable(table, event)}
         onPrint={(event) => handlePrintTable(table, event)}
@@ -912,6 +915,16 @@ const TableView = () => {
         }}
         currentCaptain={captainTransferContext?.currentCaptain ?? ''}
         onConfirm={handleCaptainTransferConfirm}
+      />
+
+      <ClearTableSheet
+        table={clearTarget}
+        onClose={() => setClearTarget(null)}
+        onCleared={() => {
+          setClearTarget(null);
+          if (selectedRoom) void loadTables(selectedRoom, { useCache: false });
+          refreshSummaries();
+        }}
       />
 
       <TableReservationDialog

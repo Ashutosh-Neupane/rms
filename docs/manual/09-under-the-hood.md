@@ -79,6 +79,7 @@ trevo_rename/                   <- one git repository (the Frappe app "trevo" li
 | `POS Invoice Item`, `Sales Invoice Item` | course, comment (the dish note) |
 | `POS Profile` | about 40 till settings (chapter 3, Step 6) |
 | `POS Opening Entry` | restaurant, branch, room(s), last invoice numbers, sub-closing link |
+| `Item Group` | *Served from the counter (no kitchen ticket)* |
 | `Branch` | users, reservation settings, aggregator settings, invoice number prefixes, "create invoice without tax" |
 | `Customer` | mobile number |
 | `Item` | ingredient type (Bought / Made in kitchen) |
@@ -137,6 +138,7 @@ progress), and a print channel for browser print.
 | `trevo_tax`, `trevo_restaurant_details` | VAT mode; PAN and address |
 | `trevo_offers`, `trevo_loyalty` | Offers (Pricing Rules, codes); guest points (Loyalty Program) |
 | `trevo_stock`, `trevo_pnl`, `trevo_variants`, `trevo_menu_import`, `trevo_sample` | Ingredients and recipes; profit; dish variants; CSV import; sample restaurant |
+| `trevo_counter_items` | Dishes that do not need the kitchen: the *served from the counter* item group switch, the Menu form switch, readiness helper |
 | `trevo_menu`, `self_ordering`, `trevo_guest_orders` | Public menu and QR codes; guest-safe ordering; the waiter side of guest orders |
 | `trevo_dashboard`, `dashboard`, `trevo_readiness`, `trevo_setup`, `trevo_staff`, `trevo_access` | Dashboards, readiness list, site shape, staff, report access |
 | `table_reservation`, `reservation_scheduler` | Reservations and no-show job |

@@ -9,7 +9,7 @@ throwaway copy. The copy is deleted afterwards. The scripts refuse to run tests 
 |---|---|---|
 | **Type check and lint** | The screens compile; no raw HTML controls where a shared component exists; the main bundle is small | Run by the build (`yarn build`) |
 | **Python tests** | The server rules: money, stock, refunds, kitchen, guest ordering, offers | `trevo/trevo/api/test_*.py` (16 modules, about 270 tests) |
-| **Browser tests** | The real screens, as real staff, end to end | `e2e/tests/*.spec.ts` (63 tests, Playwright) |
+| **Browser tests** | The real screens, as real staff, end to end | `e2e/tests/*.spec.ts` (80 tests, Playwright) |
 | **Random-click tester** | Nothing crashes under odd input, per role | `e2e/monkey.mjs` |
 | **Real-world checklist** | Printer, phone, bank, a real day. Machines cannot do this. | `docs/GO_LIVE_CHECKLIST.md` |
 
@@ -29,7 +29,7 @@ About 25 minutes. Keep the Mac awake (a sleeping Mac pauses Docker, and every te
 
 If it says the copy already exists, run `sh e2e/drop_copy.sh` first.
 
-**Read the result like this:** every Python line ends with `OK`; the browser line says `63 passed`; every monkey line says
+**Read the result like this:** every Python line ends with `OK`; the browser line says `80 passed`; every monkey line says
 `0 different problems`. Anything else: do not ship.
 
 ## 11.3 Python tests
@@ -66,7 +66,7 @@ menu import, offers) run as plain Python from `sites/`:
 
 Tests that must save for real (guest ordering opens a session and commits) put the settings back in `tearDown`.
 
-## 11.4 Browser tests (63)
+## 11.4 Browser tests (80)
 
 | File | Checks |
 |---|---|
@@ -77,9 +77,11 @@ Tests that must save for real (guest ordering opens a session and commits) put t
 | `offline.spec.ts` | A phone with no internet: banner, saved order, reload, sent once when back, Pay off |
 | `restaurant.spec.ts` | A restaurant from simple to hard (take-away, tables, split, discounts, cancels, refund with PIN, a busy evening) |
 | `guest-points-offers.spec.ts` | Offers lower a bill and stop when off; Buy 1 get 1; points earned and used |
+| `kitchen-less.spec.ts` | A cafe: the sample cafe sends cakes and bottles to the counter; cake-only and mixed orders; a waiter clears a table (reason needed, kitchen food refused, stuck table freed); Recall (paid bill refused, the setting); Close day is findable; the POS Clear table menu |
 | `kitchen-steps.spec.ts` | Kitchen kinds, saved as the Frappe Workflow; your own step stays after reload |
 | `tutorial.spec.ts` | The README tutorial steps (sample = 42 dishes, 6 tables; Stock tabs; Fonepay fields) |
-| `z-close.spec.ts` | Runs last: every bill is in a Sales Invoice or credit note, each balances in the ledger, each dish took its ingredients, a day cost is a Journal Entry |
+| `zz-cafe-branches.spec.ts` | Runs after z-close: three no-kitchen cafes added by the owner in one step each, their own staff, selling, a cafe cannot reach another's tables or till, closing cancels unpaid orders and frees tables, Bring them back, the dashboard goes to Open POS Session, and the books per cafe (cost center, VAT, closing) |
+| `z-close.spec.ts` | Runs last: every bill is in a Sales Invoice or credit note, each balances in the ledger, each cooked dish took its ingredients (cakes and bottles have no recipe), a day cost is a Journal Entry |
 
 Notes you will otherwise trip over:
 
@@ -104,11 +106,13 @@ site. Its first runs found the refund screen asking for more than was sold; it n
 Real printers, real Fonepay (needs the bank's test access), installing on an iPhone, offline on a real phone, a real
 busy night. Do `docs/GO_LIVE_CHECKLIST.md` for these, **with cash only on the first day**.
 
-## 11.7 Last full result (16 Dec 2026, a clean copy of the real site)
+## 11.7 Last full result (17 Dec 2026, a clean copy of the real site)
 
-- Python: all modules `OK`.
-- Browser: 63 of 63 passed.
+- Python: all 18 modules `OK` (counter items 16, multi-branch 9, pnl 11, stock 11, offers 47, Fonepay 41, ...).
+- Browser: 80 of 80 passed, including three cafes with no kitchen (`zz-cafe-branches.spec.ts`, 8 steps) and the day close.
 - Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems.
+- Known rare event: a payment can meet the background job that posts the previous bill and the database rolls the payment back whole
+  (error 1213, deadlock). Pressing Pay again works; nothing is half saved.
 
 ## 11.8 Code review rules we keep
 

@@ -6,6 +6,7 @@ run past midnight), so both dashboards always show the same numbers.
 """
 
 import frappe
+from trevo.trevo.api.trevo_setup import branch_scoped
 from frappe.utils import add_days, flt, getdate, today
 
 from trevo.trevo.api.trevo_dashboard import _business_day_bounds
@@ -29,6 +30,7 @@ def _invoice_where(branch, alias="pi"):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_dashboard_summary(branch=None):
 	branch = _branch(branch)
 	start, end = _business_day_bounds(branch)
@@ -72,6 +74,7 @@ def get_dashboard_summary(branch=None):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_dashboard_charts(branch=None, days=30):
 	"""Sales trend (last 14 days), today's hourly sales, and mixes over the last `days` days."""
 	branch = _branch(branch)
@@ -164,6 +167,7 @@ def get_dashboard_charts(branch=None, days=30):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_recent_transactions(branch=None, limit=10):
 	branch = _branch(branch)
 	filters = {"docstatus": ["in", [0, 1]]}
@@ -195,6 +199,7 @@ def get_recent_transactions(branch=None, limit=10):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_module_records(doctype, branch=None):
 	"""Records of one doctype for the dashboard's setup pages.
 

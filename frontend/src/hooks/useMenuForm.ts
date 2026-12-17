@@ -64,7 +64,7 @@ export function useMenuForm({ activeBranchId, allItems, availableCourses, fetchA
   const handleBulkUploadParsed = async (parsedRows: BulkRow[]) => {
     showToast.info('Processing uploaded items...');
     try {
-      const { rows, createdCount } = await resolveBulkRows(parsedRows, allItems, newMenuRows, availableCourses);
+      const { rows, createdCount } = await resolveBulkRows(parsedRows, allItems, newMenuRows, availableCourses, activeBranchId);
       await Promise.all([fetchAllItems(), fetchCourses()]);
       setNewMenuRows([...newMenuRows.filter((r) => r.item), ...rows]);
       showToast.success(

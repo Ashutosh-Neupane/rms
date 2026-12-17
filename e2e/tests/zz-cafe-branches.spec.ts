@@ -1,0 +1,267 @@
+import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+/**
+ * A group of cafes with no kitchen: the owner adds three branches in one step each, staff sign in to their own
+ * branch, sell cakes and bottles, leave one order unpaid, and close the day. The unpaid order is cancelled by the
+ * closing and its table freed; "bring them back" undoes it. Then the books: every Sales Invoice of a branch sits on
+ * that branch's cost center and warehouse, totals match, and no branch can see another's data.
+ * Runs last (zz-) because it adds branches to the copy.
+ */
+type Creds = Record<'owner', { usr: string; pwd: string }>;
+const creds: Creds = JSON.parse(readFileSync(process.env.E2E_CREDS ?? 'creds.json', 'utf8'));
+const RUN = Date.now().toString(36).slice(-4).toUpperCase();
+const CAFES = [`Lake ${RUN}`, `Hill ${RUN}`, `Town ${RUN}`];
+const SECRET = `Tr3vo-cafes-${Date.now()}`;
+const ORDER = 'trevo.trevo.doctype.trevo_order.trevo_order';
+const CLOSING = 'trevo.trevo.api.trevo_closing';
+const PRICE: Record<string, number> = { 'Chocolate Cake Slice': 220, 'Cheesecake Slice': 260, 'Water 1L Bottle': 40, Cappuccino: 200 };
+
+type Doc = Record<string, unknown> & { name: string };
+type Who = { ctx: APIRequestContext; user: string; profile: { name: string; cashier: string; owner: string; company: string } };
+const staff: Record<string, { cashier: Who; waiter: Who; made: Record<string, string> }> = {};
+let owner: Who;
+
+function words(body: string): string {
+  try {
+    const j = JSON.parse(body) as { _server_messages?: string; exception?: string };
+    if (j._server_messages) return (JSON.parse(j._server_messages) as string[]).map((m) => (JSON.parse(m) as { message: string }).message).join(' | ');
+    return j.exception ?? body.slice(0, 300);
+  } catch {
+    return body.slice(0, 300);
+  }
+}
+async function call(ctx: APIRequestContext, method: string, data?: Record<string, unknown>, how: 'GET' | 'POST' = 'POST') {
+  const url = `/api/method/${method}`;
+  // A payment can meet the background job that posts the previous bill: the database picks one and rolls it back
+  // whole (nothing half saved). Pressing Pay again is the remedy, so do the same once or twice.
+  for (let attempt = 1; ; attempt++) {
+    const res = how === 'GET' ? await ctx.get(url, { params: data as Record<string, string> }) : await ctx.post(url, { data: data ?? {} });
+    const body = await res.text();
+    if (!res.ok() && /QueryDeadlockError|Deadlock found/.test(body) && attempt < 3) {
+      await new Promise((r) => setTimeout(r, 700));
+      continue;
+    }
+    if (!res.ok()) throw new Error(`${method} ${res.status()}: ${words(body)}`);
+    return (JSON.parse(body) as { message: unknown }).message;
+  }
+}
+async function refused(p: Promise<unknown>, re: RegExp) {
+  const err = await p.then(() => null, (e: Error) => e);
+  expect(err, `should be refused (${re})`).not.toBeNull();
+  expect(err!.message).toMatch(re);
+}
+async function signIn(browser: Browser, usr: string, pwd: string): Promise<Who> {
+  const ctx = (await browser.newContext()).request;
+  expect((await ctx.post('/api/method/login', { form: { usr, pwd } })).ok(), `login ${usr}`).toBeTruthy();
+  const p = (await call(ctx, 'trevo.trevo_pos.api.getPosProfile', undefined, 'GET')) as Record<string, unknown>;
+  return { ctx, user: usr, profile: { name: String(p.pos_profile ?? ''), cashier: String(p.cashier ?? ''), owner: String(p.owner ?? ''), company: String(p.company ?? '') } };
+}
+async function doc(who: Who, doctype: string, name: string): Promise<Doc> {
+  const res = await who.ctx.get(`/api/resource/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}`);
+  expect(res.ok(), `${doctype} ${name}: ${res.status()}`).toBeTruthy();
+  return ((await res.json()) as { data: Doc }).data;
+}
+async function list(who: Who, doctype: string, filters: unknown[], fields: string[] = ['name']): Promise<Doc[]> {
+  const res = await who.ctx.get(`/api/resource/${encodeURIComponent(doctype)}`, {
+    params: { filters: JSON.stringify(filters), fields: JSON.stringify(fields), limit_page_length: '500' },
+  });
+  expect(res.ok(), `list ${doctype}: ${res.status()}`).toBeTruthy();
+  return ((await res.json()) as { data: Doc[] }).data;
+}
+async function order(who: Who, dishes: [string, number][], table?: string): Promise<string> {
+  const res = (await call(who.ctx, `${ORDER}.sync_order`, {
+    client_request_id: crypto.randomUUID(),
+    items: dishes.map(([item, qty]) => ({ item, item_name: item, rate: PRICE[item], qty })),
+    no_of_pax: 2, pos_profile: who.profile.name, order_type: table ? 'Dine In' : 'Take Away', table, customer: '',
+    cashier: who.profile.cashier, owner: who.profile.owner, mode_of_payment: 'Cash', last_invoice: null, invoice: null, waiter: who.user,
+  })) as { name?: string };
+  if (!res?.name) throw new Error(`sync_order refused: ${JSON.stringify(res).slice(0, 200)}`);
+  return res.name;
+}
+async function pay(who: Who, invoice: string, amount: number, mode = 'Cash') {
+  const bill = await doc(who, 'POS Invoice', invoice);
+  return call(who.ctx, `${ORDER}.make_invoice`, {
+    customer: bill.customer, payments: [{ mode_of_payment: mode, amount }], cashier: who.profile.cashier,
+    pos_profile: who.profile.name, owner: who.profile.owner, table: bill.restaurant_table || undefined, invoice,
+  });
+}
+
+test.describe.serial('three cafes with no kitchen', () => {
+  test.setTimeout(180_000);
+
+  test('1. the owner adds three branches in one step each; each gets its own books, stock room, tables, menu and counter', async ({ browser }) => {
+    owner = await signIn(browser, creds.owner.usr, creds.owner.pwd).catch(async () => {
+      const ctx = (await browser.newContext()).request;
+      await ctx.post('/api/method/login', { form: creds.owner });
+      return { ctx, user: creds.owner.usr, profile: { name: '', cashier: '', owner: '', company: '' } } as Who;
+    });
+    // everything is served from the counter: no kitchen at all
+    await call(owner.ctx, 'trevo.trevo.api.trevo_sample.load_sample', { branch: 'Nepal Street', kind: 'cafe', kitchen: 0 });
+    for (const dish of Object.keys(PRICE)) await call(owner.ctx, 'trevo.trevo.api.trevo_counter_items.set_needs_kitchen', { item: dish, kitchen: 0, branch: 'Nepal Street' });
+    for (const name of CAFES) {
+      const r = (await call(owner.ctx, 'trevo.trevo.api.trevo_branches.add_branch', { branch_name: name, tables: 4 })) as Record<string, unknown>;
+      expect(r.kitchens, 'no kitchen is made').toBe(0);
+      expect(r.tables).toBe(4);
+      expect(String(r.cost_center)).toContain(name);
+      const tables = await list(owner, 'Trevo Table', [['branch', '=', name]]);
+      expect(tables.length).toBe(4);
+      const counter = await doc(owner, 'POS Profile', name);
+      expect(counter.branch).toBe(name);
+      expect(counter.cost_center).toBe(r.cost_center);
+      expect(counter.warehouse).toBe(r.warehouse);
+      expect(await list(owner, 'Trevo Production Unit', [['branch', '=', name]])).toHaveLength(0);
+      expect(((await doc(owner, 'Trevo Menu', String(r.menu))).items as unknown[]).length).toBeGreaterThan(10);
+      staff[name] = { made: r as Record<string, string>, cashier: undefined as unknown as Who, waiter: undefined as unknown as Who };
+    }
+    await refused(call(owner.ctx, 'trevo.trevo.api.trevo_branches.add_branch', { branch_name: CAFES[0] }), /already exists/);
+    await refused(call(owner.ctx, 'trevo.trevo.api.trevo_branches.add_branch', { branch_name: '<script>' }), /short name/);
+    const prefixes = new Set(CAFES.map((n) => String(staff[n].made.invoice_prefix)));
+    expect(prefixes.size, 'every branch has its own bill prefix').toBe(3);
+  });
+
+  test('2. staff of each cafe sign in to their own branch only', async ({ browser }) => {
+    for (const [i, name] of CAFES.entries()) {
+      for (const [role, key] of [['Trevo Cashier', 'cashier'], ['Trevo Captain', 'waiter']] as const) {
+        const email = `${key}.${i}.${RUN.toLowerCase()}@example.com`;
+        await call(owner.ctx, 'trevo.trevo.api.trevo_staff.save_staff', { email, first_name: `${key}${i}`, role, password: SECRET, is_new: 1, branch: name });
+        const who = await signIn(browser, email, SECRET);
+        expect(who.profile.name, `${email} works in ${name}`).toBe(name);
+        staff[name][key] = who;
+      }
+    }
+  });
+
+  test('3. each cashier opens the day; cakes and bottles sell with no kitchen ticket; one order is left unpaid', async () => {
+    for (const name of CAFES) {
+      const { cashier, waiter } = staff[name];
+      await call(cashier.ctx, 'trevo.trevo_pos.api.create_pos_opening_entry', {
+        pos_profile: name, company: cashier.profile.company, balance_details: [{ mode_of_payment: 'Cash', opening_amount: 1000 }],
+      });
+      const cake = await order(waiter, [['Chocolate Cake Slice', 2], ['Water 1L Bottle', 1]]);
+      expect(await list(waiter, 'Trevo KOT', [['invoice', '=', cake]]), 'no kitchen ticket').toHaveLength(0);
+      await pay(cashier, cake, 480);
+      const coffee = await order(waiter, [['Cappuccino', 1], ['Cheesecake Slice', 1]], `${name} T1`);
+      expect(await list(waiter, 'Trevo KOT', [['invoice', '=', coffee]]), 'coffee with no kitchen makes no ticket either').toHaveLength(0);
+      await pay(cashier, coffee, 460);
+      // left unpaid at the end of the day, on a table
+      const open = await order(waiter, [['Cheesecake Slice', 1]], `${name} T2`);
+      expect(Number((await doc(waiter, 'Trevo Table', `${name} T2`)).occupied)).toBe(1);
+      staff[name].made.open = open;
+    }
+  });
+
+  test('4. a cafe cannot touch another cafe: tables, counter, session', async () => {
+    const [a, b] = CAFES;
+    await refused(order(staff[a].waiter, [['Cheesecake Slice', 1]], `${b} T3`), /./);
+    await refused(call(staff[a].cashier.ctx, `${CLOSING}.get_closing_summary`, { pos_opening_entry: String((await list(staff[b].cashier, 'POS Opening Entry', [['pos_profile', '=', b]]))[0]?.name) }, 'GET'), /./);
+    await refused(call(staff[a].waiter.ctx, `${ORDER}.clear_table`, { table: `${b} T2`, reason: 'x' }), /another branch|permission|not allowed/i);
+  });
+
+  test('5. closing the day cancels the unpaid order, frees the table, and the books balance per cafe', async () => {
+    for (const name of CAFES) {
+      const { cashier } = staff[name];
+      const till = (await call(cashier.ctx, `${CLOSING}.get_till_session`, undefined, 'GET')) as { name: string };
+      const summary = (await call(cashier.ctx, `${CLOSING}.get_closing_summary`, { pos_opening_entry: till.name }, 'GET')) as { bills: number; unpaid_orders: number; payments: { mode_of_payment: string; expected_amount: number }[] };
+      expect(summary.bills).toBe(2);
+      expect(summary.unpaid_orders).toBe(1);
+      const cash = summary.payments.find((p) => p.mode_of_payment === 'Cash')!;
+      expect(cash.expected_amount).toBeCloseTo(1000 + 480 + 460, 2);
+      const closing = (await call(cashier.ctx, `${CLOSING}.close_session`, { pos_opening_entry: till.name, counted: { Cash: cash.expected_amount }, bills: summary.bills })) as { name: string; status: string; cancelled_orders: number };
+      expect(closing.cancelled_orders, 'the unpaid order was swept').toBe(1);
+      staff[name].made.closing = closing.name;
+      const swept = await doc(cashier, 'POS Invoice', staff[name].made.open);
+      expect(swept.docstatus).toBe(2);
+      expect(String(swept.cancel_reason)).toContain(closing.name);
+      expect(Number((await doc(cashier, 'Trevo Table', `${name} T2`)).occupied), 'table freed').toBe(0);
+      expect(await list(cashier, 'POS Invoice', [['pos_profile', '=', name], ['docstatus', '=', 0]]), 'no open order is left').toHaveLength(0);
+    }
+  });
+
+  test('6. "Bring them back" undoes the sweep once, only for the last closing, and only where the table is still free', async () => {
+    const [a, b, c] = CAFES;
+    // a: bring it back
+    const back = (await call(staff[a].cashier.ctx, `${CLOSING}.reopen_cancelled_orders`, { pos_closing_entry: staff[a].made.closing })) as { restored: string[]; skipped: string[] };
+    expect(back.restored).toEqual([staff[a].made.open]);
+    expect((await doc(staff[a].cashier, 'POS Invoice', staff[a].made.open)).docstatus).toBe(0);
+    expect(Number((await doc(staff[a].cashier, 'Trevo Table', `${a} T2`)).occupied)).toBe(1);
+    // the open order can be paid again (the day is closed, so it is paid in the next day: here it is just cancelled again)
+    await call(staff[a].cashier.ctx, `${ORDER}.clear_table`, { table: `${a} T2`, reason: 'Guests left' });
+    expect(Number((await doc(staff[a].cashier, 'Trevo Table', `${a} T2`)).occupied)).toBe(0);
+    // b: somebody else's closing cannot be undone by another cafe's cashier
+    await refused(call(staff[a].cashier.ctx, `${CLOSING}.reopen_cancelled_orders`, { pos_closing_entry: staff[b].made.closing }), /own closing|permission/i);
+    // c: the table was taken meanwhile: the order stays cancelled
+    // next morning: the day is opened again and a new order sits on the table
+    await call(staff[c].cashier.ctx, 'trevo.trevo_pos.api.create_pos_opening_entry', {
+      pos_profile: c, company: staff[c].cashier.profile.company, balance_details: [{ mode_of_payment: 'Cash', opening_amount: 500 }],
+    });
+    const taken = await order(staff[c].waiter, [['Water 1L Bottle', 1]], `${c} T2`);
+    const skip = (await call(staff[c].cashier.ctx, `${CLOSING}.reopen_cancelled_orders`, { pos_closing_entry: staff[c].made.closing })) as { restored: string[]; skipped: string[] };
+    expect(skip.skipped).toEqual([staff[c].made.open]);
+    expect((await doc(staff[c].cashier, 'POS Invoice', staff[c].made.open)).docstatus).toBe(2);
+    await call(staff[c].cashier.ctx, `${ORDER}.clear_table`, { table: `${c} T2`, reason: 'Guests left' });
+    expect((await doc(staff[c].cashier, 'POS Invoice', taken)).docstatus).toBe(2);
+  });
+
+  test('7. the books: each cafe on its own cost center and warehouse; sales and VAT add up; the group total is the sum', async () => {
+    let groupSales = 0;
+    for (const name of CAFES) {
+      const m = staff[name].made;
+      const bills = await list(owner, 'POS Invoice', [['pos_profile', '=', name], ['docstatus', '=', 1]], ['name', 'grand_total', 'net_total', 'consolidated_invoice']);
+      expect(bills.length).toBe(2);
+      const sinv = [...new Set(bills.map((b) => String(b.consolidated_invoice)))].filter(Boolean);
+      expect(sinv.length, `${name}: bills are in a Sales Invoice`).toBeGreaterThan(0);
+      let net = 0;
+      let tax = 0;
+      for (const s of sinv) {
+        const inv = await doc(owner, 'Sales Invoice', s);
+        net += Number(inv.net_total);
+        tax += Number(inv.total_taxes_and_charges);
+        for (const it of inv.items as { cost_center: string; warehouse: string }[]) {
+          expect(it.cost_center, `${name} line cost center`).toBe(m.cost_center);
+        }
+        for (const t of inv.taxes as { cost_center: string }[]) expect(t.cost_center, `${name} VAT cost center`).toBe(m.cost_center);
+        const gl = await list(owner, 'GL Entry', [['voucher_no', '=', s], ['is_cancelled', '=', 0]], ['debit', 'credit', 'cost_center']);
+        expect(gl.reduce((x, g) => x + Number(g.debit), 0)).toBeCloseTo(gl.reduce((x, g) => x + Number(g.credit), 0), 2);
+        expect(gl.filter((g) => g.cost_center && g.cost_center !== m.cost_center), `${name}: no ledger line on another cost center`).toHaveLength(0);
+      }
+      expect(net).toBeCloseTo(bills.reduce((x, b) => x + Number(b.net_total), 0), 2);
+      expect(tax, `${name}: 13% VAT`).toBeCloseTo(net * 0.13, 1);
+      groupSales += net;
+      const closing = await doc(owner, 'POS Closing Entry', m.closing);
+      expect(Number(closing.net_total)).toBeCloseTo(net, 2);
+    }
+    expect(groupSales).toBeGreaterThan(0);
+  });
+  test('8. closing from the dashboard leaves the dashboard: the POS shows "Open POS Session", and last night\'s orders can be brought back', async ({ browser }) => {
+    const c = CAFES[2];
+    const { cashier, waiter } = staff[c];
+    const left = await order(waiter, [['Cheesecake Slice', 1]], `${c} T3`);
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+    expect((await ctx.request.post('/api/method/login', { form: { usr: cashier.user, pwd: SECRET } })).ok()).toBeTruthy();
+    const page = await ctx.newPage();
+    await page.goto('/pos/dashboard');
+    const till = page.getByLabel('Till');
+    await expect(till).toBeVisible({ timeout: 20_000 });
+    await expect(till).toContainText('1 order');
+    await till.getByRole('button', { name: 'Close day' }).click();
+    await expect(page.getByText(/is not paid\. When you close the day it is cancelled/)).toBeVisible();
+    for (const box of await page.getByLabel(/counted$/).all()) await box.fill('500');
+    await page.getByRole('button', { name: 'Close session' }).click();
+    await page.getByRole('button', { name: 'Yes, close it' }).click();
+    await expect(page.getByText('1 unpaid order was cancelled and its table is free.')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Done' }).click();
+    const skip = page.getByRole('button', { name: /Skip for now/ });
+    if (await skip.isVisible().catch(() => false)) await skip.click();
+    // the old numbers are gone: the screen is "Open POS Session", with the way back for last night's order
+    await expect(page.getByRole('heading', { name: 'Open POS Session' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel('Till')).toHaveCount(0);
+    await expect(page.getByText('Needs attention')).toHaveCount(0);
+    await expect(page.getByText(/The last closing cancelled 1 unpaid order/)).toBeVisible();
+    expect((await doc(cashier, 'POS Invoice', left)).docstatus).toBe(2);
+    await page.getByRole('button', { name: 'Bring them back' }).click();
+    await expect(page.getByText(/The last closing cancelled/)).toHaveCount(0, { timeout: 10_000 });
+    expect((await doc(cashier, 'POS Invoice', left)).docstatus).toBe(0);
+    await call(cashier.ctx, `${ORDER}.clear_table`, { table: `${c} T3`, reason: 'Guests left' });
+  });
+});

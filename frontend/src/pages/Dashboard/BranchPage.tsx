@@ -35,7 +35,7 @@ export const BranchPage: React.FC = () => {
 
   const [isAddDrawerOpen, setIsAddDrawerOpen] = useState(false);
   const [addForm, setAddForm] = useState({
-    branchName: '', company: '', invoicePrefix: 'INV-', aggregatorPrefix: 'AGG-', taxId: '', address: ''
+    branchName: '', tables: '6', invoicePrefix: '', taxId: '', address: ''
   });
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
 

@@ -10,12 +10,29 @@ def before_insert(doc, method):
 
 
 def validate(doc, method):
+    set_tax_cost_center(doc)
     validate_invoice(doc, method)
     validate_customer(doc, method)
     validate_price_list(doc, method)
     validate_table_reservation_lock(doc, method)
     reset_stale_estimate(doc)
     validate_return_reason(doc, method)
+
+
+def set_tax_cost_center(doc):
+    """VAT lines take the cost center of the template, which is the company's main one. With several branches
+    that put every branch's VAT in the main cost center while the sale itself was in the branch's. Give the
+    VAT line the billing counter's cost center, unless someone chose another one for the template on purpose
+    (only an empty or the company's own default cost center is replaced)."""
+    if not doc.get("taxes") or not doc.get("pos_profile"):
+        return
+    cost_center = frappe.db.get_value("POS Profile", doc.pos_profile, "cost_center")
+    if not cost_center:
+        return
+    company_default = frappe.get_cached_value("Company", doc.company, "cost_center") if doc.get("company") else None
+    for row in doc.taxes:
+        if not row.cost_center or row.cost_center == company_default:
+            row.cost_center = cost_center
 
 
 def validate_return_reason(doc, method):

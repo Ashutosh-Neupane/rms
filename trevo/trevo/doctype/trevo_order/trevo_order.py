@@ -2030,19 +2030,28 @@ def cancel_order(invoice_id, reason):
                 frappe.PermissionError,
             )
 
+    _cancel_unpaid_order(pos_invoice, reason, tell_kitchen=True)
+
+
+def _cancel_unpaid_order(pos_invoice, reason, tell_kitchen):
+    """Mark an unpaid order cancelled (reason kept for the cancelled-orders report) and free its tables.
+    The caller has already checked who may do this."""
+    invoice_id = pos_invoice.name
+
     # Free the whole merge cluster, unless another unpaid bill is still on it.
     release_tables_if_settled(pos_invoice.restaurant_table, ignore={invoice_id})
 
-    try:
-        cancel_kot(invoice_id)
-    except Exception:
-        # The order must still be cancellable, but never silently: the kitchen may still be cooking it.
-        frappe.log_error(title="Cancel order: kitchen was not told", message=frappe.get_traceback())
-        frappe.msgprint(
-            _("Order {0} is cancelled, but the kitchen could not be told. Please tell the kitchen to stop this order.").format(invoice_id),
-            title=_("Tell the kitchen"),
-            indicator="orange",
-        )
+    if tell_kitchen:
+        try:
+            cancel_kot(invoice_id)
+        except Exception:
+            # The order must still be cancellable, but never silently: the kitchen may still be cooking it.
+            frappe.log_error(title="Cancel order: kitchen was not told", message=frappe.get_traceback())
+            frappe.msgprint(
+                _("Order {0} is cancelled, but the kitchen could not be told. Please tell the kitchen to stop this order.").format(invoice_id),
+                title=_("Tell the kitchen"),
+                indicator="orange",
+            )
 
     # An unpaid order is a draft, and Frappe cannot move a draft to cancelled through
     # doc.cancel(). It posted nothing (no ledger, no stock), so marking it cancelled is safe,
@@ -2052,6 +2061,82 @@ def cancel_order(invoice_id, reason):
     frappe.db.set_value(
         "POS Invoice", invoice_id, {"docstatus": 2, "status": "Cancelled", "cancel_reason": reason}
     )
+
+
+CLEAR_TABLE_ROLES = frozenset(
+    {"Trevo Captain", "Trevo Cashier", "Trevo Manager", "Trevo Admin", "System Manager"}
+)
+
+
+def _kitchen_has_order(invoice_id):
+    """True when a live kitchen ticket exists: the kitchen may already be cooking it."""
+    return bool(
+        frappe.db.exists(
+            "Trevo KOT",
+            {"invoice": invoice_id, "docstatus": 1, "type": ["in", ["New Order", "Order Modified"]]},
+        )
+    )
+
+
+@frappe.whitelist(methods=["POST"])
+def clear_table(table, reason=None):
+    """Free a table that will not be paid: the guests left, or the order was opened by mistake.
+
+    * A stuck table (marked busy, no open order) is simply freed.
+    * Open orders on the table (and on tables merged with it) are cancelled with the reason, which stays
+      in the cancelled-orders report together with who did it.
+    * A waiter may clear a table only while the kitchen has not been sent any of its orders; after that a
+      cashier or manager cancels (they may cancel kitchen tickets), so food already cooked cannot vanish.
+    * A paid bill is never touched: payment already frees the table, and refunds have their own steps.
+    """
+    if not isinstance(table, str) or not table.strip():
+        frappe.throw(_("Pick a table to clear."))
+    if frappe.session.user != "Administrator" and not (CLEAR_TABLE_ROLES & set(frappe.get_roles())):
+        frappe.throw(_("You do not have permission to clear a table."), frappe.PermissionError)
+    table_doc = frappe.db.get_value("Trevo Table", table, ["name", "branch", "occupied"], as_dict=True, for_update=True)
+    if not table_doc:
+        frappe.throw(_("This table no longer exists."))
+    if frappe.session.user != "Administrator" and table_doc.branch != getBranch():
+        frappe.throw(_("You are not allowed to clear a table of another branch."), frappe.PermissionError)
+
+    tables = _get_table_group(table)
+    open_bills = set()
+    for member in tables:
+        open_bills |= _open_invoice_names_for_table(member)
+    # Lock every open order first so a payment at the same moment waits, then finds it cancelled (and the reverse).
+    orders = []
+    for name in sorted(open_bills):
+        if frappe.db.get_value("POS Invoice", name, "docstatus", for_update=True) == 0:
+            orders.append(frappe.get_doc("POS Invoice", name))
+
+    reason = reason.strip() if isinstance(reason, str) else ""
+    if len(reason) > 140:
+        frappe.throw(_("The reason must be 140 characters or less."))
+    with_dishes = [o for o in orders if o.get("items")]
+    if with_dishes and not reason:
+        frappe.throw(_("Type why this table is cleared."))
+    reason = reason or _("Table cleared")
+
+    can_cancel_all = frappe.session.user == "Administrator" or any(
+        frappe.has_permission("POS Invoice", "cancel", doc=o) for o in orders
+    )
+    sent = [o.name for o in orders if _kitchen_has_order(o.name)]
+    if sent and not can_cancel_all:
+        frappe.throw(
+            _("The kitchen already has the order {0}. Ask a cashier or a manager to cancel it.").format(", ".join(sent)),
+            frappe.PermissionError,
+        )
+
+    for order in orders:
+        if frappe.session.user != "Administrator" and order.branch != getBranch():
+            frappe.throw(_("You are not allowed to clear an order of another branch."), frappe.PermissionError)
+    for order in orders:
+        _cancel_unpaid_order(order, reason, tell_kitchen=order.name in sent)
+        order.add_comment("Info", _("Table {0} cleared by {1}: {2}").format(table, frappe.session.user, reason))
+
+    release_merge_cluster_tables(tables)
+    return {"cleared": tables, "cancelled": [o.name for o in orders]}
+
 
 # Roles permitted to authorize an additional discount when settling an order.
 DISCOUNT_ALLOWED_ROLES = frozenset(

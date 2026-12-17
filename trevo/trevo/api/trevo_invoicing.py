@@ -60,13 +60,18 @@ def make_sales_invoice_now(pos_invoice):
 	If it fails, the bill simply stays a POS Invoice and is merged at day close;
 	the error is kept in the Error Log for the manager.
 	"""
-	row = _merge_row(pos_invoice)
-	if not row:
-		return
-	status, docstatus, consolidated = frappe.db.get_value(
-		"POS Invoice", pos_invoice, ["status", "docstatus", "consolidated_invoice"]
+	# Lock the bill first and read it as it is now: if the day is being closed, the closing holds this lock until
+	# it has posted the bill, and then we see it as consolidated. Without the lock both could post the same bill.
+	status, docstatus, consolidated, profile = frappe.db.get_value(
+		"POS Invoice", pos_invoice, ["status", "docstatus", "consolidated_invoice", "pos_profile"], for_update=True
 	)
 	if docstatus != 1 or consolidated or status == "Consolidated":
+		return
+	# A closing that is still posting its bills in the background will post this one too.
+	if frappe.db.exists("POS Closing Entry", {"pos_profile": profile, "docstatus": 1, "status": ["in", ["Queued"]]}):
+		return
+	row = _merge_row(pos_invoice)
+	if not row:
 		return
 	# A refund can only be posted against a bill that is already a Sales Invoice;
 	# otherwise ERPNext merges the two together at day close.
@@ -88,19 +93,25 @@ def make_sales_invoice_now(pos_invoice):
 # ---------------------------------------------------------------------- day close
 
 
-def get_unposted_bills(pos_profile):
-	"""Every paid bill of the till that is not a Sales Invoice yet, whoever created it."""
-	names = frappe.get_all(
-		"POS Invoice",
-		filters={
-			"pos_profile": pos_profile,
-			"docstatus": 1,
-			"consolidated_invoice": ["is", "not set"],
-			"status": ["!=", "Consolidated"],
-		},
-		order_by="posting_date, posting_time",
-		pluck="name",
+def get_unposted_bills(pos_profile, lock=False):
+	"""Every paid bill of the till that is not a Sales Invoice yet, whoever created it.
+
+	lock=True (the day close) locks them and reads their latest state, so a "right after payment" job cannot
+	post one of them again while the day is being merged."""
+	bill = frappe.qb.DocType("POS Invoice")
+	query = (
+		frappe.qb.from_(bill)
+		.select(bill.name)
+		.where(bill.pos_profile == pos_profile)
+		.where(bill.docstatus == 1)
+		.where(bill.consolidated_invoice.isnull() | (bill.consolidated_invoice == ""))
+		.where(bill.status != "Consolidated")
+		.orderby(bill.posting_date)
+		.orderby(bill.posting_time)
 	)
+	if lock:
+		query = query.for_update()
+	names = query.run(pluck=True)
 	return [_merge_row(name) for name in names]
 
 

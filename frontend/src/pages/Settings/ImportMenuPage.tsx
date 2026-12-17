@@ -14,6 +14,7 @@ interface Line {
   course: string;
   price: number | null;
   food_type: string;
+  kitchen: number;
   action: 'new' | 'update' | 'refused';
   problem: string;
 }
@@ -99,7 +100,7 @@ export const ImportMenuPage: React.FC = () => {
       <SettingsHeader title="Import menu" subtitle="Add or update many dishes from a spreadsheet (CSV file)." />
       <Card className="space-y-4 p-5">
         <p className="text-sm text-gray-700">
-          One row per dish with the columns <b>Dish</b>, <b>Course</b>, <b>Price</b> and <b>Food type</b> (Veg, Non-Veg or Egg, may be empty). Export your
+          One row per dish with the columns <b>Dish</b>, <b>Course</b>, <b>Price</b> and <b>Food type</b> (Veg, Non-Veg or Egg, may be empty). Add a <b>Kitchen</b> column with <b>No</b> for cakes, bottles and anything served from the counter (empty means it goes to the kitchen). Export your
           spreadsheet as CSV. Nothing changes until you check the list below and press Import. A dish that already exists gets its new price instead of a copy.
         </p>
         <div className="flex flex-wrap gap-3">
@@ -146,7 +147,7 @@ export const ImportMenuPage: React.FC = () => {
             )}
           </div>
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[34rem] text-left text-sm">
+            <table className="w-full min-w-[38rem] text-left text-sm">
               <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                 <tr>
                   <th className="px-3 py-2">Row</th>
@@ -154,6 +155,7 @@ export const ImportMenuPage: React.FC = () => {
                   <th className="px-3 py-2">Course</th>
                   <th className="px-3 py-2 text-right">Price</th>
                   <th className="px-3 py-2">Type</th>
+                  <th className="px-3 py-2">Goes to</th>
                   <th className="px-3 py-2">What happens</th>
                 </tr>
               </thead>
@@ -165,6 +167,7 @@ export const ImportMenuPage: React.FC = () => {
                     <td className="px-3 py-2">{r.course}</td>
                     <td className="px-3 py-2 text-right">{r.price ?? ''}</td>
                     <td className="px-3 py-2">{r.food_type}</td>
+                    <td className="px-3 py-2">{r.kitchen ? 'Kitchen' : 'Counter'}</td>
                     <td className="px-3 py-2">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE[r.action]}`}>{done && r.action !== 'refused' ? (r.action === 'new' ? 'Added' : 'Updated') : WORD[r.action]}</span>
                       {r.problem && <span className="ml-2 text-red-700">{r.problem}</span>}

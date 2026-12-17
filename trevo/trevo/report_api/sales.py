@@ -1,4 +1,5 @@
 import frappe
+from trevo.trevo.api.trevo_setup import branch_scoped
 
 from trevo.trevo.report_api.utils import (
 	date_list_cte,
@@ -11,6 +12,7 @@ from trevo.trevo.report_api.utils import (
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_today_sales(branch=None, date=None):
 	"""Live sales snapshot for a single business day.
 
@@ -85,6 +87,7 @@ def get_today_sales(branch=None, date=None):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_daywise_sales(start_date, end_date, branch=None):
 	"""Per-day sales trend across a date range.
 
@@ -156,6 +159,7 @@ def get_daywise_sales(start_date, end_date, branch=None):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_daywise_invoices(start_date, end_date, branch=None, page=1, page_size=50):
 	"""Paginated invoice-level detail across a date range.
 
@@ -268,6 +272,7 @@ def get_daywise_invoices(start_date, end_date, branch=None, page=1, page_size=50
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_month_wise_sales(branch=None, months_back=6):
 	"""Monthly sales rollup over a trailing window.
 
@@ -352,6 +357,7 @@ def _format_hour_label(hour):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_time_wise_sales(branch=None, date=None, bucket_size_hours=2):
 	"""Sales and bill volume by time-of-day bucket for a single day.
 
@@ -442,6 +448,7 @@ def get_time_wise_sales(branch=None, date=None, bucket_size_hours=2):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_service_wise_sales(start_date, end_date, branch=None):
 	"""Revenue and order-count breakdown by order type (Dine In, Takeaway,
 	Delivery, etc.) over a date range.
@@ -509,6 +516,7 @@ def get_service_wise_sales(start_date, end_date, branch=None):
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_cancelled_invoices(start_date, end_date, branch=None, page=1, page_size=50):
 	"""Paginated audit list of cancelled POS invoices across a date range.
 
@@ -620,6 +628,7 @@ def get_cancelled_invoices(start_date, end_date, branch=None, page=1, page_size=
 
 
 @frappe.whitelist()
+@branch_scoped
 def get_average_bill_value(start_date, end_date, branch=None):
 	"""Average Bill Value (ABV) trend across a date range.
 

@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Calendar, Link2, MoreVertical, QrCode, Unlink, UserRound } from 'lucide-react';
+import { ArrowRightLeft, Calendar, Eraser, Link2, MoreVertical, QrCode, Unlink, UserRound } from 'lucide-react';
 import {
   Button,
   DropdownMenu,
@@ -24,6 +24,8 @@ interface TableActionsMenuProps {
   guestOrdering?: boolean;
   guestsOpen?: boolean;
   onToggleGuests?: () => void;
+  /** The guests left without paying: free the table (the order is cancelled with a reason). */
+  onClear?: () => void;
 }
 
 /** Overflow menu on a table tile: merge, move, hand over, reserve. */
@@ -39,6 +41,7 @@ const TableActionsMenu = ({
   guestOrdering = false,
   guestsOpen = false,
   onToggleGuests,
+  onClear,
 }: TableActionsMenuProps) => {
   const isAvailable = table.occupied === 0;
   const canUnmerge = isMergedTable(table) && isAvailable;
@@ -47,8 +50,9 @@ const TableActionsMenu = ({
   const canHandOver = showCaptainTransfer && !!onTransferCaptain;
 
   const canToggleGuests = guestOrdering && !!onToggleGuests && (isAvailable || guestsOpen);
+  const canClear = !!onClear && !isAvailable;
 
-  if (!onMerge && !canReserve && !canMove && !canHandOver && !canUnmerge && !canToggleGuests) return null;
+  if (!onMerge && !canReserve && !canMove && !canHandOver && !canUnmerge && !canToggleGuests && !canClear) return null;
 
   return (
     <DropdownMenu>
@@ -88,6 +92,14 @@ const TableActionsMenu = ({
           <DropdownMenuItem onSelect={() => onTransferCaptain?.()}>
             <UserRound /> {t('tables.transfer_captain')}
           </DropdownMenuItem>
+        )}
+        {canClear && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem destructive onSelect={() => onClear?.()}>
+              <Eraser /> Clear table (no payment)
+            </DropdownMenuItem>
+          </>
         )}
         {canUnmerge && (
           <>

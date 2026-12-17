@@ -1,9 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, cn, showToast, TrevoLogo } from '@trevo/ui';
+import {
+  Badge,
+  Button,
+  buttonVariants,
+  cn,
+  EmptyState,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  showToast,
+  Skeleton,
+  TrevoLogo,
+} from '@trevo/ui';
 import {
   ArrowLeft,
   Bell,
+  ChefHat,
   BellOff,
   BellRing,
   History,
@@ -41,6 +56,7 @@ import {
   chimeFor,
   courseOf,
   formatTimeOfDay,
+  shortTable,
   PREF_KEYS,
   playChime,
   readPref,
@@ -105,7 +121,8 @@ function watchSocket(h: { onUp: (connected: boolean, reconnected: boolean) => vo
   };
 }
 
-const iconBtn = 'h-11 min-w-11 px-2.5 text-gray-700 sm:h-12 sm:min-w-12 sm:px-3';
+const iconBtn = 'h-11 min-w-11 px-2.5 text-gray-700 lg:h-12 lg:min-w-12 lg:px-3';
+const activeBtn = 'bg-primary-50 text-primary-700 hover:bg-primary-100';
 
 export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { unit?: string; canSwitch?: boolean } = {}) {
   const params = useParams();
@@ -124,6 +141,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
   const [busy, setBusy] = useState<string | null>(null);
   const [showServed, setShowServed] = useState(false);
   const [served, setServed] = useState<Kot[]>([]);
+  const [recallMins, setRecallMins] = useState(30);
   const [delayBanner, setDelayBanner] = useState<string | null>(null);
   const [strikes, setStrikes] = useState<Record<string, boolean>>({});
   const [density, setDensity] = useState<Density>(readPref(PREF_KEYS.density, 'normal') === 'tv' ? 'tv' : 'normal');
@@ -163,6 +181,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
       setKots((board.KOT || []).filter((k) => k.production === production && !pendingRef.current.has(k.name)));
       if (servedBoard) {
         setServed((servedBoard.KOT || []).filter((k) => k.production === production && !isCancelType(k.type)));
+        setRecallMins(Number(servedBoard.recall_minutes) || 30);
       }
       setLastSynced(Date.now());
     } catch (err) {
@@ -450,24 +469,30 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
   const pill = 'shrink-0 gap-2 rounded-full px-5 font-semibold';
 
   return (
-    <div className="min-h-screen bg-zinc-50" onClick={unlockAudio}>
-      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
+    <div className="min-h-screen bg-gray-50" onClick={unlockAudio}>
+      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 lg:px-5">
           {canSwitch && (
             <Link
               to="/"
               state={{ pick: true }}
-              className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition-colors duration-150 hover:bg-gray-50"
+              className={cn(buttonVariants({ variant: 'outline' }), 'min-w-11 gap-2 px-3')}
               aria-label="Switch kitchen"
             >
               <ArrowLeft className="h-4 w-4" />
               <span className="hidden sm:inline">Switch kitchen</span>
             </Link>
           )}
-          <TrevoLogo product="Kitchen" size="sm" className="hidden lg:inline-flex" />
-          <h1 className="min-w-0 flex-1 truncate font-display text-xl font-bold text-gray-900 sm:flex-none sm:text-2xl">{production}</h1>
+          <TrevoLogo markOnly size="md" className="lg:hidden" />
+          <TrevoLogo product="Kitchen" size="md" className="hidden lg:inline-flex" />
+          <h1 className="min-w-0 flex-1 truncate text-heading text-gray-900 sm:flex-none sm:text-title">{production}</h1>
+          {lateCount > 0 && (
+            <Badge variant="danger" size="lg" className="md:hidden">
+              {lateCount} late
+            </Badge>
+          )}
 
-          <dl className="ms-4 hidden items-center gap-6 md:flex" aria-label="Kitchen stats">
+          <dl className="ms-2 hidden items-center gap-6 md:flex" aria-label="Kitchen stats">
             <Stat label="Open" value={String(kots.length)} />
             <Stat label="Late" value={String(lateCount)} tone={lateCount > 0 ? 'text-red-600' : undefined} />
             <Stat label="Avg time" value={avgMins === null ? '—' : `${avgMins} min`} />
@@ -475,18 +500,18 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
 
           <div className="flex w-full items-center justify-between gap-1 sm:ms-auto sm:w-auto sm:justify-end">
             {!online && (
-              <span className="me-2 flex items-center gap-1 rounded-full bg-red-100 px-3 py-1.5 text-sm font-semibold text-red-700">
+              <Badge variant="danger" size="lg" className="me-2 gap-1">
                 <WifiOff className="h-4 w-4" /> Offline
-              </span>
+              </Badge>
             )}
-            <span className="me-2 hidden text-xs text-gray-500 xl:inline">
+            <span className="me-2 hidden text-caption text-muted-foreground xl:inline">
               Last synced {lastSynced ? formatTimeOfDay(lastSynced) : '—'}
             </span>
             <Button variant="ghost" className={cn(iconBtn, 'relative gap-2')} onClick={() => setShowServed(true)} aria-label={`Recall, ${served.length} recently done`}>
               <History className="h-5 w-5" />
               <span className="hidden text-sm md:inline">Recall</span>
               {served.length > 0 && (
-                <span className="ms-1 rounded-full bg-gray-900 px-2 text-xs font-bold text-white">{served.length}</span>
+                <span className="ms-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-gray-900 px-1.5 text-xs font-bold text-white">{served.length}</span>
               )}
             </Button>
             <Button variant="ghost" className={iconBtn} onClick={load} aria-label="Refresh">
@@ -497,7 +522,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
             </Button>
             <Button
               variant="ghost"
-              className={cn(iconBtn, 'hidden sm:inline-flex', repeatLate && 'bg-red-50 text-red-700')}
+              className={cn(iconBtn, 'hidden sm:inline-flex', repeatLate && activeBtn)}
               onClick={toggleRepeat}
               aria-label="Repeat sound every minute while a ticket is late"
               aria-pressed={repeatLate}
@@ -507,7 +532,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
             </Button>
             <Button
               variant="ghost"
-              className={cn(iconBtn, 'hidden sm:inline-flex', tv && 'bg-primary-50 text-primary-700')}
+              className={cn(iconBtn, 'hidden sm:inline-flex', tv && activeBtn)}
               onClick={() => setDensityPref(tv ? 'normal' : 'tv')}
               aria-label="TV size"
               aria-pressed={tv}
@@ -526,7 +551,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
             </Button>
           </div>
         </div>
-        <nav className="flex gap-2 overflow-x-auto px-4 pb-3" aria-label="Filters">
+        <nav className="flex gap-2 overflow-x-auto px-3 pb-3 lg:px-5" aria-label="Filters">
           {FILTERS.map((f) => (
             <Button size="lg" variant={filter === f.id ? 'default' : 'outline'}
               key={f.id}
@@ -535,7 +560,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
               className={pill}
             >
               {f.label}
-              <span className={cn('rounded-full px-2 text-sm', filter === f.id ? 'bg-white/20' : 'bg-gray-100')}>{counts[f.id]}</span>
+              <span className={cn('rounded-full px-2 text-sm tabular-nums', filter === f.id ? 'bg-white/20' : 'bg-gray-100')}>{counts[f.id]}</span>
             </Button>
           ))}
           {courses.length > 0 && <span className="mx-1 w-px shrink-0 self-stretch bg-gray-200" aria-hidden />}
@@ -544,7 +569,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
               key={c}
               onClick={() => setCourse(activeCourse === c ? null : c)}
               aria-pressed={activeCourse === c}
-              className={cn(pill, activeCourse === c && 'border-amber-500 bg-amber-500 hover:bg-amber-500/90 active:bg-amber-600')}
+              className={pill}
             >
               {c}
             </Button>
@@ -561,18 +586,35 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
         </div>
       )}
 
-      <main className="p-4 pb-24">
+      <main className="p-3 pb-24 lg:p-5 lg:pb-24">
         {loading ? (
-          <p className="py-20 text-center text-gray-500">Loading orders…</p>
-        ) : visible.length === 0 ? (
-          <div className="py-24 text-center">
-            <p className="font-display text-3xl font-bold text-gray-800">All caught up</p>
-            <p className="mt-1 text-gray-500">New orders for {production} appear here by themselves.</p>
+          <div role="status" aria-live="polite" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <span className="sr-only">Loading orders…</span>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="overflow-hidden rounded-xl border border-border bg-card shadow-xs" aria-hidden>
+                <div className="space-y-2 bg-gray-50 px-4 py-4">
+                  <Skeleton className="h-8 w-2/3" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+                <div className="space-y-4 p-4">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-5/6" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              </div>
+            ))}
           </div>
+        ) : visible.length === 0 ? (
+          <EmptyState
+            className="mx-auto mt-6 max-w-xl py-16"
+            icon={<ChefHat />}
+            title="All caught up"
+            text={`New orders for ${production} appear here by themselves.`}
+          />
         ) : (
           <div
             className={cn(
-              'grid items-start gap-4',
+              'grid items-start gap-3 lg:gap-4',
               tv ? 'grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
             )}
           >
@@ -585,6 +627,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
                 alertMs={alertMins * 60000}
                 dailyNo={dailyNo}
                 density={density}
+                branch={branch}
                 course={activeCourse}
                 busy={busy === k.name}
                 isStarted={startedNames.has(k.name) || Boolean(k.start_time_prep)}
@@ -606,7 +649,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
           {pending.map((p) => (
             <div key={p.kot.name} className="flex items-center gap-4 rounded-xl bg-gray-900 py-2 ps-5 pe-2 text-white shadow-xl">
               <span className="text-base font-semibold">
-                {tableLabel(p.kot)} — {isCancelType(p.kot.type) ? 'cancellation confirmed' : 'done'}
+                {shortTable(tableLabel(p.kot), branch)} — {isCancelType(p.kot.type) ? 'cancellation confirmed' : 'done'}
                 <span className="ms-2 tabular-nums text-gray-400">{Math.min(UNDO_MS / 1000, Math.max(0, Math.ceil((UNDO_MS - (now - p.startedAt)) / 1000)))}s</span>
               </span>
               <Button variant="secondary" size="lg" onClick={() => undo(p.kot)}>
@@ -617,37 +660,39 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
         </div>
       )}
 
-      {showServed && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={() => setShowServed(false)}>
-          <aside className="flex h-full w-full max-w-md flex-col bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-              <div>
-                <h2 className="font-display text-lg font-bold">Recently done</h2>
-                <p className="text-xs text-gray-500">Marked ready in the last 30 minutes. Recall puts an order back on the board.</p>
-              </div>
-              <Button variant="ghost" size="icon" type="button" onClick={() => setShowServed(false)} className="h-12 w-12" aria-label="Close">
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-            <ul className="flex-1 divide-y divide-gray-100 overflow-y-auto">
-              {served.length === 0 && <li className="p-8 text-center text-gray-500">Nothing done yet.</li>}
-              {served.map((k) => (
-                <li key={k.name} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-gray-900">
-                      {tableLabel(k)} <span className="font-normal text-gray-500">#{orderNumber(k, dailyNo)}</span>
-                    </p>
-                    <p className="truncate text-sm text-gray-500">{k.kot_items.map((i) => `${itemQty(i, k.type)}× ${i.item_name}`).join(', ')}</p>
-                  </div>
-                  <Button variant="outline" size="lg" onClick={() => recall(k)}>
-                    <RotateCcw className="me-1 h-4 w-4" /> Recall
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        </div>
-      )}
+      <Sheet open={showServed} onOpenChange={setShowServed}>
+        <SheetContent side="right" className="w-full max-w-md gap-0 sm:w-[28rem]">
+          <SheetHeader className="border-b border-border">
+            <SheetTitle>Recently done</SheetTitle>
+            <SheetDescription>Marked ready in the last {recallMins} minutes. Recall puts an order back on the board.</SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto bg-gray-50 p-3">
+            {served.length === 0 ? (
+              <EmptyState
+                icon={<History />}
+                title="Nothing to recall"
+                text={`Orders marked ready in the last ${recallMins} minutes show here. Paid or cancelled orders cannot be brought back.`}
+              />
+            ) : (
+              <ul className="space-y-2">
+                {served.map((k) => (
+                  <li key={k.name} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-xs">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-heading text-gray-900">
+                        {shortTable(tableLabel(k), branch)} <span className="text-body font-normal text-muted-foreground">#{orderNumber(k, dailyNo)}</span>
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-body text-muted-foreground">{k.kot_items.map((i) => `${itemQty(i, k.type)}× ${i.item_name}`).join(', ')}</p>
+                    </div>
+                    <Button variant="outline" size="lg" onClick={() => recall(k)}>
+                      <RotateCcw className="me-1 h-4 w-4" /> Recall
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
@@ -655,8 +700,8 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="leading-tight">
-      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{label}</dt>
-      <dd className={cn('font-display text-xl font-bold tabular-nums text-gray-900', tone)}>{value}</dd>
+      <dt className="text-caption text-muted-foreground">{label}</dt>
+      <dd className={cn('text-title font-bold tabular-nums text-gray-900', tone)}>{value}</dd>
     </div>
   );
 }

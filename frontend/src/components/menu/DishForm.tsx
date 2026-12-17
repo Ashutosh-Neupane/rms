@@ -319,6 +319,12 @@ export const DishForm: React.FC<DishFormProps> = ({ branch, newItem, setNewItem,
             checked={newItem.special_dish}
             onChange={(v) => setNewItem({ ...newItem, special_dish: v })}
           />
+          <ToggleRow
+            label="Needs the kitchen"
+            hint="Off for cakes, bottles, counter items"
+            checked={newItem.needs_kitchen !== false}
+            onChange={(v) => setNewItem({ ...newItem, needs_kitchen: v })}
+          />
         </div>
       </div>
     </div>

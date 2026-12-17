@@ -102,6 +102,7 @@ interface TableCardProps {
   /** The waiter opened this table: guests can order from its QR. */
   guestsOpen?: boolean;
   onToggleGuests?: () => void;
+  onClear?: () => void;
 }
 
 const TableCard = ({
@@ -132,6 +133,7 @@ const TableCard = ({
   guestOrdering = false,
   guestsOpen = false,
   onToggleGuests,
+  onClear,
 }: TableCardProps) => {
   const occupied = table.occupied === 1;
   const style = STATUS_STYLES[status];
@@ -204,6 +206,7 @@ const TableCard = ({
           guestOrdering={guestOrdering}
           guestsOpen={guestsOpen}
           onToggleGuests={onToggleGuests}
+          onClear={onClear}
         />
       </div>
 

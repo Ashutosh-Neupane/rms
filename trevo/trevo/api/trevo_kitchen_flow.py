@@ -168,7 +168,7 @@ def _write_workflow(steps, track_delivery):
 @frappe.whitelist(methods=["GET"])
 def get_kitchen_flow():
 	"""The steps, for the settings page, the kitchen screen and the POS (any signed-in staff)."""
-	from trevo.trevo.api.trevo_workflow import get_switches
+	from trevo.trevo.api.trevo_workflow import get_recall_minutes, get_switches
 
 	steps = _steps_saved()
 	sw = get_switches()
@@ -181,6 +181,7 @@ def get_kitchen_flow():
 		"templates": [{"name": n, "text": t["text"]} for n, t in TEMPLATES.items()],
 		"workflow": WORKFLOW if frappe.db.exists("Workflow", WORKFLOW) else None,
 		**sw,
+		"recall_minutes": get_recall_minutes(),
 	}
 
 

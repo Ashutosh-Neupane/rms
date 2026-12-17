@@ -15,6 +15,10 @@ for key, email, role in [("cashier","cashier@example.com",None),("waiter","qa.wa
         p = frappe.get_doc("POS Profile","Nepal Street"); p.append("applicable_for_users",{"user":email,"default":1}); p.save(ignore_permissions=True)
         b = frappe.get_doc("Branch","Nepal Street"); b.append("user",{"user":email}); b.save(ignore_permissions=True)
     pw = secrets.token_urlsafe(14); update_password(email, pw); out[key] = {"usr":email,"pwd":pw}
+# The owner: adds branches (zz-cafe-branches.spec.ts). Not listed on any branch, so other specs do not see it.
+if not frappe.db.exists("User", "qa.owner@example.com"):
+    frappe.get_doc({"doctype":"User","email":"qa.owner@example.com","first_name":"QA Owner","send_welcome_email":0,"user_type":"System User","roles":[{"role":"System Manager"},{"role":"Trevo Admin"}]}).insert(ignore_permissions=True)
+_pw = secrets.token_urlsafe(14); update_password("qa.owner@example.com", _pw); out["owner"] = {"usr":"qa.owner@example.com","pwd":_pw}
 p = frappe.get_doc("POS Profile","Nepal Street")
 if "QA QR" not in [r.mode_of_payment for r in p.payments]: p.append("payments",{"mode_of_payment":"QA QR"})
 p.custom_enable_discount = 1; p.save()
@@ -26,4 +30,7 @@ frappe.db.set_value("Trevo Table", {"occupied": 1}, "occupied", 0)
 cust = frappe.db.get_value("Customer", {"disabled": 0}, "name")
 frappe.db.set_value("Trevo Self Ordering Profile", "Nepal Street QR", {"enabled": 1, "enable_qr_table_ordering": 1, "default_customer": cust,
     "require_open_table": 1, "guest_order_check": "First order of a table", "waiting_minutes": 15, "max_dishes_per_order": 30, "max_order_amount": 0})
+# The tests need the table-service steps whatever the real site uses (a cafe runs "Counter or cafe").
+from trevo.trevo.api import trevo_kitchen_flow
+trevo_kitchen_flow.save_kitchen_flow(template="Restaurant", notify_waiter=1, track_delivery=1, serve_before_payment=0)
 frappe.db.commit(); print(json.dumps(out))

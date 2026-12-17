@@ -81,6 +81,8 @@ export const emptyNewItem = () => ({
   food_type: '',
   prep_time: '',
   description: '',
+  /** false: cakes, bottles and other counter items. null: not known yet (still loading), so a save leaves it as it is. */
+  needs_kitchen: true as boolean | null,
 });
 
 export type NewItemForm = ReturnType<typeof emptyNewItem>;

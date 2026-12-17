@@ -118,13 +118,13 @@ export const MenuPage: React.FC = () => {
       }
 
       if (editingItem) {
-        const updated = await updateDish(editingItem, newItem, course, image, variantRows, variantsDirty.current);
+        const updated = await updateDish(editingItem, newItem, course, image, variantRows, variantsDirty.current, activeBranchId);
         if (!updated) {
           showToast.error('Could not find the item to update');
           return;
         }
       } else {
-        const itemCode = await createDishItem(newItem, course, image);
+        const itemCode = await createDishItem(newItem, course, image, activeBranchId);
         await fetchAllItems();
         if (creatingItemForRowIndex !== null) {
           setNewMenuRows((rows) => rows.map((row, i) => (i === creatingItemForRowIndex

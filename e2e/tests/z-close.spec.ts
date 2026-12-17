@@ -76,7 +76,14 @@ test('manager closes the day: every bill is in the books, balanced, with stock a
   // each paid dish bill took its ingredients out of stock, costed into Cost of Goods Sold
   const sold = bills.filter((b) => !Number(b.is_return));
   const issues = await list('Stock Entry', [['custom_pos_invoice', 'in', sold.map((b) => b.name)], ['docstatus', '=', 1]], ['custom_pos_invoice', 'stock_entry_type', 'total_outgoing_value']);
+  // a cake or a bottle has no recipe: such a bill takes no ingredients (a bottle is counted as stock by its own entry)
+  const lines: Row[] = [];
   for (const b of sold) {
+    const full = (await (await ctx.get(`/api/resource/POS Invoice/${encodeURIComponent(String(b.name))}`)).json()) as { data: { items: Row[] } };
+    for (const it of full.data.items) lines.push({ parent: b.name, item_code: it.item_code });
+  }
+  const cooked = new Set((await list('Item', [['name', 'in', [...new Set(lines.map((l) => String(l.item_code)))]], ['default_bom', '!=', '']], ['name'])).map((i) => String(i.name)));
+  for (const b of sold.filter((x) => lines.some((l) => l.parent === x.name && cooked.has(String(l.item_code))))) {
     const issue = issues.find((x) => x.custom_pos_invoice === b.name);
     expect(issue, `${b.name} took its ingredients`).toBeTruthy();
     expect(issue!.stock_entry_type).toBe('Material Issue');

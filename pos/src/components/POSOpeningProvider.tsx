@@ -66,7 +66,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
   // telling them to contact a manager.
   const [showClosingDialog, setShowClosingDialog] = useState(false);
 
-  const { posProfile, showVoluntaryClosing, setShowVoluntaryClosing } = usePOSStore();
+  const { posProfile, showVoluntaryClosing, setShowVoluntaryClosing, openingCheckVersion } = usePOSStore();
   const { user } = useRootStore();
 
   const canAccessDesk = useMemo(() => !!user?.roles?.includes('System Manager'), [user]);
@@ -228,7 +228,8 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
     if (posProfile) {
       checkPOSStatus();
     }
-  }, [posProfile, checkPOSStatus]);
+    // openingCheckVersion: the day was closed (or opened) somewhere else in the app, so ask the server again.
+  }, [posProfile, checkPOSStatus, openingCheckVersion]);
 
   if (isLoading) {
     return (

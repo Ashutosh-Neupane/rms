@@ -11,6 +11,7 @@ interface Status {
   dishes: number;
   tables: number;
   will_add: { dishes: number; tables: number; recipes: number };
+  cafe_will_add?: { dishes: number; counter_dishes: number; tables: number };
 }
 interface Credit { dish: string; author: string; licence: string; licence_url: string; source_page: string }
 interface Loaded { dishes: number; tables: number; recipes: number; skipped: number; note: string | null }
@@ -40,10 +41,10 @@ export const SamplePage: React.FC = () => {
     get<Credit[]>('get_credits', {}).then(setCredits).catch(() => setCredits([]));
   }, [load]);
 
-  const add = async () => {
+  const add = async (kind: 'restaurant' | 'cafe' = 'restaurant', kitchen = 1) => {
     setBusy(true);
     try {
-      const r = await post<Loaded>('load_sample', { branch });
+      const r = await post<Loaded>('load_sample', { branch, kind, kitchen });
       showToast.success(`Added ${r.dishes} dishes, ${r.tables} tables and ${r.recipes} recipes`);
       if (r.note) showToast.error(r.note);
     } catch (err) {
@@ -97,6 +98,12 @@ export const SamplePage: React.FC = () => {
             <li>{status.will_add.tables} tables</li>
             <li>{status.will_add.recipes} recipes with ingredients, so stock and profit can work</li>
           </ul>
+          {status.cafe_will_add && (
+            <p className="text-sm text-gray-700">
+              <b>Sample cafe:</b> {status.cafe_will_add.dishes} items (coffee, tea, light bites, cakes, cookies, bottled drinks).{' '}
+              {status.cafe_will_add.counter_dishes} of them (cakes, cookies, bottles) are served from the counter and never go to the kitchen.
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             The prices are only a guess. Change them in Menu. Your own dishes and tables are never changed. Ingredient prices and opening stock are examples too: count your shelf and enter your real buying prices.
           </p>
@@ -106,7 +113,9 @@ export const SamplePage: React.FC = () => {
             </p>
           )}
           <div className="flex flex-wrap gap-3">
-            <Button onClick={add} disabled={busy}>{busy ? 'Working…' : status.loaded ? 'Add what is missing' : 'Add sample restaurant'}</Button>
+            <Button onClick={() => void add('restaurant')} disabled={busy}>{busy ? 'Working…' : status.loaded ? 'Add what is missing' : 'Add sample restaurant'}</Button>
+            <Button variant="outline" onClick={() => void add('cafe')} disabled={busy}>Add sample cafe</Button>
+            <Button variant="outline" onClick={() => void add('cafe', 0)} disabled={busy}>Add sample cafe (no kitchen)</Button>
             {status.loaded && <Button variant="outline" onClick={photos} disabled={busy}>Add sample photos</Button>}
             {status.loaded && (
               <Button variant={sure ? 'destructive' : 'outline'} onClick={remove} disabled={busy}>

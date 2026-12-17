@@ -23,6 +23,20 @@ def _branch_filter(branch):
 	return branches
 
 
+def _usage(start, end, branch, branches):
+	"""Food used and wasted. With several branches each has its own stock, so "all branches" adds them up one by one
+	(the stock screens ask to pick a branch because they cannot show one list)."""
+	if branch not in (None, "", "all"):
+		return get_usage(start, end, branch)
+	names = branches
+	if names is None:
+		names = sorted({b for b in frappe.get_all("POS Profile", filters={"disabled": 0}, pluck="branch") if b})
+	rows = []
+	for name in names or [None]:
+		rows.extend(get_usage(start, end, name))
+	return rows
+
+
 @frappe.whitelist(methods=["GET"])
 def get_profit(start_date, end_date, branch=None):
 	_check_manager()
@@ -54,7 +68,7 @@ def get_profit(start_date, end_date, branch=None):
 	food_used = food_wasted = 0.0
 	food_known = True
 	try:
-		for row in get_usage(start, end, branch):
+		for row in _usage(start, end, branch, branches):
 			food_used += flt(row.get("sold_value"))
 			food_wasted += flt(row.get("wasted_value"))
 	except frappe.ValidationError:

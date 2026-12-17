@@ -61,9 +61,13 @@ def start_kot(name):
         frappe.db.set_value("Trevo KOT", name, "start_time_prep", get_datetime().strftime("%H:%M:%S"))
 
 
-# How long after "Ready" a cook may still recall a ticket. Recall is for an accidental tap or food sent
-# back right away; after this the dish has long left the pass, and a remake is a new order (new KOT).
-RECALL_MINUTES = 30
+# How long after "Ready" a cook may still recall a ticket (a setting, 30 by default). Recall is for an
+# accidental tap or food sent back right away; after this the dish has long left the pass, and a remake
+# is a new order (new KOT). A ticket whose bill is paid or cancelled can no longer be recalled.
+def recall_minutes():
+    from trevo.trevo.api.trevo_workflow import get_recall_minutes
+
+    return get_recall_minutes()
 
 
 def served_at(kot):
@@ -77,9 +81,16 @@ def served_at(kot):
     return get_datetime(f"{day} {get_time(kot.start_time_serv)}")
 
 
+def bill_is_open(kot):
+    """The order is still an unpaid bill, so a cook can still be asked to make it again."""
+    if not kot.get("invoice"):
+        return True
+    return frappe.db.get_value("POS Invoice", kot.invoice, "docstatus") == 0
+
+
 def can_recall(kot):
     done = served_at(kot)
-    return bool(done) and now_datetime() <= add_to_date(done, minutes=RECALL_MINUTES)
+    return bool(done) and now_datetime() <= add_to_date(done, minutes=recall_minutes()) and bill_is_open(kot)
 
 
 # Undo an accidental "Served" tap on the kitchen display: the ticket goes back on the board.
@@ -91,9 +102,14 @@ def recall_kot(name):
     if kot_doc.order_status != "Served":
         frappe.throw(_("Only a served KOT can be recalled"))
     check_kot_branch_access(kot_doc)
+    if not bill_is_open(kot_doc):
+        frappe.throw(
+            _("This bill is already paid or cancelled. If it must be cooked again, the waiter adds it as a new order."),
+            title=_("Cannot recall"),
+        )
     if not can_recall(kot_doc):
         frappe.throw(
-            _("This order was marked ready more than {0} minutes ago. If it must be cooked again, the waiter adds it as a new order.").format(RECALL_MINUTES),
+            _("This order was marked ready more than {0} minutes ago. If it must be cooked again, the waiter adds it as a new order.").format(recall_minutes()),
             title=_("Too late to recall"),
         )
 
@@ -316,6 +332,7 @@ def served_kot_list():
         "Branch": branch,
         "kot_alert_time": kot_alert_time,
         "audio_alert": audio_alert,
-        "daily_order_number":daily_order_number
+        "daily_order_number":daily_order_number,
+        "recall_minutes": recall_minutes(),
     }
 

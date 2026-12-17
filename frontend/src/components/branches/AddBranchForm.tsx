@@ -5,9 +5,8 @@ import type { CompanyOption } from './branchTypes';
 
 export interface AddBranchValues {
   branchName: string;
-  company: string;
+  tables: string;
   invoicePrefix: string;
-  aggregatorPrefix: string;
   taxId: string;
   address: string;
 }
@@ -15,41 +14,32 @@ export interface AddBranchValues {
 interface AddBranchFormProps {
   addForm: AddBranchValues;
   setAddForm: React.Dispatch<React.SetStateAction<AddBranchValues>>;
-  companies: CompanyOption[];
+  companies?: CompanyOption[];
   saving: boolean;
   onSubmit: (e: React.FormEvent) => void;
   onCancel: () => void;
 }
 
-export const AddBranchForm: React.FC<AddBranchFormProps> = ({ addForm, setAddForm, companies, saving, onSubmit, onCancel }) => (
+export const AddBranchForm: React.FC<AddBranchFormProps> = ({ addForm, setAddForm, saving, onSubmit, onCancel }) => (
   <form onSubmit={onSubmit} className="space-y-6 text-sm">
     <div>
       <label htmlFor="add-branch-name" className="block font-semibold text-gray-700 mb-1.5">Branch Name <span className="text-red-500">*</span></label>
       <Input id="add-branch-name" required value={addForm.branchName} onChange={e => setAddForm({ ...addForm, branchName: e.target.value })} placeholder="e.g. Main Branch" />
     </div>
-    <div>
-      <label htmlFor="add_branch_company" className="block font-semibold text-gray-700 mb-1.5">Company <span className="text-red-500">*</span></label>
-      <SearchableSelect
-        id="add_branch_company"
-        value={addForm.company}
-        onChange={(_, val) => setAddForm({ ...addForm, company: val })}
-        options={[
-          { value: '', label: 'Select Company' },
-          ...companies.map((company) => ({ value: company.name, label: company.name }))
-        ]}
-        placeholder="Select Company"
-      />
-    </div>
     <div className="grid grid-cols-2 gap-4">
       <div>
-        <label htmlFor="add-invoice-prefix" className="block font-semibold text-gray-700 mb-1.5">Invoice Prefix <span className="text-red-500">*</span></label>
-        <Input id="add-invoice-prefix" required value={addForm.invoicePrefix} onChange={e => setAddForm({ ...addForm, invoicePrefix: e.target.value })} />
+        <label htmlFor="add-tables" className="block font-semibold text-gray-700 mb-1.5">Tables</label>
+        <Input id="add-tables" type="number" min={0} max={100} value={addForm.tables} onChange={e => setAddForm({ ...addForm, tables: e.target.value })} />
       </div>
       <div>
-        <label htmlFor="add-aggregator-prefix" className="block font-semibold text-gray-700 mb-1.5">Aggregator Prefix <span className="text-red-500">*</span></label>
-        <Input id="add-aggregator-prefix" required value={addForm.aggregatorPrefix} onChange={e => setAddForm({ ...addForm, aggregatorPrefix: e.target.value })} />
+        <label htmlFor="add-invoice-prefix" className="block font-semibold text-gray-700 mb-1.5">Bill prefix (optional)</label>
+        <Input id="add-invoice-prefix" value={addForm.invoicePrefix} onChange={e => setAddForm({ ...addForm, invoicePrefix: e.target.value })} placeholder="Made from the name" />
       </div>
     </div>
+    <p className="text-sm text-gray-600">
+      The new branch gets its own books (cost center), stock room, tables, menu and counter, copied from your first branch. It has no kitchen:
+      everything is served from the counter. Add staff to it in Staff.
+    </p>
     <div>
       <label htmlFor="add-tax-id" className="block font-semibold text-gray-700 mb-1.5">Tax ID (Optional)</label>
       <Input id="add-tax-id" value={addForm.taxId} onChange={e => setAddForm({ ...addForm, taxId: e.target.value })} />
