@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, X } from 'lucide-react';
-import { cn, Badge, Button, CourseIcon, ItemThumb } from '@trevo/ui';
+import { cn, Badge, Button, CourseIcon, ItemThumb, ScrollFade } from '@trevo/ui';
 import { formatCurrency } from '@trevo/core';
 import { CourseIconPicker } from './CourseIconPicker';
 
@@ -42,7 +42,7 @@ export const CourseChips: React.FC<{ items: MenuItemRecord[]; categories: string
 }) => {
   if (categories.length === 0) return null;
   return (
-    <div role="group" aria-label="Filter by course" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+    <ScrollFade role="group" aria-label="Filter by course" className="gap-2 px-1 py-1">
       {['all', ...categories].map((c) => {
         const n = c === 'all' ? items.length : items.filter((i) => i.course === c).length;
         if (c !== 'all' && n === 0 && value !== c) return null;
@@ -55,13 +55,13 @@ export const CourseChips: React.FC<{ items: MenuItemRecord[]; categories: string
             size="sm"
             aria-pressed={active}
             onClick={() => onChange(c)}
-            className="h-9 shrink-0 rounded-full px-4"
+            className="shrink-0 rounded-full px-4"
           >
             {c === 'all' ? 'All' : c} <span className={active ? 'ms-1.5 opacity-80' : 'ms-1.5 text-gray-500'}>{n}</span>
           </Button>
         );
       })}
-    </div>
+    </ScrollFade>
   );
 };
 

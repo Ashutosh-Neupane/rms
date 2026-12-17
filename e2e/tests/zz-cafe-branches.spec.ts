@@ -127,6 +127,8 @@ test.describe.serial('three cafes with no kitchen', () => {
         await call(owner.ctx, 'trevo.trevo.api.trevo_staff.save_staff', { email, first_name: `${key}${i}`, role, password: SECRET, is_new: 1, branch: name });
         const who = await signIn(browser, email, SECRET);
         expect(who.profile.name, `${email} works in ${name}`).toBe(name);
+        const p = (await call(who.ctx, 'trevo.trevo_pos.api.getPosProfile', undefined, 'GET')) as { has_kitchen?: boolean };
+        expect(p.has_kitchen, `${name} has no kitchen, so the POS hides it`).toBe(false);
         staff[name][key] = who;
       }
     }

@@ -14,6 +14,7 @@ import {
   showToast,
   Skeleton,
   TrevoLogo,
+  ScrollFade,
 } from '@trevo/ui';
 import {
   ArrowLeft,
@@ -551,7 +552,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
             </Button>
           </div>
         </div>
-        <nav className="flex gap-2 overflow-x-auto px-3 pb-3 lg:px-5" aria-label="Filters">
+        <ScrollFade as="nav" className="gap-2 px-3 pb-3 lg:px-5" aria-label="Filters">
           {FILTERS.map((f) => (
             <Button size="lg" variant={filter === f.id ? 'default' : 'outline'}
               key={f.id}
@@ -574,7 +575,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
               {c}
             </Button>
           ))}
-        </nav>
+        </ScrollFade>
       </header>
 
       {delayBanner && (

@@ -707,7 +707,9 @@ def getPosProfile():
         "multiple_cashier":multiple_cashier,
         "owner":owner,
         "edit_order_type":edit_order_type,
-        "enable_kot_reprint":enable_kot_reprint
+        "enable_kot_reprint":enable_kot_reprint,
+        # A cafe with no kitchen (every dish is served from the counter) hides the kitchen in the POS.
+        "has_kitchen": bool(frappe.db.count("Trevo Production Unit", {"branch": branchName, "disable": 0})),
 
     }
 

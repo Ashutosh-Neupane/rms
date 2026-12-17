@@ -51,7 +51,9 @@ const useNavItems = (): NavItem[] => {
       ? [{ icon: BookLock, label: t('footer.reservations') || 'Reservations', path: '/reservations' }]
       : []),
     { icon: ClipboardList, label: t('footer.orders'), path: '/orders' },
-    { icon: ChefHat, label: 'Kitchen', path: '/kitchen', external: true },
+    ...(posProfile?.has_kitchen === false
+      ? []
+      : [{ icon: ChefHat, label: 'Kitchen', path: '/kitchen', external: true }]),
   ];
 };
 

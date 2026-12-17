@@ -276,3 +276,18 @@ Done once, after a backup, by the same steps that passed on a test copy first:
 
 Still yours to do: put your own dishes and prices in (the sample prices are guesses), type the PAN, count and enter the real opening cash on the first
 day, and add a backup schedule (*Ready to open?* lists these).
+
+## 14.16 No kitchen, or a small one (coffee only)
+
+**Selling with no kitchen works** (tested: order, pay, close the day, books). A dish served from the counter makes no ticket, and an order
+of only such dishes needs no kitchen at all.
+
+**When a branch has no kitchen switched on, the POS hides the kitchen:** the **Kitchen** link is gone from the navigation, and the order
+button says **Place order** instead of *Send to kitchen*. Kitchen links elsewhere (the manager Dashboard) are for branches that have one.
+The rule is simple: a branch "has a kitchen" when it has at least one kitchen (Settings → Kitchens & printers) that is not switched off.
+
+**One cafe with a small kitchen, for coffee and a few items only.** Cafe Lakeside, for example, starts with no kitchen. To give it a barista
+screen: (1) Settings → **Kitchens & printers** → add a kitchen for that branch (name it *Barista*), and pick the item group of the coffee
+dishes; (2) in **Menu**, switch **Needs the kitchen** on for the coffee and tea dishes (cakes and bottles stay off); (3) the POS of that
+branch now shows the **Kitchen** link, coffee makes a ticket on the Barista screen, and cakes still make none. The other branches are not
+changed: kitchens belong to one branch each.

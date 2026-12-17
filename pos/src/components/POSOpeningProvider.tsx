@@ -245,6 +245,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
   if (showClosingDialog && posProfile) {
     return (
       <POSClosingDialog
+        openingEntryName={blockingState === 'crossCompanyOpen' ? existingEntry?.name : undefined}
         open={showClosingDialog}
         onOpenChange={(open) => {
           if (!open) setShowClosingDialog(false);
@@ -264,7 +265,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
         onRetry={checkPOSStatus}
         onContinue={() => setBlockingState(null)}
         onCloseNow={
-          blockingState === 'dailyClosePending' && existingEntry?.can_close
+          (blockingState === 'dailyClosePending' && existingEntry?.can_close) || blockingState === 'crossCompanyOpen'
             ? () => setShowClosingDialog(true)
             : undefined
         }

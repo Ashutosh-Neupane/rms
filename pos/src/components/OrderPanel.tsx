@@ -697,7 +697,7 @@ const OrderPanel = () => {
           ) : (
             <>
               <ChefHat className="h-5 w-5" />
-              {isUpdatingOrder ? t('cart.update_order') : t('cart.add_new_order')}
+              {isUpdatingOrder ? t('cart.update_order') : t(posProfile?.has_kitchen === false ? 'cart.place_order' : 'cart.add_new_order')}
             </>
           )}
         </Button>

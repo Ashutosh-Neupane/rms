@@ -1,4 +1,4 @@
-import { Button, cn } from '@trevo/ui';
+import { Button, cn, ScrollFade } from '@trevo/ui';
 import { getOrderStatusTypes, OrderStatusType } from '../data/order-types';
 import { usePOSStore } from '../store/pos-store';
 import { t } from '../i18n';
@@ -17,7 +17,7 @@ const OrderStatusSidebar = ({ disabled, selectedStatus, setSelectedStatus }: Ord
   return (
     <div className={cn('border-b border-gray-200 bg-white px-4 py-3', disabled && 'pointer-events-none opacity-50')}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1" role="tablist" aria-label={t('orders.status_title')}>
+        <ScrollFade className="gap-2 px-1 py-1" role="tablist" aria-label={t('orders.status_title')}>
           {statusTypes.map((status) => {
             const active = selectedStatus === status.value;
             return (
@@ -33,7 +33,7 @@ const OrderStatusSidebar = ({ disabled, selectedStatus, setSelectedStatus }: Ord
               </Button>
             );
           })}
-        </div>
+        </ScrollFade>
       </div>
     </div>
   );

@@ -28,6 +28,7 @@ export * from './components/item-thumb';
 
 export * from './components/sheet';
 export * from './components/tabs';
+export * from './components/scroll-fade';
 export * from './components/toggle-group';
 export * from './components/segmented-control';
 export * from './components/scroll-area';

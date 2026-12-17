@@ -107,11 +107,19 @@ const POSOpeningDialog = ({
           ? `${existingEntry.company} / ${existingEntry.branch || existingEntry.pos_profile}`
           : '',
       }),
-      primaryAction: {
-        label: t('pos.opening.continue_to_pos'),
-        icon: <ArrowRight className="w-5 h-5 mr-2" />,
-        onClick: onContinue,
-      },
+      // Going on from here would sell on a counter that has no open day: every order would fail to send.
+      // So the way forward is to close the day that is open on the other counter, then open this one.
+      primaryAction: onCloseNow
+        ? {
+            label: t('pos.opening.close_other_day'),
+            icon: <Lock className="w-5 h-5 mr-2" />,
+            onClick: onCloseNow,
+          }
+        : {
+            label: t('pos.opening.retry'),
+            icon: <RefreshCw className="w-5 h-5 mr-2" />,
+            onClick: onRetry,
+          },
     },
     genericError: {
       icon: <AlertTriangle className="h-8 w-8 text-red-600" />,

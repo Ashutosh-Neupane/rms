@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Layout, Square } from 'lucide-react';
-import { Button, cn, SegmentedControl } from '@trevo/ui';
+import { Button, cn, ScrollFade, SegmentedControl } from '@trevo/ui';
 import { markDelivered, useWaitingDelivery } from '../lib/kot-delivery';
 import { setTableOpenForGuests, useGuestOrders } from '../lib/guest-orders';
 import GuestOrdersPanel from '../components/GuestOrdersPanel';
@@ -759,7 +759,7 @@ const TableView = () => {
             </div>
           )}
           {rooms.length > 1 && (
-            <div className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1" role="tablist" aria-label="Rooms">
+            <ScrollFade className="w-full gap-2 px-1 py-1 md:w-auto" role="tablist" aria-label="Rooms">
               {rooms.map((room) => (
                 <Button size="sm" variant={selectedRoom === room.name ? 'default' : 'outline'}
                   key={room.name}
@@ -771,17 +771,18 @@ const TableView = () => {
                 >
                   {room.name}
                   {typeof roomCounts[room.name] === 'number' && (
-                    <span className={cn('rounded-full px-1.5 text-xs', selectedRoom === room.name ? 'bg-white/20' : 'bg-gray-100')}>
+                    <span className={cn('min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums', selectedRoom === room.name ? 'bg-white/20' : 'bg-gray-100')}>
                       {roomCounts[room.name]}
                     </span>
                   )}
                 </Button>
               ))}
-            </div>
+            </ScrollFade>
           )}
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex min-w-0 max-w-full items-center gap-2">
             <SegmentedControl
               size="sm"
+              className="min-w-0"
               aria-label="Filter tables by status"
               value={statusFilter}
               onValueChange={setStatusFilter}

@@ -1,6 +1,7 @@
 import * as React from "react"
 import * as ToggleGroupPrimitive from "@radix-ui/react-toggle-group"
 import { cn } from "../lib/cn"
+import { useScrollFade } from "./scroll-fade"
 
 export interface SegmentedOption<T extends string> {
   value: T
@@ -29,6 +30,7 @@ export function SegmentedControl<T extends string>({
   itemClassName,
   ...rest
 }: SegmentedControlProps<T>) {
+  const { ref, style: fade } = useScrollFade<HTMLDivElement>()
   return (
     <ToggleGroupPrimitive.Root
       type="single"
@@ -36,7 +38,9 @@ export function SegmentedControl<T extends string>({
       // Radix emits "" when the active item is clicked again; ignore so one stays selected.
       onValueChange={(v) => v && onValueChange(v as T)}
       aria-label={rest["aria-label"]}
-      className={cn("inline-flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5", className)}
+      ref={ref}
+      style={fade}
+      className={cn("inline-flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain rounded-xl bg-gray-100 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}
     >
       {options.map((o) => (
         <ToggleGroupPrimitive.Item
@@ -44,10 +48,10 @@ export function SegmentedControl<T extends string>({
           value={o.value}
           disabled={o.disabled}
           className={cn(
-            "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium text-muted-foreground transition-all duration-150 ease-out",
-            "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50",
-            "data-[state=on]:bg-white data-[state=on]:text-foreground data-[state=on]:shadow-sm",
-            size === "sm" ? "h-10 px-3 text-xs md:h-7 md:px-2.5 [@media(pointer:coarse)]:h-11" : "h-10 px-3.5 text-sm md:h-9 [@media(pointer:coarse)]:h-11",
+            "inline-flex shrink-0 cursor-pointer select-none touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium text-muted-foreground transition-all duration-150 ease-out",
+            "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1 ring-offset-gray-100 disabled:pointer-events-none disabled:opacity-50",
+            "data-[state=on]:bg-white data-[state=on]:font-semibold data-[state=on]:text-primary-700 data-[state=on]:shadow-sm data-[state=on]:ring-1 data-[state=on]:ring-primary/15",
+            size === "sm" ? "h-11 px-3.5 text-sm md:h-9 [@media(pointer:coarse)]:h-11" : "h-11 px-4 text-sm md:h-10 [@media(pointer:coarse)]:h-11",
             itemClassName
           )}
         >

@@ -30,6 +30,14 @@ frappe.db.set_value("Trevo Table", {"occupied": 1}, "occupied", 0)
 cust = frappe.db.get_value("Customer", {"disabled": 0}, "name")
 frappe.db.set_value("Trevo Self Ordering Profile", "Nepal Street QR", {"enabled": 1, "enable_qr_table_ordering": 1, "default_customer": cust,
     "require_open_table": 1, "guest_order_check": "First order of a table", "waiting_minutes": 15, "max_dishes_per_order": 30, "max_order_amount": 0})
+# The tests start from the Nepali sample restaurant with a kitchen, whatever the real site holds (a no-kitchen cafe group).
+from trevo.trevo.api import trevo_sample
+trevo_sample.remove_sample("Nepal Street")
+trevo_sample.load_sample("Nepal Street", "restaurant")
+frappe.db.commit()
+# The tests start with a kitchen on (the real site may be a no-kitchen cafe).
+for _unit in frappe.get_all("Trevo Production Unit", pluck="name"):
+    frappe.db.set_value("Trevo Production Unit", _unit, "disable", 0)
 # The tests need the table-service steps whatever the real site uses (a cafe runs "Counter or cafe").
 from trevo.trevo.api import trevo_kitchen_flow
 trevo_kitchen_flow.save_kitchen_flow(template="Restaurant", notify_waiter=1, track_delivery=1, serve_before_payment=0)

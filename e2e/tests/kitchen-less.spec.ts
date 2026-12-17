@@ -109,6 +109,8 @@ test.describe.serial('a cafe: counter dishes, clearing a table, recall, close da
   test('1. the sample cafe sends cakes and bottles to the counter, coffee to the kitchen', async () => {
     const m = people.manager!;
     await call(m.ctx, 'trevo.trevo.api.trevo_sample.load_sample', { branch: BRANCH, kind: 'cafe' });
+    // coffee is cooked at the barista, whatever the site was before
+    await call(m.ctx, 'trevo.trevo.api.trevo_counter_items.set_needs_kitchen', { item: 'Cappuccino', kitchen: 1, branch: BRANCH });
     const needs = (await call(m.ctx, 'trevo.trevo.api.trevo_counter_items.get_needs_kitchen', { items: JSON.stringify(Object.keys(PRICE)) }, 'GET')) as Record<string, number>;
     expect(needs).toEqual({ 'Chocolate Cake Slice': 0, 'Cheesecake Slice': 0, Cappuccino: 1, 'Water 1L Bottle': 0 });
     const lines = ((await call(m.ctx, 'trevo.trevo.api.trevo_readiness.get_readiness', undefined, 'GET')) as { lines?: { id: string; status: string }[] }).lines ?? [];

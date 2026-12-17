@@ -49,6 +49,7 @@
     "clear_cart": "Clear cart",
     "total": "Total",
     "add_new_order": "Send to kitchen",
+    "place_order": "Place order",
     "update_order": "Update Order",
     "updating_order": "Updating Order...",
     "processing_order": "Processing Order...",
@@ -156,7 +157,8 @@
       "session_exists_title": "Session Already Open",
       "session_exists_message": "A session is already open for this terminal.",
       "session_elsewhere_title": "Open Session Elsewhere",
-      "session_elsewhere_message": "You have an open session at {{location}}. Continue there?"
+      "session_elsewhere_message": "Your day is open at {{location}}, but this screen is for another counter. Close that day first (count the cash), then open this counter. One person can have only one open day.",
+      "close_other_day": "Close the other day"
     }
   },
   "pos_opening": {

@@ -1,5 +1,5 @@
 import { Star, LayoutGrid } from 'lucide-react';
-import { Button, cn } from '@trevo/ui';
+import { Button, cn, ScrollFade } from '@trevo/ui';
 import { CategoryIcon } from '../lib/category-icons';
 import { usePOSStore } from '../store/pos-store';
 import { t } from '../i18n';
@@ -29,10 +29,11 @@ const CategoryChips = ({ disabled }: CategoryChipsProps) => {
   const sellable = menuItems.filter((m) => !m.variant_of);
 
   return (
-    <nav
+    <ScrollFade
+      as="nav"
       aria-label={t('pos_sidebar.categories')}
       className={cn(
-        'flex shrink-0 gap-2 overflow-x-auto border-b border-gray-200 bg-white px-3 py-2.5 [scrollbar-width:none] sm:px-4',
+        'shrink-0 gap-2 border-b border-gray-200 bg-white px-3 py-2.5 sm:px-4',
         disabled && 'pointer-events-none opacity-50'
       )}
     >
@@ -82,7 +83,7 @@ const CategoryChips = ({ disabled }: CategoryChipsProps) => {
           </Button>
         );
       })}
-    </nav>
+    </ScrollFade>
   );
 };
 

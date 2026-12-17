@@ -21,6 +21,8 @@ interface PosProfileLimited {
   multiple_cashier: number;
   owner: string;
   edit_order_type?: number;
+  /** False when the branch has no kitchen switched on: the POS then hides kitchen links and wording. */
+  has_kitchen?: boolean;
 }
 
 interface PosProfileLimitedResponse {
@@ -87,6 +89,7 @@ export interface PosProfileCombined extends PosProfileFull {
   edit_order_type?: number;
   view_all_status?: number;
   custom_daily_pos_close?: number;
+  has_kitchen?: boolean;
 }
 
 export interface Currency {
@@ -133,6 +136,7 @@ export async function getCombinedPosProfile(): Promise<PosProfileCombined> {
     enable_discount: limitedProfile.enable_discount,
     multiple_cashier: limitedProfile.multiple_cashier,
     edit_order_type: limitedProfile.edit_order_type,
+    has_kitchen: limitedProfile.has_kitchen,
   };
 
   return combinedProfile;
