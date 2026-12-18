@@ -1,6 +1,45 @@
 import frappe
 
 
+DISCOUNT_FIELD = "custom_discounts_given"
+
+
+def ensure_custom_fields():
+	"""after_migrate. Where the discount of a merged day's bills is kept on the Sales Invoice."""
+	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+	create_custom_fields(
+		{
+			"Sales Invoice": [
+				{
+					"fieldname": DISCOUNT_FIELD,
+					"label": "Discounts Given (Restaurant Bills)",
+					"fieldtype": "Currency",
+					"insert_after": "discount_amount",
+					"read_only": 1,
+					"no_copy": 1,
+					"description": "The discounts guests were given on the bills this invoice covers. The income and VAT above are already after the discount.",
+				}
+			]
+		},
+		update=True,
+	)
+
+
+def note_discounts_given(doc):
+	"""ERPNext's merge of the day's bills sets the invoice discount to 0 and spreads it into the item prices, so
+	the ledger only shows the price after the discount. Keep the total of what was given away on the invoice
+	itself, read from the bills. Nothing about income or VAT changes."""
+	if not doc.meta.has_field(DISCOUNT_FIELD):
+		return
+	bills = {r.get("pos_invoice") for r in doc.get("items") or [] if r.get("pos_invoice")}
+	if bills:
+		given = frappe.db.sql("SELECT COALESCE(SUM(discount_amount), 0) FROM `tabPOS Invoice` WHERE name IN %s", (tuple(bills),))[0][0]
+	else:
+		given = doc.get("discount_amount") or 0
+	doc.set(DISCOUNT_FIELD, given)
+
+
 def before_insert(doc, method):
     sales_invoice_naming(doc, method)
 
@@ -77,6 +116,7 @@ def keep_a_payment_row(doc, method=None):
 	with no payment row at all. That is a bill the guest paid nothing on now (pay later) or paid wholly with
 	points. Keep one Rs 0 row of the till's default way to pay, as on the POS bill; what is owed stays the
 	invoice's outstanding amount."""
+	note_discounts_given(doc)
 	if not (doc.is_pos and doc.get("is_consolidated")) or doc.get("payments") or not doc.pos_profile:
 		return
 	mode = frappe.db.get_value("POS Payment Method", {"parent": doc.pos_profile, "default": 1}, "mode_of_payment") or frappe.db.get_value(

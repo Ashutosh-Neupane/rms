@@ -34,7 +34,7 @@ DONE_FIELD = "custom_recipe_stock_done"
 UNITS = {"kg": ("Gram", "Kg", 1000), "litre": ("Millilitre", "Litre", 1000), "piece": ("Piece", "Piece", 1)}
 UNIT_OF = {v[0]: k for k, v in UNITS.items()}
 
-SOLD, OPENING, COUNT = "Sold", "Opening", "Count"
+SOLD, OPENING, COUNT, RETURNED = "Sold", "Opening", "Count", "Returned"
 REMOVE_REASONS = ("Wasted", "Staff meal", "Other use")
 DEFAULT_SUPPLIER = "Local market"
 RETRY_DAYS = 7
@@ -182,6 +182,23 @@ def _uses(recipes):
 	return used_in
 
 
+def unpriced_ingredients(warehouses):
+	"""Names of bought ingredients that a recipe uses but that have no price in at least one of these stock rooms.
+	Selling a dish made of them books a food cost of zero, so profit looks better than it is."""
+	used_in = _uses(_load_recipes())
+	bought = {
+		i.name: i.item_name
+		for i in frappe.get_all(
+			"Item", filters={TYPE_FIELD: BOUGHT, "disabled": 0, "name": ["in", list(used_in) or [""]]}, fields=["name", "item_name"]
+		)
+	}
+	missing = set()
+	for warehouse in warehouses:
+		costs = _costs(warehouse, list(bought))
+		missing |= {k for k in bought if flt(costs.get(k)) <= 0}
+	return sorted(bought[k] for k in missing)
+
+
 # ------------------------------------------------------------------ screens
 
 
@@ -227,6 +244,7 @@ def get_stock(branch=None):
 	return {
 		"day_end_check": day_end_check_on(),
 		"sample_prices": sample_prices_in_use(),
+		"no_price": unpriced_ingredients([counter.warehouse]),
 		"counted_today": frappe.db.get_default(_counted_key(counter.warehouse)) == str(today()),
 		"ingredients": out,
 		"suppliers": frappe.get_all("Supplier", filters={"disabled": 0}, pluck="supplier_name", order_by="supplier_name", limit=500),
@@ -436,16 +454,26 @@ def remove_ingredient(item):
 # ------------------------------------------------------------------ stock up and down
 
 
-def _stock_entry(counter, reason, rows, incoming=False, pos_invoice=None, remarks=None):
-	"""One Stock Entry. rows = [(item, qty in stock units)]."""
+def _opening_account(company):
+	"""Where the value of the first stock goes on the other side: the owner's money put into the business.
+	"Opening Balance Equity" shows on the balance sheet as equity; the old "Temporary Opening" stays only
+	as a fallback for a chart of accounts that has no such account."""
+	return frappe.db.get_value(
+		"Account", {"company": company, "account_name": "Opening Balance Equity", "root_type": "Equity", "is_group": 0}
+	) or frappe.db.get_value("Account", {"company": company, "account_type": "Temporary", "is_group": 0})
+
+
+def _stock_entry(counter, reason, rows, incoming=False, pos_invoice=None, remarks=None, costs=None):
+	"""One Stock Entry. rows = [(item, qty in stock units)]. `costs` ({item: unit cost}) overrides the current cost."""
 	company = frappe.get_cached_doc("Company", counter.company)
 	if reason == OPENING:
-		account = frappe.db.get_value("Account", {"company": company.name, "account_type": "Temporary", "is_group": 0})
-	elif reason == SOLD:
+		account = _opening_account(company.name)
+	elif reason in (SOLD, RETURNED):  # a returned item gives the cost of goods back where the sale took it
 		account = counter.expense_account or company.default_expense_account
 	else:
 		account = company.stock_adjustment_account
-	costs = _costs(counter.warehouse, [i for i, _qty in rows])
+	current = _costs(counter.warehouse, [i for i, _qty in rows])
+	costs = {**current, **{k: v for k, v in (costs or {}).items() if flt(v) > 0}}
 	doc = frappe.get_doc(
 		{
 			"doctype": "Stock Entry",
@@ -646,7 +674,17 @@ def count_stock(counts, branch=None):
 
 
 def on_pos_invoice_submit(doc, method=None):
-	if doc.is_return:  # cooked food does not go back on the shelf
+	if doc.is_return:
+		# Cooked food does not go back on the shelf, but a bought item (a cake slice, a bottle) that is
+		# handed back unopened does. It is received again at the price it left the shelf at.
+		frappe.enqueue(
+			"trevo.trevo.api.trevo_stock.receive_returned",
+			queue="short",
+			enqueue_after_commit=True,
+			pos_invoice=doc.name,
+			job_id=f"trevo_stock_return::{doc.name}",
+			deduplicate=True,
+		)
 		return
 	if doc.get(DONE_FIELD):  # carried over from a copied bill
 		doc.db_set(DONE_FIELD, 0, update_modified=False)
@@ -695,6 +733,80 @@ def _use_ingredients(pos_invoice):
 		)
 		_stock_entry(counter, SOLD, sorted(used.items()), pos_invoice=pos_invoice)
 	frappe.db.set_value("POS Invoice", pos_invoice, DONE_FIELD, 1, update_modified=False)
+
+
+def receive_returned(pos_invoice):
+	"""Put the bought items of one refund back into the branch stock, once."""
+	try:
+		_receive_returned(pos_invoice)
+		frappe.db.commit()
+		return True
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title=f"Trevo: returned stock not received for {pos_invoice}", message=frappe.get_traceback())
+		frappe.db.commit()
+		return False
+
+
+def _as_is_items(codes):
+	"""The sold items that are bought ready-made: a recipe of exactly one piece of one bought item.
+	Anything cooked in the kitchen is not in this list. {sold item: stock item}"""
+	recipes = _load_recipes()
+	bought = set(frappe.get_all("Item", filters={TYPE_FIELD: BOUGHT}, pluck="name"))
+	out = {}
+	for code in codes:
+		recipe = recipes.get(code)
+		if recipe and len(recipe.lines) == 1:
+			ingredient, qty = recipe.lines[0]
+			if ingredient in bought and abs(qty / recipe.makes - 1) < 1e-9:
+				out[code] = ingredient
+	return out
+
+
+def _receive_returned(pos_invoice):
+	bill = frappe.db.get_value(
+		"POS Invoice", pos_invoice, ["docstatus", "is_return", "return_against", "pos_profile"], as_dict=True, for_update=True
+	)
+	if not bill or bill.docstatus != 1 or not bill.is_return:
+		return
+	if frappe.db.exists("Stock Entry", {INVOICE_FIELD: pos_invoice, "docstatus": 1}):  # already received
+		return
+	back = frappe.get_all(
+		"POS Invoice Item", filters={"parent": pos_invoice, "parenttype": "POS Invoice"}, fields=["item_code", "stock_qty"]
+	)
+	# An item that ERPNext stocks itself comes back through the credit note, not here.
+	codes = {r.item_code for r in back} - _stock_items({r.item_code for r in back})
+	as_is = _as_is_items(codes)
+	rows = defaultdict(float)
+	for r in back:
+		if r.item_code in as_is and flt(r.stock_qty) < 0:
+			rows[as_is[r.item_code]] += -flt(r.stock_qty)
+	if not rows:
+		return
+	counter = frappe.db.get_value(
+		"POS Profile", bill.pos_profile, ["warehouse", "company", "expense_account", "cost_center"], as_dict=True
+	)
+	costs = _sold_costs(bill.return_against, counter.warehouse, list(rows))
+	_stock_entry(
+		counter, RETURNED, sorted(rows.items()), incoming=True, pos_invoice=pos_invoice,
+		remarks=f"Returned unopened from {bill.return_against}" if bill.return_against else None, costs=costs,
+	)
+
+
+def _sold_costs(original_bill, warehouse, items):
+	"""What one unit cost when the original bill took it out of stock, so the refund restores the same value.
+	Falls back to the current cost when the original bill's stock entry cannot be found."""
+	costs = {}
+	if original_bill:
+		for e in frappe.get_all("Stock Entry", filters={INVOICE_FIELD: original_bill, "docstatus": 1}, pluck="name"):
+			for sle in frappe.get_all(
+				"Stock Ledger Entry",
+				filters={"voucher_type": "Stock Entry", "voucher_no": e, "is_cancelled": 0, "item_code": ["in", items]},
+				fields=["item_code", "actual_qty", "stock_value_difference"],
+			):
+				if flt(sle.actual_qty):
+					costs[sle.item_code] = abs(flt(sle.stock_value_difference) / flt(sle.actual_qty))
+	return costs
 
 
 def _ingredients_of(sold):
@@ -849,6 +961,9 @@ def get_usage(start_date, end_date, branch=None):
 		if m.reason == SOLD:
 			row["sold"] -= m.actual_qty
 			row["sold_value"] -= m.stock_value_difference
+		elif m.reason == RETURNED:  # a bought item handed back: it was not used after all
+			row["sold"] -= m.actual_qty
+			row["sold_value"] -= m.stock_value_difference
 		elif m.reason in REMOVE_REASONS:
 			row["wasted"] -= m.actual_qty
 			row["wasted_value"] -= m.stock_value_difference
@@ -935,6 +1050,9 @@ def get_wastage(start_date, end_date, branch=None):
 		out_qty, out_value = -m.actual_qty, -m.stock_value_difference
 		if m.reason == SOLD:
 			row["used"] += out_qty
+			row["used_value"] += out_value
+		elif m.reason == RETURNED:
+			row["used"] += out_qty  # negative: it came back
 			row["used_value"] += out_value
 		elif m.reason in REMOVE_REASONS:
 			key = {"Wasted": "wasted", "Staff meal": "staff"}.get(m.reason, "other")

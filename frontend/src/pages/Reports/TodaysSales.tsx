@@ -19,6 +19,10 @@ interface TodaySalesData {
   round_off: number;
   discounts: number;
   cash_discounts: number;
+  /** Pay-later balance still owed by guests (not a discount). */
+  on_account?: number;
+  /** Loyalty points the guests paid with. */
+  points_used?: number;
   last_updated_at: string;
 }
 
@@ -72,6 +76,18 @@ const TodayStats: React.FC<{ data: TodaySalesData; isToday: boolean }> = ({ data
             : undefined
         }
       />
+      <ReportStat
+        label="On account (pay later)"
+        value={formatCurrency(data.on_account ?? 0)}
+        icon={<Wallet className="w-4 h-4" />}
+      />
+      {Boolean(data.points_used) && (
+        <ReportStat
+          label="Paid with points"
+          value={formatCurrency(data.points_used ?? 0)}
+          icon={<BadgePercent className="w-4 h-4" />}
+        />
+      )}
     </div>
   </div>
 );

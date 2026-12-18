@@ -58,6 +58,86 @@ class TestTrevoStock(unittest.TestCase):
 		ts._use_ingredients(bill.name)
 		return bill
 
+	def sell_back(self, rows, against):
+		"""A refund bill (credit note) for the bills of `sell`. Rows carry negative quantities."""
+		bill = frappe.get_doc({"doctype": "POS Invoice", "pos_profile": self.counter.name, "company": self.counter.company})
+		bill.name = frappe.generate_hash(length=10)
+		bill.docstatus, bill.is_return, bill.return_against = 1, 1, against
+		bill.posting_date, bill.posting_time = today(), now().split(" ")[1]
+		for item, qty in rows:
+			row = bill.append("items", {"item_code": item, "qty": qty, "stock_qty": qty, "item_name": item})
+			row.docstatus = 1
+		bill.db_insert()
+		for row in bill.items:
+			row.parent = bill.name
+			row.name = frappe.generate_hash(length=10)
+			row.db_insert()
+		return bill
+
+	def _cake(self):
+		"""A bought ready-made item: one piece of one bought ingredient."""
+		cake = ts.save_ingredient("T Cake", "piece", opening_qty=10, cost=100)
+		slice_ = self._dish("T Cake Slice")
+		ts.save_recipe(slice_, [{"item": cake, "qty": 1}])
+		return cake, slice_
+
+	def test_a_bought_item_handed_back_goes_on_the_shelf_at_its_old_price(self):
+		cake, slice_ = self._cake()
+		bill = self.sell([(slice_, 2)])
+		self.assertEqual(self.qty(cake), 8)
+		ts.add_purchase([{"item": cake, "qty": 10, "price": 150}])  # the shelf price moves on
+		back = self.sell_back([(slice_, -1)], bill.name)
+		ts._receive_returned(back.name)
+		ts._receive_returned(back.name)  # twice is the same as once
+		self.assertEqual(self.qty(cake), 19)
+		entry = frappe.get_doc("Stock Entry", {ts.INVOICE_FIELD: back.name, "docstatus": 1})
+		self.assertEqual(entry.get(ts.REASON_FIELD), "Returned")
+		self.assertAlmostEqual(entry.total_incoming_value, 100, places=2)  # what it cost when it left, not 150
+		credit = sum(frappe.get_all("GL Entry", {"voucher_no": entry.name, "account": self.counter.expense_account}, pluck="credit"))
+		self.assertAlmostEqual(credit, 100, places=2)  # the cost of goods is given back
+		row = next(r for r in ts.get_usage(today(), today()) if r["item"] == cake)
+		self.assertEqual((row["sold"], row["bought"]), (1, 10))  # sold 2, one came back
+		ts.on_pos_invoice_cancel(back)  # a cancelled refund never happened
+		self.assertEqual(self.qty(cake), 18)
+
+	def test_cooked_food_and_bigger_recipes_do_not_go_back_on_the_shelf(self):
+		ts.save_recipe(self.dish, [{"item": self.chicken, "qty": 150}])
+		two = ts.save_ingredient("T Roll", "piece", opening_qty=10, cost=20)
+		pack = self._dish("T Roll Pack")
+		ts.save_recipe(pack, [{"item": two, "qty": 2}])  # two pieces: not "sold as it came"
+		bill = self.sell([(self.dish, 1), (pack, 1)])
+		before = (self.qty(self.chicken), self.qty(two))
+		back = self.sell_back([(self.dish, -1), (pack, -1)], bill.name)
+		ts._receive_returned(back.name)
+		self.assertEqual((self.qty(self.chicken), self.qty(two)), before)
+		self.assertFalse(frappe.db.exists("Stock Entry", {ts.INVOICE_FIELD: back.name}))
+
+	def test_an_ingredient_with_no_price_is_named(self):
+		saffron = ts.save_ingredient("T Saffron", "kg")  # no cost
+		ts.save_recipe(self.dish, [{"item": saffron, "qty": 1}, {"item": self.chicken, "qty": 100}])
+		unused = ts.save_ingredient("T Unused", "kg")  # no price, but no recipe uses it
+		wh = self.counter.warehouse
+		self.assertIn("T Saffron", ts.unpriced_ingredients([wh]))
+		self.assertIn("T Saffron", ts.get_stock()["no_price"])
+		self.assertNotIn("T Chicken", ts.unpriced_ingredients([wh]))  # priced
+		self.assertNotIn("T Unused", ts.unpriced_ingredients([wh]))  # no recipe uses it
+		ts._remember_cost(saffron, 5)  # the owner types a price
+		self.assertNotIn("T Saffron", ts.unpriced_ingredients([wh]))
+		self.assertTrue(unused)
+
+	def test_the_first_stock_is_booked_against_opening_balance_equity(self):
+		account = ts._opening_account(self.counter.company)
+		equity = frappe.db.get_value(
+			"Account", {"company": self.counter.company, "account_name": "Opening Balance Equity", "is_group": 0}
+		)
+		if equity:
+			self.assertEqual(account, equity)
+			self.assertEqual(frappe.db.get_value("Account", account, "root_type"), "Equity")
+		entry = frappe.get_all("Stock Entry", {ts.REASON_FIELD: "Opening", "docstatus": 1}, pluck="name", order_by="creation desc", limit=1)
+		self.assertTrue(entry)
+		accounts = frappe.get_all("GL Entry", {"voucher_no": entry[0], "is_cancelled": 0}, pluck="account")
+		self.assertIn(account, accounts)
+
 	def test_a_lost_flag_never_takes_stock_twice(self):
 		"""ERPNext re-saves bills when it merges them at closing; a save that began before the stock job
 		finished writes the old 0 back. Running the job again must not take the ingredients again."""

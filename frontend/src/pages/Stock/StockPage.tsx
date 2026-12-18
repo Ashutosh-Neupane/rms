@@ -49,7 +49,7 @@ export function StockPage() {
         actions={bought.length > 0 && <StockHeaderActions dayEnd={!!stock?.day_end_check} onCount={() => setOpen({ kind: 'count' })} onBuy={() => setOpen({ kind: 'buy' })} />}
       />
 
-      {stock && <StockNotices stock={stock} hasBought={bought.length > 0} onCount={() => setOpen({ kind: 'count' })} onSample={() => navigate('/settings/sample')} onRetry={retry} />}
+      {stock && <StockNotices stock={stock} hasBought={bought.length > 0} onCount={() => setOpen({ kind: 'count' })} onSample={() => navigate('/settings/sample')} onPrices={() => setParam({ tab: 'ingredients' })} onRetry={retry} />}
 
       <Tabs value={tab} onValueChange={(v) => setParam({ tab: v })}>
         <TabsList className="max-sm:flex max-sm:w-full max-sm:[&>button]:flex-1">

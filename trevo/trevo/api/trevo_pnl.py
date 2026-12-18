@@ -37,6 +37,19 @@ def _usage(start, end, branch, branches):
 	return rows
 
 
+def _no_price(branches):
+	"""Ingredients used in recipes that have no price: their food cost is booked as zero."""
+	from trevo.trevo.api.trevo_stock import unpriced_ingredients
+
+	try:
+		filters = {"disabled": 0}
+		if branches is not None:
+			filters["branch"] = ["in", branches or [""]]
+		return unpriced_ingredients(set(frappe.get_all("POS Profile", filters=filters, pluck="warehouse")) - {None, ""})
+	except frappe.ValidationError:
+		return []
+
+
 @frappe.whitelist(methods=["GET"])
 def get_profit(start_date, end_date, branch=None):
 	_check_manager()
@@ -65,6 +78,16 @@ def get_profit(start_date, end_date, branch=None):
 		)[0][0]
 	)  # negative numbers
 
+	# Points the guests paid with. The income was booked in full, and the points are a cost of the restaurant
+	# (posted as an expense on the day's Sales Invoice), so they come off the profit.
+	points_used = flt(
+		frappe.db.sql(
+			f"""SELECT COALESCE(SUM(loyalty_amount), 0) FROM `tabPOS Invoice`
+			WHERE docstatus = 1 AND posting_date BETWEEN %(start)s AND %(end)s{cond}""",
+			params,
+		)[0][0]
+	)
+
 	food_used = food_wasted = food_counted = 0.0
 	food_known = True
 	try:
@@ -86,7 +109,7 @@ def get_profit(start_date, end_date, branch=None):
 	)
 	costs = sum(flt(e.amount) for e in expenses)
 	net_sales = flt(sales.net) + returns
-	profit = net_sales - food_used - food_wasted + food_counted - costs
+	profit = net_sales - food_used - food_wasted + food_counted - points_used - costs
 	return {
 		"bills": sales.bills,
 		"sales": net_sales,
@@ -94,7 +117,9 @@ def get_profit(start_date, end_date, branch=None):
 		"food_used": food_used,
 		"food_wasted": food_wasted,
 		"food_counted": food_counted,
+		"points_used": points_used,
 		"food_known": food_known,
+		"no_price": _no_price(branches),
 		"sample_prices": sample_prices_in_use(),
 		"costs": costs,
 		"expenses": expenses,

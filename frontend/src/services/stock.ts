@@ -25,6 +25,8 @@ export interface StockData {
   suppliers: string[];
   vat_rate: number | null;
   pending_bills: number;
+  /** Ingredients that recipes use but that have no price: their food cost counts as zero. */
+  no_price?: string[];
   /** True while the sample restaurant's example ingredient prices are still in use. */
   sample_prices: boolean;
 }

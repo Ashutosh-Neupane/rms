@@ -153,6 +153,27 @@ def _menu_checks(only_branch=None):
 			"/stock?tab=recipes",
 		)
 	)
+
+	# An ingredient with no price sells at a food cost of zero, so Profit shows more than you really made.
+	from trevo.trevo.api.trevo_stock import unpriced_ingredients
+
+	filters = {"disabled": 0}
+	if only_branch:
+		filters["branch"] = only_branch
+	warehouses = set(frappe.get_all("POS Profile", filters=filters, pluck="warehouse")) - {None, ""}
+	cheap = unpriced_ingredients(warehouses) if with_recipe else []
+	out.append(
+		_line(
+			"ingredient_prices",
+			g,
+			"Ingredient prices",
+			"todo" if cheap else "ok",
+			f"{len(cheap)} ingredient{'s have' if len(cheap) != 1 else ' has'} no price ({', '.join(cheap[:5])}{'...' if len(cheap) > 5 else ''}), so profit is too high. Add the price in Stock."
+			if cheap
+			else "Every ingredient used in a recipe has a price.",
+			"/stock",
+		)
+	)
 	return out
 
 

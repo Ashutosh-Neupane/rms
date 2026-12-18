@@ -123,11 +123,17 @@ export function ProfitPage() {
           <div className="enter-list grid grid-cols-2 gap-3 lg:grid-cols-3">
             <StatCard size="hero" className="col-span-2 lg:order-3 lg:col-span-1" label={data.profit >= 0 ? 'Profit' : 'Loss'} value={formatCurrency(Math.abs(data.profit))} />
             <StatCard className={PHONE_VALUE} label="Sales (no VAT)" value={formatCurrency(data.sales)} />
-            <StatCard className={PHONE_VALUE} label="Costs" value={formatCurrency(data.food_used + data.food_wasted - (data.food_counted ?? 0) + data.costs)} />
+            <StatCard className={PHONE_VALUE} label="Costs" value={formatCurrency(data.food_used + data.food_wasted - (data.food_counted ?? 0) + (data.points_used ?? 0) + data.costs)} />
           </div>
           {data.sample_prices && (
             <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
               Food cost uses the example prices from the sample restaurant, so this profit is only a guess. Set your real ingredient prices in Stock &amp; recipes.
+            </p>
+          )}
+          {(data.no_price?.length ?? 0) > 0 && (
+            <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              {data.no_price!.length} ingredient{data.no_price!.length === 1 ? ' has' : 's have'} no price ({data.no_price!.slice(0, 4).join(', ')}
+              {data.no_price!.length > 4 ? '...' : ''}), so the food cost is too low and this profit is too high. Add the prices in Stock &amp; recipes.
             </p>
           )}
           <div className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-border bg-card shadow-xs">
@@ -141,6 +147,9 @@ export function ProfitPage() {
                 amount={Math.abs(data.food_counted ?? 0)}
                 minus={(data.food_counted ?? 0) < 0}
               />
+            )}
+            {Boolean(data.points_used) && (
+              <Line label="Points used by guests" hint="Guests paid part of the bill with their points" amount={data.points_used ?? 0} minus />
             )}
             <Line label="Other costs" hint="The costs you add below" amount={data.costs} minus />
             <Line label={data.profit >= 0 ? 'Profit' : 'Loss'} amount={data.profit} strong />

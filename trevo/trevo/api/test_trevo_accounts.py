@@ -69,6 +69,79 @@ class TestCountDifference(unittest.TestCase):
 		self.assertEqual(self._entries(closing)[0], [])
 
 
+class TestReportsAndProfit(unittest.TestCase):
+	"""Pay later, points and discounts: each shows under its own name, never as a cash discount."""
+
+	def setUp(self):
+		from trevo.trevo.hooks.trevo_sales_invoice import ensure_custom_fields
+
+		ensure_custom_fields()  # idempotent; a column change commits, so do it before the savepoint
+		self.commit, frappe.db.commit = frappe.db.commit, lambda *a, **k: None
+		frappe.set_user("Administrator")
+		frappe.db.savepoint("t")
+		self.profile = frappe.get_all("POS Profile", filters={"disabled": 0}, fields=["name", "company", "branch"], order_by="creation", limit=1)[0]
+
+	def tearDown(self):
+		frappe.db.rollback()
+		frappe.db.commit = self.commit
+		frappe.clear_cache()
+
+	def _bill(self, **values):
+		bill = frappe.get_doc({"doctype": "POS Invoice", "pos_profile": self.profile.name, "company": self.profile.company})
+		bill.name = frappe.generate_hash(length=10)
+		bill.docstatus, bill.status = 1, values.pop("status", "Partly Paid")
+		bill.posting_date, bill.posting_time = today(), "12:00:00"
+		bill.branch = self.profile.branch
+		for k, v in values.items():
+			bill.set(k, v)
+		bill.db_insert()
+		return bill
+
+	def test_pay_later_shows_as_on_account_and_not_as_a_discount(self):
+		from trevo.trevo.report_api.sales import get_today_sales
+
+		before = get_today_sales()
+		self._bill(grand_total=1000, rounded_total=1000, net_total=885, paid_amount=700, outstanding_amount=300)
+		after = get_today_sales()
+		self.assertAlmostEqual(after["on_account"] - before["on_account"], 300, places=2)
+		self.assertAlmostEqual(after["cash_discounts"] - before["cash_discounts"], 0, places=2)
+
+	def test_points_show_as_points_and_not_as_a_discount(self):
+		from trevo.trevo.report_api.sales import get_today_sales
+
+		before = get_today_sales()
+		self._bill(grand_total=500, rounded_total=500, net_total=442, paid_amount=450, loyalty_amount=50, status="Paid")
+		after = get_today_sales()
+		self.assertAlmostEqual(after["points_used"] - before["points_used"], 50, places=2)
+		self.assertAlmostEqual(after["cash_discounts"] - before["cash_discounts"], 0, places=2)
+
+	def test_points_come_off_the_profit(self):
+		from trevo.trevo.api.trevo_pnl import get_profit
+
+		before = get_profit(today(), today(), self.profile.branch)
+		self._bill(grand_total=500, rounded_total=500, net_total=0, paid_amount=450, loyalty_amount=50, status="Paid")
+		after = get_profit(today(), today(), self.profile.branch)
+		self.assertAlmostEqual(after["points_used"] - before["points_used"], 50, places=2)
+		self.assertAlmostEqual(before["profit"] - after["profit"], 50, places=2)
+		self.assertIn("no_price", after)
+
+	def test_the_invoice_keeps_the_discounts_given(self):
+		from trevo.trevo.hooks.trevo_sales_invoice import DISCOUNT_FIELD, note_discounts_given
+
+		self.assertTrue(frappe.get_meta("Sales Invoice").has_field(DISCOUNT_FIELD))
+		a = self._bill(discount_amount=40)
+		b = self._bill(discount_amount=2)
+		merged = frappe.new_doc("Sales Invoice")
+		for bill in (a, b, a):  # a bill with several items is counted once
+			merged.append("items", {"item_code": "x", "pos_invoice": bill.name})
+		note_discounts_given(merged)
+		self.assertEqual(merged.get(DISCOUNT_FIELD), 42)
+		own = frappe.new_doc("Sales Invoice")
+		own.discount_amount = 7
+		note_discounts_given(own)
+		self.assertEqual(own.get(DISCOUNT_FIELD), 7)
+
+
 if __name__ == "__main__":
 	frappe.init(site=sys.argv[1])
 	frappe.connect()

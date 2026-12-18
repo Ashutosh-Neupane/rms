@@ -73,6 +73,17 @@ class TestReadiness(unittest.TestCase):
 		with patch.object(frappe.db, "sql", side_effect=nobody):
 			self.assertEqual(self.lines()["role-Trevo Kitchen"]["status"], "todo")
 
+	def test_an_ingredient_with_no_price_is_a_todo(self):
+		if "recipes" not in self.lines():
+			self.skipTest("the site has no dishes yet")
+		with patch("trevo.trevo.api.trevo_stock.unpriced_ingredients", return_value=["Saffron", "Cardamom"]):
+			line = self.lines()["ingredient_prices"]
+		self.assertEqual(line["status"], "todo")
+		self.assertIn("2 ingredients have no price", line["detail"])
+		self.assertIn("profit is too high", line["detail"])
+		with patch("trevo.trevo.api.trevo_stock.unpriced_ingredients", return_value=[]):
+			self.assertEqual(self.lines()["ingredient_prices"]["status"], "ok")
+
 	def test_only_managers_may_look(self):
 		with patch("frappe.get_roles", return_value=["Trevo Captain"]):
 			frappe.set_user("Guest")

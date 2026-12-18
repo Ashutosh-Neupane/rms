@@ -21,6 +21,8 @@ interface InvoiceRow {
   change_amount: number;
   discounts: number;
   cash_discounts: number;
+  on_account?: number;
+  points_used?: number;
   payment_mode: string | null;
 }
 
@@ -39,6 +41,8 @@ const columns: DataTableColumn<InvoiceRow>[] = [
   { key: 'received_amount', header: 'Received', render: (r) => formatCurrency(r.received_amount), align: 'right' },
   { key: 'discounts', header: 'Discount', render: (r) => formatCurrency(r.discounts), align: 'right' },
   { key: 'cash_discounts', header: 'Short / extra cash', render: (r) => formatCurrency(r.cash_discounts), align: 'right' },
+  { key: 'on_account', header: 'On account (pay later)', render: (r) => formatCurrency(r.on_account ?? 0), align: 'right' },
+  { key: 'points_used', header: 'Paid with points', render: (r) => formatCurrency(r.points_used ?? 0), align: 'right' },
   { key: 'payment_mode', header: 'Payment Mode', render: (r) => r.payment_mode || '—' },
 ];
 

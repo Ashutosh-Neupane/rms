@@ -10,6 +10,8 @@ interface Props {
   hasBought: boolean;
   onCount: () => void;
   onSample: () => void;
+  /** Opens the ingredient list, where each price is typed. */
+  onPrices?: () => void;
   onRetry: () => void;
 }
 
@@ -84,7 +86,7 @@ const Notice: React.FC<NoticeProps> = ({ tone, role, icon: Icon, lead, more, act
 };
 
 /** Banners above the stock tabs: day-end count due, example prices, bills that did not reduce stock. */
-export const StockNotices: React.FC<Props> = ({ stock, hasBought, onCount, onSample, onRetry }) => (
+export const StockNotices: React.FC<Props> = ({ stock, hasBought, onCount, onSample, onPrices, onRetry }) => (
   <>
     {stock.day_end_check && !stock.counted_today && hasBought && (
       <Notice
@@ -107,6 +109,18 @@ export const StockNotices: React.FC<Props> = ({ stock, hasBought, onCount, onSam
         more="Open an ingredient and type your real price before you trust cost and profit."
         action="Sample restaurant"
         onAction={onSample}
+      />
+    )}
+
+    {!!stock.no_price?.length && (
+      <Notice
+        tone="amber"
+        role="status"
+        icon={Info}
+        lead={`${stock.no_price.length} ingredient${stock.no_price.length === 1 ? ' has' : 's have'} no price, so profit is too high.`}
+        more={`A dish made with them counts as costing nothing. Type a price for: ${stock.no_price.slice(0, 5).join(', ')}${stock.no_price.length > 5 ? '...' : ''}.`}
+        action="Set prices"
+        onAction={onPrices ?? (() => undefined)}
       />
     )}
 

@@ -24,6 +24,10 @@ export interface Profit {
   food_wasted: number;
   /** Stock counts: negative when the shelf held less than the books said (a loss). */
   food_counted?: number;
+  /** What guests paid with loyalty points: a cost to the restaurant. */
+  points_used?: number;
+  /** Ingredients used in recipes that have no price (food cost is booked as zero). */
+  no_price?: string[];
   food_known: boolean;
   /** True while ingredient prices are the sample restaurant's examples. */
   sample_prices: boolean;

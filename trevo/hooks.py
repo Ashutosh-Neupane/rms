@@ -199,6 +199,7 @@ after_migrate = [
     "trevo.trevo.api.trevo_refunds.ensure_custom_fields",
     "trevo.trevo.api.trevo_order_requests.ensure_custom_fields",
     "trevo.trevo.api.trevo_offers.ensure_custom_fields",
+    "trevo.trevo.hooks.trevo_sales_invoice.ensure_custom_fields",
     "trevo.trevo.api.trevo_counter_items.ensure_custom_fields",
     "trevo.trevo.api.trevo_kitchen_flow.ensure_workflow",
 ]

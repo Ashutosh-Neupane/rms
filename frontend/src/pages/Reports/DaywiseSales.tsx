@@ -19,6 +19,8 @@ interface DayRow {
   discounts: number;
   round_off: number;
   cash_discount: number;
+  on_account?: number;
+  points_used?: number;
 }
 
 interface DaywiseSalesData {
@@ -49,6 +51,8 @@ const columns: DataTableColumn<DayRow>[] = [
   { key: 'discounts', header: 'Discounts', render: (r) => formatCurrency(r.discounts), align: 'right' },
   { key: 'round_off', header: 'Round Off', render: (r) => formatCurrency(r.round_off), align: 'right' },
   { key: 'cash_discount', header: 'Short / extra cash', render: (r) => formatCurrency(r.cash_discount), align: 'right' },
+  { key: 'on_account', header: 'On account (pay later)', render: (r) => formatCurrency(r.on_account ?? 0), align: 'right' },
+  { key: 'points_used', header: 'Paid with points', render: (r) => formatCurrency(r.points_used ?? 0), align: 'right' },
 ];
 
 const ReportSkeleton = () => (

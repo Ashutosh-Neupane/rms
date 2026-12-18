@@ -50,7 +50,9 @@ def get_today_sales(branch=None, date=None):
 			ROUND(SUM(b.`grand_total`), 2) AS grand_total,
 			ROUND(SUM(b.`discount_amount`), 2) AS discounts,
 			ROUND(SUM(b.`grand_total` - b.`rounded_total`), 2) AS round_off,
-			ROUND(SUM(b.`rounded_total` - b.`paid_amount` + b.`change_amount`), 2) AS cash_discounts
+			ROUND(SUM(b.`rounded_total` - b.`paid_amount` + b.`change_amount` - b.`outstanding_amount` - IFNULL(b.`loyalty_amount`, 0)), 2) AS cash_discounts,
+			ROUND(SUM(b.`outstanding_amount`), 2) AS on_account,
+			ROUND(SUM(IFNULL(b.`loyalty_amount`, 0)), 2) AS points_used
 		FROM `tabPOS Invoice` b
 		{join}
 		WHERE
@@ -74,6 +76,8 @@ def get_today_sales(branch=None, date=None):
 		"discounts",
 		"round_off",
 		"cash_discounts",
+		"on_account",
+		"points_used",
 	):
 		data[key] = data.get(key) or 0
 
@@ -121,7 +125,9 @@ def get_daywise_sales(start_date, end_date, branch=None):
 			ROUND(SUM(b.`grand_total`), 2) AS grand_total,
 			ROUND(SUM(b.`discount_amount`), 2) AS discounts,
 			ROUND(SUM(b.`grand_total` - b.`rounded_total`), 2) AS round_off,
-			ROUND(SUM(b.`rounded_total` - b.`paid_amount` + b.`change_amount`), 2) AS cash_discount
+			ROUND(SUM(b.`rounded_total` - b.`paid_amount` + b.`change_amount` - b.`outstanding_amount` - IFNULL(b.`loyalty_amount`, 0)), 2) AS cash_discount,
+			ROUND(SUM(b.`outstanding_amount`), 2) AS on_account,
+			ROUND(SUM(IFNULL(b.`loyalty_amount`, 0)), 2) AS points_used
 		FROM {date_list}
 		LEFT JOIN `tabPOS Invoice` b ON ({invoice_join})
 		{join}
@@ -133,7 +139,7 @@ def get_daywise_sales(start_date, end_date, branch=None):
 		as_dict=True,
 	)
 
-	numeric_keys = ("total_invoices", "item_total", "total_taxes", "grand_total", "discounts", "round_off", "cash_discount")
+	numeric_keys = ("total_invoices", "item_total", "total_taxes", "grand_total", "discounts", "round_off", "cash_discount", "on_account", "points_used")
 	for r in rows:
 		r["date"] = str(r["date"])
 		for key in numeric_keys:
@@ -236,7 +242,9 @@ def get_daywise_invoices(start_date, end_date, branch=None, page=1, page_size=50
 					ELSE (b.`grand_total` - b.`paid_amount` + b.`change_amount`)
 				END,
 				0
-			) AS cash_discounts,
+			) - b.`outstanding_amount` - IFNULL(b.`loyalty_amount`, 0) AS cash_discounts,
+			b.`outstanding_amount` AS on_account,
+			IFNULL(b.`loyalty_amount`, 0) AS points_used,
 			GROUP_CONCAT(
 				CASE WHEN c.`amount` != 0 THEN c.`mode_of_payment` END
 				ORDER BY c.`amount`
