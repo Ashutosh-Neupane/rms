@@ -159,7 +159,7 @@ export const StaffForm: React.FC<StaffFormProps> = ({ values, onChange, editing,
         onChange={(e) => onChange({ ...values, password: e.target.value })}
         required={!editing}
       />
-      <p className="mt-1 text-xs text-gray-500">
+      <p className="mt-1 text-sm text-gray-500">
         {editing ? 'Leave empty to keep the current one.' : 'At least 8 characters. They sign in with the email and this password.'}
       </p>
     </div>

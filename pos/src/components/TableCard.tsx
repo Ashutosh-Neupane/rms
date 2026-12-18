@@ -228,7 +228,7 @@ const TableCard = ({
               e.stopPropagation();
               onDelivered?.();
             }}
-            className="h-8 max-w-full animate-pulse gap-1 bg-emerald-600 px-2.5 text-xs hover:bg-emerald-700"
+            className="h-9 max-w-full animate-pulse gap-1 bg-emerald-600 px-2.5 text-sm hover:bg-emerald-700 [@media(pointer:coarse)]:h-11"
             aria-label="Food ready. Tap when it is on the table"
           >
             <BellRing className="h-3 w-3 shrink-0" />
@@ -255,7 +255,7 @@ const TableCard = ({
       {occupied ? (
         <>
           <div className="mt-auto pt-3">
-            <p className="truncate text-caption text-gray-500">
+            <p className="truncate text-sm text-gray-500 sm:text-caption">
               {order?.waiter ? `Waiter: ${order.waiter_name || order.waiter.split('@')[0]}` : 'Order open'}
             </p>
             {/* Time and amount share a line when there is room and stack on a narrow phone card. */}

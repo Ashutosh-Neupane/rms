@@ -31,7 +31,7 @@ export const RoomList: React.FC<{ rooms: TrevoRoomRecord[]; isMultiBranch: boole
         <li key={room.name} className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">{room.name}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
               <Badge variant="outline" className="border-primary/20 bg-primary-50 text-xs text-primary-700">
                 <Layers className="w-3 h-3 mr-1" />
                 {room.room_type === 'NON-AC' ? 'Non-AC' : (room.room_type || 'General')}

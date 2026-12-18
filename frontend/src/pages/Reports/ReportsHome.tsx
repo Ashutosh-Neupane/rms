@@ -40,7 +40,7 @@ function ReportCard({ report, pinned, onPin, large }: { report: ReportEntry; pin
         </span>
         <div className="min-w-0 flex-1 pe-8">
           <p className={cn('text-foreground', large ? 'text-heading' : 'text-body font-medium')}>{report.label}</p>
-          {report.hint && <p className={cn('text-muted-foreground', large ? 'mt-0.5 text-body' : 'truncate text-caption')}>{report.hint}</p>}
+          {report.hint && <p className={cn('text-muted-foreground', large ? 'mt-0.5 text-body' : 'truncate text-body')}>{report.hint}</p>}
         </div>
         {large && (
           <span className="hidden items-center gap-1 text-caption font-semibold text-primary-700 sm:inline-flex">

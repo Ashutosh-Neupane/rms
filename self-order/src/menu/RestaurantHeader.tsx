@@ -32,7 +32,7 @@ export default function RestaurantHeader({ name, tagline, logo, address, badge, 
         {action}
       </div>
       {address && (address.line || address.phone) && (
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-white/90">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-white/90">
           {address.line && (
             <span className="flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5" />

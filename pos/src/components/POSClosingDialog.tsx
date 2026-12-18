@@ -254,7 +254,15 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={handleOpenChange}
+      // Focus the panel, not the corner X (it showed a focus ring before anyone touched the keyboard).
+      onOpenAutoFocus={(e) => {
+        e.preventDefault();
+        (e.currentTarget as HTMLElement | null)?.focus();
+      }}
+    >
       <DialogContent size="2xl" onClose={() => handleOpenChange(false)} className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('pos_closing.title')}</DialogTitle>

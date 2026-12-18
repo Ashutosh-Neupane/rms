@@ -17,6 +17,8 @@ interface PosProfileLimited {
   tableAttention: number;
   paid_limit: number;
   disable_rounded_total: number;
+  /** ERPNext System Settings rounding method; decides how a .5 is rounded on the bill total. */
+  rounding_method?: string;
   enable_discount: number;
   multiple_cashier: number;
   owner: string;
@@ -84,6 +86,8 @@ export interface PosProfileCombined extends PosProfileFull {
   tableAttention: number;
   paid_limit: number;
   disable_rounded_total: number;
+  /** ERPNext System Settings rounding method; decides how a .5 is rounded on the bill total. */
+  rounding_method?: string;
   enable_discount: number;
   multiple_cashier: number;
   edit_order_type?: number;
@@ -133,6 +137,7 @@ export async function getCombinedPosProfile(): Promise<PosProfileCombined> {
     tableAttention: limitedProfile.tableAttention,
     paid_limit: limitedProfile.paid_limit,
     disable_rounded_total: limitedProfile.disable_rounded_total,
+    rounding_method: limitedProfile.rounding_method,
     enable_discount: limitedProfile.enable_discount,
     multiple_cashier: limitedProfile.multiple_cashier,
     edit_order_type: limitedProfile.edit_order_type,

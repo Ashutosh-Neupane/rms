@@ -703,6 +703,8 @@ def getPosProfile():
         "tableAttention": tableAttention,
         "paid_limit":paid_limit,
         "disable_rounded_total":disable_rounded_total,
+        # how the bill total is rounded at a .5 (the Payment screen shows the same total the server posts)
+        "rounding_method": frappe.get_system_settings("rounding_method") or "Banker's Rounding (legacy)",
         "enable_discount":enable_discount,
         "multiple_cashier":multiple_cashier,
         "owner":owner,

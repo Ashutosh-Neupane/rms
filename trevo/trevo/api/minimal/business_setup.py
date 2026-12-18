@@ -412,6 +412,7 @@ def submit_configure_data(data):
                 "transfer_role_permissions": "Trevo Manager",
                 "restaurant": restaurant_name,
                 "branch": branch_name,
+                "custom_enable_discount": 1,
                 "payments": [{"mode_of_payment": pm, "default": 1 if i == 0 else 0} for i, pm in enumerate(results.get("payment_methods", []))],
                 "applicable_for_users": [{"user": email, "default": 1} for email in cashier_emails]
             }

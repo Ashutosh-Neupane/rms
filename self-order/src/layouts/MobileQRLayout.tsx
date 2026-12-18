@@ -220,7 +220,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             )}
           </div>
           {paymentRequest && !paymentRequest.payment_url && (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               Payment request created ({formatCurrency(paymentRequest.amount)}). A staff member will help you pay.
             </p>
           )}
@@ -251,7 +251,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
                 {cartCount}
               </span>
               <span>
-                <span className="block text-xs opacity-90">
+                <span className="block text-sm opacity-90">
                   {cartCount} item{cartCount > 1 ? 's' : ''}
                 </span>
                 <span className="font-semibold tabular-nums">{formatCurrency(cartTotal)}</span>
@@ -303,7 +303,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             >
               {submitting ? 'Placing order…' : 'Place order'}
             </Button>
-            <p className="mt-2 text-center text-xs text-muted-foreground">
+            <p className="mt-2 text-center text-sm text-muted-foreground">
               {isPickup ? "We'll start cooking once you place the order." : 'Your order goes straight to the kitchen.'}
             </p>
           </div>

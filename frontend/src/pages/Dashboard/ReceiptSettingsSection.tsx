@@ -145,11 +145,11 @@ export const ReceiptSettingsSection: React.FC<ReceiptSettingsSectionProps> = ({ 
                   placeholder="Use default"
                   strict
                 />
-                <p className="mt-1 text-xs text-gray-500">{hint}</p>
+                <p className="mt-1 text-sm text-gray-500">{hint}</p>
               </div>
             );
           })}
-          <p className="text-xs text-gray-500">
+          <p className="text-sm text-gray-500">
             Formats ship with the app: Trevo Receipt, Trevo Estimate and Trevo KOT. Leave a field empty to use the default.
           </p>
         </div>
@@ -173,7 +173,7 @@ export const ReceiptSettingsSection: React.FC<ReceiptSettingsSectionProps> = ({ 
                 sandbox="allow-same-origin"
                 className="w-full h-[460px] rounded-md border border-gray-200 bg-white"
               />
-              <p className="mt-1.5 text-xs text-gray-500">Live preview of {sourceName}</p>
+              <p className="mt-1.5 text-sm text-gray-500">Live preview of {sourceName}</p>
             </>
           ) : (
             <p className="py-10 text-center text-sm text-gray-500">

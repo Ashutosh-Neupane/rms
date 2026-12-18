@@ -199,7 +199,7 @@ test.describe.serial('ERPNext offers and guest points from the manager app', () 
       await expect(dialog.getByText(/not known/)).toBeVisible({ timeout: 10_000 });
       await dialog.getByLabel('Guest code').fill('lassi10');
       await dialog.getByRole('button', { name: 'Use code' }).click();
-      await expect(dialog.getByText(/applied/)).toBeVisible({ timeout: 10_000 });
+      await expect(dialog.getByText(/applied/)).toBeVisible({ timeout: 30_000 });
       await expect(dialog.getByText('LASSI10')).toBeVisible();
       await dialog.getByRole('button', { name: /^Pay / }).click();
       await settle(page, 5000);

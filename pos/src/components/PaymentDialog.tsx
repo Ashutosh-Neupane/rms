@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CheckCircle2, Printer, X, Percent, Coins, QrCode, Gift, NotebookPen, Ticket } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
 import { formatCurrency, call, parseFrappeError } from '@trevo/core';
-import { Button, Input, Dialog, DialogContent, Switch, showToast } from '@trevo/ui';
+import { Button, Input, Dialog, DialogContent, SegmentedControl, Switch, showToast } from '@trevo/ui';
 import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
 import { printOrder } from '../lib/print';
@@ -31,6 +31,19 @@ interface PaymentDialogProps {
   printFormat?: string | null;
 }
 
+type DiscountMode = 'percent' | 'amount';
+
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+/** Whole rupees the way the server rounds the bill: a .5 goes to the even rupee (ERPNext default) unless the site uses Commercial Rounding. */
+const roundRupee = (n: number, method?: string) => {
+  const x = Math.round(n * 1e8) / 1e8;
+  const floor = Math.floor(x);
+  if (x - floor !== 0.5) return Math.round(x);
+  if (method === 'Commercial Rounding') return floor + 1;
+  return floor % 2 === 0 ? floor : floor + 1;
+};
+const showPercent = (n: number) => String(round2(n));
+
 const PaymentDialog: React.FC<PaymentDialogProps> = ({
   onClose,
   grandTotal,
@@ -43,7 +56,6 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   owner,
   fetchOrders,
   clearSelectedOrder,
-  discountPercentage,
   discountAmount,
   printFormat
 }) => {
@@ -54,14 +66,12 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   const [paidAmount, setPaidAmount] = useState<number | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
   
-  // Calculate effective percentage if only amount is provided (for invoice-level discounts)
-  const effectivePercentage = discountPercentage 
-    ? discountPercentage 
-    : (discountAmount && grandTotal + discountAmount > 0 
-        ? (discountAmount / (grandTotal + discountAmount)) * 100 
-        : 0);
-        
-  const [discountValue, setDiscountValue] = useState<string>(effectivePercentage > 0 ? String(effectivePercentage) : '');
+  // A discount the cashier types here is a percentage or a flat amount (Rs). What was applied is kept
+  // as typed, so the server gets the same number the cashier saw.
+  const [discountMode, setDiscountMode] = useState<DiscountMode>('percent');
+  const [discountValue, setDiscountValue] = useState<string>('');
+  const [discountError, setDiscountError] = useState<string | null>(null);
+  const [discountSpec, setDiscountSpec] = useState<{ mode: DiscountMode; value: number } | null>(null);
   const [appliedDiscount, setAppliedDiscount] = useState<number>(discountAmount || 0); // Only tracking transaction discount!
   const [paymentInputs, setPaymentInputs] = useState<{ [mode: string]: string }>({});
   // The prefilled cash amount follows the other methods until the cashier types in it.
@@ -161,27 +171,80 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   // baseTotal represents the amount before any invoice-level discount (like pricing rule or manual discount)
   const baseTotal = billTotal + billDiscount;
 
+  const hasCoupon = coupon !== null;
+
   const handleApplyDiscount = () => {
-    const value = parseFloat(discountValue);
-    if (isNaN(value) || value <= 0) {
-      setError(t('errors.invalid_discount'));
+    const typed = discountValue.trim();
+    if (!typed) {
+      setDiscountError(t('errors.discount_empty'));
       return;
     }
-    if (value > 100) {
-      setError(t('errors.discount_exceeds_max'));
+    const value = Number(typed);
+    if (!Number.isFinite(value)) {
+      setDiscountError(t('errors.discount_not_number'));
       return;
     }
-    const calculatedDiscount = (baseTotal * value) / 100;
-    setAppliedDiscount(calculatedDiscount);
+    if (value < 0) {
+      setDiscountError(t('errors.discount_negative'));
+      return;
+    }
+    if (value === 0) {
+      setDiscountError(t('errors.discount_zero'));
+      return;
+    }
+    if (discountMode === 'percent') {
+      if (value > 100) {
+        setDiscountError(t('errors.discount_exceeds_max'));
+        return;
+      }
+      setAppliedDiscount(round2((baseTotal * value) / 100));
+      setDiscountSpec({ mode: 'percent', value });
+    } else {
+      const amount = round2(value);
+      if (amount > baseTotal + 0.004) {
+        setDiscountError(t('errors.discount_exceeds_bill', { total: formatCurrency(baseTotal) }));
+        return;
+      }
+      setAppliedDiscount(amount);
+      setDiscountSpec({ mode: 'amount', value: amount });
+    }
+    setDiscountValue('');
+    setDiscountError(null);
     setError(null);
+  };
+
+  const handleRemoveDiscount = () => {
+    setAppliedDiscount(0);
+    setDiscountSpec(null);
+    setDiscountValue('');
+    setDiscountError(null);
+    setError(null);
+  };
+
+  const handleDiscountModeChange = (mode: DiscountMode) => {
+    setDiscountMode(mode);
+    setDiscountValue('');
+    setDiscountError(null);
   };
 
   // Order summary logic
   const subtotal = baseTotal;
   const totalDiscount = appliedDiscount;
-  const discountedTotal = Math.max(0, subtotal - totalDiscount);
-  // If discount is applied, round up; else, round normally
-  const finalTotal = appliedDiscount > 0 ? Math.ceil(discountedTotal) : Math.round(discountedTotal);
+  const discountedTotal = Math.max(0, round2(subtotal - totalDiscount));
+  // The server rounds the bill to a whole rupee; show the same figure.
+  const finalTotal = roundRupee(discountedTotal, storePosProfile?.rounding_method);
+
+  // The discount the cashier typed here (not one that came from a code or was on the bill already).
+  const manualDiscount = appliedDiscount > 0 && !hasCoupon ? discountSpec : null;
+  const manualPercent = manualDiscount
+    ? manualDiscount.mode === 'percent'
+      ? manualDiscount.value
+      : baseTotal > 0
+        ? (manualDiscount.value / baseTotal) * 100
+        : 0
+    : baseTotal > 0
+      ? (appliedDiscount / baseTotal) * 100
+      : 0;
 
   // Points pay part of the bill; never more than the guest has or the bill is worth.
   const pointValue = guestPoints?.point_value ?? 0;
@@ -275,8 +338,15 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
     setError(null);
     try {
       await call.post('trevo.trevo.doctype.trevo_order.trevo_order.make_invoice', {
-        // The server expects a percentage, not the discount amount.
-        additionalDiscount: appliedDiscount > 0 && baseTotal > 0 ? (appliedDiscount / baseTotal) * 100 : null,
+        // A typed percentage goes as it was typed; a typed amount goes as an amount (the server takes it off
+        // the bill total exactly). A discount from a code or already on the bill goes as a full-precision percentage.
+        additionalDiscount:
+          appliedDiscount > 0 && baseTotal > 0 && manualDiscount?.mode !== 'amount'
+            ? manualDiscount?.mode === 'percent'
+              ? manualDiscount.value
+              : (appliedDiscount / baseTotal) * 100
+            : null,
+        additionalDiscountAmount: manualDiscount?.mode === 'amount' ? manualDiscount.value : null,
         cashier,
         customer,
         invoice,
@@ -363,46 +433,91 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
       <DialogContent variant="xlarge" className="bg-white w-full max-w-4xl max-h-dialog-max-h flex flex-col md:flex-row p-0" showCloseButton={false}>
         {/* Left Column - Discount and Payment Mode */}
         <div className="md:w-1/2 p-6 border-b md:border-b-0 md:border-r border-gray-200 overflow-y-auto">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">{t('payment.title')}</h2>
+          <div className="mb-4 flex items-center justify-between sm:mb-6">
+            <h2 className="text-xl font-bold text-gray-900 sm:text-2xl">{t('payment.title')}</h2>
             <Button
               onClick={onClose}
               variant="ghost"
               size="icon"
               className="p-2"
+              aria-label="Close"
             >
               <X className="w-5 h-5" />
             </Button>
           </div>
 
-          {/* Discount Section (conditional) */}
+          {/* Discount: a percentage or a flat amount (shown when the POS Profile allows it) */}
           {storePosProfile?.enable_discount === 1 && (
-            <div className="space-y-4 mb-6">
-              <h3 className="text-lg font-semibold flex items-center gap-2">
+            <div className="mb-4 space-y-3 rounded-xl border border-gray-200 p-3 sm:mb-6 sm:p-4">
+              <h3 className="flex items-center gap-2 text-base font-semibold sm:text-lg">
                 <Percent className="w-5 h-5" />
-                {t('payment.apply_discount')}
+                {t('payment.discount')}
               </h3>
+              <SegmentedControl<DiscountMode>
+                aria-label={t('payment.discount_type')}
+                value={discountMode}
+                onValueChange={handleDiscountModeChange}
+                options={[
+                  { value: 'percent', label: t('payment.discount_percent') },
+                  { value: 'amount', label: t('payment.discount_amount') },
+                ]}
+                className="flex w-full"
+                itemClassName="flex-1"
+              />
               <div className="flex gap-2">
-                <Input
-                  type="number"
-                  value={discountValue}
-                  onChange={(e) => setDiscountValue(e.target.value)}
-                  placeholder={t('payment.discount_placeholder')}
-                  className="flex-1"
-                />
-                <Button
-                  onClick={handleApplyDiscount}
-                  variant="default"
-                >
+                <div className="relative flex-1">
+                  <Input
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    value={discountValue}
+                    onChange={(e) => {
+                      setDiscountValue(e.target.value);
+                      setDiscountError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleApplyDiscount();
+                      }
+                    }}
+                    aria-label={discountMode === 'percent' ? t('payment.discount_value_percent') : t('payment.discount_value_amount')}
+                    aria-invalid={discountError ? true : undefined}
+                    placeholder={discountMode === 'percent' ? t('payment.discount_placeholder_percent') : t('payment.discount_placeholder_amount')}
+                    className="w-full pe-11"
+                    disabled={hasCoupon || isProcessing}
+                  />
+                  <span aria-hidden="true" className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-500">
+                    {discountMode === 'percent' ? '%' : 'Rs'}
+                  </span>
+                </div>
+                <Button type="button" onClick={handleApplyDiscount} disabled={hasCoupon || isProcessing}>
                   {t('common.apply')}
                 </Button>
               </div>
+              {discountError && (
+                <p role="alert" className="text-sm font-medium text-red-600">
+                  {discountError}
+                </p>
+              )}
+              {hasCoupon && <p className="text-sm text-gray-600">{t('payment.discount_blocked_by_code')}</p>}
+              {appliedDiscount > 0 && !hasCoupon && (
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-green-50 px-3 py-2 text-sm">
+                  <p data-testid="discount-applied" className="font-semibold text-green-800">
+                    {t('payment.discount_applied', { amount: formatCurrency(appliedDiscount), percent: showPercent(manualPercent) })}
+                  </p>
+                  <Button type="button" variant="outline" size="sm" onClick={handleRemoveDiscount} disabled={isProcessing} aria-label={t('payment.discount_remove_label')}>
+                    {t('payment.discount_remove')}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 
           {/* Code from the guest */}
-          <div className="space-y-2 mb-6 rounded-lg border border-gray-200 p-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
+          <div className="mb-4 space-y-2 rounded-xl border border-gray-200 p-3 sm:mb-6 sm:p-4">
+            <h3 className="flex items-center gap-2 text-base font-semibold sm:text-lg">
               <Ticket className="w-5 h-5" />
               Guest code
             </h3>
@@ -446,8 +561,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
 
           {/* Guest points: only a named guest with points sees this */}
           {guestPoints && guestPoints.points > 0 && maxPoints > 0 && (
-            <div className="space-y-2 mb-6 rounded-lg border border-primary-200 bg-primary-50 p-4">
-              <h3 className="text-lg font-semibold flex items-center gap-2">
+            <div className="mb-4 space-y-2 rounded-xl border border-primary-200 bg-primary-50 p-3 sm:mb-6 sm:p-4">
+              <h3 className="flex items-center gap-2 text-base font-semibold sm:text-lg">
                 <Gift className="w-5 h-5" />
                 Guest points
               </h3>
@@ -583,7 +698,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
               {appliedDiscount > 0 && (
                 <div className="flex justify-between text-green-600">
                   <span>{t('payment.discount')}</span>
-                  <span>-{formatCurrency(appliedDiscount)}</span>
+                  <span data-testid="summary-discount">-{formatCurrency(appliedDiscount)}</span>
                 </div>
               )}
               {/* Adjustment (if any) */}

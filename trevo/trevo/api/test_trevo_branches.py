@@ -80,6 +80,16 @@ class TestAddBranch(unittest.TestCase):
 			with self.assertRaises(frappe.ValidationError):
 				trevo_branches.add_branch("Zz Same Pan", own_company=1, tax_id=same)
 
+	def test_new_branch_can_give_a_discount_even_when_the_copied_counter_cannot(self):
+		first = self._first()
+		src = frappe.db.get_value("POS Profile", {"branch": first.branch, "disabled": 0})
+		frappe.db.set_value("POS Profile", src, "custom_enable_discount", 0)
+		out = trevo_branches.add_branch("Zz Discount Cafe", tables=1)
+		self.assertEqual(int(frappe.db.get_value("POS Profile", out["counter"], "custom_enable_discount")), 1)
+		# the manager can still turn it off
+		frappe.db.set_value("POS Profile", out["counter"], "custom_enable_discount", 0)
+		self.assertEqual(int(frappe.db.get_value("POS Profile", out["counter"], "custom_enable_discount")), 0)
+
 	def test_a_company_name_that_exists_is_refused(self):
 		first = self._first()
 		with self.assertRaises(frappe.ValidationError):

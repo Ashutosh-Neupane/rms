@@ -16,7 +16,7 @@ function Field({ label, id, hint, children }: { label: string; id: string; hint?
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
+      {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
     </div>
   );
 }
@@ -69,7 +69,7 @@ export const FonepayFields: React.FC<Props> = ({ form, saved, set }) => (
       <label className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 sm:mt-6">
         <span className="text-sm text-gray-700">
           Test mode
-          <span className="block text-xs text-gray-500">
+          <span className="block text-sm text-gray-500">
             Uses Fonepay's developer server. It still needs your Fonepay test merchant credentials.
           </span>
         </span>
@@ -84,7 +84,7 @@ export const FonepayFields: React.FC<Props> = ({ form, saved, set }) => (
       )}
     </div>
 
-    <p className="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
+    <p className="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">
       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600" />
       Both test and live mode need a merchant code, API username, password, and secret key. The password and secret key are stored
       encrypted and are never shown again. Test mode does not simulate a payment; the POS only marks a bill paid after Fonepay confirms it.
@@ -92,7 +92,7 @@ export const FonepayFields: React.FC<Props> = ({ form, saved, set }) => (
 
     {saved.enabled ? (
       <div>
-        <p className="text-xs font-medium text-gray-600">Offered at these tills</p>
+        <p className="text-sm font-medium text-gray-600">Offered at these tills</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {saved.profiles.map((p) => (
             <span

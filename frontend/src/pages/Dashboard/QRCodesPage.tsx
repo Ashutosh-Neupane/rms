@@ -181,7 +181,9 @@ function RestaurantQRs({
     <section className="enter-fade space-y-4">
       <h2 className="text-lg font-semibold text-gray-800">{r.name}</h2>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-start">
+        {/* Left column stays in view while the long table grid scrolls beside it */}
+        <div className="space-y-4 lg:sticky lg:top-4">
         {/* Menu QR */}
         <Card className="p-5">
           <div className="flex items-start justify-between gap-3">
@@ -189,9 +191,9 @@ function RestaurantQRs({
               <h3 className="flex items-center gap-2 font-semibold text-gray-900">
                 <Utensils className="h-4 w-4 text-primary-600" /> Digital menu
               </h3>
-              <p className="mt-1 text-xs text-gray-500">Guests scan to see dishes, photos and prices. View only.</p>
+              <p className="mt-1 text-sm text-gray-500">Guests scan to see dishes, photos and prices. View only.</p>
             </div>
-            <label className="flex items-center gap-2 text-xs font-medium text-gray-600">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-600">
               {r.public_menu ? 'On' : 'Off'}
               <Switch
                 checked={!!r.public_menu}
@@ -203,10 +205,10 @@ function RestaurantQRs({
             </label>
           </div>
 
-          <div className={`mt-4 flex flex-col items-center gap-4 transition-opacity duration-200 sm:flex-row ${r.public_menu ? '' : 'opacity-40'}`}>
-            <QRImage text={r.menu_url} className="h-40 w-40 shrink-0 rounded-xl border p-2" />
+          <div className={`mt-4 flex flex-col items-center gap-4 transition-opacity duration-200 sm:flex-row lg:flex-col 2xl:flex-row ${r.public_menu ? '' : 'opacity-40'}`}>
+            <QRImage text={r.menu_url} className="h-40 w-40 shrink-0 rounded-xl border p-2 lg:h-44 lg:w-44" />
             <div className="w-full space-y-2">
-              <label className="block text-xs font-medium text-gray-600" htmlFor={`tagline-${slug}`}>
+              <label className="block text-sm font-medium text-gray-600" htmlFor={`tagline-${slug}`}>
                 Tagline on the menu
               </label>
               <div className="flex gap-2">
@@ -245,6 +247,12 @@ function RestaurantQRs({
           </div>
         </Card>
 
+        <p className="flex items-start gap-2 rounded-xl bg-primary-50 px-4 py-3 text-sm text-primary-800">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          QR codes are view-only. Someone who opens the link from outside cannot place an order or book a table.
+        </p>
+        </div>
+
         {/* Table cards: same view-only menu, labelled with the table */}
         <Card className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -252,7 +260,7 @@ function RestaurantQRs({
               <h3 className="flex items-center gap-2 font-semibold text-gray-900">
                 <QrCode className="h-4 w-4 text-primary-600" /> Table cards
               </h3>
-              <p className="mt-1 text-xs text-gray-500">One card per table. The menu shows the table name so guests can tell staff.</p>
+              <p className="mt-1 text-sm text-gray-500">One card per table. The menu shows the table name so guests can tell staff.</p>
             </div>
             {r.tables.length > 0 && (
               <Button
@@ -270,12 +278,7 @@ function RestaurantQRs({
             )}
           </div>
 
-          <p className="mt-3 flex items-start gap-2 rounded-lg bg-primary-50 px-3 py-2 text-xs text-primary-800">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            QR codes are view-only. Someone who opens the link from outside cannot place an order or book a table.
-          </p>
-
-          <div className={`enter-list mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto transition-opacity duration-200 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 ${r.public_menu ? '' : 'opacity-40'}`}>
+          <div className={`enter-list mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto transition-opacity lg:max-h-none lg:overflow-visible duration-200 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 ${r.public_menu ? '' : 'opacity-40'}`}>
             {r.tables.map((t) => (
               <QRTile
                 key={t.name}
@@ -299,10 +302,10 @@ function QRTile({ title, subtitle, url, file }: { title: string; subtitle: strin
   return (
     <div className="flex flex-col rounded-xl border border-border bg-white p-2.5 text-center transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-sm">
       <QRImage text={url} className="mx-auto aspect-square w-full" />
-      <p className="mt-1.5 block truncate text-sm font-semibold text-gray-900" title={title}>
+      <p className="mt-1.5 line-clamp-2 break-words text-sm font-semibold leading-5 text-gray-900" title={title}>
         {title}
       </p>
-      <p className="truncate text-xs text-gray-500" title={subtitle || undefined}>{subtitle || ' '}</p>
+      <p className="line-clamp-2 text-sm leading-5 text-gray-500" title={subtitle || undefined}>{subtitle || ' '}</p>
       <Button type="button" variant="ghost" size="sm" onClick={() => downloadQR(url, file)} className="mt-1.5 w-full text-primary-700 hover:text-primary-700">
         Download
       </Button>

@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "../lib/cn"
 
-const FADE = "1.5rem"
+const FADE = "2rem"
 
 /**
  * Horizontal scroll hint: returns a ref plus a mask style that softly fades the

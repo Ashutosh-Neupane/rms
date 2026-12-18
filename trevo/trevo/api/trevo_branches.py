@@ -251,6 +251,8 @@ def add_branch(branch_name, tables=6, copy_from=None, invoice_prefix=None, addre
 			"cost_center": cost_center,
 			"write_off_cost_center": cost_center,
 			"disabled": 0,
+			# a new branch can give a discount at payment from day one; the manager can turn it off
+			"custom_enable_discount": 1,
 		}
 	)
 	# not the default counter: a user can be the default of one counter only, and the owner has one already

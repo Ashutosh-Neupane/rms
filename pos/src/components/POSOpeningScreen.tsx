@@ -276,7 +276,7 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
       <div className="animate-dialog-in my-auto w-full max-w-2xl rounded-2xl bg-white shadow-xl">
         {/* Header */}
         <div className="border-b border-gray-100 px-5 pb-5 pt-6 sm:px-8 sm:pb-6 sm:pt-8">
-          <div className="flex items-center gap-3 mb-3">
+          <div className="flex items-center gap-3">
             <div className="rounded-xl bg-primary-50 p-2.5" aria-hidden="true">
               <Store className="h-6 w-6 text-primary-700" />
             </div>
@@ -310,26 +310,26 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
 
             <div className="flex flex-wrap gap-2">
               {context?.company && (
-                <Badge variant="secondary" size="sm">
+                <Badge variant="secondary">
                   {t('pos_opening.company')}: {context.company}
                 </Badge>
               )}
               {context?.branch && (
-                <Badge variant="secondary" size="sm">
+                <Badge variant="secondary">
                   {t('pos_opening.branch')}: {context.branch}
                 </Badge>
               )}
               {context?.restaurant && (
-                <Badge variant="secondary" size="sm">
+                <Badge variant="secondary">
                   {t('pos_opening.restaurant')}: {context.restaurant}
                 </Badge>
               )}
               {(context?.user || user?.full_name || user?.name) && (
-                <Badge variant="secondary" size="sm">
+                <Badge variant="secondary">
                   {t('pos_opening.cashier')}: {context?.user_full_name || user?.full_name || user?.name}
                 </Badge>
               )}
-              <Badge variant="secondary" size="sm">
+              <Badge variant="secondary">
                 {t('pos_opening.session_start')}: {sessionStart}
               </Badge>
             </div>
@@ -356,7 +356,7 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
               context?.selected_profile && (
                 <div className="flex items-center gap-2 text-sm">
                   <span className="text-gray-500">{t('pos_opening.pos_profile')}:</span>
-                  <Badge variant="info" size="sm">
+                  <Badge variant="info">
                     {context.selected_profile}
                   </Badge>
                 </div>

@@ -119,7 +119,7 @@ export const InstallPage: React.FC = () => {
               <div className="min-w-0">
                 <p className="font-semibold">{a.name}</p>
                 <p className="text-body text-muted-foreground">{a.hint}</p>
-                <a href={url} className="mt-1 block truncate text-caption text-primary-700 underline">{url}</a>
+                <a href={url} className="mt-1 block min-h-11 truncate py-2.5 text-sm text-primary-700 underline sm:min-h-0 sm:py-0">{url}</a>
               </div>
             </Card>
           );

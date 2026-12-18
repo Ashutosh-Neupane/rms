@@ -33,7 +33,7 @@ const POSOpeningPaymentTable = ({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-500">
+      <p className="text-sm text-gray-500">
         {t('pos_opening.opening_balance_help')}
       </p>
 
@@ -41,10 +41,10 @@ const POSOpeningPaymentTable = ({
         <table className="w-full text-sm">
           <thead className="bg-gray-50">
             <tr>
-              <th className="text-left font-medium text-gray-700 px-4 py-3">
+              <th className="text-left font-medium text-gray-700 px-3 py-3 sm:px-4">
                 {t('pos_opening.mode_of_payment')}
               </th>
-              <th className="text-right font-medium text-gray-700 px-4 py-3 w-44">
+              <th className="text-right font-medium text-gray-700 px-3 py-3 w-36 sm:w-44 sm:px-4">
                 {t('pos_opening.opening_amount')}
               </th>
             </tr>
@@ -52,10 +52,10 @@ const POSOpeningPaymentTable = ({
           <tbody className="divide-y divide-gray-100">
             {payments.map((payment) => (
               <tr key={payment.mode_of_payment}>
-                <td className="px-4 py-3 text-gray-900">
+                <td className="px-3 py-2.5 text-gray-900 sm:px-4">
                   {payment.mode_of_payment}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-2.5 sm:px-4">
                   <Input
                     type="number"
                     min="0"
@@ -74,8 +74,7 @@ const POSOpeningPaymentTable = ({
                       }
                     }}
                     disabled={disabled || readOnly}
-                    className="text-right"
-                    size="sm"
+                    className="text-right tabular-nums"
                     placeholder="0"
                   />
                 </td>
@@ -85,7 +84,7 @@ const POSOpeningPaymentTable = ({
         </table>
       </div>
 
-      <div className="flex justify-between items-center text-sm px-1">
+      <div className="flex justify-between items-center text-sm px-3 sm:px-4">
         <span className="font-medium text-gray-700">
           {t('pos_opening.total_opening_balance')}
         </span>

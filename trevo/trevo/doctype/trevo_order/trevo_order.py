@@ -2145,6 +2145,23 @@ DISCOUNT_ALLOWED_ROLES = frozenset(
 MAX_DISCOUNT_PERCENTAGE = 100
 
 
+def _check_discount_allowed(pos_profile):
+    """The profile switch and the role check shared by the percent and the amount discount."""
+    profile = frappe.get_doc("POS Profile", pos_profile)
+
+    if not profile.custom_enable_discount:
+        frappe.throw(
+            _("Discounts are not enabled for POS Profile {0}.").format(pos_profile),
+            frappe.PermissionError,
+        )
+
+    if not DISCOUNT_ALLOWED_ROLES.intersection(frappe.get_roles()):
+        frappe.throw(
+            _("You do not have permission to apply a discount on this order."),
+            frappe.PermissionError,
+        )
+
+
 def _validate_additional_discount(additional_discount, pos_profile):
     """Server-side authorization for the discount applied in make_invoice.
 
@@ -2191,10 +2208,43 @@ def _validate_additional_discount(additional_discount, pos_profile):
     return discount
 
 
+def _validate_discount_amount(discount_amount, pos_profile):
+    """Same rules as the percent discount, for a flat amount (Rs).
+
+    Returns the amount rounded to 2 decimals (0 when none). The upper limit (the
+    bill total) is checked in make_invoice once the bill's total is known.
+    """
+    if discount_amount in (None, ""):
+        return 0
+
+    try:
+        amount = flt(discount_amount)
+    except (TypeError, ValueError):
+        frappe.throw(
+            _("Invalid discount value: {0}").format(discount_amount),
+            frappe.ValidationError,
+        )
+
+    if amount != amount or amount in (float("inf"), float("-inf")):
+        frappe.throw(_("Invalid discount value: {0}").format(discount_amount), frappe.ValidationError)
+
+    if amount < 0:
+        frappe.throw(_("Discount cannot be negative."), frappe.ValidationError)
+
+    if amount == 0:
+        return 0
+
+    _check_discount_allowed(pos_profile)
+    return flt(amount, 2)
+
+
 # Method for Trevo POS
 @frappe.whitelist()
-def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, buyer_pan=None, redeem_points=None, pay_later=None):
+def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDiscount=None, table=None, invoice=None, buyer_pan=None, redeem_points=None, pay_later=None, additionalDiscountAmount=None):
     additionalDiscount = _validate_additional_discount(additionalDiscount, pos_profile)
+    additionalDiscountAmount = _validate_discount_amount(additionalDiscountAmount, pos_profile)
+    if additionalDiscount and additionalDiscountAmount:
+        frappe.throw(_("Give the discount as a percentage or as an amount, not both."), frappe.ValidationError)
 
     # Paid already (double tap, or two cashiers on one bill): say so clearly, take no money twice.
     # The row lock makes the second of two payments at the same moment wait and then see the first.
@@ -2228,11 +2278,28 @@ def make_invoice(customer, payments, cashier, pos_profile,owner, additionalDisco
             frappe.throw(_("Buyer PAN must be exactly 9 digits."))
         invoice.tax_id = buyer_pan
 
-    if additionalDiscount:
+    if additionalDiscountAmount:
+        # A flat amount comes off the bill total (before rounding), exactly as typed.
+        if invoice.custom_merged_pos_invoice or flt(invoice.get("custom_merged_total")):
+            frappe.throw(_("Use a percentage discount on a merged bill."), frappe.ValidationError)
+        invoice.additional_discount_percentage = 0
+        invoice.discount_amount = 0
+        invoice.calculate_taxes_and_totals()
+        bill_total = flt(invoice.grand_total, invoice.precision("grand_total"))
+        if additionalDiscountAmount > bill_total:
+            frappe.throw(
+                _("Discount of {0} is more than the bill total of {1}.").format(
+                    additionalDiscountAmount, bill_total
+                ),
+                frappe.ValidationError,
+            )
+        invoice.apply_discount_on = "Grand Total"
+        invoice.discount_amount = additionalDiscountAmount
+    elif additionalDiscount:
         invoice.additional_discount_percentage = additionalDiscount  # already validated and sanitised
     else:
         invoice.additional_discount_percentage = 0
-        
+
     invoice.calculate_taxes_and_totals()
 
     invoice.set("payments", [])

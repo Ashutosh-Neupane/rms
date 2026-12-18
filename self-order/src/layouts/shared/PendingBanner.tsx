@@ -20,7 +20,7 @@ export default function PendingBanner({ pending, onCancel, onDismiss }: Props) {
         <p className="mt-1 text-sm text-amber-900">
           {pending.summary} · {formatCurrency(pending.amount)}
         </p>
-        <p className="mt-1 text-xs text-amber-800">Your order goes to the kitchen as soon as the waiter accepts it. You can keep this page open.</p>
+        <p className="mt-1 text-sm text-amber-800">Your order goes to the kitchen as soon as the waiter accepts it. You can keep this page open.</p>
         <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onCancel}>
           Cancel this order
         </Button>

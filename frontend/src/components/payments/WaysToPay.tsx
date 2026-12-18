@@ -60,7 +60,7 @@ export function WaysToPay({ fonepayOn }: { fonepayOn: boolean }) {
         <li className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
           <div className="min-w-0">
             <p className="font-medium text-gray-900">Fonepay QR</p>
-            <p className="text-xs text-gray-500">QR with the exact amount; the bill settles by itself. Set up below.</p>
+            <p className="text-sm text-gray-500">QR with the exact amount; the bill settles by itself. Set up below.</p>
           </div>
           <Badge variant={data.fonepay.on ? 'success' : 'secondary'}>{data.fonepay.on ? 'On' : 'Off'}</Badge>
         </li>
@@ -68,7 +68,7 @@ export function WaysToPay({ fonepayOn }: { fonepayOn: boolean }) {
           <li key={m.name} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
             <div className="min-w-0">
               <p className="font-medium text-gray-900">{m.name}</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-gray-500">
                 {m.cash ? 'Always on. Change is given only from cash.' : HINT[m.name] ?? 'Added by you'}
                 {partly(m.tills) ? ` · on ${m.tills.join(', ')} only` : ''}
               </p>
@@ -92,7 +92,7 @@ export function WaysToPay({ fonepayOn }: { fonepayOn: boolean }) {
           <NotebookPen className="mt-0.5 h-5 w-5 shrink-0 text-gray-500" />
           <div>
             <p className="font-medium text-gray-900">Pay later (guest account)</p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-500">
               A regular guest with a name and phone may pay part or nothing now; the rest is owed. See and collect it in Guest
               accounts. Never for the walk-in guest.
             </p>

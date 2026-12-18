@@ -49,9 +49,9 @@ export const TableGrid: React.FC<ViewProps> = ({ tables, isMultiBranch, onEdit }
             </Badge>
           </div>
           <h3 className="mt-3 text-xl font-bold text-gray-900 tracking-tight">{t.table_name || t.name}</h3>
-          <p className="text-xs text-gray-500 mt-1 font-medium">{t.restaurant_room || 'Main Hall'}</p>
+          <p className="text-sm text-gray-500 mt-1 font-medium">{t.restaurant_room || 'Main Hall'}</p>
         </div>
-        <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600 font-semibold">
+        <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-sm text-gray-600 font-semibold">
           <span className="flex items-center">
             <Users className="w-3.5 h-3.5 mr-1 text-primary" />
             {t.no_of_seats || 4} Seats
@@ -74,7 +74,7 @@ export const TableList: React.FC<ViewProps> = ({ tables, onEdit }) => (
         <li key={t.name} className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">{t.table_name || t.name}</p>
-            <p className="truncate text-xs text-gray-500">
+            <p className="truncate text-sm text-gray-500">
               {t.restaurant_room || 'Main Hall'} · {t.no_of_seats || 4} seats · {t.table_shape || 'Square'}
             </p>
           </div>

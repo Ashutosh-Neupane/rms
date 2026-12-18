@@ -89,7 +89,7 @@ export const DetailsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfileForm
                 <span className={`h-4 w-4 rounded-full border-2 ${selected ? 'border-primary bg-primary ring-2 ring-inset ring-white' : 'border-gray-300'}`} />
                 {opt.title}
               </span>
-              <span className="mt-1 block text-xs text-gray-600">{opt.hint}</span>
+              <span className="mt-1 block text-sm text-gray-600">{opt.hint}</span>
             </Button>
           );
         })}
@@ -102,13 +102,13 @@ export const DetailsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfileForm
       </h4>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {([
-          { key: 'custom_enable_discount', label: 'Enable Item Discounts' },
+          { key: 'custom_enable_discount', label: 'Allow discount at payment', hint: 'The cashier can take off a percentage or an amount (Rs) when the guest pays.' },
           { key: 'custom_enable_kot_reprint', label: 'Enable KOT Reprint' },
           { key: 'custom_multiple_cashier_configuration', label: 'Enable Multiple Cashier Configuration' },
           { key: 'custom_daily_pos_close', label: 'Require Daily POS Closing' },
           { key: 'custom_edit_order_type', label: 'Enable Order Type Edit' },
           { key: 'custom_reset_order_number_daily', label: 'Reset Order Number Daily' },
-        ] satisfies Array<{ key: PosProfileFlagKey; label: string }>).map(({ key, label }) => (
+        ] satisfies Array<{ key: PosProfileFlagKey; label: string; hint?: string }>).map(({ key, label, hint }) => (
           <div key={key} className="flex items-center gap-2 p-3 rounded-lg border border-gray-100 bg-gray-50/50">
             <Switch
               id={key}
@@ -116,7 +116,10 @@ export const DetailsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfileForm
               checked={!!form[key]}
               onCheckedChange={(checked) => setProfileForm(p => ({ ...p, [key]: checked ? 1 : 0 }))}
             />
-            <label htmlFor={key} className="font-medium text-gray-700 cursor-pointer text-xs">{label}</label>
+            <div className="min-w-0">
+              <label htmlFor={key} className="font-medium text-gray-700 cursor-pointer text-sm">{label}</label>
+              {hint && <p className="mt-0.5 text-sm text-gray-500">{hint}</p>}
+            </div>
           </div>
         ))}
       </div>
@@ -171,7 +174,7 @@ export const PrintSettingsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfi
       </h4>
       <div className="space-y-4">
 
-        <div className="p-4 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-3">
+        <div className="p-4 rounded-lg bg-gray-50 border border-gray-200 text-sm space-y-3">
           <div className="flex items-center justify-between">
             <span className="font-bold text-gray-900 flex items-center gap-1.5">
               <Printer className="w-4 h-4 text-primary" />
@@ -217,7 +220,7 @@ export const UsersPaymentsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfi
                 placeholder="Select staff"
               />
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-gray-600">
+            <div className="flex items-center gap-1.5 text-sm text-gray-600">
               <Switch
                 disabled={!isEditMode}
                 checked={row.default === 1}
@@ -245,7 +248,7 @@ export const UsersPaymentsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfi
           type="button"
           size="sm"
           variant="outline"
-          className="text-primary border-primary/20 hover:bg-primary/5 text-xs flex items-center gap-1"
+          className="text-primary border-primary/20 hover:bg-primary/5 text-sm flex items-center gap-1"
           onClick={() => setProfileForm({...form, applicable_for_users: [...(form.applicable_for_users || []), {user:'', default:0}]})}
         >
           <Plus className="w-3.5 h-3.5" />
@@ -279,7 +282,7 @@ export const UsersPaymentsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfi
                 placeholder="Select Payment Mode"
               />
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-gray-600">
+            <div className="flex items-center gap-1.5 text-sm text-gray-600">
               <Switch
                 disabled={!isEditMode}
                 checked={row.default === 1}
@@ -307,7 +310,7 @@ export const UsersPaymentsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfi
           type="button"
           size="sm"
           variant="outline"
-          className="text-primary border-primary/20 hover:bg-primary/5 text-xs flex items-center gap-1"
+          className="text-primary border-primary/20 hover:bg-primary/5 text-sm flex items-center gap-1"
           onClick={() => setProfileForm({...form, payments: [...(form.payments || []), {mode_of_payment:'', default:0}]})}
         >
           <Plus className="w-3.5 h-3.5" />

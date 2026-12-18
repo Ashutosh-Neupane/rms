@@ -462,12 +462,26 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
       .sort((a, b) => a.at - b.at || a.k.name.localeCompare(b.k.name));
   }, [kots, filter, activeCourse]);
 
+  const tv = density === 'tv';
+  const boardCols = useBoardColumns(tv);
+  // Masonry: each ticket goes under the shortest column, so short and long tickets sit together without gaps.
+  const columns = useMemo(() => {
+    const cols: (typeof visible)[] = Array.from({ length: boardCols }, () => []);
+    const heights = new Array<number>(boardCols).fill(0);
+    for (const v of visible) {
+      let at = 0;
+      for (let i = 1; i < boardCols; i++) if (heights[i] < heights[at]) at = i;
+      cols[at].push(v);
+      heights[at] += ticketWeight(v.k) * (tv ? 1.3 : 1);
+    }
+    return cols;
+  }, [visible, boardCols, tv]);
+
   const avgMins = useMemo(() => {
     const vals = served.map((k) => Number(k.production_time)).filter((n) => Number.isFinite(n) && n > 0);
     return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
   }, [served]);
 
-  const tv = density === 'tv';
   // On a phone "Kitchen - Nepal Street" becomes "Kitchen": the branch is the same all day.
   const shortName = branch && production.endsWith(` - ${branch}`) ? production.slice(0, -(branch.length + 3)) : production;
   const title = (
@@ -575,30 +589,34 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
   const toolbar = (
     <>
     <div className="shrink-0 border-b border-gray-200 bg-white px-3 py-2.5 lg:px-5">
-      <ScrollFade as="nav" className="items-center gap-2" aria-label="Filters">
+      <nav aria-label="Filters" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <SegmentedControl
           size="sm"
-          className="shrink-0 overflow-visible"
+          className="self-start sm:shrink-0"
+          itemClassName="px-3 sm:px-4"
           aria-label="Show tickets"
           value={filter}
           onValueChange={setFilter}
           options={filterOptions}
         />
-        {courses.length > 0 && <span className="mx-1 h-6 w-px shrink-0 bg-gray-200" aria-hidden />}
-        {courses.map((c) => (
-          <Button
-            size="sm"
-            type="button"
-            variant={activeCourse === c ? 'default' : 'outline'}
-            key={c}
-            onClick={() => setCourse(activeCourse === c ? null : c)}
-            aria-pressed={activeCourse === c}
-            className="shrink-0 rounded-full px-4"
-          >
-            {c}
-          </Button>
-        ))}
-      </ScrollFade>
+        {courses.length > 0 && (
+          <ScrollFade className="min-w-0 items-center gap-2 sm:flex-1 sm:border-s sm:border-gray-200 sm:ps-3">
+            {courses.map((c) => (
+              <Button
+                size="sm"
+                type="button"
+                variant={activeCourse === c ? 'default' : 'outline'}
+                key={c}
+                onClick={() => setCourse(activeCourse === c ? null : c)}
+                aria-pressed={activeCourse === c}
+                className="shrink-0 rounded-full px-4"
+              >
+                {c}
+              </Button>
+            ))}
+          </ScrollFade>
+        )}
+      </nav>
     </div>
       {delayBanner && (
         <div className="flex items-center justify-between shrink-0 bg-red-600 px-4 py-1 text-sm font-semibold text-white">
@@ -660,33 +678,32 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
             text={`New orders for ${production} appear here by themselves.`}
           />
         ) : (
-          <div
-            className={cn(
-              'grid items-start gap-3 lg:gap-4',
-              tv ? 'grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
-            )}
-          >
-            {visible.map(({ k, at }) => (
-              <TicketCard
-                key={k.name}
-                kot={k}
-                now={now}
-                startedAt={at}
-                alertMs={alertMins * 60000}
-                dailyNo={dailyNo}
-                density={density}
-                branch={branch}
-                course={activeCourse}
-                busy={busy === k.name}
-                isStarted={startedNames.has(k.name) || Boolean(k.start_time_prep)}
-                fresh={fresh.has(k.name)}
-                onStart={start}
-                strikes={strikes}
-                onStrike={toggleStrike}
-                onDone={done}
-                steps={steps}
-                onAdvance={advance}
-              />
+          <div className="flex items-start gap-3 lg:gap-4">
+            {columns.map((col, ci) => (
+              <div key={ci} className="flex min-w-0 flex-1 flex-col gap-3 lg:gap-4">
+                {col.map(({ k, at }) => (
+                  <TicketCard
+                    key={k.name}
+                    kot={k}
+                    now={now}
+                    startedAt={at}
+                    alertMs={alertMins * 60000}
+                    dailyNo={dailyNo}
+                    density={density}
+                    branch={branch}
+                    course={activeCourse}
+                    busy={busy === k.name}
+                    isStarted={startedNames.has(k.name) || Boolean(k.start_time_prep)}
+                    fresh={fresh.has(k.name)}
+                    onStart={start}
+                    strikes={strikes}
+                    onStrike={toggleStrike}
+                    onDone={done}
+                    steps={steps}
+                    onAdvance={advance}
+                  />
+                ))}
+              </div>
             ))}
           </div>
         )}
@@ -726,6 +743,36 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
         </SheetContent>
       </Sheet>
     </KitchenShell>
+  );
+}
+
+/** Columns on the board: 1 on a phone, then more as the screen grows (TV mode keeps the cards wider). */
+function useBoardColumns(tv: boolean): number {
+  const pick = () => {
+    const w = typeof window === 'undefined' ? 1024 : window.innerWidth;
+    if (tv) return w >= 1536 ? 3 : w >= 1024 ? 2 : 1;
+    return w >= 1536 ? 4 : w >= 1280 ? 3 : w >= 640 ? 2 : 1;
+  };
+  const [cols, setCols] = useState(pick);
+  useEffect(() => {
+    const onResize = () => setCols(pick());
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tv]);
+  return cols;
+}
+
+/** Rough card height, enough to put each new ticket under the shortest column (oldest stay on top). */
+function ticketWeight(k: Kot): number {
+  const courses = new Set(k.kot_items.map((i) => i.course || '')).size;
+  return (
+    230 +
+    k.kot_items.length * 64 +
+    k.kot_items.filter((i) => i.comments).length * 44 +
+    (courses > 1 ? courses * 30 : 0) +
+    (k.comments ? 70 : 0)
   );
 }
 

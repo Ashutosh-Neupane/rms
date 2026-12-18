@@ -20,7 +20,7 @@ export interface KotReadyPayload {
   items?: KotReadyItem[];
 }
 
-interface KotAlert {
+export interface KotAlert {
   id: string;
   receivedAt: number;
   read: boolean;
@@ -92,6 +92,18 @@ export const clearReadyTable = (table: string) => {
 export const markAllAlertsRead = () => {
   if (!state.alerts.some((a) => !a.read)) return;
   commit({ ...state, alerts: state.alerts.map((a) => ({ ...a, read: true })) });
+};
+
+/** Take one alert away (the waiter has seen it / carried the food). */
+export const dismissAlert = (id: string) => {
+  if (!state.alerts.some((a) => a.id === id)) return;
+  commit({ ...state, alerts: state.alerts.filter((a) => a.id !== id) });
+};
+
+/** Take away every alert of one kitchen ticket (the same ticket can ring more than once). */
+export const dismissAlertsForKot = (kot: string) => {
+  if (!state.alerts.some((a) => a.payload.kot === kot)) return;
+  commit({ ...state, alerts: state.alerts.filter((a) => a.payload.kot !== kot) });
 };
 
 export const clearAlerts = () => commit({ alerts: [], readyTables: {} });

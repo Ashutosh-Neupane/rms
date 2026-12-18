@@ -1,6 +1,9 @@
-import { AlertTriangle, ClipboardCheck, Info } from 'lucide-react';
-import { Button } from '@trevo/ui';
+import { useState } from 'react';
+import { AlertTriangle, ChevronDown, ClipboardCheck, Info } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Button, cn } from '@trevo/ui';
 import type { StockData } from '../../services/stock';
+import { useIsPhone } from '../reports/useIsPhone';
 
 interface Props {
   stock: StockData;
@@ -10,28 +13,100 @@ interface Props {
   onRetry: () => void;
 }
 
+interface NoticeProps {
+  tone: 'blue' | 'amber';
+  role: 'status' | 'alert';
+  icon: LucideIcon;
+  /** The first sentence: always shown. */
+  lead: string;
+  /** The rest of the message. On phones it hides behind a "Details" button; elsewhere it is shown. */
+  more?: string;
+  action: string;
+  onAction: () => void;
+}
+
+const TONES = {
+  blue: 'border-blue-200 bg-blue-50 text-blue-900',
+  amber: 'border-amber-200 bg-amber-50 text-amber-900',
+};
+
+/** One banner: a short line and one button on a single row; long text folds away on phones. */
+const Notice: React.FC<NoticeProps> = ({ tone, role, icon: Icon, lead, more, action, onAction }) => {
+  const phone = useIsPhone();
+  const [open, setOpen] = useState(false);
+  const folded = phone && !!more;
+  return (
+    <div role={role} className={cn('enter-fade rounded-xl border px-3 py-2 text-sm sm:px-4 sm:py-3', TONES[tone])}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-1 items-start gap-2.5">
+          <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {lead}
+            {!folded && more ? ` ${more}` : ''}
+          </span>
+        </span>
+        <Button variant="outline" size="sm" className="shrink-0" onClick={onAction}>
+          {action}
+        </Button>
+      </div>
+      {folded && (
+        <>
+          <Button
+            type="button"
+            variant="plain"
+            size="auto"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="-mb-1 mt-0.5 min-h-11 justify-start gap-1 rounded-md pe-2 font-medium underline-offset-2 hover:underline"
+          >
+            Details
+            <ChevronDown aria-hidden="true" className={cn('h-4 w-4 transition-transform duration-[180ms] ease-out motion-reduce:transition-none', open && 'rotate-180')} />
+          </Button>
+          <div className={cn('grid transition-[grid-template-rows,opacity] duration-[180ms] ease-out motion-reduce:transition-none', open ? 'grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0')}>
+            <p className="overflow-hidden">{more}</p>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
 /** Banners above the stock tabs: day-end count due, example prices, bills that did not reduce stock. */
 export const StockNotices: React.FC<Props> = ({ stock, hasBought, onCount, onSample, onRetry }) => (
   <>
     {stock.day_end_check && !stock.counted_today && hasBought && (
-      <div role="status" className="enter-fade flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-        <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5"><ClipboardCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>Day-end count not done today. Count the shelf at closing and Trevo shows what went missing.</span></span>
-        <Button variant="outline" size="sm" onClick={onCount}>Count now</Button>
-      </div>
+      <Notice
+        tone="blue"
+        role="status"
+        icon={ClipboardCheck}
+        lead="Day-end count not done today."
+        more="Count the shelf at closing and Trevo shows what went missing."
+        action="Count now"
+        onAction={onCount}
+      />
     )}
 
     {stock.sample_prices && (
-      <div role="status" className="enter-fade flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5"><Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>The ingredient prices are examples from the sample restaurant. Open an ingredient and type your real price before you trust cost and profit.</span></span>
-        <Button variant="outline" size="sm" onClick={onSample}>Sample restaurant</Button>
-      </div>
+      <Notice
+        tone="amber"
+        role="status"
+        icon={Info}
+        lead="The ingredient prices are examples from the sample restaurant."
+        more="Open an ingredient and type your real price before you trust cost and profit."
+        action="Sample restaurant"
+        onAction={onSample}
+      />
     )}
 
     {!!stock.pending_bills && (
-      <div role="alert" className="enter-fade flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <span className="flex min-w-0 flex-1 basis-64 items-start gap-2.5"><AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>{stock.pending_bills} paid bill(s) have not reduced stock yet.</span></span>
-        <Button variant="outline" size="sm" onClick={onRetry}>Update stock now</Button>
-      </div>
+      <Notice
+        tone="amber"
+        role="alert"
+        icon={AlertTriangle}
+        lead={`${stock.pending_bills} paid bill(s) have not reduced stock yet.`}
+        action="Update stock now"
+        onAction={onRetry}
+      />
     )}
   </>
 );

@@ -36,7 +36,7 @@ const DELTA_STYLE = {
 function Figure({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
   return (
     <div className={cn('bg-card px-4 py-3.5 sm:px-5', className)}>
-      <dt className="text-caption text-muted-foreground">{label}</dt>
+      <dt className="text-body text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-heading tabular-nums text-foreground">{value}</dd>
     </div>
   );
@@ -71,10 +71,10 @@ const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }) => {
       className="enter-fade grid overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]"
     >
       <div className="border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-e">
-        <p className="text-caption text-muted-foreground">Today&apos;s sales</p>
+        <p className="text-body text-muted-foreground">Today&apos;s sales</p>
         <p className="mt-1 text-display tabular-nums text-foreground">{formatCurrency(settle(sales, salesTarget))}</p>
         {delta && Delta ? (
-          <p className={cn('mt-1.5 flex items-center gap-1 text-caption font-medium', DELTA_STYLE[delta.direction].tone)}>
+          <p className={cn('mt-1.5 flex items-center gap-1 text-body font-medium', DELTA_STYLE[delta.direction].tone)}>
             <Delta className="h-3.5 w-3.5" aria-hidden="true" />
             {delta.value}
             <span className="font-normal text-muted-foreground">{delta.hint}</span>

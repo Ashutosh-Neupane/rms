@@ -79,7 +79,7 @@ export default function PublicMenu() {
         courses={data.courses.map((c) => c.name)}
         courseIcons={Object.fromEntries(data.courses.map((c) => [c.name, c.icon]))}
       />
-      <footer className="mt-10 px-4 text-center text-xs text-muted-foreground">
+      <footer className="mt-10 px-4 text-center text-sm text-muted-foreground">
         {TABLE ? `To order, tell our team your table: ${TABLE}` : 'To order, please ask our team'} · Prices may include taxes as applicable
         <div className="mt-2 opacity-70">Powered by Trevo Restaurant</div>
       </footer>

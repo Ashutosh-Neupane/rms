@@ -1,6 +1,5 @@
 import React from 'react';
 import { Button, Input, SegmentedControl } from '@trevo/ui';
-import { SearchableSelect } from '../common/SearchableSelect';
 import type { CompanyOption } from './branchTypes';
 
 export interface AddBranchValues {
@@ -29,7 +28,7 @@ export const AddBranchForm: React.FC<AddBranchFormProps> = ({ addForm, setAddFor
       <label htmlFor="add-branch-name" className="block font-semibold text-gray-700 mb-1.5">Branch Name <span className="text-red-500">*</span></label>
       <Input id="add-branch-name" required value={addForm.branchName} onChange={e => setAddForm({ ...addForm, branchName: e.target.value })} placeholder="e.g. Main Branch" />
     </div>
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
       <div>
         <label htmlFor="add-tables" className="block font-semibold text-gray-700 mb-1.5">Tables</label>
         <Input id="add-tables" type="number" min={0} max={100} value={addForm.tables} onChange={e => setAddForm({ ...addForm, tables: e.target.value })} />
@@ -43,10 +42,12 @@ export const AddBranchForm: React.FC<AddBranchFormProps> = ({ addForm, setAddFor
       The new branch gets its own books (cost center), stock room, tables, menu and counter, copied from your first branch. It has no kitchen:
       everything is served from the counter. Add staff to it in Staff.
     </p>
-    <fieldset className="space-y-3 rounded-lg border border-gray-200 p-4">
+    <fieldset className="min-w-0 space-y-3 rounded-lg border border-gray-200 p-4">
       <legend className="px-1 font-semibold text-gray-700">Tax (PAN)</legend>
       <SegmentedControl
         aria-label="Company for this branch"
+        className="flex w-full"
+        itemClassName="h-auto min-h-11 flex-1 whitespace-normal px-3 py-1.5 text-center leading-tight"
         value={addForm.ownCompany ? 'own' : 'same'}
         onValueChange={(v) => setAddForm({ ...addForm, ownCompany: v === 'own' })}
         options={[

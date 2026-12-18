@@ -76,7 +76,7 @@ export const ReportAccessPage: React.FC = () => {
           <div key={row.key} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-5 py-4">
             <div>
               <p className="font-medium text-gray-900">{row.title}</p>
-              <p className="text-xs text-gray-500">{row.hint}</p>
+              <p className="text-sm text-gray-500">{row.hint}</p>
             </div>
             <span className="w-16 text-center text-xs font-medium text-primary-700">Always</span>
             <div className="flex w-16 justify-center">

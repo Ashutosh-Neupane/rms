@@ -41,7 +41,7 @@ export const IngredientList: React.FC<IngredientListProps> = ({ stock, ingredien
             <Button variant="plain" size="auto" className={rowClass} onClick={() => onOpen(i.item)}>
               <span className="min-w-0">
                 <span className="block truncate font-semibold text-gray-900">{i.name}</span>
-                <span className="block text-xs text-gray-500">
+                <span className="block text-sm text-gray-500">
                   {i.cost ? `${formatCurrency(i.cost * UNIT_SIZE[i.unit])} per ${BIG_UNIT[i.unit]}` : 'No price yet'} · {i.used_in ? `in ${i.used_in} recipe${i.used_in > 1 ? 's' : ''}` : 'not used yet'}
                 </span>
               </span>
@@ -84,7 +84,7 @@ export const RecipeList: React.FC<RecipeListProps> = ({ dishes, shown, onOpen })
                   <ItemThumb src={d.image} courseName={d.course ?? undefined} className="h-11 w-11 shrink-0 rounded-lg" />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-gray-900">{d.name}</span>
-                    <span className="block text-xs text-gray-500">
+                    <span className="block text-sm text-gray-500">
                       Sells for {formatCurrency(d.price)}{d.ingredients ? ` · ${d.ingredients} ingredient${d.ingredients > 1 ? 's' : ''}` : ''}
                     </span>
                   </span>
@@ -93,11 +93,11 @@ export const RecipeList: React.FC<RecipeListProps> = ({ dishes, shown, onOpen })
                   {!d.ingredients ? (
                     <span className="text-sm font-semibold text-primary-700">Add recipe</span>
                   ) : d.cost === null ? (
-                    <span className="text-xs text-amber-700">Price missing</span>
+                    <span className="text-sm text-amber-700">Price missing</span>
                   ) : (
                     <>
                       <span className="block font-bold tabular-nums text-gray-900">{formatCurrency(d.cost)}</span>
-                      <span className={cn('block text-xs', (percent ?? 0) > 40 ? 'text-amber-700' : 'text-gray-500')}>{percent}% food cost</span>
+                      <span className={cn('block text-sm', (percent ?? 0) > 40 ? 'text-amber-700' : 'text-gray-500')}>{percent}% food cost</span>
                     </>
                   )}
                 </span>

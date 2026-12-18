@@ -83,6 +83,8 @@ export interface DialogProps
    * false for blocking gates (e.g. ChecklistGateDialog) that must not be
    * dismissible via Escape. */
   closeOnEscape?: boolean
+  /** Where focus goes when the dialog opens; call `event.preventDefault()` to keep Radix from focusing the first control. */
+  onOpenAutoFocus?: (event: Event) => void
 }
 
 const DialogTitleContext = React.createContext<string | undefined>(undefined)
@@ -95,7 +97,7 @@ const DialogTitleContext = React.createContext<string | undefined>(undefined)
  */
 const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(
   (
-    { className, variant, open = false, onOpenChange, closeOnEscape = true, children, onClick, ...props },
+    { className, variant, open = false, onOpenChange, closeOnEscape = true, onOpenAutoFocus, children, onClick, ...props },
     ref
   ) => {
     const titleId = React.useId()
@@ -111,6 +113,7 @@ const Dialog = React.forwardRef<HTMLDivElement, DialogProps>(
             aria-labelledby={titleId}
             aria-describedby={undefined}
             {...props}
+            onOpenAutoFocus={onOpenAutoFocus}
             className={cn(dialogVariants({ variant }), "outline-none", className)}
             onEscapeKeyDown={(event) => {
               if (!closeOnEscape) event.preventDefault()

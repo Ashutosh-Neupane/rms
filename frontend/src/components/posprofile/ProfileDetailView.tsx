@@ -36,8 +36,8 @@ export const ProfileDetailView: React.FC<ProfileDetailViewProps> = ({ profile, f
         </Button>
         <div aria-hidden="true" className="h-5 w-px shrink-0 bg-gray-200" />
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold text-gray-900">Billing counter: {profile.name}</h1>
-          <p className="truncate text-xs text-gray-500">
+          <h1 className="text-lg font-bold leading-tight text-gray-900 max-sm:line-clamp-2 sm:truncate">Billing counter: {profile.name}</h1>
+          <p className="text-sm text-gray-500 sm:truncate">
             Company: {profile.company || 'Restaurant'} &bull; Branch: {profile.branch || 'Main Branch'}
           </p>
         </div>

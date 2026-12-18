@@ -102,7 +102,7 @@ export const createEmptyProfileForm = (): PosProfileForm => ({
   print_format: '',
   custom_estimate_print_format: '',
   custom_kot_print_format: '',
-  custom_enable_discount: 0,
+  custom_enable_discount: 1,
   custom_enable_kot_reprint: 0,
   custom_multiple_cashier_configuration: 0,
   custom_daily_pos_close: 0,

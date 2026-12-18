@@ -20,7 +20,7 @@ import {
 // Phones: three equal tiles (icon over label) in one row; wider screens: a row of small buttons.
 const launch = cn(
   buttonVariants({ variant: 'outline', size: 'sm' }),
-  'h-auto min-h-14 flex-col gap-1 whitespace-normal px-2 py-2 text-center text-xs leading-tight sm:whitespace-nowrap sm:h-9 sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-0 sm:text-sm',
+  'h-auto min-h-14 flex-col gap-1 whitespace-normal px-2 py-2 text-center text-sm leading-tight sm:whitespace-nowrap sm:h-9 sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-0 sm:text-sm',
 );
 
 export const DashboardPage: React.FC = () => {

@@ -226,7 +226,7 @@ function OfferForm({
       title={start.name ? 'Change offer' : kindLabel}
       footer={
         <div className="flex items-center justify-end gap-3">
-          {problem && <p className="me-auto text-xs text-gray-500">{problem}</p>}
+          {problem && <p className="me-auto text-sm text-gray-500">{problem}</p>}
           <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="button" onClick={save} disabled={saving || Boolean(problem)}>{saving ? 'Saving…' : 'Save offer'}</Button>
         </div>
@@ -291,7 +291,7 @@ function OfferForm({
         )}
 
         {f.kind === 'bill_percent' && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">While this offer applies, it sets the bill's discount; a cashier's own discount on the same bill is replaced.</p>
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">While this offer applies, it sets the bill's discount; a cashier's own discount on the same bill is replaced.</p>
         )}
 
         <section className="space-y-3 rounded-xl border border-gray-200 p-4">
@@ -477,14 +477,14 @@ export function OffersPage() {
                 {describe(offer, name)}
                 {offer.min_qty > 1 && !FREE.includes(offer.kind) ? `, for ${offer.min_qty} or more` : ''}
               </p>
-              <p className="text-xs text-gray-500">{when(offer)}</p>
+              <p className="text-sm text-gray-500">{when(offer)}</p>
               {offer.coupon && (
-                <p className="text-xs font-semibold text-gray-700">
+                <p className="text-sm font-semibold text-gray-700">
                   Code <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono">{offer.coupon}</span> · used {offer.coupon_used}
                   {offer.coupon_uses ? ` of ${offer.coupon_uses}` : ' times'}
                 </p>
               )}
-              {offer.dishes.length > 0 && <p className="truncate text-xs text-gray-500">{offer.dishes.map(name).join(', ')}</p>}
+              {offer.dishes.length > 0 && <p className="truncate text-sm text-gray-500">{offer.dishes.map(name).join(', ')}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Switch checked={offer.active} disabled={busy === offer.name} onCheckedChange={(v: boolean) => void setActive(offer, v)} aria-label={`${offer.title} on`} />

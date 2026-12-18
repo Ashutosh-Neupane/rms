@@ -40,7 +40,7 @@ const TopDishes: React.FC<Props> = ({ items, loading }) => {
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                     <div className="enter-bar h-full rounded-full bg-primary" style={{ width: `${(item.amount / max) * 100}%` }} />
                   </div>
-                  <span className="w-14 shrink-0 text-end text-caption text-muted-foreground tabular-nums">{item.qty} sold</span>
+                  <span className="w-14 shrink-0 text-end text-body text-muted-foreground tabular-nums">{item.qty} sold</span>
                 </div>
               </li>
             ))}

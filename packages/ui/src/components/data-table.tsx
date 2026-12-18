@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Download } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import { cn } from "../lib/cn";
 import { Button } from "./button";
 import { SkeletonRows } from "./skeleton";
@@ -48,6 +48,92 @@ function downloadCsv(name: string, content: string) {
   a.download = `${name}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+interface PhoneField {
+  key: string;
+  header: string;
+  value: React.ReactNode;
+}
+
+/**
+ * One row as a phone card. When some columns are folded, a small chevron button sits at the end of
+ * the title line (44px tap target, no extra row); the folded part slides open in 180ms.
+ */
+function PhoneCard({
+  title,
+  summary,
+  shown,
+  folded,
+}: {
+  title: React.ReactNode;
+  summary?: { header: string; value: React.ReactNode };
+  shown: PhoneField[];
+  folded: PhoneField[];
+}) {
+  const [open, setOpen] = React.useState(false);
+  const panelId = React.useId();
+  return (
+    <li className="px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 text-body font-semibold text-foreground">{title}</div>
+        <div className="flex shrink-0 items-center gap-1">
+          {summary && (
+            <div className="text-end text-body font-semibold tabular-nums text-foreground">
+              <span className="sr-only">{summary.header}: </span>
+              {summary.value}
+            </div>
+          )}
+          {folded.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              aria-label={open ? "Less" : "More"}
+              onClick={() => setOpen((v) => !v)}
+              className="-my-3 -me-3 inline-flex h-11 w-11 items-center justify-center rounded-lg text-primary-700 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronDown
+                aria-hidden="true"
+                className={cn("h-5 w-5 transition-transform duration-[180ms] ease-out motion-reduce:transition-none", open && "rotate-180")}
+              />
+            </button>
+          )}
+        </div>
+      </div>
+      {shown.length > 0 && (
+        <div className="mt-1.5 space-y-1.5">
+          {shown.map((f) => (
+            <div key={f.key} className="flex items-baseline justify-between gap-3 text-body">
+              <span className="text-muted-foreground">{f.header}</span>
+              <span className="text-end font-medium tabular-nums text-foreground">{f.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {folded.length > 0 && (
+        <div
+          id={panelId}
+          aria-hidden={!open}
+          className={cn(
+            "grid transition-[grid-template-rows,opacity,visibility] duration-[180ms] ease-out motion-reduce:transition-none",
+            open ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
+          )}
+        >
+          <div className="overflow-hidden">
+            <div className="space-y-1.5 pt-1.5">
+              {folded.map((f) => (
+                <div key={f.key} className="flex items-baseline justify-between gap-3 text-body">
+                  <span className="text-muted-foreground">{f.header}</span>
+                  <span className="text-end font-medium tabular-nums text-foreground">{f.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </li>
+  );
 }
 
 /**
@@ -99,41 +185,13 @@ export function DataTable<T>({
             {/* Phones: one card per row */}
             <ul className="divide-y divide-border sm:hidden">
               {rows.map((row, rowIndex) => (
-                <li key={rowIndex} className="space-y-1.5 px-4 py-3">
-                  {first && (
-                    <div className="flex items-baseline justify-between gap-3">
-                      <div className="min-w-0 text-body font-semibold text-foreground">{renderCell(first, row)}</div>
-                      {summary && (
-                        <div className="shrink-0 text-end text-body font-semibold tabular-nums text-foreground">
-                          <span className="sr-only">{summary.header}: </span>
-                          {renderCell(summary, row)}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {shown.map((column) => (
-                    <div key={column.key} className="flex items-baseline justify-between gap-3 text-caption">
-                      <span className="text-muted-foreground">{column.header}</span>
-                      <span className="text-end font-medium tabular-nums text-foreground">{renderCell(column, row)}</span>
-                    </div>
-                  ))}
-                  {folded.length > 0 && (
-                    <details className="group/more text-caption">
-                      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1 font-medium text-primary-700 [&::-webkit-details-marker]:hidden">
-                        <span className="group-open/more:hidden">More</span>
-                        <span className="hidden group-open/more:inline">Less</span>
-                      </summary>
-                      <div className="space-y-1.5 pb-1">
-                        {folded.map((column) => (
-                          <div key={column.key} className="flex items-baseline justify-between gap-3">
-                            <span className="text-muted-foreground">{column.header}</span>
-                            <span className="text-end font-medium tabular-nums text-foreground">{renderCell(column, row)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                </li>
+                <PhoneCard
+                  key={rowIndex}
+                  title={first ? renderCell(first, row) : null}
+                  summary={summary ? { header: summary.header, value: renderCell(summary, row) } : undefined}
+                  shown={shown.map((column) => ({ key: column.key, header: column.header, value: renderCell(column, row) }))}
+                  folded={folded.map((column) => ({ key: column.key, header: column.header, value: renderCell(column, row) }))}
+                />
               ))}
             </ul>
 

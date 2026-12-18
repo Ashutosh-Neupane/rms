@@ -142,18 +142,18 @@ const POSOpeningDialog = ({
   const config = stateConfig[state];
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4 shadow-xl">
+    <div className="animate-overlay-in fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4">
+      <div className="animate-dialog-in my-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-xl sm:p-8">
         <div className="text-center">
           <div
-            className={`mx-auto flex items-center justify-center h-16 w-16 rounded-full mb-6 ${config.iconBg}`}
+            className={`mx-auto flex items-center justify-center h-16 w-16 rounded-full mb-5 sm:mb-6 ${config.iconBg}`}
           >
             {config.icon}
           </div>
 
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">{config.title}</h2>
+          <h2 className="mb-3 text-balance text-xl font-bold text-gray-900 sm:mb-4 sm:text-2xl">{config.title}</h2>
 
-          <p className="text-gray-600 mb-8 text-lg">{config.description}</p>
+          <p className="mb-6 text-base text-gray-600 sm:mb-8 sm:text-lg">{config.description}</p>
 
           <div className="space-y-3">
             {config.primaryAction && (

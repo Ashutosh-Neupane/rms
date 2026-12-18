@@ -116,7 +116,7 @@ const Header = () => {
               ref={searchInputRef}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="h-10 rounded-lg border-gray-200 bg-gray-50 ps-9 pe-3 text-sm md:pe-14 shadow-none hover:bg-gray-100 focus-visible:bg-white"
+              className="h-10 [@media(pointer:coarse)]:h-11 rounded-lg border-gray-200 bg-gray-50 ps-9 pe-3 text-sm md:pe-14 shadow-none hover:bg-gray-100 focus-visible:bg-white"
               value={searchValue}
               onChange={searchOnChange}
             />

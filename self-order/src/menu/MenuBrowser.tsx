@@ -170,7 +170,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                 { value: 'veg', label: 'Veg' },
                 { value: 'nonveg', label: 'Non-veg' },
               ]}
-              itemClassName="min-w-11 flex-1 rounded-lg px-3 text-xs sm:flex-none"
+              itemClassName="min-w-11 flex-1 rounded-lg px-3 text-sm sm:flex-none"
             />
           )}
         </div>
@@ -254,13 +254,13 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                   <p className="mt-1 break-words font-medium leading-snug text-gray-900">{d.name}</p>
                   <Price dish={d} className="mt-0.5 text-sm font-semibold text-primary-700" />
                   {d.variants && d.variants.length > 0 && (
-                    <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{d.variants.map((v) => v.name).join(' · ')}</p>
+                    <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{d.variants.map((v) => v.name).join(' · ')}</p>
                   )}
                   {showDescriptions && d.description && (
-                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{d.description}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{d.description}</p>
                   )}
                   {d.prep_time && (
-                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                    <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
                       <Clock className="h-3 w-3" /> {d.prep_time} min
                     </p>
                   )}
@@ -290,7 +290,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                 <div>
                   <div className="flex items-center gap-2">
                     <FoodMark type={open.food_type} />
-                    {open.food_type && <span className="text-xs text-muted-foreground">{open.food_type}</span>}
+                    {open.food_type && <span className="text-sm text-muted-foreground">{open.food_type}</span>}
                   </div>
                   <DialogTitle className="mt-1 font-display text-xl font-semibold">{open.name}</DialogTitle>
                 </div>
@@ -314,7 +314,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                 <p className="mt-2 text-lg font-semibold text-primary">{formatCurrency(open.rate)}</p>
               )}
               {showDescriptions && open.description && <p className="mt-2 text-sm text-muted-foreground">{open.description}</p>}
-              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+              <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 <span className="rounded-full bg-muted px-2.5 py-1">{open.course}</span>
                 {open.prep_time && <span className="rounded-full bg-muted px-2.5 py-1">Ready in about {open.prep_time} min</span>}
                 {open.special ? <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">Chef's special</span> : null}

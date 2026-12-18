@@ -38,7 +38,7 @@ const ClosingPaymentList = ({ payments, counted, disabled, onChange }: ClosingPa
               <span className="font-medium tabular-nums text-gray-900">{formatCurrency(row.expected_amount)}</span>
             </p>
             {row.opening_amount > 0 && (
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-gray-500">
                 {t('pos_closing.includes_opening', { amount: formatCurrency(row.opening_amount) })}
               </p>
             )}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@trevo/core';
-import { Receipt, Wallet, Percent, Sigma, Equal, BadgePercent } from 'lucide-react';
+import { Receipt, ReceiptText, Wallet, Percent, Sigma, Equal, BadgePercent } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
 import { ReportBarItem } from '../../components/reports/ReportBar';
 import { DatePicker } from '../../components/setup/DatePicker';
+import { EmptyState } from '@trevo/ui';
 import { ReportError, ReportLoading, ReportStat } from '../../components/reports/ReportStates';
 
 interface TodaySalesData {
@@ -23,7 +24,16 @@ interface TodaySalesData {
 
 const REFRESH_INTERVAL_MS = 15000;
 
-const TodayStats: React.FC<{ data: TodaySalesData }> = ({ data }) => (
+const TodayStats: React.FC<{ data: TodaySalesData; isToday: boolean }> = ({ data, isToday }) => (
+  <div className="space-y-4">
+    {data.total_invoices === 0 && data.grand_total === 0 && (
+      <EmptyState
+        className="enter-fade py-8"
+        icon={<ReceiptText />}
+        title={isToday ? 'No bills yet today' : 'No bills on this day'}
+        text={isToday ? 'Paid bills show up here as soon as the first one is settled. This page refreshes by itself.' : 'Pick another date to see a busier day.'}
+      />
+    )}
     <div className="enter-list grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
       <ReportStat label="Total Invoices" value={data.total_invoices} icon={<Receipt className="w-4 h-4" />} />
       <ReportStat
@@ -63,6 +73,7 @@ const TodayStats: React.FC<{ data: TodaySalesData }> = ({ data }) => (
         }
       />
     </div>
+  </div>
 );
 
 const TodayHeader: React.FC<{ data: TodaySalesData | null; date: string; onDate: (date: string) => void; showAllBranches: boolean }> = ({ data, date, onDate, showAllBranches }) => (
@@ -83,7 +94,7 @@ const TodayHeader: React.FC<{ data: TodaySalesData | null; date: string; onDate:
         className="w-36"
       />
       {data && (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           Updated {new Date(data.last_updated_at).toLocaleTimeString()}
         </span>
       )}
@@ -133,7 +144,7 @@ export function TodaysSales() {
       {error && <ReportError message={error} />}
 
       {isLoading && !data && <ReportLoading cards={7} chart={false} />}
-      {data && <TodayStats data={data} />}
+      {data && <TodayStats data={data} isToday={date === toApiDate(new Date())} />}
     </div>
   );
 }

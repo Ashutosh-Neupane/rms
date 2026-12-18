@@ -133,7 +133,7 @@ function Tile({ s, tone }: { s: SettingLink; tone: string }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium text-foreground">{s.title}</span>
-        <span className="block text-caption text-muted-foreground">{s.hint}</span>
+        <span className="block text-body text-muted-foreground">{s.hint}</span>
       </span>
       {s.desk ? (
         <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -170,7 +170,7 @@ function Section({ group }: { group: SettingGroup }) {
         <h2 id={`settings-${group.title}`} className="text-base font-semibold text-foreground">
           {group.title}
         </h2>
-        <p className="text-caption text-muted-foreground">{group.text}</p>
+        <p className="text-body text-muted-foreground">{group.text}</p>
       </div>
       <div className={TILE_GRID}>
         {group.items.map((s) => (

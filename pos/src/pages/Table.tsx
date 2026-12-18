@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Layout, Square } from 'lucide-react';
 import { Button, cn, ScrollFade, SegmentedControl } from '@trevo/ui';
 import { markDelivered, useWaitingDelivery } from '../lib/kot-delivery';
+import { dismissAlertsForKot } from '../lib/kot-alerts';
 import { setTableOpenForGuests, useGuestOrders } from '../lib/guest-orders';
 import GuestOrdersPanel from '../components/GuestOrdersPanel';
 import { usePOSStore } from '../store/pos-store';
@@ -654,7 +655,12 @@ const TableView = () => {
         order={order}
         now={now}
         ready={readyTables.has(table.name)}
-        onDelivered={() => waitingKots.filter((k) => k.table === table.name).forEach((k) => void markDelivered(k.kot))}
+        onDelivered={() =>
+          waitingKots.filter((k) => k.table === table.name).forEach((k) => {
+            void markDelivered(k.kot);
+            dismissAlertsForKot(k.kot); // its alert in the bell goes too
+          })
+        }
         longRunning={mins !== null && mins >= 60}
         highlighted={highlighted.has(table.name)}
         isReserved={isReservedLock}
@@ -752,7 +758,7 @@ const TableView = () => {
     <div className="flex flex-col h-full">
       <GuestOrdersPanel />
       {/* Header: room tabs (only when several), status filter, legend */}
-      <div className="border-b border-gray-200 bg-white px-4 py-3">
+      <div className="border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {loadingRooms && <Spinner message="Loading rooms..." />}
           {!loadingRooms && !hasRooms && (
@@ -762,7 +768,7 @@ const TableView = () => {
             </div>
           )}
           {rooms.length > 1 && (
-            <ScrollFade className="w-full gap-2 px-1 py-1 md:w-auto" role="tablist" aria-label="Rooms">
+            <ScrollFade className="-ms-1 w-full gap-2 px-1 py-1 md:w-auto" role="tablist" aria-label="Rooms">
               {rooms.map((room) => (
                 <Button size="sm" variant={selectedRoom === room.name ? 'default' : 'outline'}
                   key={room.name}
@@ -770,9 +776,10 @@ const TableView = () => {
                   role="tab"
                   aria-selected={selectedRoom === room.name}
                   onClick={() => handleRoomChange(room.name)}
+                  title={room.name}
                   className="shrink-0 gap-2 rounded-full px-4"
                 >
-                  {room.name}
+                  <span className="max-w-[8.5rem] truncate sm:max-w-[16rem]">{room.name}</span>
                   {typeof roomCounts[room.name] === 'number' && (
                     <span className={cn('min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums', selectedRoom === room.name ? 'bg-white/20' : 'bg-gray-100')}>
                       {roomCounts[room.name]}
@@ -786,6 +793,7 @@ const TableView = () => {
             <SegmentedControl
               size="sm"
               className="min-w-0"
+              itemClassName="px-2.5 sm:px-3.5"
               aria-label="Filter tables by status"
               value={statusFilter}
               onValueChange={setStatusFilter}
@@ -799,7 +807,7 @@ const TableView = () => {
             <Button variant="outline" size="sm"
               type="button"
               onClick={handleLayoutView}
-              className="gap-2"
+              className="gap-2 [@media(pointer:coarse)]:min-w-11"
             >
               <Layout className="h-4 w-4" />
               <span className="hidden sm:inline">{t('tables.layout_view')}</span>

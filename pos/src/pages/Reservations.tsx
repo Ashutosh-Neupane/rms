@@ -417,7 +417,7 @@ export default function Reservations() {
 
         {/* Right side: Room Filter -> Table Filter -> Date Selector -> View Mode Switcher */}
         <div className="flex w-full flex-wrap items-center gap-2 sm:gap-3 lg:w-auto">
-          <div className="min-w-0 flex-1 sm:w-40 sm:flex-none">
+          <div className="min-w-[8.5rem] flex-1 sm:w-40 sm:flex-none">
             <SearchableSelect
               id="room-filter"
               value={selectedRoom}
@@ -431,7 +431,7 @@ export default function Reservations() {
             />
           </div>
 
-          <div className="min-w-0 flex-1 sm:w-40 sm:flex-none">
+          <div className="min-w-[8.5rem] flex-1 sm:w-40 sm:flex-none">
             <SearchableSelect
               id="table-filter"
               value={selectedTableFilter}
@@ -461,7 +461,7 @@ export default function Reservations() {
               id="reservation-date-selector"
               value={formatDateToYYYYMMDD(selectedDate)}
               formatDisplay={() => formatDisplayDate(selectedDate)}
-              buttonClassName="border-0 shadow-none px-2.5 py-1 text-xs font-bold text-gray-800 hover:bg-gray-50 focus:outline-none"
+              buttonClassName="border-0 shadow-none px-2.5 py-1 text-sm font-bold text-gray-800 hover:bg-gray-50 focus:outline-none"
               onChange={(_id, val) => {
                 if (!val) return;
                 const parts = val.split('-');
@@ -489,7 +489,7 @@ export default function Reservations() {
           {/* Status Filter Control */}
           <RadixSelect.Root value={selectedStatus} onValueChange={setSelectedStatus}>
             <RadixSelect.Trigger
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors focus-visible:border-primary data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/10 cursor-pointer"
+              className="inline-flex items-center justify-center p-2 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-lg border border-gray-200 bg-white text-gray-700 shadow-2xs hover:bg-gray-50 focus:outline-none transition-colors focus-visible:border-primary data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/10 cursor-pointer"
               aria-label="Filter by Status"
               title={`Status: ${selectedStatus}`}
             >
@@ -513,7 +513,7 @@ export default function Reservations() {
                     <RadixSelect.Item
                       key={opt.value}
                       value={opt.value}
-                      className="relative flex w-full cursor-pointer select-none items-center justify-between rounded-lg px-3 py-2 text-xs text-gray-700 outline-none transition-colors hover:bg-gray-50 focus:bg-gray-50 data-[highlighted]:bg-gray-50 data-[state=checked]:bg-blue-50 data-[state=checked]:text-blue-700 data-[state=checked]:font-semibold"
+                      className="relative flex w-full cursor-pointer select-none items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-700 outline-none [@media(pointer:coarse)]:py-3 transition-colors hover:bg-gray-50 focus:bg-gray-50 data-[highlighted]:bg-gray-50 data-[state=checked]:bg-blue-50 data-[state=checked]:text-blue-700 data-[state=checked]:font-semibold"
                     >
                       <div className="flex items-center gap-2">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${opt.dotClass}`} />
@@ -570,19 +570,20 @@ export default function Reservations() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {filteredReservations.map((res, resIndex) => {
               const isMenuOpen = menuOpenId === res.name;
               return (
                 <Card
                   key={res.name}
+                  padding="none"
                   style={{ '--i': resIndex } as React.CSSProperties}
                   className={cn(
                     'animate-rise relative border border-gray-200 bg-white transition-[border-color,box-shadow] duration-150 hover:border-gray-300 hover:shadow-md',
                     isMenuOpen && 'z-10',
                   )}
                 >
-                  <CardContent className="p-5 flex flex-col justify-between h-full space-y-4">
+                  <CardContent className="flex h-full flex-col justify-start space-y-4 p-4 sm:p-5">
                     {/* Top Row: Table Name, Status, 3-Dot Action Menu */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -655,29 +656,29 @@ export default function Reservations() {
                     {/* Middle Info Section */}
                     <div className="space-y-2 pt-2 border-t border-gray-100 text-sm">
                       {/* Customer Name */}
-                      <div className="flex items-center gap-2.5 text-gray-700">
-                        <User className="w-4 h-4 text-gray-400 shrink-0" />
-                        <span className="font-semibold text-gray-900 truncate">
+                      <div className="flex items-start gap-2.5 text-gray-700">
+                        <User className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+                        <span className="line-clamp-2 break-words font-semibold text-gray-900">
                           {res.customer_name || res.customer}
                         </span>
                       </div>
 
                       {/* Customer Phone */}
                       {res.customer_phone && (
-                        <div className="flex items-center gap-2.5 text-gray-600 text-xs">
+                        <div className="flex items-center gap-2.5 text-gray-600 text-sm">
                           <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                           <span className="tabular-nums">{res.customer_phone}</span>
                         </div>
                       )}
 
                       {/* Guest Count */}
-                      <div className="flex items-center gap-2.5 text-gray-600 text-xs">
+                      <div className="flex items-center gap-2.5 text-gray-600 text-sm">
                         <Users className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                         <span>{res.no_of_pax ?? 1} guests</span>
                       </div>
 
                       {/* Reservation Time */}
-                      <div className="flex items-center gap-2.5 text-gray-600 text-xs pt-1">
+                      <div className="flex items-center gap-2.5 text-gray-600 text-sm pt-1">
                         <CalendarClock className="h-3.5 w-3.5 shrink-0 text-primary-700" aria-hidden="true" />
                         <span className="font-medium tabular-nums text-primary-900">
                           {formatDateTime(res.reserved_at)}
@@ -686,7 +687,7 @@ export default function Reservations() {
 
                       {/* Comments / Notes */}
                       {res.comments && (
-                        <p className="line-clamp-2 border-t border-gray-100 pt-2 text-xs italic text-gray-600">
+                        <p className="line-clamp-2 border-t border-gray-100 pt-2 text-sm italic text-gray-600">
                           “{res.comments}”
                         </p>
                       )}

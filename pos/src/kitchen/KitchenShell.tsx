@@ -27,7 +27,7 @@ function loadCounterAccess(): Promise<boolean> {
 }
 
 /** True when this person also uses the POS, so the POS links are worth showing. */
-export function useCounterAccess() {
+function useCounterAccess() {
   const [ok, setOk] = useState(false);
   useEffect(() => {
     let live = true;

@@ -48,9 +48,9 @@ const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loadi
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-gray-900">
                       {tx.restaurant_table || 'Counter'}
-                      <span className="ms-2 text-xs font-normal text-gray-500">{tx.order_type || 'Dine In'} · {shortTime(tx.posting_time)}</span>
+                      <span className="ms-2 text-sm font-normal text-gray-500">{tx.order_type || 'Dine In'} · {shortTime(tx.posting_time)}</span>
                     </p>
-                    <p className="truncate text-xs text-gray-500">{tx.customer || 'Walk-in Customer'} · {tx.name}</p>
+                    <p className="truncate text-sm text-gray-500">{tx.customer || 'Walk-in Customer'} · {tx.name}</p>
                   </div>
                   <div className="text-end">
                     <p className="font-bold text-gray-900 tabular-nums">{formatCurrency(tx.grand_total)}</p>
