@@ -65,12 +65,13 @@ def get_profit(start_date, end_date, branch=None):
 		)[0][0]
 	)  # negative numbers
 
-	food_used = food_wasted = 0.0
+	food_used = food_wasted = food_counted = 0.0
 	food_known = True
 	try:
 		for row in _usage(start, end, branch, branches):
 			food_used += flt(row.get("sold_value"))
 			food_wasted += flt(row.get("wasted_value"))
+			food_counted += flt(row.get("counted_value"))  # a count that found less is negative: a loss
 	except frappe.ValidationError:
 		food_known = False
 
@@ -85,13 +86,14 @@ def get_profit(start_date, end_date, branch=None):
 	)
 	costs = sum(flt(e.amount) for e in expenses)
 	net_sales = flt(sales.net) + returns
-	profit = net_sales - food_used - food_wasted - costs
+	profit = net_sales - food_used - food_wasted + food_counted - costs
 	return {
 		"bills": sales.bills,
 		"sales": net_sales,
 		"sales_with_vat": flt(sales.gross),
 		"food_used": food_used,
 		"food_wasted": food_wasted,
+		"food_counted": food_counted,
 		"food_known": food_known,
 		"sample_prices": sample_prices_in_use(),
 		"costs": costs,

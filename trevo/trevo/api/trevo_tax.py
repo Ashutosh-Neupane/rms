@@ -34,15 +34,21 @@ def _check_manager():
 		frappe.throw(_("Only managers can change tax settings."), frappe.PermissionError)
 
 
+def _first_restaurant():
+	"""The oldest branch. Settings > Tax edits the company of this branch, never an own-PAN branch added later."""
+	return frappe.db.get_value("Trevo Restaurant", {}, "name", order_by="creation asc")
+
+
 def _company():
-	return frappe.db.get_value("Trevo Restaurant", {}, "company") or frappe.defaults.get_global_default("company")
+	restaurant = _first_restaurant()
+	company = frappe.db.get_value("Trevo Restaurant", restaurant, "company") if restaurant else None
+	return company or frappe.defaults.get_global_default("company")
 
 
 @frappe.whitelist(methods=["GET"])
 def get_tax_settings():
 	_check_manager()
-	restaurant = frappe.db.get_value("Trevo Restaurant", {}, "name")
-	name = resolve_tax_template(restaurant)
+	name = resolve_tax_template(_first_restaurant())
 	if not name:
 		return {"mode": "off", "rate": 0, "template": None}
 	row = frappe.get_doc(DOCTYPE, name).taxes[0] if frappe.get_doc(DOCTYPE, name).taxes else None

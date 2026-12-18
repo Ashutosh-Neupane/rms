@@ -96,6 +96,32 @@ class TestAddBranch(unittest.TestCase):
 			trevo_branches.add_branch("Zz Dup Co", own_company=1, tax_id="123123123", company_name=first.company)
 
 
+	def test_settings_tax_never_touches_an_own_pan_branch(self):
+		from trevo.trevo.api import trevo_tax
+
+		first = self._first()
+		out = trevo_branches.add_branch("Zz Tax Safe Cafe", tables=1, tax_id="912345678", own_company=1, company_name="Zz Tax Safe Pvt Ltd")
+		own = frappe.db.get_value("Trevo Restaurant", "Zz Tax Safe Cafe", "default_tax_template")
+		self.assertEqual(trevo_tax._company(), first.company)  # the oldest branch's company, whatever was added later
+		trevo_tax.save_tax_settings("off")
+		self.assertEqual(frappe.db.get_value("Sales Taxes and Charges Template", own, "disabled"), 0)
+		self.assertEqual(trevo_tax.resolve_tax_template("Zz Tax Safe Cafe"), own)
+		self.assertIsNone(trevo_tax.resolve_tax_template(first.name))  # the first company did switch VAT off
+		self.assertEqual(frappe.db.get_value("POS Profile", out["counter"], "taxes_and_charges"), own)
+
+	def test_own_pan_company_has_a_bank_account_for_cards_and_wallets(self):
+		out = trevo_branches.add_branch("Zz Bank Cafe", tables=1, tax_id="923456781", own_company=1, company_name="Zz Bank Pvt Ltd")
+		company = out["company"]
+		bank = frappe.db.get_value("Account", {"company": company, "account_type": "Bank", "is_group": 0})
+		cash = frappe.db.get_value("Account", {"company": company, "account_type": "Cash", "is_group": 0})
+		self.assertTrue(bank and bank != cash)
+		for mode in frappe.get_all("Mode of Payment", filters={"enabled": 1}, fields=["name", "type"]):
+			if mode.type == "Cash":
+				continue
+			account = frappe.db.get_value("Mode of Payment Account", {"parent": mode.name, "company": company}, "default_account")
+			self.assertEqual(account, bank, mode.name)
+
+
 if __name__ == "__main__":
 	frappe.init(site=sys.argv[1])
 	frappe.connect()

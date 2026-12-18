@@ -123,7 +123,7 @@ export function ProfitPage() {
           <div className="enter-list grid grid-cols-2 gap-3 lg:grid-cols-3">
             <StatCard size="hero" className="col-span-2 lg:order-3 lg:col-span-1" label={data.profit >= 0 ? 'Profit' : 'Loss'} value={formatCurrency(Math.abs(data.profit))} />
             <StatCard className={PHONE_VALUE} label="Sales (no VAT)" value={formatCurrency(data.sales)} />
-            <StatCard className={PHONE_VALUE} label="Costs" value={formatCurrency(data.food_used + data.food_wasted + data.costs)} />
+            <StatCard className={PHONE_VALUE} label="Costs" value={formatCurrency(data.food_used + data.food_wasted - (data.food_counted ?? 0) + data.costs)} />
           </div>
           {data.sample_prices && (
             <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -134,6 +134,14 @@ export function ProfitPage() {
             <Line label="Sales" hint={`${data.bills} paid bills, VAT taken out`} amount={data.sales} />
             <Line label="Food used" hint={data.food_known ? 'From your recipes and ingredient costs' : 'Pick one branch to see this'} amount={data.food_used} minus />
             <Line label="Food wasted or eaten by staff" amount={data.food_wasted} minus />
+            {Boolean(data.food_counted) && (
+              <Line
+                label={(data.food_counted ?? 0) < 0 ? 'Stock missing at count' : 'Stock found at count'}
+                hint="When the shelf did not match the books"
+                amount={Math.abs(data.food_counted ?? 0)}
+                minus={(data.food_counted ?? 0) < 0}
+              />
+            )}
             <Line label="Other costs" hint="The costs you add below" amount={data.costs} minus />
             <Line label={data.profit >= 0 ? 'Profit' : 'Loss'} amount={data.profit} strong />
           </div>

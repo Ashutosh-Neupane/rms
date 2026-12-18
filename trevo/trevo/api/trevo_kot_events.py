@@ -4,6 +4,8 @@ Kept separate from trevo_kot_display.py so the serve action never depends on
 the notification path: every function here swallows and logs its own errors.
 """
 
+import time
+
 import frappe
 from frappe import _
 from frappe.utils import flt
@@ -178,13 +180,14 @@ def mark_delivered(kot):
 
 KOT_FAILED_EVENT = "trevo_kot_failed"
 KOT_RETRY_DELAYS = (20, 60, 180)  # seconds before attempts 1, 2, 3
+KOT_RETRY_HOP = 2  # seconds a retry job may hold the worker before it steps aside
 
 
 def count_kots(invoice):
 	return frappe.db.count("Trevo KOT", {"invoice": invoice})
 
 
-def retry_kot_later(invoice, customer, table, items, past_item, comments, kots_before, attempt=0):
+def retry_kot_later(invoice, customer, table, items, past_item, comments, kots_before, attempt=0, due_at=None):
 	"""Queue another try. Only retried while no new ticket exists: if some were made before the failure
 	(for example the printer failed afterwards) retrying would make duplicates, so it stops and warns."""
 	try:
@@ -192,7 +195,7 @@ def retry_kot_later(invoice, customer, table, items, past_item, comments, kots_b
 			"trevo.trevo.api.trevo_kot_events.run_kot_retry",
 			queue="short",
 			enqueue_after_commit=True,
-			job_id=f"trevo-kot-{invoice}-{attempt}",
+			job_id=f"trevo-kot-{invoice}-{attempt}" + (f"-{time.time():.2f}" if due_at is not None else ""),
 			deduplicate=True,
 			invoice=invoice,
 			customer=customer,
@@ -203,18 +206,22 @@ def retry_kot_later(invoice, customer, table, items, past_item, comments, kots_b
 			kots_before=kots_before,
 			attempt=attempt,
 			waiter=frappe.session.user,
+			# The wait is spread over many tiny jobs: a sleeping job would hold the shared worker
+			# and delay bills and stock posting behind it.
+			due_at=due_at if due_at is not None else time.time() + KOT_RETRY_DELAYS[min(attempt, len(KOT_RETRY_DELAYS) - 1)],
 		)
 	except Exception:
 		frappe.log_error(title="Trevo: could not queue kitchen ticket retry", message=frappe.get_traceback())
 
 
-def run_kot_retry(invoice, customer, table, items, past_item, comments, kots_before, attempt, waiter):
-	"""Background job."""
-	import time
-
+def run_kot_retry(invoice, customer, table, items, past_item, comments, kots_before, attempt, waiter, due_at=None):
+	"""Background job. Not due yet: wait a moment and queue the next small hop behind the other jobs."""
 	from trevo.trevo.api.trevo_kot_generate import kot_execute
 
-	time.sleep(KOT_RETRY_DELAYS[min(attempt, len(KOT_RETRY_DELAYS) - 1)])
+	if due_at is not None and time.time() < due_at:
+		time.sleep(min(KOT_RETRY_HOP, max(0.0, due_at - time.time())))
+		retry_kot_later(invoice, customer, table, items, past_item, comments, kots_before, attempt, due_at=due_at)
+		return
 	if count_kots(invoice) > kots_before:
 		# A ticket exists now (made late, or before the failure). Do not make another.
 		return

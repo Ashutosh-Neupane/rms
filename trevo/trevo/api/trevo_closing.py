@@ -196,7 +196,55 @@ def _make_closing(opening, counted, bills):
 		)
 	closing.insert()
 	closing.submit()
+	_post_count_difference(closing)
 	return closing
+
+
+def _post_count_difference(closing):
+	"""Cash short or over at close goes to the books: the form alone never reached the ledger.
+
+	Short: Dr the profile's write-off account, Cr the till account. Over: the other way round."""
+	rows = [r for r in closing.payment_reconciliation if abs(flt(r.difference)) >= 0.005]
+	if not rows:
+		return
+	profile = frappe.db.get_value(
+		"POS Profile", closing.pos_profile, ["write_off_account", "write_off_cost_center", "cost_center"], as_dict=True
+	)
+	if not profile or not profile.write_off_account:
+		frappe.log_error(
+			title="Trevo: count difference not posted",
+			message=f"{closing.name}: the billing counter has no write-off account, so the short or over amount was not booked.",
+		)
+		return
+	cost_center = profile.write_off_cost_center or profile.cost_center
+	lines = []
+	for r in rows:
+		till = frappe.db.get_value(
+			"Mode of Payment Account", {"parent": r.mode_of_payment, "company": closing.company}, "default_account"
+		)
+		if not till:
+			continue
+		short = flt(r.difference) < 0
+		amount = abs(flt(r.difference, 2))
+		lines.append(
+			{"account": profile.write_off_account, "cost_center": cost_center, "debit_in_account_currency": amount if short else 0, "credit_in_account_currency": 0 if short else amount}
+		)
+		lines.append({"account": till, "debit_in_account_currency": 0 if short else amount, "credit_in_account_currency": amount if short else 0})
+	if not lines:
+		return
+	je = frappe.get_doc(
+		{
+			"doctype": "Journal Entry",
+			"voucher_type": "Journal Entry",
+			"company": closing.company,
+			"posting_date": closing.posting_date,
+			"user_remark": f"Till count difference at close {closing.name}",
+			"accounts": lines,
+		}
+	)
+	je.flags.ignore_permissions = True
+	je.insert()
+	je.submit()
 
 
 @frappe.whitelist(methods=["POST"])

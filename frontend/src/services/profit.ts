@@ -22,6 +22,8 @@ export interface Profit {
   sales_with_vat: number;
   food_used: number;
   food_wasted: number;
+  /** Stock counts: negative when the shelf held less than the books said (a loss). */
+  food_counted?: number;
   food_known: boolean;
   /** True while ingredient prices are the sample restaurant's examples. */
   sample_prices: boolean;

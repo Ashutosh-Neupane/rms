@@ -478,6 +478,12 @@ def _stock_entry(counter, reason, rows, incoming=False, pos_invoice=None, remark
 				"cost_center": counter.cost_center or company.cost_center,
 			},
 		)
+	if pos_invoice:
+		# The stock leaves on the day of the bill, not the day the background job happens to run.
+		when = frappe.db.get_value("POS Invoice", pos_invoice, ["posting_date", "posting_time"], as_dict=True)
+		if when and when.posting_date:
+			doc.set_posting_time = 1
+			doc.posting_date, doc.posting_time = when.posting_date, when.posting_time
 	doc.flags.ignore_permissions = True
 	doc.insert()
 	doc.submit()

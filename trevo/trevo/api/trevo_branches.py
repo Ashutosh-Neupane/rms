@@ -131,10 +131,26 @@ def _vat_template(company, abbr, source_template):
 	return doc.name
 
 
+def _make_bank_account(company, abbr):
+	"""A new company has no bank account: card and wallet money must not be booked as cash, so make one."""
+	parent = frappe.db.get_value("Account", {"company": company, "account_name": "Bank Accounts", "is_group": 1}) or frappe.db.get_value(
+		"Account", {"company": company, "account_name": "Current Assets", "is_group": 1}
+	)
+	if not parent:
+		return None
+	return (
+		frappe.get_doc(
+			{"doctype": "Account", "account_name": "Bank Account", "company": company, "parent_account": parent, "account_type": "Bank", "is_group": 0}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
+
+
 def _payment_accounts(company, abbr):
 	"""Each way to pay needs an account in the new company: cash to Cash, the others to a bank account (else Cash)."""
 	cash = frappe.db.get_value("Account", {"company": company, "account_type": "Cash", "is_group": 0})
-	bank = frappe.db.get_value("Account", {"company": company, "account_type": "Bank", "is_group": 0}) or cash
+	bank = frappe.db.get_value("Account", {"company": company, "account_type": "Bank", "is_group": 0}) or _make_bank_account(company, abbr) or cash
 	for mode in frappe.get_all("Mode of Payment", filters={"enabled": 1}, pluck="name"):
 		doc = frappe.get_doc("Mode of Payment", mode)
 		if any(r.company == company for r in doc.accounts):
