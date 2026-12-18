@@ -22,9 +22,12 @@ SOUP = {"name": "Counter Test Soup", "course": "Counter Test Cakes", "price": 12
 
 class TestCounterItems(unittest.TestCase):
 	def setUp(self):
+		from trevo.trevo.api.test_support import start_single_branch
+
+		start_single_branch(self)
 		frappe.set_user("Administrator")
 		c.ensure_custom_fields()
-		self.rest = frappe.db.get_value("Trevo Restaurant", {}, ["branch", "active_menu"], as_dict=True)
+		self.rest = frappe.get_all("Trevo Restaurant", fields=["branch", "active_menu"], order_by="creation", limit=1)[0]
 
 	def tearDown(self):
 		frappe.set_user("Administrator")

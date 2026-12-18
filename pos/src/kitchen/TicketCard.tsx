@@ -62,72 +62,73 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, bra
   // Ready waits for a manager's check (the server says so too); kitchen steps nobody tapped may be skipped.
   const waitingCheck = next !== null && steps.slice(steps.indexOf(next)).some((s) => s.who === 'manager');
 
-  const headTone = cancel
-    ? 'bg-red-50 text-red-900'
-    : late
-      ? 'animate-pulse bg-red-600 text-white'
-      : warn
-        ? 'bg-amber-100 text-amber-950'
-        : 'bg-gray-50 text-foreground';
+  // Time shows in the header tint and the clock colour; the full red border is the alarm you see from the pass.
+  const headTone = cancel || late ? 'bg-red-50' : warn ? 'bg-amber-50' : 'bg-white';
+  const clockTone = late ? 'text-red-600' : warn ? 'text-amber-700' : 'text-gray-900';
   const barTone = late ? 'bg-red-600' : warn ? 'bg-amber-500' : 'bg-primary';
   const typeLabel =
     k.type === 'Order Modified' ? 'Added items' : k.type === 'Duplicate' ? 'Duplicate — check with captain' : k.type;
   const typeTone = cancel ? 'danger' : k.type === 'Order Modified' || k.type === 'Duplicate' ? 'warning' : 'info';
-  // On the solid red late header, badges turn white so they stay readable.
-  const onRed = late && !cancel ? 'border-transparent bg-white text-red-700 ring-0' : undefined;
 
   return (
     <article
       className={cn(
         'flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow duration-200',
-        fresh && 'animate-pulse shadow-lg ring-4 ring-primary/40',
-        cancel ? 'border-red-300' : late ? 'border-red-500' : warn ? 'border-amber-300' : 'border-border',
+        fresh && 'shadow-lg ring-4 ring-primary/40 motion-safe:animate-pulse',
+        cancel ? 'border-red-300' : late ? 'border-red-500 ring-1 ring-red-500' : warn ? 'border-amber-300' : 'border-gray-200',
       )}
     >
-      <div className={cn('flex items-start justify-between gap-3 px-4 py-3', headTone)}>
+      <div className={cn('flex items-start justify-between gap-3 px-4 pt-3 pb-2', headTone)}>
         <div className="min-w-0">
-          <p className={cn('truncate font-display font-bold leading-tight', tv ? 'text-[40px]' : 'text-[32px]')}>
+          <p className={cn('truncate font-bold leading-tight tracking-tight text-gray-900', tv ? 'text-[40px]' : 'text-[30px]')}>
             {shortTable(tableLabel(k), branch)}
           </p>
-          <p className={cn('mt-0.5 font-medium opacity-80', tv ? 'text-lg' : 'text-sm')}>
+          <p className={cn('mt-0.5 font-medium text-gray-500', tv ? 'text-lg' : 'text-sm')}>
             #{orderNumber(k, dailyNo)}
             {isTakeaway(k) ? '' : ' · Dine in'}
             {k.user ? ` · ${k.user}` : ''}
           </p>
           {k.is_aggregator === 1 && (
-            <p className="text-sm font-semibold">
+            <p className="text-sm font-semibold text-gray-700">
               {k.customer_name} · {k.aggregator_id}
             </p>
           )}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <p className={cn('font-bold tabular-nums leading-none', tv ? 'text-[40px]' : 'text-[32px]')}>{formatClock(age)}</p>
-          <Badge variant={typeTone} size="lg" className={onRed}>
-            {typeLabel}
-          </Badge>
-          {step && (
-            <Badge variant="success" size="lg" className={onRed}>
-              {step}
+          <p className={cn('font-bold tabular-nums leading-none tracking-tight', clockTone, tv ? 'text-[40px]' : 'text-[30px]')}>{formatClock(age)}</p>
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {late && !cancel && (
+              <Badge variant="danger" size="lg" className="bg-red-600 text-white ring-0">
+                Late
+              </Badge>
+            )}
+            <Badge variant={typeTone} size="lg">
+              {typeLabel}
             </Badge>
-          )}
+            {step && (
+              <Badge variant="warning" size="lg">
+                {step}
+              </Badge>
+            )}
+          </div>
         </div>
       </div>
-      <div className="px-4 py-3">
-        <div className="h-1.5 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Time used">
+      <div className={cn('px-4 pb-3', headTone)}>
+        <div className="h-1.5 overflow-hidden rounded-full bg-gray-900/5" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Time used">
           <div className={cn('h-full min-w-1.5 rounded-full transition-[width] duration-1000', barTone)} style={{ width: `${pct}%` }} />
         </div>
       </div>
 
-      {k.comments && <Note text={k.comments} className={cn('mx-4 mb-3 rounded-lg bg-amber-100 px-3 py-2', tv ? 'text-2xl' : 'text-xl')} />}
+      {k.comments && <Note text={k.comments} className={cn('mx-4 my-3 rounded-lg bg-amber-50 px-3 py-2 ring-1 ring-inset ring-amber-600/20', tv ? 'text-2xl' : 'text-xl')} />}
 
-      <ul className="divide-y divide-border border-t border-border">
+      <ul className="divide-y divide-gray-100 border-t border-gray-200">
         {items.map((it, idx) => {
           const struck = strikes[STRIKE_KEY(k.name, it.name)];
           const dim = course !== null && it.course !== course;
           return (
             <li key={it.name} className={cn(dim && 'opacity-40')}>
               {multiCourse && (idx === 0 || items[idx - 1].course !== it.course) && (
-                <p className="bg-gray-50 px-4 py-1.5 text-caption text-muted-foreground">{it.course || 'Other'}</p>
+                <p className="bg-gray-50 px-4 py-1.5 text-caption font-medium text-gray-500">{it.course || 'Other'}</p>
               )}
               <Button variant="plain" size="auto"
                 type="button"
@@ -136,9 +137,9 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, bra
               >
                 <span
                   className={cn(
-                    'min-w-[2.75rem] rounded-md px-1 text-center font-extrabold tabular-nums',
+                    'min-w-[2.75rem] rounded-lg px-1.5 text-center font-bold tabular-nums',
                     tv ? 'text-[28px]' : 'text-[22px]',
-                    struck ? 'bg-primary text-white' : 'bg-gray-900 text-white',
+                    struck ? 'bg-primary text-white' : 'bg-gray-100 text-gray-900 ring-1 ring-inset ring-gray-200',
                   )}
                 >
                   {itemQty(it, k.type)}
@@ -153,7 +154,7 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, bra
                       was {Number(it.quantity)}, cancelled {Number(it.cancelled_qty) || 0}
                     </span>
                   )}
-                  {it.comments && <Note text={it.comments} className="mt-1 rounded-md bg-amber-100 px-2 py-1 text-lg" />}
+                  {it.comments && <Note text={it.comments} className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-lg ring-1 ring-inset ring-amber-600/20" />}
                 </span>
                 {struck && <Check className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden />}
               </Button>
@@ -162,7 +163,7 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, bra
         })}
       </ul>
 
-      <div className="mt-auto flex gap-2 border-t border-border p-3">
+      <div className="mt-auto flex gap-2 border-t border-gray-200 p-3">
         {!cancel && steps.length === 0 && (
           <Button
             type="button"
@@ -170,7 +171,7 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, bra
             size="lg"
             disabled={busy || isStarted}
             onClick={() => onStart(k)}
-            className="h-14 flex-1 text-lg font-bold"
+            className={cn('h-14 flex-1 text-lg font-bold', isStarted && 'border-amber-300 bg-amber-50 text-amber-800 disabled:opacity-100')}
           >
             <Flame className="me-2 h-5 w-5" />
             {isStarted ? 'Cooking' : 'Start'}

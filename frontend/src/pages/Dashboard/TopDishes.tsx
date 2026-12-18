@@ -24,7 +24,7 @@ const TopDishes: React.FC<Props> = ({ items, loading }) => {
         ) : items.length === 0 ? (
           <EmptyState icon={<UtensilsCrossed />} title="Nothing sold yet" text="Your best sellers appear after the first bill." className="py-10" />
         ) : (
-          <ol className="space-y-4">
+          <ol className="enter-list space-y-4">
             {items.map((item, index) => (
               <li key={item.item_code} className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3">
@@ -38,7 +38,7 @@ const TopDishes: React.FC<Props> = ({ items, loading }) => {
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${(item.amount / max) * 100}%` }} />
+                    <div className="enter-bar h-full rounded-full bg-primary" style={{ width: `${(item.amount / max) * 100}%` }} />
                   </div>
                   <span className="w-14 shrink-0 text-end text-caption text-muted-foreground tabular-nums">{item.qty} sold</span>
                 </div>

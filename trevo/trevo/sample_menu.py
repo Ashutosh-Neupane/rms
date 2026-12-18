@@ -100,7 +100,7 @@ CAFE_DISHES = {
 	],
 	"Light Bites": [
 		("Veg Sandwich", 220, True), ("Chicken Sandwich", 280, True), ("Grilled Cheese Toast", 240, True),
-		("French Fries Plate", 190, True), ("Veg Momo Plate", 180, True),
+		("French Fries Plate", 190, True), ("Steamed Momo Plate", 180, True),
 	],
 	"Cakes": [
 		("Chocolate Cake Slice", 220, False), ("Cheesecake Slice", 260, False), ("Red Velvet Slice", 250, False),
@@ -113,4 +113,40 @@ CAFE_DISHES = {
 	"Bottled Drinks": [
 		("Water 1L Bottle", 40, False), ("Soft Drink Can", 90, False), ("Packed Juice", 100, False),
 	],
+}
+
+# The cafe's stock. Cakes, pastries, cookies and bottles are BOUGHT READY-MADE: each is counted in pieces with its own
+# buying cost ("<dish> (bought)"), and selling one takes one piece out of the branch's stock at that cost (Cost of Goods Sold).
+# Coffee, tea and the light bites are MADE from ingredients, so a cup takes its grams and millilitres out.
+# ingredient -> (unit, price per kg / litre / piece in Rs, opening stock in kg / litre / pieces). PLACEHOLDER PRICES.
+READY_MADE = {
+	"Chocolate Cake Slice": (110, 24), "Cheesecake Slice": (130, 24), "Red Velvet Slice": (125, 24), "Banana Bread Slice": (70, 24),
+	"Choco Chip Cookie": (40, 48), "Butter Croissant": (65, 36), "Cinnamon Roll": (80, 36), "Brownie": (70, 36),
+	"Water 1L Bottle": (22, 48), "Soft Drink Can": (52, 48), "Packed Juice": (58, 48),
+}
+CAFE_INGREDIENTS = {
+	"Milk": ("litre", 110, 30), "Tea leaf": ("kg", 900, 2), "Sugar": ("kg", 120, 10), "Masala": ("kg", 800, 3),
+	"Coffee powder": ("kg", 2400, 3), "Chocolate syrup": ("litre", 600, 4), "Green tea bag": ("piece", 8, 100),
+	"Lime": ("piece", 10, 60), "Bread": ("piece", 6, 120), "Cheese slice": ("piece", 18, 80), "Mixed vegetables": ("kg", 100, 10),
+	"Chicken meat": ("kg", 450, 8), "Potato": ("kg", 70, 15), "Cooking oil": ("litre", 280, 10), "Ghee": ("kg", 1400, 1),
+	"Flour": ("kg", 90, 10), "Onion": ("kg", 80, 8), "Dumpling sauce": ("kg", 300, 3),
+	**{f"{name} (bought)": ("piece", cost, qty) for name, (cost, qty) in READY_MADE.items()},
+}
+CAFE_RECIPES = {
+	"Espresso": (1, [("Coffee powder", 18)]),
+	"Americano": (1, [("Coffee powder", 18)]),
+	"Cappuccino": (1, [("Coffee powder", 18), ("Milk", 120), ("Sugar", 5)]),
+	"Cafe Latte": (1, [("Coffee powder", 18), ("Milk", 200), ("Sugar", 5)]),
+	"Cafe Mocha": (1, [("Coffee powder", 18), ("Milk", 150), ("Chocolate syrup", 30)]),
+	"Iced Coffee": (1, [("Coffee powder", 18), ("Milk", 150), ("Sugar", 15)]),
+	"Masala Tea Cup": (1, [("Milk", 120), ("Tea leaf", 3), ("Sugar", 10), ("Masala", 1)]),
+	"Green Tea Cup": (1, [("Green tea bag", 1)]),
+	"Hot Chocolate": (1, [("Milk", 200), ("Chocolate syrup", 40)]),
+	"Lemon Iced Tea": (1, [("Tea leaf", 3), ("Lime", 1), ("Sugar", 20)]),
+	"Veg Sandwich": (1, [("Bread", 2), ("Mixed vegetables", 60), ("Cheese slice", 1)]),
+	"Chicken Sandwich": (1, [("Bread", 2), ("Chicken meat", 60), ("Cheese slice", 1)]),
+	"Grilled Cheese Toast": (1, [("Bread", 2), ("Cheese slice", 2), ("Ghee", 5)]),
+	"French Fries Plate": (1, [("Potato", 200), ("Cooking oil", 50)]),
+	"Steamed Momo Plate": (1, [("Flour", 80), ("Chicken meat", 70), ("Onion", 20), ("Dumpling sauce", 30)]),
+	**{name: (1, [(f"{name} (bought)", 1)]) for name in READY_MADE},
 }

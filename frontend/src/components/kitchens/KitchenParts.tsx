@@ -1,7 +1,7 @@
 import React from 'react';
 import { AdminTable } from '../common/AdminTable';
 import { Edit2, Plus, Trash2 } from 'lucide-react';
-import { Button, Input, showToast } from '@trevo/ui';
+import { Button, Input, Switch, showToast } from '@trevo/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
 import { createEmptyItemGroupRow } from './kitchenModel';
 
@@ -14,6 +14,8 @@ export interface ProductionUnitRecord {
   production?: string;
   production_unit_name?: string;
   branch?: string;
+  /** 1 when the kitchen is switched off: no tickets are made for it. */
+  disable?: number;
   item_groups?: ItemGroupRecord[] | string;
 }
 
@@ -27,8 +29,13 @@ export interface KitchenFormValues {
   branch: string;
 }
 
-export const KitchenTable: React.FC<{ units: ProductionUnitRecord[]; isMultiBranch: boolean; onEdit: (unit: ProductionUnitRecord) => void }> = ({ units, isMultiBranch, onEdit }) => (
-  <AdminTable headers={[{ label: 'Kitchen & printer' }, { label: 'Branch', hidden: !isMultiBranch }, { label: 'Item Groups' }, { label: 'Actions', right: true }]}>
+export const KitchenTable: React.FC<{
+  units: ProductionUnitRecord[];
+  isMultiBranch: boolean;
+  onEdit: (unit: ProductionUnitRecord) => void;
+  onToggle: (unit: ProductionUnitRecord, on: boolean) => void;
+}> = ({ units, isMultiBranch, onEdit, onToggle }) => (
+  <AdminTable headers={[{ label: 'Kitchen & printer' }, { label: 'Branch', hidden: !isMultiBranch }, { label: 'Item Groups' }, { label: 'Kitchen is' }, { label: 'Actions', right: true }]}>
     {units.map((unit) => {
       let itemGroupsStr = '';
       if (Array.isArray(unit.item_groups)) {
@@ -38,15 +45,25 @@ export const KitchenTable: React.FC<{ units: ProductionUnitRecord[]; isMultiBran
       }
       return (
         <tr key={unit.name} className="transition-colors hover:bg-gray-50/50">
-          <td className="px-6 py-4 font-semibold text-gray-900" data-label="Kitchen & printer">{unit.production || unit.production_unit_name || unit.name}</td>
-          {isMultiBranch && <td className="px-6 py-4" data-label="Branch">{unit.branch || 'Main'}</td>}
-          <td className="px-6 py-4" data-label="Item Groups">{itemGroupsStr || '-'}</td>
-          <td className="px-6 py-4 text-right" data-label="Actions">
+          <td className="px-5 py-3.5 font-semibold text-gray-900" data-label="Kitchen & printer">{unit.production || unit.production_unit_name || unit.name}</td>
+          {isMultiBranch && <td className="px-5 py-3.5" data-label="Branch">{unit.branch || 'Main'}</td>}
+          <td className="px-5 py-3.5" data-label="Item Groups">{itemGroupsStr || <span className="text-gray-500">—</span>}</td>
+          <td className="px-5 py-3.5" data-label="Kitchen is">
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <Switch
+                checked={!unit.disable}
+                onCheckedChange={(on) => onToggle(unit, on)}
+                aria-label={`Kitchen ${unit.production || unit.name} is ${unit.disable ? 'off' : 'on'}`}
+              />
+              <span className={unit.disable ? 'text-gray-500' : 'font-medium text-green-700'}>{unit.disable ? 'Off' : 'On'}</span>
+            </label>
+          </td>
+          <td className="px-5 py-3.5 text-right" data-label="Actions">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => onEdit(unit)}
-              className="text-gray-500 hover:text-primary"
+              className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               title="Edit Kitchen & printer"
             >
               <Edit2 className="w-4 h-4" />
@@ -96,7 +113,7 @@ export const KitchenForm: React.FC<KitchenFormProps> = ({ values, onChange, rows
         value={values.branch}
         onChange={(_, val) => onChange({ ...values, branch: val })}
         options={branches.map(b => ({ value: b.name, label: b.name }))}
-        placeholder="Select Branch..."
+        placeholder="Select branch…"
       />
     </div>}
 
@@ -130,7 +147,7 @@ export const KitchenForm: React.FC<KitchenFormProps> = ({ values, onChange, rows
                   id={`item-group-${index}`}
                   value={row.item_group}
                   options={filteredOptions}
-                  placeholder="Select Item Group..."
+                  placeholder="Select item group…"
                   onChange={(_, value) => {
                     const isDup = rows.some((r, rIdx) => r.item_group === value && rIdx !== index);
                     if (isDup) {
@@ -151,7 +168,7 @@ export const KitchenForm: React.FC<KitchenFormProps> = ({ values, onChange, rows
                   onClick={() => {
                     onRowsChange(rows.filter((_, idx) => idx !== index));
                   }}
-                  className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 h-auto shrink-0"
+                  className="h-11 w-11 shrink-0 p-0 text-red-600 hover:bg-red-50 hover:text-red-700"
                   title="Delete Row"
                 >
                   <Trash2 className="w-5 h-5" />

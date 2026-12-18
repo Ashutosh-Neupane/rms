@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, BellRing, Check } from 'lucide-react';
 import { Button, cn } from '@trevo/ui';
@@ -33,8 +33,15 @@ const NotificationsBell = () => {
     const onDown = (event: MouseEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
     };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -53,17 +60,21 @@ const NotificationsBell = () => {
         onClick={() => setOpen((o) => !o)}
         className="relative text-gray-600 hover:text-gray-900"
       >
-        {badge > 0 ? <BellRing className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
+        {badge > 0 ? <BellRing className="h-5 w-5" aria-hidden="true" /> : <Bell className="h-5 w-5" aria-hidden="true" />}
         {badge > 0 && (
-          <span className="absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-semibold text-white">
+          <span
+            key={badge}
+            aria-hidden="true"
+            className="animate-pop absolute end-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-semibold tabular-nums text-white ring-2 ring-white"
+          >
             {badge}
           </span>
         )}
       </Button>
 
       {open && (
-        <div className="fixed inset-x-3 top-16 z-50 max-h-[70vh] overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg lg:absolute lg:inset-x-auto lg:end-0 lg:top-full lg:mt-2 lg:w-96">
-          <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2">
+        <div className="animate-dialog-in fixed inset-x-3 top-16 z-50 max-h-[70vh] origin-top overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl lg:absolute lg:inset-x-auto lg:end-0 lg:top-full lg:mt-2 lg:w-96 lg:origin-top-right">
+          <div className="flex min-h-12 items-center justify-between border-b border-gray-200 px-4 py-2">
             <h2 className="text-sm font-semibold text-gray-900">Kitchen alerts</h2>
             {alerts.length > 0 && (
               <Button variant="ghost" size="sm" onClick={clearAlerts}>
@@ -71,13 +82,13 @@ const NotificationsBell = () => {
               </Button>
             )}
           </div>
-          <div className="max-h-[60vh] overflow-y-auto p-2">
+          <div className="max-h-[60vh] overflow-y-auto overscroll-contain p-2">
             {waitingKots.length > 0 && (
               <div className="mb-3">
                 <p className="px-1 pb-1 text-xs font-semibold text-gray-600">Ready, waiting to be served</p>
                 <ul className="space-y-2">
-                  {waitingKots.map((k) => (
-                    <li key={k.kot} className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3">
+                  {waitingKots.map((k, i) => (
+                    <li key={k.kot} className="animate-rise flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3" style={{ '--i': i } as CSSProperties}>
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold text-gray-900">{k.table ? `Table ${k.table}` : 'Takeaway'}</span>
                         <span className="block truncate text-sm text-gray-700">
@@ -94,15 +105,17 @@ const NotificationsBell = () => {
             )}
             {alerts.length === 0 ? (
               <div className="flex flex-col items-center gap-2 py-10 text-center text-gray-500">
-                <BellRing className="h-7 w-7" />
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400" aria-hidden="true">
+                  <BellRing className="h-6 w-6" />
+                </span>
                 <p className="px-6 text-sm">No alerts. You will be told here when the kitchen marks an order ready.</p>
               </div>
             ) : (
               <ul className="space-y-2">
-                {alerts.map((a) => {
+                {alerts.map((a, i) => {
                   const p = a.payload;
                   return (
-                    <li key={a.id}>
+                    <li key={a.id} className="animate-rise" style={{ '--i': i } as CSSProperties}>
                       <Button
                         variant="ghost"
                         disabled={!p.table}
@@ -112,7 +125,7 @@ const NotificationsBell = () => {
                           navigate('/tables');
                         }}
                         className={cn(
-                          'h-auto w-full flex-col items-stretch rounded-xl border p-3 text-start font-normal',
+                          'h-auto w-full flex-col items-stretch whitespace-normal rounded-xl border p-3 text-start font-normal leading-normal transition-colors duration-200',
                           a.read ? 'border-gray-200 bg-white' : 'border-emerald-300 bg-emerald-50'
                         )}
                       >

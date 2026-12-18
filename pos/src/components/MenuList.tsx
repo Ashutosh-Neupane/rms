@@ -62,7 +62,7 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
 
   return (
     <div className="flex-1 overflow-auto bg-gray-50">
-      <div className="p-3 pb-4 sm:p-4">
+      <div className="p-3 pb-4">
         {menuLoading ? (
           <div className="h-96">
             <Spinner message={t('common.loading_menu_items')} />
@@ -83,8 +83,8 @@ const MenuList: React.FC<MenuListProps> = ({ onItemClick, onQuickAdd }) => {
           </div>
         ) : (
           <div className={cn(
-            // Phones: 2 columns. Wider: as many 160px+ tiles as fit.
-            "grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] sm:gap-4",
+            // Phones: 2 columns. Wider: as many 156px+ tiles as fit.
+            "grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(156px,1fr))] sm:gap-3",
             isInteractionDisabled && "opacity-50 pointer-events-none"
           )}>
             {filteredItems.map((item) => (

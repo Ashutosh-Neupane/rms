@@ -138,12 +138,16 @@ function Tile({ s, tone }: { s: SettingLink; tone: string }) {
       {s.desk ? (
         <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       ) : (
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 rtl:rotate-180" aria-hidden="true" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
       )}
     </>
   );
-  const cls =
-    'group flex min-h-[4.5rem] min-w-0 items-center gap-3.5 rounded-xl border border-border bg-card p-4 shadow-xs transition hover:border-primary-200 hover:shadow-sm active:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20';
+  // Phones: rows of one grouped list (like a phone's own settings). From `sm` up: separate tiles.
+  const cls = cn(
+    'group flex min-h-[4.5rem] min-w-0 items-center gap-3.5 bg-card p-4 transition-[border-color,box-shadow,background-color,transform] duration-150 ease-out',
+    'active:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-primary/20',
+    'sm:rounded-xl sm:border sm:border-border sm:shadow-xs sm:hover:border-primary-200 sm:hover:shadow-sm sm:active:scale-[0.99]'
+  );
   return s.desk ? (
     <a href={s.to} target="_blank" rel="noopener noreferrer" className={cls}>
       {body}
@@ -155,6 +159,10 @@ function Tile({ s, tone }: { s: SettingLink; tone: string }) {
   );
 }
 
+/** One card with dividers on phones; a grid of tiles from `sm` up. */
+const TILE_GRID =
+  'grid divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent sm:shadow-none xl:grid-cols-3';
+
 function Section({ group }: { group: SettingGroup }) {
   return (
     <section aria-labelledby={`settings-${group.title}`} className="space-y-3">
@@ -164,7 +172,7 @@ function Section({ group }: { group: SettingGroup }) {
         </h2>
         <p className="text-caption text-muted-foreground">{group.text}</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className={TILE_GRID}>
         {group.items.map((s) => (
           <Tile key={s.to} s={s} tone={group.tone} />
         ))}
@@ -197,18 +205,25 @@ export const SettingsHome: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <PageHeader className="mb-0" title="Settings" description="Everything about your restaurant in one place." />
-        <div className="relative sm:w-72">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a setting" aria-label="Find a setting" className="h-11 ps-9" />
-        </div>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Settings"
+        description="Everything about your restaurant in one place."
+        actionsClassName="max-sm:w-full"
+        actions={
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a setting" aria-label="Find a setting" className="h-11 ps-9" />
+          </div>
+        }
+      />
 
-      {groups.length === 0 && <p className="text-body text-muted-foreground">No setting matches “{query}”.</p>}
-      {groups.map((g) => (
-        <Section key={g.title} group={g} />
-      ))}
+      {groups.length === 0 && <p className="enter-fade rounded-xl border border-dashed border-border px-4 py-10 text-center text-body text-muted-foreground">No setting matches “{query}”.</p>}
+      <div className="enter-list space-y-8">
+        {groups.map((g) => (
+          <Section key={g.title} group={g} />
+        ))}
+      </div>
 
       {!query && (
         <section>
@@ -221,10 +236,10 @@ export const SettingsHome: React.FC = () => {
             className="-ms-3 text-muted-foreground"
           >
             Advanced
-            <ChevronDown className={`ms-1.5 h-4 w-4 transition-transform ${advanced ? 'rotate-180' : ''}`} />
+            <ChevronDown className={cn('ms-1.5 h-4 w-4 transition-transform duration-200 ease-out', advanced && 'rotate-180')} />
           </Button>
           {advanced && (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={cn('enter-fade mt-3', TILE_GRID)}>
               {advancedItems.map((s) => (
                 <Tile key={s.to} s={s} tone="bg-gray-100 text-gray-600" />
               ))}

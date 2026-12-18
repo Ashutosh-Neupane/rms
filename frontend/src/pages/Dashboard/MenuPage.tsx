@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useBranchContext } from '../../context/BranchContext';
 import { Plus } from 'lucide-react';
-import { Button, Spinner, showToast } from '@trevo/ui';
+import { Button, PageHeader, showToast } from '@trevo/ui';
 import { parseFrappeError } from '@trevo/core';
 import { CourseForm } from '../../components/menu/CourseForm';
 import { MenuToolbar } from '../../components/menu/MenuToolbar';
 import { NoMenuItems } from '../../components/menu/NoMenuItems';
-import { CourseChips, CourseList, MenuItemGrid, MenuItemTable, type MenuItemRecord } from '../../components/menu/MenuItemViews';
+import { CourseChips, CourseList, MenuGridSkeleton, MenuItemGrid, MenuItemTable, type MenuItemRecord } from '../../components/menu/MenuItemViews';
 import SideDrawer from '../../components/layout/SideDrawer';
 import { RecipeEditor } from '../../components/stock/RecipeEditor';
 import type { DishRecipe } from '../../services/stock';
@@ -159,6 +159,7 @@ export const MenuPage: React.FC = () => {
 
   return (
     <div className="space-y-4 max-w-[1600px] mx-auto">
+      <PageHeader className="mb-2 sm:mb-2" title="Menu" description="The dishes, prices and photos your staff and guests see." />
 
       <MenuToolbar
         menus={menus}
@@ -177,9 +178,7 @@ export const MenuPage: React.FC = () => {
 
       {/* Content Area */}
       {loading ? (
-        <div className="py-24 flex items-center justify-center bg-white rounded-xl border border-gray-100 shadow-sm">
-          <Spinner className="w-8 h-8 text-primary" />
-        </div>
+        <MenuGridSkeleton />
       ) : filteredItems.length === 0 ? (
         <NoMenuItems filtered={!!search || categoryFilter !== 'all'} canAdd={menus.length > 0} onAdd={openAddItemDrawer} />
       ) : viewMode === 'grid' ? (

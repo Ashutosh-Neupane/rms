@@ -20,6 +20,7 @@ import { DatePicker } from './DatePicker';
 import { parseFrappeError } from '@trevo/core';
 import { type Table } from '../lib/table-api';
 import type { Customer } from '../store/pos-store';
+import { nepalMobile, PHONE_HINT, typedPhone } from '../lib/nepal-phone';
 
 export interface ReservationFormData {
   customer: string;
@@ -98,6 +99,10 @@ const TableReservationDialog = ({
       setValidationError("Please enter the customer's phone number.");
       return;
     }
+    if (!nepalMobile(customerPhone)) {
+      setValidationError(PHONE_HINT);
+      return;
+    }
 
     if (!noOfPax || noOfPax < 1) {
       setValidationError('Please enter a valid number of persons (minimum 1).');
@@ -134,7 +139,7 @@ const TableReservationDialog = ({
       await onConfirm({
         customer: customer.id,
         customer_name: customer.name || customer.id,
-        customer_phone: customerPhone.trim(),
+        customer_phone: nepalMobile(customerPhone),
         no_of_pax: Number(noOfPax),
         reservedAt,
         notes,
@@ -210,9 +215,11 @@ const TableReservationDialog = ({
                     <Input
                       className="pl-10"
                       type="tel"
-                      placeholder="e.g. +1 555-0199"
+                      inputMode="numeric"
+                      placeholder="98XXXXXXXX"
                       value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      onChange={(e) => setCustomerPhone(typedPhone(e.target.value))}
+                      aria-invalid={!!customerPhone && !nepalMobile(customerPhone)}
                       disabled={loading}
                     />
                   </div>

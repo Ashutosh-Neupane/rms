@@ -62,10 +62,10 @@ export function UsageTab({ branch }: { branch: string }) {
         <p role="alert" className="text-sm text-red-700">{error}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <div className="enter-list grid grid-cols-2 gap-3 lg:grid-cols-3">
             <StatCard label="Used in dishes" value={formatCurrency(sum('sold_value'))} />
             <StatCard label="Wasted and staff meals" value={formatCurrency(sum('wasted_value'))} />
-            <StatCard label={missing < 0 ? 'Extra found when counting' : 'Missing when counted'} value={formatCurrency(Math.abs(missing))} />
+            <StatCard className="col-span-2 lg:col-span-1" label={missing < 0 ? 'Extra found when counting' : 'Missing when counted'} value={formatCurrency(Math.abs(missing))} />
           </div>
           <DataTable columns={usageColumns} rows={rows ?? []} isLoading={!rows} emptyMessage="No stock movement in these dates." exportFileName="stock-usage" />
         </>

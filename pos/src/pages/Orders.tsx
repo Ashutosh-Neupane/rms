@@ -464,13 +464,15 @@ export default function Orders() {
               <Spinner message={t('common.loading')} />
             </div>
           ) : shownOrders.length === 0 ? (
-            <div className="mt-16 flex flex-col items-center gap-2 text-center text-gray-500">
-              <Receipt className="h-10 w-10 text-gray-300" />
+            <div className="animate-rise mt-16 flex flex-col items-center gap-3 text-center text-gray-500">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-gray-400 shadow-xs ring-1 ring-gray-200" aria-hidden="true">
+                <Receipt className="h-7 w-7" />
+              </span>
               <p>{t('orders.no_orders_found')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-              {shownOrders.map((order) => {
+              {shownOrders.map((order, orderIndex) => {
                 const splitBill = isSplitBill(order);
                 const mergedBill = isMergedBill(order);
                 const cardTotal = mergedBill
@@ -484,27 +486,34 @@ export default function Orders() {
                     type="button"
                     key={order.name}
                     onClick={() => handleOrderClick(order)}
+                    style={{ '--i': orderIndex } as React.CSSProperties}
                     className={cn(
-                      'flex-col items-stretch justify-start gap-3 rounded-xl border bg-white p-4 shadow-xs transition-all duration-150',
-                      'hover:-translate-y-px hover:shadow-md',
-                      selectedOrder?.name === order.name ? 'border-primary ring-2 ring-primary/20' : 'border-gray-200',
+                      'animate-rise min-w-0 flex-col items-stretch justify-start gap-3 rounded-xl border bg-white p-4 shadow-xs',
+                      'transition-[border-color,box-shadow,transform] duration-150 hover:border-gray-300 hover:shadow-md active:scale-[0.99]',
+                      selectedOrder?.name === order.name ? 'border-primary ring-2 ring-primary/20 hover:border-primary' : 'border-gray-200',
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600">
+                        <span
+                          className={cn(
+                            'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                            order.restaurant_table ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600',
+                          )}
+                          aria-hidden="true"
+                        >
                           <TypeIcon className="h-5 w-5" />
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-base font-semibold text-gray-900">
+                          <p className="truncate text-base font-semibold leading-snug text-gray-900">
                             {tableLabel ? `Table ${tableLabel}` : t(`order_types.${order.order_type.toLowerCase().replace(/ /g, '_')}`)}
                           </p>
-                          <p className="truncate text-caption text-gray-500" title={order.name}>
+                          <p className="truncate text-caption tabular-nums text-gray-500" title={order.name}>
                             {order.name}
                           </p>
                         </div>
                       </div>
-                      <Badge variant={getBadgeVariant(order.status)}>
+                      <Badge variant={getBadgeVariant(order.status)} className="shrink-0">
                         {statusLabel(order.status)}
                       </Badge>
                     </div>
@@ -529,12 +538,12 @@ export default function Orders() {
                     <div className="flex items-end justify-between gap-2 border-t border-gray-100 pt-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm text-gray-900">{order.customer}</p>
-                        <p className="flex items-center gap-1.5 text-caption text-gray-500">
-                          <Clock className="h-3 w-3" />
+                        <p className="flex items-center gap-1.5 text-caption tabular-nums text-gray-500">
+                          <Clock className="h-3 w-3" aria-hidden="true" />
                           {formatDateTime(order.posting_date, order.posting_time)}
                         </p>
                       </div>
-                      <span className="text-heading font-bold tabular-nums text-gray-900">{formatCurrency(cardTotal)}</span>
+                      <span className="shrink-0 text-heading font-bold tabular-nums text-gray-900">{formatCurrency(cardTotal)}</span>
                     </div>
                   </Button>
                 );
@@ -558,7 +567,7 @@ export default function Orders() {
 
       {/* Order detail */}
       <Sheet open={!!selectedOrder} onOpenChange={(open) => !open && clearSelectedOrder()}>
-        <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-md" aria-describedby={undefined}>
+        <SheetContent side="right" className="animate-slide-in-end w-full gap-0 p-0 sm:max-w-md" aria-describedby={undefined}>
         <SheetTitle className="sr-only">Order details</SheetTitle>
         {!selectedOrder ? null : selectedOrderLoading ? (
           <div className="flex h-full items-center justify-center">
@@ -572,9 +581,9 @@ export default function Orders() {
         ) : (
           <>
             {/* Fixed Header */}
-            <div className="sticky top-0 z-20 border-b border-gray-200 bg-white py-4 ps-5 pe-12">
+            <div className="sticky top-0 z-20 border-b border-gray-200 bg-white py-3 ps-5 pe-12 sm:py-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="min-w-0 flex-1 truncate text-xl font-semibold text-gray-900">
+                <h2 className="min-w-0 flex-1 truncate text-title tabular-nums text-gray-900 max-sm:text-xl">
                   {selectedOrder.name}
                 </h2>
                 <div className="flex shrink-0 items-center gap-2">
@@ -674,7 +683,7 @@ export default function Orders() {
               </DialogContent>
             </Dialog>
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5">
               <SplitGroupPanel
                 invoiceName={selectedOrder.name}
                 onOpenInvoice={openRelatedInvoice}
@@ -686,7 +695,7 @@ export default function Orders() {
               />
 
               {kots.length > 0 && (
-                <div className="mb-5 rounded-xl border border-gray-200 bg-gray-50 p-3">
+                <div className="animate-rise mb-5 rounded-xl border border-gray-200 bg-gray-50 p-3">
                   <p className="mb-2 flex items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-gray-500">
                     <ChefHat className="h-3.5 w-3.5" /> Kitchen
                   </p>
@@ -696,9 +705,9 @@ export default function Orders() {
                       return (
                         <li key={k.name} className="flex items-center justify-between gap-2 text-sm">
                           <span className="min-w-0 truncate text-gray-700">
-                            {k.production} <span className="text-gray-400">· {k.type === 'Order Modified' ? 'Added items' : k.type}</span>
+                            {k.production} <span className="text-gray-500">· {k.type === 'Order Modified' ? 'Added items' : k.type}</span>
                           </span>
-                          <Badge variant="outline" className={cn('shrink-0 border', st.tone)}>{st.label}</Badge>
+                          <Badge variant="outline" className={cn('shrink-0 border transition-colors duration-200', st.tone)}>{st.label}</Badge>
                         </li>
                       );
                     })}
@@ -707,28 +716,28 @@ export default function Orders() {
               )}
 
               <div className="mb-6">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-gray-200 p-3">
                   {/* First column: customer and time */}
                   <div className="space-y-3">
                     <div className="flex items-center gap-3 text-sm">
-                      <User className="w-4 h-4 text-gray-500" />
-                      <span className="text-gray-900 font-medium">{selectedOrder.customer}</span>
+                      <User className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+                      <span className="min-w-0 truncate font-medium text-gray-900">{selectedOrder.customer}</span>
                     </div>
                     <div className="flex items-center gap-3 text-sm">
-                      <Clock className="w-4 h-4 text-gray-500" />
-                      <span className="text-gray-600">{formatDateTime(selectedOrder.posting_date, selectedOrder.posting_time)}</span>
+                      <Clock className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+                      <span className="tabular-nums text-gray-600">{formatDateTime(selectedOrder.posting_date, selectedOrder.posting_time)}</span>
                     </div>
                   </div>
                   {/* Second column: waiter and table */}
                   <div className="space-y-3">
                     <div className="flex items-center gap-3 text-sm">
-                      <UserCheck className="w-4 h-4 text-gray-500" />
-                      <span className="text-gray-600">{selectedOrder.waiter}</span>
+                      <UserCheck className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+                      <span className="min-w-0 truncate text-gray-600" title={selectedOrder.waiter}>{selectedOrder.waiter}</span>
                     </div>
                     {selectedOrder.restaurant_table && (
                       <div className="flex items-center gap-3 text-sm">
-                        <Receipt className="w-4 h-4 text-gray-500" />
-                        <span className="text-gray-600">{getOrderTableLabel(selectedOrder)}</span>
+                        <Utensils className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+                        <span className="min-w-0 truncate text-gray-600">{getOrderTableLabel(selectedOrder)}</span>
                       </div>
                     )}
                   </div>
@@ -737,16 +746,16 @@ export default function Orders() {
 
               {/* Order Items */}
               <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('order.items_title')}</h3>
-                <div className="space-y-3">
+                <h3 className="mb-2 text-heading text-gray-900">{t('order.items_title')}</h3>
+                <div className="divide-y divide-gray-100">
                   {selectedOrderItems.map((item, index) => (
-                    <div key={index} className="flex justify-between items-start py-2 border-b border-gray-100">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900">{item.item_name}</p>
-                        <p className="text-xs text-gray-500">Qty: {item.qty}</p>
+                    <div key={index} className="animate-rise flex items-start justify-between gap-3 py-2.5" style={{ '--i': index } as React.CSSProperties}>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-medium text-gray-900">{item.item_name}</p>
+                        <p className="text-xs tabular-nums text-gray-500">Qty: {item.qty}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-semibold text-gray-900">
+                        <p className="text-sm font-semibold tabular-nums text-gray-900">
                           {formatCurrency(item.amount)}
                         </p>
                       </div>
@@ -758,12 +767,12 @@ export default function Orders() {
               {/* Taxes */}
               {selectedOrderTaxes.length > 0 && (
                 <div className="mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('order.taxes_charges')}</h3>
+                  <h3 className="mb-2 text-heading text-gray-900">{t('order.taxes_charges')}</h3>
                   <div className="space-y-2">
                     {selectedOrderTaxes.map((tax, index) => (
                       <div key={index} className="flex justify-between items-center py-1">
                         <span className="text-sm text-gray-600">{tax.description}</span>
-                        <span className="text-sm font-medium text-gray-900">
+                        <span className="text-sm font-medium tabular-nums text-gray-900">
                           {formatCurrency(tax.rate)}
                         </span>
                       </div>
@@ -774,7 +783,7 @@ export default function Orders() {
             </div>
 
             {/* Sticky Bottom Section - Single Row: Print | Payment | Total */}
-            <div className="sticky bottom-0 z-10 border-t border-gray-200 bg-gray-50 p-4">
+            <div className="sticky bottom-0 z-10 border-t border-gray-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_-6px_hsl(var(--black)/0.08)]">
               <div className="flex items-center gap-3 w-full">
                 {/* Print Icon Button */}
                 <Button
@@ -810,7 +819,7 @@ export default function Orders() {
                   </Button>
                 )}
                 {/* Total */}
-                <span className="ms-auto text-xl font-bold text-gray-900 whitespace-nowrap">
+                <span className="ms-auto whitespace-nowrap text-xl font-bold tabular-nums text-gray-900">
                   {isMergedBill(selectedOrder) ? (
                     <span className="flex flex-col items-end leading-tight">
                       <span className="text-xs font-medium text-gray-500">{t('bill_merge.combined_total')}</span>

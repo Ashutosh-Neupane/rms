@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
+import { DataTable, type DataTableColumn } from '@trevo/ui';
 import { Gauge, Wallet, Receipt } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { LineChartCard } from '../../components/reports/charts/LineChartCard';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { ReportError, ReportLoading, ReportStat } from '../../components/reports/ReportStates';
 
 interface ABVRow {
   date: string;
@@ -61,34 +62,30 @@ export function AverageBillValue() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Average Bill Value</h1>
-          <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-title text-foreground">Average Bill Value</h1>
+          <p className="mt-1 text-body text-muted-foreground">
             Daily average bill trend {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
       </div>
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <ReportLoading />
       ) : data ? (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            <StatCard label="Total Bills" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
-            <StatCard
+          <div className="enter-list grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            <ReportStat label="Total Bills" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
+            <ReportStat
               label="Total Sales"
               value={formatCurrency(data.summary.total_sales)}
               icon={<Wallet className="w-4 h-4" />}
             />
-            <StatCard
+            <ReportStat
               label="Average Bill Value"
               value={formatCurrency(data.summary.average_abv)}
               icon={<Gauge className="w-4 h-4" />}
@@ -97,7 +94,7 @@ export function AverageBillValue() {
 
           <LineChartCard title="ABV Trend" data={data.data} xKey="date" yKeys={['abv']} labels={{ abv: 'Avg Bill Value' }} />
 
-          <DataTable exportFileName="average-bill-value" columns={columns} rows={data.data} isLoading={isLoading} />
+          <DataTable phoneSummaryKey="abv" phoneKeys={['bill_count']} exportFileName="average-bill-value" columns={columns} rows={data.data} isLoading={isLoading} />
         </>
       ) : null}
     </div>

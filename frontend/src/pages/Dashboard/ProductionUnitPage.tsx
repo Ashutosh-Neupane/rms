@@ -97,6 +97,17 @@ const ProductionUnitPage: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
+  // Off: no tickets for this kitchen and the POS works like a counter cafe. On: it is back as it was.
+  const toggleUnit = async (unit: ProductionUnitRecord, on: boolean) => {
+    try {
+      await call('trevo.trevo.api.trevo_counter_items.set_kitchen_on', { unit: unit.name, on: on ? 1 : 0 });
+      showToast.success(on ? 'Kitchen is on. New orders make kitchen tickets again.' : 'Kitchen is off. New orders go to the counter with no kitchen ticket.');
+      await fetchUnits();
+    } catch (err) {
+      showToast.error(parseFrappeError(err, 'Could not change the kitchen'));
+    }
+  };
+
   const openEditDrawer = async (unit: ProductionUnitRecord) => {
     setEditingUnit(unit);
     try {
@@ -265,7 +276,7 @@ const ProductionUnitPage: React.FC = () => {
           }
         />
       ) : (
-        <KitchenTable units={units} isMultiBranch={isMultiBranch} onEdit={openEditDrawer} />
+        <KitchenTable units={units} isMultiBranch={isMultiBranch} onEdit={openEditDrawer} onToggle={toggleUnit} />
       )}
 
       {/* Add/Edit SideDrawer */}

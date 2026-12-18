@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { call, parseFrappeError } from '@trevo/core';
 import { Button, Card, Input, showToast } from '@trevo/ui';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { useBranchContext } from '../../context/BranchContext';
+import { useWorkingBranch } from '../../context/BranchContext';
 import { parseDishSheet, type SheetDish } from '../../utils/csvParser';
 import { SettingsHeader } from './SettingsHome';
 
@@ -32,7 +32,7 @@ const WORD = { new: 'New dish', update: 'Update', refused: 'Not imported' } as c
 const TONE = { new: 'bg-green-50 text-green-700', update: 'bg-blue-50 text-blue-700', refused: 'bg-red-50 text-red-700' } as const;
 
 export const ImportMenuPage: React.FC = () => {
-  const { activeBranchId: branch } = useBranchContext();
+  const { branch, ready } = useWorkingBranch();
   const file = useRef<HTMLInputElement>(null);
   const [sheet, setSheet] = useState<SheetDish[]>([]);
   const [fileName, setFileName] = useState('');
@@ -50,7 +50,7 @@ export const ImportMenuPage: React.FC = () => {
 
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
-    if (!f) return;
+    if (!f || !ready) return;
     setDone(null);
     setResult(null);
     setFileName(f.name);
@@ -104,8 +104,8 @@ export const ImportMenuPage: React.FC = () => {
           spreadsheet as CSV. Nothing changes until you check the list below and press Import. A dish that already exists gets its new price instead of a copy.
         </p>
         <div className="flex flex-wrap gap-3">
-          <Input ref={file} id="menu-file" type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => void pick(e)} aria-label="Menu file" />
-          <Button type="button" onClick={() => file.current?.click()} disabled={busy} className="gap-2">
+          <Input ref={file} id="menu-file" type="file" accept=".csv,text/csv" className="sr-only" disabled={!ready} onChange={(e) => void pick(e)} aria-label="Menu file" />
+          <Button type="button" onClick={() => file.current?.click()} disabled={busy || !ready} className="gap-2">
             <Upload className="h-4 w-4" /> Choose CSV file
           </Button>
           <a

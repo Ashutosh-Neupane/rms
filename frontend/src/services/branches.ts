@@ -165,7 +165,9 @@ export async function createBranch(values: AddBranchValues): Promise<boolean> {
     tables: Number(values.tables) || 0,
     invoice_prefix: values.invoicePrefix,
     address: values.address,
-    tax_id: values.taxId,
+    tax_id: values.ownCompany ? values.taxId : '',
+    own_company: values.ownCompany ? 1 : 0,
+    company_name: values.ownCompany ? values.companyName || values.branchName : '',
   });
   return true;
 }

@@ -1,6 +1,7 @@
 import { ReportBarItem, ReportFilters } from '../../../components/reports/ReportBar';
 import { formatCurrency } from '@trevo/core';
 import { AlertTriangle, Download, PlugZap } from 'lucide-react';
+import { PHONE_VALUE } from '../../../components/reports/ReportStates';
 import { Badge, buttonVariants, DataTable, EmptyState, PageHeader, Skeleton, StatCard, type DataTableColumn } from '@trevo/ui';
 import { useBranchContext } from '../../../context/BranchContext';
 import {
@@ -137,9 +138,9 @@ const IrdSummary: React.FC<{ report: IrdReportKey; data: IrdResponse<AnyRow, Any
       </div>
     )}
 
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="enter-list grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       {summaryFor(report, data.totals).map((s) => (
-        <StatCard key={s.label} label={s.label} value={s.value} />
+        <StatCard key={s.label} label={s.label} value={s.value} className={PHONE_VALUE} />
       ))}
     </div>
   </>

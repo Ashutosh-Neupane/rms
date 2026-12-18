@@ -26,13 +26,13 @@ export interface RoomFormValues {
 /** Rooms as a list on phones and a table on bigger screens. */
 export const RoomList: React.FC<{ rooms: TrevoRoomRecord[]; isMultiBranch: boolean; onEdit: (room: TrevoRoomRecord) => void }> = ({ rooms, isMultiBranch, onEdit }) => (
   <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
-    <ul className="divide-y divide-gray-100 sm:hidden">
+    <ul className="enter-list divide-y divide-gray-100 sm:hidden">
       {rooms.map((room) => (
         <li key={room.name} className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">{room.name}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-              <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
+              <Badge variant="outline" className="border-primary/20 bg-primary-50 text-xs text-primary-700">
                 <Layers className="w-3 h-3 mr-1" />
                 {room.room_type === 'NON-AC' ? 'Non-AC' : (room.room_type || 'General')}
               </Badge>
@@ -46,27 +46,27 @@ export const RoomList: React.FC<{ rooms: TrevoRoomRecord[]; isMultiBranch: boole
       ))}
     </ul>
     <table className="hidden w-full text-left text-body text-gray-600 sm:table">
-      <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
+      <thead className="border-b border-border bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
         <tr>
-          <th className="px-6 py-4">Room Name</th>
-          <th className="px-6 py-4">Room Type</th>
-          {isMultiBranch && <th className="px-6 py-4">Branch</th>}
-          <th className="px-6 py-4 text-right">Actions</th>
+          <th className="px-5 py-3">Room Name</th>
+          <th className="px-5 py-3">Room Type</th>
+          {isMultiBranch && <th className="px-5 py-3">Branch</th>}
+          <th className="px-5 py-3 text-right">Actions</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-gray-100">
+      <tbody className="enter-list divide-y divide-gray-100">
         {rooms.map((room) => (
-          <tr key={room.name} className="hover:bg-primary/10 transition-colors">
-            <td className="px-6 py-4 font-semibold text-gray-900" >{room.name}</td>
-            <td className="px-6 py-4" >
-              <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
+          <tr key={room.name} className="transition-colors hover:bg-gray-50/60">
+            <td className="px-5 py-3.5 font-semibold text-gray-900">{room.name}</td>
+            <td className="px-5 py-3.5">
+              <Badge variant="outline" className="border-primary/20 bg-primary-50 text-xs text-primary-700">
                 <Layers className="w-3 h-3 mr-1" />
                 {room.room_type === 'NON-AC' ? 'Non-AC' : (room.room_type || 'General')}
               </Badge>
             </td>
-            {isMultiBranch && <td className="px-6 py-4" >{room.branch || 'Main'}</td>}
-            <td className="px-6 py-4 text-right" >
-              <Button variant="ghost" size="sm" onClick={() => onEdit(room)} aria-label={`Edit ${room.name}`} className="text-gray-500 hover:text-primary">
+            {isMultiBranch && <td className="px-5 py-3.5">{room.branch || 'Main'}</td>}
+            <td className="px-5 py-3.5 text-right">
+              <Button variant="ghost" size="sm" onClick={() => onEdit(room)} aria-label={`Edit ${room.name}`} className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11">
                 <Edit2 className="w-4 h-4" />
               </Button>
             </td>

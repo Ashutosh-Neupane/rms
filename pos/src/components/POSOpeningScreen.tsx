@@ -272,13 +272,13 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
   const showProfileSelect = (context?.allowed_profiles.length ?? 0) > 1;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl my-auto">
+    <div className="animate-overlay-in fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/50 p-3 sm:p-4">
+      <div className="animate-dialog-in my-auto w-full max-w-2xl rounded-2xl bg-white shadow-xl">
         {/* Header */}
-        <div className="px-8 pt-8 pb-6 border-b border-gray-100">
+        <div className="border-b border-gray-100 px-5 pb-5 pt-6 sm:px-8 sm:pb-6 sm:pt-8">
           <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <Store className="w-6 h-6 text-blue-600" />
+            <div className="rounded-xl bg-primary-50 p-2.5" aria-hidden="true">
+              <Store className="h-6 w-6 text-primary-700" />
             </div>
             <div>
               <h1 className="text-2xl font-bold text-gray-900">
@@ -291,7 +291,7 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
           </div>
         </div>
 
-        <div className="px-8 py-6 space-y-8">
+        <div className="space-y-7 px-5 py-5 sm:space-y-8 sm:px-8 sm:py-6">
           {lastSweep && (
             <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 p-4">
               <p className="min-w-0 flex-1 text-sm text-orange-800">
@@ -405,7 +405,7 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
         </div>
 
         {/* Actions */}
-        <div className="px-8 py-6 border-t border-gray-100 bg-gray-50 rounded-b-xl">
+        <div className="rounded-b-2xl border-t border-gray-100 bg-gray-50 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-6">
           <div className="flex flex-col sm:flex-row gap-3">
             <Button
               onClick={handleSubmit}

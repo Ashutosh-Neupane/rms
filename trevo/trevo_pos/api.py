@@ -815,12 +815,9 @@ def create_customer(customer_name, mobile_number=None, customer_group="Individua
         
     if not customer_name:
         frappe.throw("Customer name is required")
-    if not mobile_number:
-        frappe.throw("Mobile Number is required")
-    try:
-        validate_phone_number(mobile_number, throw=True)
-    except Exception:
-        frappe.throw("Invalid mobile number format")
+    from trevo.trevo.api.trevo_phone import nepal_mobile
+
+    mobile_number = nepal_mobile(mobile_number)  # 10 digits, a Nepali SIM; text and short numbers are refused
 
     if not territory or not frappe.db.exists("Territory", territory):
         territory = (

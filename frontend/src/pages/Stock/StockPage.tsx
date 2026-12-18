@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { Button, EmptyState, PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from '@trevo/ui';
-import { useBranchContext } from '../../context/BranchContext';
+import { useWorkingBranch } from '../../context/BranchContext';
 import { WastageReport } from '../../components/stock/WastageReport';
 import { UsageTab } from '../../components/stock/UsageTab';
 import { StockNotices } from '../../components/stock/StockNotices';
@@ -14,7 +14,8 @@ import { stockView } from '../../components/stock/stockView';
 import { useStockData } from '../../components/stock/useStockData';
 
 export function StockPage() {
-  const { activeBranchId: branch } = useBranchContext();
+  // Stock is kept branch by branch, so "All branches" cannot be one total: show the first branch and say so.
+  const { branch, note: branchNote } = useWorkingBranch();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const tab = params.get('tab') ?? 'ingredients';
@@ -38,6 +39,9 @@ export function StockPage() {
 
   return (
     <div className="space-y-5">
+      {branchNote && (
+        <p className="text-sm text-gray-500">Stock is kept branch by branch. Showing <strong>{branchNote}</strong>; pick another branch at the top to see its stock.</p>
+      )}
       <PageHeader
         className="mb-0"
         title="Stock & recipes"
@@ -59,19 +63,19 @@ export function StockPage() {
           <StockToolbar tab={tab} search={search} onSearch={setSearch} lowOnly={lowOnly} lowCount={lowCount} hasIngredients={ingredients.length > 0} withoutRecipe={withoutRecipe} onToggleLow={() => setParam(lowOnly ? {} : { low: '1' })} onNew={() => setOpen({ kind: 'new' })} />
         )}
 
-        <TabsContent value="ingredients">
+        <TabsContent value="ingredients" className="enter-fade">
           <IngredientList stock={stock} ingredients={ingredients} shown={shownIngredients} lowOnly={lowOnly} onOpen={(item) => setOpen({ kind: 'details', item })} onNew={() => setOpen({ kind: 'new' })} />
         </TabsContent>
 
-        <TabsContent value="recipes">
+        <TabsContent value="recipes" className="enter-fade">
           <RecipeList dishes={dishes} shown={shownDishes} onOpen={(dish) => setOpen({ kind: 'dish', dish })} />
         </TabsContent>
 
-        <TabsContent value="usage">
+        <TabsContent value="usage" className="enter-fade">
           <UsageTab branch={branch} />
         </TabsContent>
 
-        <TabsContent value="wastage">
+        <TabsContent value="wastage" className="enter-fade">
           <WastageReport branch={branch} />
         </TabsContent>
       </Tabs>

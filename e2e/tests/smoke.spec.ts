@@ -76,21 +76,22 @@ test('POS opens for the waiter on a phone', async ({ page }) => {
 });
 
 test('Sample restaurant: add it, then remove it', async ({ page }) => {
+  test.setTimeout(240_000); // the sample photos come from an outside service: its speed is not ours
   await login(page, 'manager');
   await page.goto('/trevo/settings/sample');
   // A copy may already have the sample in: start clean.
   const remove = page.getByRole('button', { name: 'Remove sample' });
-  const add = page.getByRole('button', { name: 'Add sample restaurant' });
-  await expect(remove.or(add)).toBeVisible({ timeout: 15_000 }); // wait for the page, then look (isVisible does not wait)
+  const add = page.getByRole('button', { name: /Add sample restaurant|Add what is missing/ });
+  await expect(remove.or(add).first()).toBeVisible({ timeout: 15_000 }); // wait for the page, then look (isVisible does not wait)
   if (await remove.isVisible()) {
     await remove.click();
     await page.getByRole('button', { name: 'Tap again to remove' }).click();
   }
-  await page.getByRole('button', { name: 'Add sample restaurant' }).click();
+  await page.getByRole('button', { name: /Add sample restaurant|Add what is missing/ }).click();
   await expect(page.getByRole('status')).toContainText('Sample is in', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Add sample photos' }).click();
-  await expect(page.getByText(/Added \d+ photos|No new photos/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/Added \d+ photos|No new photos/)).toBeVisible({ timeout: 150_000 });
   await page.getByRole('button', { name: 'Remove sample' }).click();
   await page.getByRole('button', { name: 'Tap again to remove' }).click();
-  await expect(page.getByRole('button', { name: 'Add sample restaurant' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /Add sample restaurant|Add what is missing/ })).toBeVisible({ timeout: 30_000 });
 });

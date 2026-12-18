@@ -103,6 +103,17 @@ def get_needs_kitchen(items):
 
 
 @frappe.whitelist(methods=["POST"])
+def set_kitchen_on(unit, on=1):
+	"""Switch a kitchen on or off. Off: no kitchen tickets are made for it and the branch works like a counter cafe
+	(POS hides the Kitchen link); the kitchen, its printers and item groups are kept, so On brings it back as it was."""
+	_check_manager()
+	if not frappe.db.exists("Trevo Production Unit", unit):
+		frappe.throw(_("That kitchen does not exist."))
+	frappe.db.set_value("Trevo Production Unit", unit, "disable", 0 if frappe.utils.cint(on) else 1)
+	return {"unit": unit, "on": 1 if frappe.utils.cint(on) else 0}
+
+
+@frappe.whitelist(methods=["POST"])
 def set_needs_kitchen(item, kitchen, branch=None):
 	"""Move a dish (and its size variants) to the kitchen group or the counter group."""
 	_check_manager()
@@ -124,7 +135,7 @@ def set_needs_kitchen(item, kitchen, branch=None):
 
 
 def _kitchen_groups(branch):
-	units = frappe.get_all("Trevo Production Unit", filters={"branch": branch}, pluck="name")
+	units = frappe.get_all("Trevo Production Unit", filters={"branch": branch, "disable": 0}, pluck="name")
 	return set(frappe.get_all("Trevo Production Item Groups", filters={"parent": ["in", units or [""]]}, pluck="item_group"))
 
 

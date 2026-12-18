@@ -93,7 +93,7 @@ def counter_item_groups():
 # Function to get all production item groups for a given branch
 def get_all_production_item_groups(branch):
     productions = frappe.db.get_all(
-        "Trevo Production Unit", filters={"branch": branch}, fields=["name"]
+        "Trevo Production Unit", filters={"branch": branch, "disable": 0}, fields=["name"]
     )
     if productions:
         all_production_item_groups = set()
@@ -128,7 +128,7 @@ def process_items_for_kot(
     kot_items = create_order_items(items)
     pos_profile = frappe.get_doc("POS Profile", pos_profile_id)
     productions = frappe.db.get_all(
-        "Trevo Production Unit", filters={"branch": pos_profile.branch}, fields=["name"]
+        "Trevo Production Unit", filters={"branch": pos_profile.branch, "disable": 0}, fields=["name"]
     )
 
     created_kot_names = []
@@ -220,7 +220,7 @@ def process_items_for_cancel_kot(
     kot_items = create_order_items(items)
     pos_profile = frappe.get_doc("POS Profile", pos_profile_id)
     productions = frappe.db.get_all(
-        "Trevo Production Unit", filters={"branch": pos_profile.branch}, fields=["name"]
+        "Trevo Production Unit", filters={"branch": pos_profile.branch, "disable": 0}, fields=["name"]
     )
 
     created_kot_names = []

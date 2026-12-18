@@ -232,7 +232,7 @@ const LayoutView: React.FC<Props> = ({ selectedRoom, tables, onBackToGrid, onRef
     const dimensions = getTableDimensions(table.table_shape, table.no_of_seats);
 
     const baseClasses = cn(
-      'absolute border-2 flex items-center justify-center text-sm font-semibold cursor-pointer transition-all select-none',
+      'absolute border-2 flex items-center justify-center text-sm font-semibold cursor-pointer transition-[background-color,border-color,box-shadow] duration-200 select-none',
       getTableStatusColor(table.occupied),
       isEditMode && 'hover:ring-2 hover:ring-blue-400 cursor-move',
       draggedTable === table.name && 'shadow-xl scale-105 z-20',

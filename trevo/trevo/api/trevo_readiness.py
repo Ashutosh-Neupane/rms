@@ -88,7 +88,7 @@ def _restaurant_checks(rest):
 	return out
 
 
-def _menu_checks():
+def _menu_checks(only_branch=None):
 	g = "Menu and stock"
 	out = []
 	if frappe.db.exists("Trevo Sample Record", {"ref_doctype": "Item"}):
@@ -112,20 +112,27 @@ def _menu_checks():
 		)
 	)
 
-	branch = frappe.db.get_value("Trevo Restaurant", {}, "branch")
-	if branch:
+	# Every branch is checked (each has its own kitchens), oldest first so the answer does not change between calls.
+	branches = [only_branch] if only_branch else frappe.get_all("Trevo Restaurant", pluck="branch", order_by="creation")
+	if branches:
 		from trevo.trevo.api.trevo_counter_items import unrouted_dishes
 
-		lost = unrouted_dishes(branch)
+		problems = []
+		for branch in branches:
+			lost = unrouted_dishes(branch)
+			if lost:
+				problems.append(
+					f"{branch + ': ' if len(branches) > 1 else ''}{len(lost)} dishes would reach no kitchen "
+					f"({', '.join(lost[:5])}{'...' if len(lost) > 5 else ''})"
+				)
 		out.append(
 			_line(
 				"kitchen_routing",
 				g,
 				"Dishes reach a kitchen or the counter",
-				"todo" if lost else "ok",
-				(f"{len(lost)} dishes would reach no kitchen: {', '.join(lost[:5])}{'...' if len(lost) > 5 else ''}. "
-				 "Open each in Menu and set 'This dish needs the kitchen'.")
-				if lost
+				"todo" if problems else "ok",
+				("; ".join(problems) + ". Open each in Menu and set 'This dish needs the kitchen', or add a kitchen for that branch.")
+				if problems
 				else "Every dish goes to a kitchen, or is marked as served from the counter.",
 				"/menu",
 			)
@@ -232,11 +239,11 @@ def _server_checks():
 
 
 @frappe.whitelist(methods=["GET"])
-def get_readiness():
+def get_readiness(branch=None):
 	"""Everything to check before the first real day, in groups, with how many are left."""
 	_check_manager()
 	rest = _restaurant()
-	lines = [*_restaurant_checks(rest), *_menu_checks(), *_staff_checks(), *_money_checks(rest), *_server_checks()]
+	lines = [*_restaurant_checks(rest), *_menu_checks(branch or None), *_staff_checks(), *_money_checks(rest), *_server_checks()]
 	todo = sum(1 for x in lines if x["status"] == "todo")
 	return {
 		"lines": lines,

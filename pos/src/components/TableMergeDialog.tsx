@@ -151,7 +151,7 @@ const TableMergeDialog = ({
                         type="button"
                         onClick={() => toggleTarget(table.name)}
                         className={cn(
-                          'justify-start gap-2 rounded-lg border-2 p-3 text-start transition-all',
+                          'justify-start gap-2 rounded-lg border-2 p-3 text-start transition-[border-color,background-color] duration-150',
                           isSelected
                             ? 'border-primary bg-primary-50'
                             : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'

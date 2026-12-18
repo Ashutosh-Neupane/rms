@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
+import { DataTable, type DataTableColumn } from '@trevo/ui';
 import { Wallet, TrendingUp, Trophy, TrendingDown } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { ReportBarItem } from '../../components/reports/ReportBar';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { ReportError, ReportLoading, ReportStat } from '../../components/reports/ReportStates';
 
 interface MonthRow {
   year: number;
@@ -76,10 +77,10 @@ export function MonthWiseSales() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Month Wise Sales</h1>
-          <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-title text-foreground">Month Wise Sales</h1>
+          <p className="mt-1 text-body text-muted-foreground">
             Monthly revenue trend {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
@@ -97,29 +98,25 @@ export function MonthWiseSales() {
         </ReportBarItem>
       </div>
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <ReportLoading />
       ) : data ? (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <StatCard
+          <div className="enter-list grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <ReportStat
               label="Total Revenue"
               value={formatCurrency(data.summary.total_revenue)}
               icon={<Wallet className="w-4 h-4" />}
             />
-            <StatCard
+            <ReportStat
               label="Avg Monthly"
               value={formatCurrency(data.summary.average_monthly_revenue)}
               icon={<TrendingUp className="w-4 h-4" />}
             />
-            <StatCard label="Best Month" value={data.summary.best_month ?? '—'} icon={<Trophy className="w-4 h-4" />} />
-            <StatCard
+            <ReportStat label="Best Month" value={data.summary.best_month ?? '—'} icon={<Trophy className="w-4 h-4" />} />
+            <ReportStat
               label="Weakest Month"
               value={data.summary.worst_month ?? '—'}
               icon={<TrendingDown className="w-4 h-4" />}
@@ -134,7 +131,7 @@ export function MonthWiseSales() {
             labels={{ grand_total: 'Grand Total' }}
           />
 
-          <DataTable exportFileName="month-wise-sales" columns={columns} rows={data.data} isLoading={isLoading} />
+          <DataTable phoneSummaryKey="grand_total" exportFileName="month-wise-sales" columns={columns} rows={data.data} isLoading={isLoading} />
         </>
       ) : null}
     </div>

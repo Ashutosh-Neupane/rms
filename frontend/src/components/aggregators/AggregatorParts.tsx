@@ -21,15 +21,15 @@ export const AggregatorTable: React.FC<{ aggregators: AggregatorSetting[]; onEdi
       const mop = item.mode_of_payments || item.mode_of_payment || '-';
       return (
         <tr key={item.name || `${name}:${pl}:${mop}`} className="hover:bg-gray-50/50 transition-colors">
-          <td className="px-6 py-4 font-semibold text-gray-900" data-label="Aggregator">{name}</td>
-          <td className="px-6 py-4" data-label="Price List">{pl}</td>
-          <td className="px-6 py-4" data-label="Mode of Payment">{mop}</td>
-          <td className="px-6 py-4 text-right" data-label="Actions">
+          <td className="px-5 py-3.5 font-semibold text-gray-900" data-label="Aggregator">{name}</td>
+          <td className="px-5 py-3.5" data-label="Price List">{pl}</td>
+          <td className="px-5 py-3.5" data-label="Mode of Payment">{mop}</td>
+          <td className="px-5 py-3.5 text-right" data-label="Actions">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => onEdit(item, idx)}
-              className="text-gray-500 hover:text-primary p-1.5 h-8 w-8"
+              className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               title="Edit Aggregator"
             >
               <Edit2 className="w-4 h-4" />
@@ -120,10 +120,10 @@ export const EditAggregatorDialog: React.FC<EditProps> = ({ open, form, setEditF
             value={form.price_list || ''}
             onChange={(_, val) => setEditForm(p => ({ ...p, price_list: val }))}
             options={[
-              { value: '', label: 'Select Price List...' },
+              { value: '', label: 'Select price list…' },
               ...priceLists.map(pl => ({ value: pl.name, label: pl.name }))
             ]}
-            placeholder="Select Price List..."
+            placeholder="Select price list…"
           />
         </div>
 
@@ -134,10 +134,10 @@ export const EditAggregatorDialog: React.FC<EditProps> = ({ open, form, setEditF
             value={form.mode_of_payment || ''}
             onChange={(_, val) => setEditForm(p => ({ ...p, mode_of_payment: val, mode_of_payments: val }))}
             options={[
-              { value: '', label: 'Select Mode of Payment...' },
+              { value: '', label: 'Select payment method…' },
               ...modesOfPayment.map(mop => ({ value: mop.name, label: mop.name }))
             ]}
-            placeholder="Select Mode of Payment..."
+            placeholder="Select payment method…"
           />
         </div>
 

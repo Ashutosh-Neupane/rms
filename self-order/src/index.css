@@ -14,3 +14,51 @@
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 }
+
+/* Guest motion. Quick and quiet (150-250ms, the system curve):
+   - animate-rise: a dish card or banner settling in. style={{'--i': n}} staggers
+     a few items (capped, so a long menu never waits).
+   - animate-pop: a count that just changed (key={count}; add inline-block on text).
+   - animate-bar-in: the cart bar arriving from the bottom edge. */
+@keyframes guest-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes guest-pop {
+  from {
+    transform: scale(1.25);
+  }
+}
+@keyframes guest-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(110%);
+  }
+}
+@keyframes guest-fade {
+  from {
+    opacity: 0;
+  }
+}
+.animate-rise {
+  animation: guest-rise 240ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 6) * 35ms);
+}
+.animate-pop {
+  animation: guest-pop 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.animate-bar-in {
+  animation: guest-bar-in 260ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-bar-in {
+    animation-name: guest-fade;
+    animation-delay: 0ms;
+  }
+  .animate-pop {
+    animation: none;
+  }
+}

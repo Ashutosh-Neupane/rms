@@ -42,7 +42,7 @@ const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loadi
           ) : (
             <>
             {/* Phone: one card per bill */}
-            <ul className="md:hidden divide-y divide-gray-100">
+            <ul className="enter-list md:hidden divide-y divide-gray-100">
               {recentTransactions.map((tx) => (
                 <li key={tx.name} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
@@ -60,23 +60,23 @@ const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loadi
               ))}
             </ul>
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 text-gray-500 font-semibold border-b border-gray-100">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 text-xs text-gray-500 font-semibold border-b border-gray-100">
                   <tr>
-                    <th className="px-5 py-3.5">Bill</th>
-                    <th className="px-5 py-3.5">Customer</th>
-                    <th className="px-5 py-3.5">Table</th>
-                    <th className="px-5 py-3.5">Type</th>
-                    <th className="px-5 py-3.5">When</th>
-                    <th className="px-5 py-3.5">Status</th>
-                    <th className="px-5 py-3.5 text-right">Total</th>
+                    <th className="px-5 py-3">Bill</th>
+                    <th className="px-5 py-3">Customer</th>
+                    <th className="px-5 py-3">Table</th>
+                    <th className="px-5 py-3">Type</th>
+                    <th className="px-5 py-3">When</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3 text-right">Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
+                <tbody className="enter-list divide-y divide-gray-100 font-medium text-gray-700">
                   {(
                     recentTransactions.map((tx) => (
-                      <tr key={tx.name} className="hover:bg-primary/10 transition-colors">
-                        <td className="px-5 py-3.5 font-bold text-primary">{tx.name}</td>
+                      <tr key={tx.name} className="transition-colors hover:bg-gray-50">
+                        <td className="px-5 py-3.5 font-semibold text-primary-700 tabular-nums">{tx.name}</td>
                         <td className="px-5 py-3.5 text-gray-900 font-semibold">{tx.customer || 'Walk-in Customer'}</td>
                         <td className="px-5 py-3.5 text-gray-600">{tx.restaurant_table || 'Counter'}</td>
                         <td className="px-5 py-3.5">
@@ -93,7 +93,7 @@ const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loadi
                             {tx.status}
                           </Badge>
                         </td>
-                        <td className="px-5 py-3.5 text-right font-bold text-gray-900">
+                        <td className="px-5 py-3.5 text-right font-semibold tabular-nums text-gray-900">
                           {formatCurrency(tx.grand_total)}
                         </td>
                       </tr>

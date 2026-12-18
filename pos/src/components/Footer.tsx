@@ -64,7 +64,7 @@ export const NavRail = () => {
   return (
     <nav
       aria-label="Main"
-      className="hidden w-[88px] shrink-0 flex-col items-center gap-1 border-e border-gray-200 bg-white py-3 lg:flex"
+      className="hidden w-[80px] shrink-0 flex-col items-center gap-1 border-e border-gray-200 bg-white py-3 lg:flex"
     >
       <div className="mb-3 flex h-10 w-10 items-center justify-center">
         <TrevoLogo markOnly />
@@ -79,7 +79,7 @@ export const NavRail = () => {
         );
         const cls = (active: boolean) =>
           cn(
-            'relative flex h-14 w-[76px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-gray-500 transition-colors duration-150',
+            'relative flex h-14 w-[72px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl text-gray-500 transition-colors duration-150',
             'hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
             active && 'bg-primary-50 text-primary-700 hover:bg-primary-50 hover:text-primary-700'
           );

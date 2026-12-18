@@ -2,6 +2,7 @@ import React from 'react';
 import { formatCurrency } from '@trevo/core';
 import { SkeletonCard, cn } from '@trevo/ui';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
+import { useCountUp } from './useCountUp';
 import type { DashboardSummary, HourlyComparison } from '../../services/dashboard';
 
 interface KPIGridProps {
@@ -45,7 +46,17 @@ function Figure({ label, value, className }: { label: string; value: React.React
  * One panel answers "how is today going": sales on the left, the other numbers beside it.
  * A single border and hairlines instead of five equal boxes.
  */
+/** The animated value while counting, the exact value once there. */
+const settle = (v: number, target: number) => (v === target ? target : Math.round(v));
+
 const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }) => {
+  const salesTarget = summary?.today_sales ?? 0;
+  const ordersTarget = summary?.today_orders ?? 0;
+  const avgTarget = summary?.avg_order_value ?? 0;
+  const sales = useCountUp(summary ? salesTarget : 0);
+  const orders = useCountUp(summary ? ordersTarget : 0);
+  const avg = useCountUp(summary ? avgTarget : 0);
+
   if (loading && !summary) {
     return <SkeletonCard hero />;
   }
@@ -57,11 +68,11 @@ const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }) => {
   return (
     <section
       aria-label="Today"
-      className="grid overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]"
+      className="enter-fade grid overflow-hidden rounded-xl border border-border bg-card shadow-xs lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]"
     >
       <div className="border-b border-border p-4 sm:p-5 lg:border-b-0 lg:border-e">
         <p className="text-caption text-muted-foreground">Today&apos;s sales</p>
-        <p className="mt-1 text-display tabular-nums text-foreground">{formatCurrency(summary?.today_sales ?? 0)}</p>
+        <p className="mt-1 text-display tabular-nums text-foreground">{formatCurrency(settle(sales, salesTarget))}</p>
         {delta && Delta ? (
           <p className={cn('mt-1.5 flex items-center gap-1 text-caption font-medium', DELTA_STYLE[delta.direction].tone)}>
             <Delta className="h-3.5 w-3.5" aria-hidden="true" />
@@ -71,8 +82,8 @@ const KPIGrid: React.FC<KPIGridProps> = ({ summary, comparison, loading }) => {
         ) : null}
       </div>
       <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
-        <Figure label="Orders" value={summary?.today_orders ?? 0} />
-        <Figure label="Average bill" value={formatCurrency(summary?.avg_order_value ?? 0)} />
+        <Figure label="Orders" value={settle(orders, ordersTarget)} />
+        <Figure label="Average bill" value={formatCurrency(settle(avg, avgTarget))} />
         <Figure label="Tables in use" value={`${summary?.occupied_tables ?? 0} of ${totalTables}`} />
         <Figure label="Waiting in kitchen" value={summary?.pending_kitchen_orders ?? 0} />
       </dl>

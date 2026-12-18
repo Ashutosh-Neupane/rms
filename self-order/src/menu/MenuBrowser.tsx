@@ -1,5 +1,5 @@
 import { Button, Dialog, DialogContent, DialogTitle, Input, SegmentedControl } from '@trevo/ui'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatCurrency } from '@trevo/core'
 import { CourseIcon, ItemThumb } from '@trevo/ui'
 import { Clock, Search, Star, X } from 'lucide-react'
@@ -179,12 +179,13 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
             <Button size="sm" type="button" variant={activeCourse === g.course ? 'default' : 'outline'}
               key={g.course}
               data-chip={g.course}
+              aria-current={activeCourse === g.course ? 'true' : undefined}
               onClick={() => jump(g.course)}
               className="shrink-0 gap-1.5 rounded-full px-4"
             >
               <CourseIcon name={courseIcons?.[g.course]} courseName={g.course} className="h-4 w-4" />
               {g.course}
-              <span className="ml-1 opacity-70">{g.items.length}</span>
+              <span className="ml-1 tabular-nums opacity-75">{g.items.length}</span>
             </Button>
           ))}
         </div>
@@ -196,8 +197,8 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
             <Star className="h-4 w-4 fill-amber-400 text-amber-400" /> Chef's specials
           </h2>
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4">
-            {specials.map((d) => (
-              <div key={d.item} className="w-40 shrink-0 overflow-hidden rounded-2xl border bg-card shadow-sm">
+            {specials.map((d, i) => (
+              <div key={d.item} className="animate-rise w-40 shrink-0 overflow-hidden rounded-2xl border bg-card shadow-sm" style={{ '--i': i } as CSSProperties}>
                 <Button variant="plain" size="auto" type="button" onClick={() => setOpen(d)} className="w-full flex-col items-stretch justify-start">
                   {showImages && <Thumb dish={d} courseIcon={courseIcons?.[d.course]} className="h-28 w-full" />}
                   <div className="p-2.5 pb-1">
@@ -215,7 +216,14 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
         </section>
       )}
 
-      {grouped.length === 0 && <p className="p-10 text-center text-sm text-muted-foreground">No dishes match your search.</p>}
+      {grouped.length === 0 && (
+        <div className="animate-rise flex flex-col items-center gap-3 p-10 text-center text-sm text-muted-foreground">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted" aria-hidden="true">
+            <Search className="h-5 w-5" />
+          </span>
+          No dishes match your search.
+        </div>
+      )}
 
       {grouped.map((g) => (
         <section
@@ -224,7 +232,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
           ref={(el) => {
             sections.current[g.course] = el
           }}
-          className="px-4 pt-6"
+          className="scroll-mt-28 px-4 pt-6"
         >
           <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold">
             <CourseIcon name={courseIcons?.[g.course]} courseName={g.course} className="h-5 w-5 text-primary" />
@@ -232,14 +240,18 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
             <span className="text-xs font-normal text-muted-foreground">{g.items.length}</span>
           </h2>
           <ul className="space-y-3">
-            {g.items.map((d) => (
-              <li key={d.item} className="flex gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-xs transition-shadow duration-150 hover:shadow-md">
+            {g.items.map((d, i) => (
+              <li
+                key={d.item}
+                style={{ '--i': i } as CSSProperties}
+                className="animate-rise flex gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-xs transition-[box-shadow,border-color] duration-150 [@media(hover:hover)]:hover:border-gray-300 [@media(hover:hover)]:hover:shadow-md"
+              >
                 <Button variant="plain" size="auto" type="button" onClick={() => setOpen(d)} className="min-w-0 flex-1 flex-col items-start justify-start">
                   <div className="flex items-center gap-1.5">
                     <FoodMark type={d.food_type} />
                     {d.special ? <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-label="Chef's special" /> : null}
                   </div>
-                  <p className="mt-1 font-medium leading-snug">{d.name}</p>
+                  <p className="mt-1 break-words font-medium leading-snug text-gray-900">{d.name}</p>
                   <Price dish={d} className="mt-0.5 text-sm font-semibold text-primary-700" />
                   {d.variants && d.variants.length > 0 && (
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{d.variants.map((v) => v.name).join(' · ')}</p>
@@ -254,13 +266,13 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
                   )}
                 </Button>
                 {(showImages || renderAction) && (
-                  <div className="flex w-28 shrink-0 flex-col items-center">
+                  <div className="flex w-28 shrink-0 flex-col items-center self-start">
                     {showImages && (
                       <Button variant="plain" size="auto" type="button" onClick={() => setOpen(d)} className="w-24" aria-label={`About ${d.name}`}>
-                        <Thumb dish={d} courseIcon={courseIcons?.[d.course]} className="h-24 w-24 rounded-xl shadow-xs" />
+                        <Thumb dish={d} courseIcon={courseIcons?.[d.course]} className="h-24 w-24 rounded-xl shadow-xs ring-1 ring-black/5" />
                       </Button>
                     )}
-                    {renderAction && <div className={showImages ? '-mt-4 w-full' : 'mt-2 w-full'}>{renderAction(d)}</div>}
+                    {renderAction && <div className={showImages ? 'relative -mt-4 w-full px-1' : 'mt-2 w-full'}>{renderAction(d)}</div>}
                   </div>
                 )}
               </li>
@@ -272,7 +284,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
       <Dialog open={open !== null} onOpenChange={(isOpen) => !isOpen && setOpen(null)}>
         {open && (
           <DialogContent className="max-h-[92dvh] overflow-y-auto p-0" showCloseButton={false}>
-            {showImages && open.image && <img src={open.image} alt="" className="h-60 w-full object-cover" />}
+            {showImages && open.image && <img src={open.image} alt="" width={640} height={240} decoding="async" className="h-60 w-full object-cover" />}
             <div className="p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>

@@ -246,6 +246,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
     return (
       <POSClosingDialog
         openingEntryName={blockingState === 'crossCompanyOpen' ? existingEntry?.name : undefined}
+        openingProfileName={blockingState === 'crossCompanyOpen' ? existingEntry?.pos_profile : undefined}
         open={showClosingDialog}
         onOpenChange={(open) => {
           if (!open) setShowClosingDialog(false);
@@ -261,6 +262,7 @@ const POSOpeningProvider = ({ children }: POSOpeningProviderProps) => {
         state={blockingState}
         message={blockingMessage}
         existingEntry={existingEntry}
+        posProfileName={posProfile?.name}
         canAccessDesk={canAccessDesk}
         onRetry={checkPOSStatus}
         onContinue={() => setBlockingState(null)}

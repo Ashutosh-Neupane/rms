@@ -67,7 +67,7 @@ const LazyLineChart = lazy(async () => {
           />
           <YAxis
             tickFormatter={(value: number) => (money ? formatCompactCurrency(value) : String(value))}
-            width={phone ? 48 : 56}
+            width={phone ? 58 : 64}
             tickLine={false}
             axisLine={false}
           />
@@ -104,7 +104,7 @@ export function LineChartCard({ title, description, data, xKey, yKeys, labels, m
   );
 
   return (
-    <Card padding="none" className="rounded-xl shadow-xs">
+    <Card padding="none" className="enter-fade rounded-xl shadow-xs">
       <CardHeader className="pb-2">
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}

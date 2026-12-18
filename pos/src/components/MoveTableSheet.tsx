@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button, Spinner, cn, showToast } from '@trevo/ui';
 import BottomSheet from './BottomSheet';
@@ -57,24 +57,25 @@ const MoveTableSheet = ({
       description="Pick a free table"
     >
       {loading ? (
-        <Spinner message="Loading free tables..." />
+        <Spinner message="Loading free tables…" />
       ) : groups.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-500">No free tables right now.</p>
       ) : (
-        <div className="max-h-[50vh] space-y-4 overflow-y-auto">
+        <div className="max-h-[50vh] space-y-4 overflow-y-auto overscroll-contain">
           {groups.map(([room, list]) => (
             <section key={room}>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{room}</h3>
-              <div className="grid grid-cols-4 gap-2">
-                {list.map((t) => (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {list.map((t, i) => (
                   <Button
                     key={t.name}
                     variant="outline"
                     onClick={() => setSelected(t.name)}
                     aria-pressed={selected === t.name}
+                    style={{ '--i': i } as CSSProperties}
                     className={cn(
-                      'h-12 truncate px-1',
-                      selected === t.name && 'border-blue-600 bg-blue-50 text-blue-700'
+                      'animate-rise h-auto min-h-12 whitespace-normal break-words px-2 py-2 text-center leading-tight',
+                      selected === t.name && 'border-primary bg-primary-50 font-semibold text-primary-800 ring-1 ring-primary hover:bg-primary-50'
                     )}
                   >
                     {t.name}

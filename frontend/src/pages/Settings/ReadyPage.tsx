@@ -51,7 +51,7 @@ export const ReadyPage: React.FC = () => {
                 {data.done} of {checkable} checks are done.
               </p>
               <div className="mt-3 h-2 w-64 max-w-full overflow-hidden rounded-full bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={checkable} aria-valuenow={data.done}>
-                <div className={cn('h-full', data.ready ? 'bg-green-600' : 'bg-amber-500')} style={{ width: `${checkable ? (data.done / checkable) * 100 : 0}%` }} />
+                <div className={cn('enter-bar h-full rounded-full', data.ready ? 'bg-green-600' : 'bg-amber-500')} style={{ width: `${checkable ? (data.done / checkable) * 100 : 0}%` }} />
               </div>
             </div>
             <Button type="button" variant="outline" onClick={() => void load()} disabled={busy} className="gap-2">

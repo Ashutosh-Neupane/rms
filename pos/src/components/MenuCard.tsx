@@ -79,12 +79,12 @@ const MenuCard: FC<MenuCardProps> = ({
       )}
     >
       {withPhoto ? (
-      <div className="relative aspect-[3/2] w-full overflow-hidden bg-gray-50">
+      <div className="relative aspect-[2/1] w-full sm:aspect-[16/9] overflow-hidden bg-gray-50">
         <ItemThumb
           src={item_image}
           courseIcon={courseIcon}
           courseName={courseKey ?? course}
-          iconClassName="h-9 w-9"
+          iconClassName="h-8 w-8"
           imgClassName={cn('transition-transform duration-300 group-hover:scale-105', soldOut && 'grayscale')}
         />
         {isVeg != null && (
@@ -105,7 +105,7 @@ const MenuCard: FC<MenuCardProps> = ({
       </div>
       ) : hasFlags ? (
         // No photo: a compact row instead of a big empty icon box.
-        <div className="flex items-center gap-2 px-3 pt-3">
+        <div className="flex items-center gap-2 px-2.5 pt-2.5">
           {isVeg != null && <FoodMark veg={isVeg === 1} />}
           {qty > 0 && (
             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-white">{qty}</span>
@@ -114,17 +114,19 @@ const MenuCard: FC<MenuCardProps> = ({
         </div>
       ) : null}
 
-      <div className={cn('flex flex-1 flex-col gap-0.5 p-3', !withPhoto && hasFlags && 'pt-1')}>
+      <div className={cn('flex flex-1 flex-col gap-1 p-2.5', !withPhoto && hasFlags && 'pt-1')}>
         <h3 className={cn('line-clamp-2 text-sm font-medium leading-5 text-gray-900', withPhoto && 'min-h-10')} title={name}>
           {name}
         </h3>
-        {course && (
-          <p className="truncate text-caption text-gray-500" title={course}>
-            {course}
-          </p>
-        )}
-        <div className="mt-1 flex items-center justify-between">
-          <span className="text-sm font-semibold tabular-nums text-gray-900">{formatCurrency(price)}</span>
+        <div className="mt-auto flex items-center justify-between gap-1">
+          <div className="min-w-0">
+            <span className="block text-sm font-semibold tabular-nums leading-5 text-gray-900">{formatCurrency(price)}</span>
+            {course && (
+              <span className="block truncate text-caption leading-4 text-gray-500" title={course}>
+                {course}
+              </span>
+            )}
+          </div>
           {onQuickAdd && !blocked && (
             <Button size="icon"
               type="button"
@@ -133,7 +135,7 @@ const MenuCard: FC<MenuCardProps> = ({
                 e.stopPropagation();
                 onQuickAdd();
               }}
-              className="-mb-2 -me-2 rounded-full"
+              className="-my-1 -me-1 rounded-full"
             >
               <Plus className="h-5 w-5" />
             </Button>

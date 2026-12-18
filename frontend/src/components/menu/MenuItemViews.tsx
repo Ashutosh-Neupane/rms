@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check, X } from 'lucide-react';
-import { cn, Badge, Button, CourseIcon, ItemThumb, ScrollFade } from '@trevo/ui';
+import { cn, Badge, Button, CourseIcon, ItemThumb, ScrollFade, Skeleton } from '@trevo/ui';
 import { formatCurrency } from '@trevo/core';
 import { CourseIconPicker } from './CourseIconPicker';
 
@@ -65,9 +65,25 @@ export const CourseChips: React.FC<{ items: MenuItemRecord[]; categories: string
   );
 };
 
+/** Loading placeholder shaped like the photo cards, so the page does not jump when they arrive. */
+export const MenuGridSkeleton: React.FC = () => (
+  <div role="status" aria-label="Loading" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    {Array.from({ length: 10 }, (_, i) => (
+      <div key={i} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
+        <Skeleton className="aspect-[4/3] w-full rounded-none" />
+        <div className="space-y-2 p-3">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-3 w-1/3" />
+          <Skeleton className="h-4 w-1/4" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 /** Photo cards. The whole card opens the dish. */
 export const MenuItemGrid: React.FC<ViewProps> = ({ items, courses, imageOf, onEdit }) => (
-  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+  <div className="enter-list grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
     {items.map((item) => (
       <Button
         key={item.item}
@@ -76,7 +92,7 @@ export const MenuItemGrid: React.FC<ViewProps> = ({ items, courses, imageOf, onE
         size="auto"
         onClick={() => onEdit(item)}
         aria-label={`Edit ${item.item_name}`}
-        className="group flex h-auto flex-col items-stretch justify-start overflow-hidden whitespace-normal rounded-xl border border-gray-200 bg-white p-0 text-left font-normal shadow-xs transition-shadow hover:border-primary/40 hover:shadow-md"
+        className="group flex h-auto flex-col items-stretch justify-start overflow-hidden whitespace-normal rounded-xl border border-gray-200 bg-white p-0 text-left font-normal shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2"
       >
         <span className="block aspect-[4/3] w-full shrink-0 overflow-hidden">
           <ItemThumb
@@ -85,7 +101,7 @@ export const MenuItemGrid: React.FC<ViewProps> = ({ items, courses, imageOf, onE
             courseIcon={courses.find((c) => c.name === item.course)?.icon}
             alt={item.item_name}
             iconClassName="h-9 w-9"
-            imgClassName="transition-opacity group-hover:opacity-90"
+            imgClassName="transition-transform duration-300 ease-out motion-safe:[@media(hover:hover)]:group-hover:scale-[1.04]"
           />
         </span>
         <span className="flex flex-1 flex-col p-3">
@@ -118,7 +134,7 @@ export const MenuItemTable: React.FC<ViewProps> = ({ items, courses, imageOf, on
           <th className="px-6 py-4 text-center">Disabled</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-gray-100">
+      <tbody className="enter-list divide-y divide-gray-100">
         {items.map((item) => (
           <tr
             key={item.item}

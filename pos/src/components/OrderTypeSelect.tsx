@@ -74,14 +74,15 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
   });
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <SegmentedControl
         aria-label="Order type"
         value={selectedOrderType}
         onValueChange={handleOrderTypeSelect}
         options={options}
-        className="flex w-full flex-wrap"
-        itemClassName="flex-1 basis-[30%] px-2"
+        size="sm"
+        className="flex w-full"
+        itemClassName="flex-1 px-2.5"
       />
 
       {selectedOrderType === DINE_IN && selectedTable && (

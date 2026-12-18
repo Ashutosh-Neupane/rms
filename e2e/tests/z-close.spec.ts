@@ -79,11 +79,18 @@ test('manager closes the day: every bill is in the books, balanced, with stock a
   // a cake or a bottle has no recipe: such a bill takes no ingredients (a bottle is counted as stock by its own entry)
   const lines: Row[] = [];
   for (const b of sold) {
-    const full = (await (await ctx.get(`/api/resource/POS Invoice/${encodeURIComponent(String(b.name))}`)).json()) as { data: { items: Row[] } };
-    for (const it of full.data.items) lines.push({ parent: b.name, item_code: it.item_code });
+    const full = (await (await ctx.get(`/api/resource/POS Invoice/${encodeURIComponent(String(b.name))}`)).json()) as { data: { items: Row[]; creation: string } };
+    for (const it of full.data.items) lines.push({ parent: b.name, item_code: it.item_code, billed: full.data.creation });
   }
-  const cooked = new Set((await list('Item', [['name', 'in', [...new Set(lines.map((l) => String(l.item_code)))]], ['default_bom', '!=', '']], ['name'])).map((i) => String(i.name)));
-  for (const b of sold.filter((x) => lines.some((l) => l.parent === x.name && cooked.has(String(l.item_code))))) {
+  // a dish only takes ingredients if it had a recipe when the bill was made (a recipe added later changes nothing before it)
+  const recipeDates = new Map<string, string>();
+  for (const i of await list('Item', [['name', 'in', [...new Set(lines.map((l) => String(l.item_code)))]], ['default_bom', '!=', '']], ['name', 'default_bom'])) {
+    const bom = await list('BOM', [['name', '=', String(i.default_bom)]], ['name', 'creation']);
+    recipeDates.set(String(i.name), String(bom[0]?.creation ?? ''));
+  }
+  const cooked = new Set([...recipeDates.keys()]);
+  const hadRecipe = (l: Row) => cooked.has(String(l.item_code)) && String(recipeDates.get(String(l.item_code))) < String(l.billed);
+  for (const b of sold.filter((x) => lines.some((l) => l.parent === x.name && hadRecipe(l)))) {
     const issue = issues.find((x) => x.custom_pos_invoice === b.name);
     expect(issue, `${b.name} took its ingredients`).toBeTruthy();
     expect(issue!.stock_entry_type).toBe('Material Issue');

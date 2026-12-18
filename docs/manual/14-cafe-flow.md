@@ -284,10 +284,70 @@ of only such dishes needs no kitchen at all.
 
 **When a branch has no kitchen switched on, the POS hides the kitchen:** the **Kitchen** link is gone from the navigation, and the order
 button says **Place order** instead of *Send to kitchen*. Kitchen links elsewhere (the manager Dashboard) are for branches that have one.
-The rule is simple: a branch "has a kitchen" when it has at least one kitchen (Settings → Kitchens & printers) that is not switched off.
+The rule is simple: a branch "has a kitchen" when it has at least one kitchen (Settings → Kitchens & printers) that is switched **On**.
+
+**Switching a kitchen off and on again.** Settings → **Kitchens & printers** has a **Kitchen is On / Off** switch for every kitchen. Off: no tickets are
+made for it, the POS hides the Kitchen link and the order button says *Place order*. Nothing is deleted (printers and item groups stay), so **On** brings
+the kitchen back exactly as it was. On the manager **Dashboard**, a branch with no kitchen that is on shows **Turn on a kitchen** instead of *Open Kitchen*.
 
 **One cafe with a small kitchen, for coffee and a few items only.** Cafe Lakeside, for example, starts with no kitchen. To give it a barista
 screen: (1) Settings → **Kitchens & printers** → add a kitchen for that branch (name it *Barista*), and pick the item group of the coffee
 dishes; (2) in **Menu**, switch **Needs the kitchen** on for the coffee and tea dishes (cakes and bottles stay off); (3) the POS of that
 branch now shows the **Kitchen** link, coffee makes a ticket on the Barista screen, and cakes still make none. The other branches are not
 changed: kitchens belong to one branch each.
+
+## 14.17 Cafe stock and accounting: cakes and bottles are bought, coffee and tea are made
+
+A cafe has two kinds of goods, and the books treat them differently:
+
+| | Examples | How it is counted | What a sale does |
+|---|---|---|---|
+| **Bought ready-made** | cake slices, cookies, croissant, bottled water, cans, packed juice | in **pieces**, with the buying cost of one piece, as an item "Chocolate Cake Slice (bought)" | takes **one piece** out of the branch's stock at its buying cost |
+| **Made from ingredients** | espresso, cappuccino, tea, hot chocolate, sandwiches | ingredients in **g, ml or pieces** (coffee powder, milk, sugar, tea leaf, bread...) with a recipe | takes the cup's **grams and millilitres** out of the branch's stock |
+
+*Add sample cafe* (Settings → Sample) now loads both: 11 bought items with placeholder buying costs and opening stock, the cafe ingredients, and a recipe for each
+coffee, tea and light bite. **The prices and costs are guesses: replace them with your own.**
+
+**Per branch.** Each branch has its **own stock room (warehouse)** and its **own cost center**. Buying stock for a branch (*Stock & recipes → Add purchase*)
+puts the pieces into that branch's stock room and books the purchase on that branch's cost center. Selling takes the cost out of the same stock room
+and books **Cost of Goods Sold on the same cost center**. So profit per branch is real: sales minus cost of goods minus day costs, branch by branch.
+
+**What the tests check** (three cafes, then a fourth with its own PAN): buy cakes, bottles, coffee, milk, sugar into each cafe; sell a cake, a bottle and a
+cappuccino; close the day; then: stock left is exactly bought minus sold in that cafe only (12 cakes, 2 sold, 10 left; coffee powder 1000 g, 18 g used, 982 left),
+the purchase and the cost of goods are on that cafe's cost center and warehouse, the cakes are valued at what they cost (Rs 100), and every ledger entry balances.
+
+## 14.18 One PAN or one PAN per cafe: one company or many
+
+A **PAN (tax id) belongs to a company** in the books. So there are two honest set-ups, and both work:
+
+1. **Same company, same PAN (default).** One taxpayer with many branches. Each branch is a **cost center** inside the company, so profit is still shown branch by
+   branch, but VAT, the PAN on the bills and the tax-office reports are one for the whole company.
+2. **Its own PAN, its own company.** For a cafe that is a different taxpayer. In *Add branch* choose **Its own PAN, own company**, type the company name
+   and the 9-digit PAN. The new branch gets, in one step: its own **company** (own chart of accounts, books and PAN), the same **VAT** way and rate as the
+   first cafe (included in the price, or added on top), accounts for every way to pay, its own cost center, stock room, tables, menu, counter and bill prefix.
+   Its bills, VAT, cost of goods and stock stay in that company only; the first company is not touched. The tax-office reports use the PAN of the bill's company.
+
+The PAN must be 9 digits and different from the first company's. The branch list on the manager app shows the PAN of each branch's company.
+(Settings → Tax edits the VAT of the first company; a second company keeps the VAT it was made with.)
+
+## 14.19 Phone numbers (Nepali SIMs) and changing the customer
+
+**Phone numbers.** Wherever the POS asks for a phone number (new customer, table reservation), the number must be a Nepali mobile number: **10 digits starting
+with 96, 97 or 98** (+977, spaces and dashes are accepted and removed). The screen drops letters as you type and shows the rule under the field; the **server refuses**
+anything else too ("call me", 8 digits, +1 numbers, 99...), so a text can never be saved as a phone number or passed on to an SMS service.
+
+**Changing the customer.** Press **Change** on the customer of an order: the search opens at once and the current customer is kept until you pick another (or press
+*Cancel*). Before, a counter that starts every order with the *Walk-in* customer put the walk-in straight back, so Change seemed to do nothing.
+
+## 14.20 "Open Session Elsewhere" and a stale counter
+
+This screen is shown only when **you** (this login) have an open day on **another counter** than the one this screen is for. One person can have only one open day,
+so the screen names both counters and offers **Close the other day** (count the cash, close it, then open this counter). It no longer offers *Continue*, because
+orders sent from a counter with no open day for you are refused. The POS keeps your counter in the browser tab for a few minutes only, and per user, so a
+login or branch change in the same tab no longer compares your day with the wrong counter. The *Close the other day* button looks for the session on **that**
+counter (it used to look on this one and say there was nothing to close).
+
+## 14.21 Looks
+
+Tabs and chips scroll sideways with a soft edge fade on narrow screens and are 44 px tall on touch; the dish options box is a small sheet (notes behind one row, add-ons
+as chips, total and button pinned); the cart is one tight row per dish; the kitchen screen uses the same frame, header and filters as the POS screens.

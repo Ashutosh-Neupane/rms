@@ -31,10 +31,17 @@ def get_branches():
         frappe.throw("Not permitted")
 
     comp = frappe.defaults.get_user_default("Company") or frappe.db.get_value("Company", {}, "name")
-    tax_id = frappe.db.get_value("Company", comp, "tax_id") if comp else None
-    
-    branches = frappe.get_all("Branch", fields=["name", "branch"])
-    return [{"id": b.name, "name": b.branch, "tax_id": tax_id} for b in branches]
+    default_tax_id = frappe.db.get_value("Company", comp, "tax_id") if comp else None
+    # A branch with its own PAN is its own company: show the PAN of the company the branch belongs to.
+    company_of = dict(frappe.get_all("Trevo Restaurant", fields=["branch", "company"], as_list=True))
+    pans = dict(frappe.get_all("Company", fields=["name", "tax_id"], as_list=True))
+
+    # Oldest first: the main branch leads, new ones follow.
+    branches = frappe.get_all("Branch", fields=["name", "branch"], order_by="creation asc")
+    return [
+        {"id": b.name, "name": b.branch, "tax_id": pans.get(company_of.get(b.name)) or default_tax_id}
+        for b in branches
+    ]
 
 @frappe.whitelist()
 def create_setup_user(email, name, password=None, role="Trevo Cashier"):

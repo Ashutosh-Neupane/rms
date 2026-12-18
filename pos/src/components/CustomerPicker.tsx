@@ -4,6 +4,7 @@ import { Button, Dialog, DialogContent, Input } from '@trevo/ui';
 
 import { addCustomer, type CreateCustomerData, searchCustomers } from '../lib/customer-api';
 import { usePOSStore, type Customer } from '../store/pos-store';
+import { nepalMobile, PHONE_HINT, typedPhone } from '../lib/nepal-phone';
 import { t } from '../i18n';
 
 export interface CustomerPickerProps {
@@ -64,6 +65,10 @@ function NewCustomerForm({
       setFormError(true);
       return;
     }
+    if (!nepalMobile(newCustomerPhone)) {
+      setApiError(PHONE_HINT);
+      return;
+    }
 
     setFormError(false);
     setApiError('');
@@ -72,7 +77,7 @@ function NewCustomerForm({
     try {
       const customerData: CreateCustomerData = {
         customer_name: newCustomerName.trim(),
-        mobile_number: newCustomerPhone.trim(),
+        mobile_number: nepalMobile(newCustomerPhone),
       };
       if (newCustomerGroup) customerData.customer_group = newCustomerGroup;
       if (newCustomerTerritory) customerData.territory = newCustomerTerritory;
@@ -125,14 +130,19 @@ function NewCustomerForm({
           <Input
             id="new-customer-phone"
             type="tel"
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="98XXXXXXXX"
             value={newCustomerPhone}
-            onChange={(e) => setNewCustomerPhone(e.target.value)}
+            onChange={(e) => setNewCustomerPhone(typedPhone(e.target.value))}
             required
+            aria-invalid={!!newCustomerPhone && !nepalMobile(newCustomerPhone)}
             disabled={isCreatingCustomer}
             className="pl-10"
           />
           <Phone className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
         </div>
+        {!!newCustomerPhone && !nepalMobile(newCustomerPhone) && <p className="mt-1 text-xs text-red-600">{PHONE_HINT}</p>}
       </div>
       <div className="flex gap-3 mt-6">
         <Button type="submit" variant="default" className="flex-1" disabled={isCreatingCustomer}>
@@ -164,6 +174,13 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
   const [searchError, setSearchError] = useState<string | null>(null);
   const [prefillName, setPrefillName] = useState('');
   const [prefillPhone, setPrefillPhone] = useState('');
+  // "Change" opens the search and keeps the current customer until another one is picked. Clearing the guest
+  // at once made the walk-in guest come straight back, so Change did nothing for a walk-in.
+  const [picking, setPicking] = useState(false);
+  const choose = (customer: Customer | null) => {
+    onChange(customer);
+    setPicking(false);
+  };
 
   useEffect(() => {
     if (!isOpen || !searchTerm.trim()) {
@@ -210,7 +227,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
         setShowNewCustomerForm(true);
         setIsOpen(false);
       } else if (searchResults[highlightedIndex]) {
-        onChange(parseCustomer(searchResults[highlightedIndex]));
+        choose(parseCustomer(searchResults[highlightedIndex]));
         setSearchTerm('');
         setIsOpen(false);
       }
@@ -221,14 +238,18 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
 
   return (
     <div className="relative">
-      {value ? (
+      {value && !picking ? (
         <div className="flex items-center justify-between rounded-lg bg-blue-50 p-3">
           <div>
             <p className="font-medium text-blue-900">{value.name}</p>
             <p className="text-sm text-blue-700">{value.phone}</p>
           </div>
           <Button
-            onClick={() => onChange(null)}
+            onClick={() => {
+              setSearchTerm('');
+              setPicking(true);
+              setIsOpen(true);
+            }}
             disabled={disabled}
             variant="ghost"
             size="sm"
@@ -248,6 +269,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
               setIsOpen(true);
               setHighlightedIndex(0);
             }}
+            autoFocus={picking}
             onFocus={() => setIsOpen(true)}
             onBlur={() => setTimeout(() => setIsOpen(false), 100)}
             onKeyDown={handleKeyDown}
@@ -256,6 +278,21 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
             autoComplete="off"
           />
           <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          {picking && value && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="mt-1 text-gray-600"
+              onClick={() => {
+                setPicking(false);
+                setSearchTerm('');
+                setIsOpen(false);
+              }}
+            >
+              {t('common.cancel')} · {value.name}
+            </Button>
+          )}
           {isOpen && (
             <div className="absolute z-50 mt-2 max-h-80 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
               {isSearching && (
@@ -274,7 +311,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
                       idx === highlightedIndex ? 'bg-primary-50 text-primary-700' : 'hover:bg-gray-50'
                     }`}
                     onMouseDown={() => {
-                      onChange(parsed);
+                      choose(parsed);
                       setSearchTerm('');
                       setIsOpen(false);
                     }}
@@ -311,7 +348,7 @@ export function CustomerPicker({ value, onChange, disabled }: CustomerPickerProp
             <h3 className="mb-4 text-lg font-semibold text-gray-900">{t('customer.add_customer_title')}</h3>
             <NewCustomerForm
               onClose={() => setShowNewCustomerForm(false)}
-              onCustomerCreated={onChange}
+              onCustomerCreated={choose}
               isCreatingCustomer={isCreatingCustomer}
               setIsCreatingCustomer={setIsCreatingCustomer}
               prefillName={prefillName}

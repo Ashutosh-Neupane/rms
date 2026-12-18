@@ -134,6 +134,37 @@ test.describe.serial('three cafes with no kitchen', () => {
     }
   });
 
+  test('2b. each cafe buys its own stock: cakes and bottles by the piece, coffee and tea as ingredients, into its own stock room', async () => {
+    const names = ['Chocolate Cake Slice (bought)', 'Cheesecake Slice (bought)', 'Water 1L Bottle (bought)', 'Coffee powder', 'Milk', 'Sugar'];
+    const items = await list(owner, 'Item', [['item_name', 'in', names]], ['name', 'item_name']);
+    const code = Object.fromEntries(items.map((i) => [String(i.item_name), String(i.name)]));
+    for (const n of names) expect(code[n], `${n} is in the sample`).toBeTruthy();
+    for (const name of CAFES) {
+      const m = staff[name].made;
+      const lines = [
+        { item: code['Chocolate Cake Slice (bought)'], qty: 12, price: 100 },
+        { item: code['Cheesecake Slice (bought)'], qty: 12, price: 120 },
+        { item: code['Water 1L Bottle (bought)'], qty: 24, price: 20 },
+        { item: code['Coffee powder'], qty: 1, price: 2400 },
+        { item: code.Milk, qty: 10, price: 110 },
+        { item: code.Sugar, qty: 2, price: 120 },
+      ];
+      await call(owner.ctx, 'trevo.trevo.api.trevo_stock.add_purchase', { lines: JSON.stringify(lines), branch: name, paid: 1, with_vat: 0 });
+      const bins = await list(owner, 'Bin', [['warehouse', '=', m.warehouse]], ['item_code', 'actual_qty', 'valuation_rate']);
+      const qty = (n: string) => Number(bins.find((b) => b.item_code === code[n])?.actual_qty ?? 0);
+      expect(qty('Chocolate Cake Slice (bought)'), `${name}: cakes are in its own stock room`).toBe(12);
+      expect(qty('Water 1L Bottle (bought)')).toBe(24);
+      expect(qty('Coffee powder'), 'coffee is counted in grams').toBe(1000);
+      const cake = bins.find((b) => b.item_code === code['Chocolate Cake Slice (bought)']);
+      expect(Number(cake?.valuation_rate), 'the cake is valued at what it cost').toBeCloseTo(100, 1);
+      // the purchase is booked on this cafe's cost center, in this cafe's stock room
+      const sle = await list(owner, 'Stock Ledger Entry', [['warehouse', '=', m.warehouse], ['voucher_type', '=', 'Purchase Invoice'], ['is_cancelled', '=', 0]], ['item_code']);
+      expect(sle.length, `${name}: six items came into its own stock room`).toBe(6);
+      const gl = await list(owner, 'GL Entry', [['voucher_type', '=', 'Purchase Invoice'], ['voucher_no', '=', String((await list(owner, 'Stock Ledger Entry', [['warehouse', '=', m.warehouse], ['voucher_type', '=', 'Purchase Invoice']], ['voucher_no']))[0].voucher_no)], ['is_cancelled', '=', 0]], ['cost_center', 'account']);
+      expect(gl.filter((g) => g.cost_center && g.cost_center !== m.cost_center), `${name}: purchase booked on its own cost center only`).toHaveLength(0);
+    }
+  });
+
   test('3. each cashier opens the day; cakes and bottles sell with no kitchen ticket; one order is left unpaid', async () => {
     for (const name of CAFES) {
       const { cashier, waiter } = staff[name];
@@ -235,6 +266,47 @@ test.describe.serial('three cafes with no kitchen', () => {
     }
     expect(groupSales).toBeGreaterThan(0);
   });
+  test('7b. what was sold took its cost out of its own cafe: cakes by the piece, coffee by the gram, cost of goods per cost center', async () => {
+    const names = ['Chocolate Cake Slice (bought)', 'Water 1L Bottle (bought)', 'Coffee powder'];
+    const code = Object.fromEntries((await list(owner, 'Item', [['item_name', 'in', names]], ['name', 'item_name'])).map((i) => [String(i.item_name), String(i.name)]));
+    for (const name of CAFES) {
+      const m = staff[name].made;
+      let bins: Doc[] = [];
+      // the stock is taken out a moment after the bill: give it a few seconds
+      for (let i = 0; i < 20; i++) {
+        bins = await list(owner, 'Bin', [['warehouse', '=', m.warehouse]], ['item_code', 'actual_qty']);
+        if (Number(bins.find((b) => b.item_code === code['Chocolate Cake Slice (bought)'])?.actual_qty) === 10) break;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      const qty = (n: string) => Number(bins.find((b) => b.item_code === code[n])?.actual_qty ?? 0);
+      expect(qty('Chocolate Cake Slice (bought)'), `${name}: 2 cakes sold out of 12`).toBe(10);
+      expect(qty('Water 1L Bottle (bought)'), 'one bottle sold out of 24').toBe(23);
+      expect(qty('Coffee powder'), 'one cappuccino: 18 g of 1000').toBe(982);
+      const issues = await list(owner, 'Stock Entry', [['stock_entry_type', '=', 'Material Issue'], ['docstatus', '=', 1]], ['name', 'total_outgoing_value']);
+      const mine = [];
+      for (const e of issues) {
+        const full = await doc(owner, 'Stock Entry', String(e.name));
+        const rows = full.items as { s_warehouse: string; cost_center: string }[];
+        if (rows.some((r) => r.s_warehouse === m.warehouse)) mine.push(full);
+      }
+      expect(mine.length, `${name}: stock was taken out for its bills`).toBeGreaterThan(0);
+      for (const e of mine) {
+        for (const r of e.items as { s_warehouse: string; cost_center: string }[]) {
+          expect(r.s_warehouse, 'only its own stock room').toBe(m.warehouse);
+          expect(r.cost_center, 'cost of goods on its own cost center').toBe(m.cost_center);
+        }
+      }
+      // the cost of what was sold sits on this cafe's cost center in the ledger, and the entries balance
+      const gl = await list(owner, 'GL Entry', [['voucher_type', '=', 'Stock Entry'], ['voucher_no', 'in', mine.map((e) => String(e.name))], ['is_cancelled', '=', 0]], ['debit', 'credit', 'cost_center', 'account']);
+      expect(gl.reduce((x, g) => x + Number(g.debit), 0)).toBeCloseTo(gl.reduce((x, g) => x + Number(g.credit), 0), 2);
+      const cogs = gl.filter((g) => /Cost of Goods Sold/.test(String(g.account)));
+      expect(cogs.length, `${name}: cost of goods sold is booked`).toBeGreaterThan(0);
+      for (const g of cogs) expect(g.cost_center).toBe(m.cost_center);
+      // cakes cost 100 each, a bottle 20, 18 g of coffee 2400/1000 per g = 43.2, cakes (2 x 100) + bottle 20 + cappuccino 43.2 + more
+      expect(cogs.reduce((x, g) => x + Number(g.debit), 0)).toBeGreaterThan(250);
+    }
+  });
+
   test('8. closing from the dashboard leaves the dashboard: the POS shows "Open POS Session", and last night\'s orders can be brought back', async ({ browser }) => {
     const c = CAFES[2];
     const { cashier, waiter } = staff[c];
@@ -265,5 +337,98 @@ test.describe.serial('three cafes with no kitchen', () => {
     await expect(page.getByText(/The last closing cancelled/)).toHaveCount(0, { timeout: 10_000 });
     expect((await doc(cashier, 'POS Invoice', left)).docstatus).toBe(0);
     await call(cashier.ctx, `${ORDER}.clear_table`, { table: `${c} T3`, reason: 'Guests left' });
+  });
+  test('9. a cafe with its own PAN is its own company: its sale, VAT, cost and stock stay in that company only', async ({ browser }) => {
+    const name = `Pan ${RUN}`;
+    const pan = String(100000000 + (Date.now() % 800000000));
+    const company = `Pan ${RUN} Pvt Ltd`;
+    const r = (await call(owner.ctx, 'trevo.trevo.api.trevo_branches.add_branch', { branch_name: name, tables: 2, tax_id: pan, own_company: 1, company_name: company })) as Record<string, string>;
+    expect(r.company).toBe(company);
+    expect((await doc(owner, 'Company', company)).tax_id).toBe(pan);
+    const email = `cashier.pan.${RUN.toLowerCase()}@example.com`;
+    await call(owner.ctx, 'trevo.trevo.api.trevo_staff.save_staff', { email, first_name: 'PanCashier', role: 'Trevo Cashier', password: SECRET, is_new: 1, branch: name });
+    const cashier = await signIn(browser, email, SECRET);
+    expect(cashier.profile.name).toBe(name);
+    expect(cashier.profile.company).toBe(company);
+    // stock bought into its own room, then a cake and a coffee sold
+    const names = ['Chocolate Cake Slice (bought)', 'Coffee powder', 'Milk', 'Sugar'];
+    const code = Object.fromEntries((await list(owner, 'Item', [['item_name', 'in', names]], ['name', 'item_name'])).map((i) => [String(i.item_name), String(i.name)]));
+    const lines = [{ item: code['Chocolate Cake Slice (bought)'], qty: 6, price: 100 }, { item: code['Coffee powder'], qty: 1, price: 2400 }, { item: code.Milk, qty: 5, price: 110 }, { item: code.Sugar, qty: 1, price: 120 }];
+    await call(owner.ctx, 'trevo.trevo.api.trevo_stock.add_purchase', { lines: JSON.stringify(lines), branch: name, paid: 1, with_vat: 0 });
+    await call(cashier.ctx, 'trevo.trevo_pos.api.create_pos_opening_entry', { pos_profile: name, company, balance_details: [{ mode_of_payment: 'Cash', opening_amount: 500 }] });
+    const inv = await order(cashier, [['Chocolate Cake Slice', 1], ['Cappuccino', 1]]);
+    await pay(cashier, inv, 420);
+    // a cashier closes minutes after the last bill, not in the same second: let the bill become a Sales Invoice first
+    for (let i = 0; i < 30 && !(await doc(owner, 'POS Invoice', inv)).consolidated_invoice; i++) await new Promise((x) => setTimeout(x, 1000));
+    const till = (await call(cashier.ctx, `${CLOSING}.get_till_session`, undefined, 'GET')) as { name: string };
+    const summary = (await call(cashier.ctx, `${CLOSING}.get_closing_summary`, { pos_opening_entry: till.name }, 'GET')) as { bills: number; payments: { mode_of_payment: string; expected_amount: number }[] };
+    const cash = summary.payments.find((p) => p.mode_of_payment === 'Cash')!;
+    const closing = (await call(cashier.ctx, `${CLOSING}.close_session`, { pos_opening_entry: till.name, counted: { Cash: cash.expected_amount }, bills: summary.bills })) as { name: string };
+    const bill = await doc(owner, 'POS Invoice', inv);
+    expect(bill.company, 'the bill belongs to the new company').toBe(company);
+    const si = await doc(owner, 'Sales Invoice', String(bill.consolidated_invoice));
+    expect(si.company).toBe(company);
+    expect(Number(si.total_taxes_and_charges)).toBeCloseTo(Number(si.net_total) * 0.13, 1);
+    const gl = await list(owner, 'GL Entry', [['voucher_no', '=', si.name as string], ['is_cancelled', '=', 0]], ['debit', 'credit', 'account', 'cost_center', 'company']);
+    expect(gl.length).toBeGreaterThan(0);
+    expect(gl.filter((g) => g.company !== company), 'every ledger line is in the new company').toHaveLength(0);
+    expect(gl.reduce((x, g) => x + Number(g.debit), 0)).toBeCloseTo(gl.reduce((x, g) => x + Number(g.credit), 0), 2);
+    expect(gl.some((g) => /VAT/.test(String(g.account))), 'VAT is booked').toBeTruthy();
+    // the cost of the cake and the coffee: out of its stock room, on its cost center, in its company
+    let issued: Doc[] = [];
+    for (let i = 0; i < 20 && !issued.length; i++) {
+      issued = await list(owner, 'Stock Entry', [['custom_pos_invoice', '=', inv], ['docstatus', '=', 1]], ['name', 'company']);
+      if (!issued.length) await new Promise((x) => setTimeout(x, 1500));
+    }
+    expect(issued.length, 'ingredients were taken out').toBeGreaterThan(0);
+    expect(issued.every((e) => e.company === company)).toBeTruthy();
+    const cogs = await list(owner, 'GL Entry', [['voucher_no', 'in', issued.map((e) => String(e.name))], ['is_cancelled', '=', 0]], ['debit', 'account', 'cost_center', 'company']);
+    expect(cogs.filter((g) => g.company !== company)).toHaveLength(0);
+    expect(cogs.filter((g) => /Cost of Goods Sold/.test(String(g.account)) && g.cost_center === r.cost_center).length).toBeGreaterThan(0);
+    // the first company is untouched: still its own PAN, none of these bills
+    expect(closing.name).toBeTruthy();
+    const first = (await list(owner, 'Company', [['name', '!=', company]], ['name', 'tax_id'])).filter((c) => c.tax_id === pan);
+    expect(first, 'no other company took the new PAN').toHaveLength(0);
+  });
+  test('10. walk-in customer can be changed; the phone must be a Nepali mobile number', async ({ browser }) => {
+    const c = CAFES[0];
+    const { cashier } = staff[c];
+    await call(cashier.ctx, 'trevo.trevo_pos.api.create_pos_opening_entry', {
+      pos_profile: c, company: cashier.profile.company, balance_details: [{ mode_of_payment: 'Cash', opening_amount: 100 }],
+    });
+    // the server refuses text, short and foreign numbers, whatever the screen does
+    for (const bad of ['call me', '98412345', '+1 555 0199', '9941234567']) {
+      await refused(call(cashier.ctx, 'trevo.trevo_pos.api.create_customer', { customer_name: `Zz ${RUN}`, mobile_number: bad }), /mobile|digits/i);
+    }
+    // this counter starts every order with the walk-in guest (the case where Change used to do nothing)
+    await call(owner.ctx, 'frappe.client.set_value', { doctype: 'POS Profile', name: c, fieldname: 'customer', value: 'Walk-in Customer' });
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+    expect((await ctx.request.post('/api/method/login', { form: { usr: cashier.user, pwd: SECRET } })).ok()).toBeTruthy();
+    const page = await ctx.newPage();
+    await page.goto('/pos/pos');
+    await page.getByRole('button', { name: 'Chocolate Cake Slice', exact: true }).click();
+    // a new order starts with the walk-in guest; Change must open the search, not put the walk-in straight back
+    const change = page.getByRole('button', { name: 'Change', exact: true });
+    await expect(change).toBeVisible({ timeout: 20_000 });
+    await change.click();
+    const search = page.getByPlaceholder(/Search customer/i);
+    await expect(search).toBeVisible();
+    await search.fill('Zz Guest');
+    await page.getByRole('button', { name: /Add new/i }).last().dispatchEvent('mousedown');
+    const phone = page.getByLabel(/^Phone/);
+    await expect(phone).toBeVisible();
+    await phone.fill('abc');
+    await expect(phone).toHaveValue('');
+    await phone.fill('98412');
+    await expect(page.getByText(/Nepali mobile number/).first()).toBeVisible();
+    await page.getByLabel(/Name/).first().fill(`Zz Guest ${RUN}`);
+    await phone.fill('984-123-4567');
+    await page.getByRole('button', { name: /Add customer|Add$/i }).last().click();
+    await expect(page.getByText(`Zz Guest ${RUN}`).first()).toBeVisible({ timeout: 15_000 });
+    // Change again, and Cancel keeps the guest
+    await page.getByRole('button', { name: 'Change', exact: true }).click();
+    await page.getByRole('button', { name: /Cancel/ }).first().click();
+    await expect(page.getByText(`Zz Guest ${RUN}`).first()).toBeVisible();
+    await ctx.close();
   });
 });

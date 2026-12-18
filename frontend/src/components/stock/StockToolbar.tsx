@@ -17,7 +17,7 @@ interface Props {
 export const StockToolbar: React.FC<Props> = ({ tab, search, onSearch, lowOnly, lowCount, hasIngredients, withoutRecipe, onToggleLow, onNew }) => (
   <div className="mt-4 flex flex-wrap items-center gap-2">
     <div className="relative min-w-48 flex-1 sm:max-w-xs">
-      <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+      <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
       <Input value={search} aria-label="Search" placeholder="Search" className="ps-9" onChange={(e) => onSearch(e.target.value)} />
     </div>
     {tab === 'ingredients' && (lowCount > 0 || lowOnly) && (

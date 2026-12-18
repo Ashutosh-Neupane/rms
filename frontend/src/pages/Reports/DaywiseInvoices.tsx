@@ -6,6 +6,7 @@ import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { startOfMonth, endOfDay } from 'date-fns';
 import { toApiDate } from '../../lib/reportDate';
+import { ReportError } from '../../components/reports/ReportStates';
 
 interface InvoiceRow {
   date: string;
@@ -86,10 +87,10 @@ export function DaywiseInvoices() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Daywise Invoices</h1>
-          <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-title text-foreground">Daywise Invoices</h1>
+          <p className="mt-1 text-body text-muted-foreground">
             Invoice-level detail {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
             {pagination ? ` · ${pagination.total} invoices` : ''}
           </p>
@@ -97,13 +98,9 @@ export function DaywiseInvoices() {
         <DateRangeFilter value={range} onChange={setRange} />
       </div>
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
-      <DataTable exportFileName="daywise-invoices" columns={columns} rows={data?.invoices ?? []} isLoading={isLoading} />
+      <DataTable phoneSummaryKey="grand_total" phoneKeys={['date', 'time', 'payment_mode']} exportFileName="daywise-invoices" columns={columns} rows={data?.invoices ?? []} isLoading={isLoading} />
 
       {pagination && <ReportPager page={pagination.page} totalPages={pagination.total_pages} onPage={setPage} />}
     </div>

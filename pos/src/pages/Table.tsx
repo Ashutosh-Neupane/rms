@@ -631,6 +631,8 @@ const TableView = () => {
     return isReservedLock ? 'reserved' : 'free';
   };
 
+  // Grid position of each card this render, for the short entrance stagger.
+  let cardIndex = 0;
   const renderTableCard = (table: Table, className?: string) => {
     const mergeMembers = getMergeGroupMembers(table, tables);
     const mergeGroupLabel =
@@ -661,6 +663,7 @@ const TableView = () => {
         reservationEnabled={isReservationEnabled}
         mergeGroupLabel={mergeGroupLabel}
         className={className}
+        index={cardIndex++}
         onMerge={() => setMergeSourceTable(table)}
         onUnmerge={() => setUnmergeSourceTable(table)}
         onTransferTable={canTransferTable ? () => void handleOpenTransferTable(table) : undefined}
@@ -817,7 +820,7 @@ const TableView = () => {
             </span>
           )}
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+            <span className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200" />
             Food ready
           </span>
         </div>
@@ -827,19 +830,19 @@ const TableView = () => {
       <div className="flex-1 overflow-auto bg-zinc-50 p-4 sm:p-6">
         <div className="w-full">
           {error && !loadingTables ? (
-            <div className="h-full flex flex-col items-center justify-center gap-3 text-red-500">
-              <AlertTriangle className="w-10 h-10" />
+            <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-red-600">
+              <AlertTriangle className="h-10 w-10" aria-hidden="true" />
               <p>{error}</p>
             </div>
           ) : showGridSkeleton ? (
             <Spinner message={t('common.loading_tables')} />
           ) : tablesToDisplay.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center gap-3 text-gray-500">
-              <Square className="w-10 h-10" />
+            <div className="flex h-full flex-col items-center justify-center gap-3 py-16 text-gray-500">
+              <Square className="h-10 w-10 text-gray-300" aria-hidden="true" />
               <p>{t('tables.no_tables_found')}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 pb-24 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 pb-24 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6">
               {visibleGroups.length === 0 && (
                 <p className="col-span-full py-16 text-center text-sm text-gray-500">No tables match this filter.</p>
               )}
@@ -849,7 +852,7 @@ const TableView = () => {
                 ) : (
                   <div
                     key={group.map((t) => t.name).join('-')}
-                    className="col-span-full flex flex-wrap items-stretch gap-y-2 rounded-xl border border-blue-200/70 bg-blue-50/40 p-2"
+                    className="animate-rise col-span-full flex flex-wrap items-stretch gap-y-2 rounded-xl border border-primary-200/70 bg-primary-50/40 p-2"
                   >
                     {group.map((table, index) => (
                       <Fragment key={table.name}>

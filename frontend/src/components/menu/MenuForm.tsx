@@ -43,7 +43,7 @@ export const MenuForm: React.FC<MenuFormProps> = ({ newMenu, setNewMenu, isMulti
         value={newMenu.branch}
         onChange={(_, value) => setNewMenu({ ...newMenu, branch: value })}
         options={branchOptions.map(b => ({ value: b.name, label: b.title || b.name }))}
-        placeholder="Select Branch..."
+        placeholder="Select branch…"
       />
     </div>}
 
@@ -79,7 +79,7 @@ export const MenuForm: React.FC<MenuFormProps> = ({ newMenu, setNewMenu, isMulti
                   id={`row-item-${index}`}
                   value={row.item}
                   options={options}
-                  placeholder="Select Item..."
+                  placeholder="Select item…"
                   onChange={(_, value) => {
                     if (value === 'CREATE_NEW_ITEM') {
                       onCreateDishForRow(index);

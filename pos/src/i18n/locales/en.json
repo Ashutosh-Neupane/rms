@@ -157,7 +157,7 @@
       "session_exists_title": "Session Already Open",
       "session_exists_message": "A session is already open for this terminal.",
       "session_elsewhere_title": "Open Session Elsewhere",
-      "session_elsewhere_message": "Your day is open at {{location}}, but this screen is for another counter. Close that day first (count the cash), then open this counter. One person can have only one open day.",
+      "session_elsewhere_message": "You have an open day at {{location}}, but this screen is for {{here}}. One person can have only one open day, so close that day first (count the cash), then open this counter.",
       "close_other_day": "Close the other day"
     }
   },

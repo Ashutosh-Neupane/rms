@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard } from '@trevo/ui';
 import { Receipt, Wallet, Percent, Sigma, Equal, BadgePercent } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { toApiDate } from '../../lib/reportDate';
 import { ReportBarItem } from '../../components/reports/ReportBar';
 import { DatePicker } from '../../components/setup/DatePicker';
+import { ReportError, ReportLoading, ReportStat } from '../../components/reports/ReportStates';
 
 interface TodaySalesData {
   branch: string | null;
@@ -24,35 +24,35 @@ interface TodaySalesData {
 const REFRESH_INTERVAL_MS = 15000;
 
 const TodayStats: React.FC<{ data: TodaySalesData }> = ({ data }) => (
-    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-      <StatCard label="Total Invoices" value={data.total_invoices} icon={<Receipt className="w-4 h-4" />} />
-      <StatCard
+    <div className="enter-list grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+      <ReportStat label="Total Invoices" value={data.total_invoices} icon={<Receipt className="w-4 h-4" />} />
+      <ReportStat
         label="Item Total"
         value={formatCurrency(data.item_total)}
         icon={<Wallet className="w-4 h-4" />}
       />
-      <StatCard
+      <ReportStat
         label="Total Taxes & Charges"
         value={formatCurrency(data.total_taxes_and_charges)}
         icon={<Percent className="w-4 h-4" />}
       />
-      <StatCard
+      <ReportStat
         label="Grand Total"
         value={formatCurrency(data.grand_total)}
         icon={<Sigma className="w-4 h-4" />}
         className="border-primary-200"
       />
-      <StatCard
+      <ReportStat
         label="Round Off"
         value={formatCurrency(data.round_off)}
         icon={<Equal className="w-4 h-4" />}
       />
-      <StatCard
+      <ReportStat
         label="Discounts"
         value={formatCurrency(data.discounts)}
         icon={<BadgePercent className="w-4 h-4" />}
       />
-      <StatCard
+      <ReportStat
         label="Short / extra cash"
         value={formatCurrency(data.cash_discounts)}
         icon={<BadgePercent className="w-4 h-4" />}
@@ -66,10 +66,10 @@ const TodayStats: React.FC<{ data: TodaySalesData }> = ({ data }) => (
 );
 
 const TodayHeader: React.FC<{ data: TodaySalesData | null; date: string; onDate: (date: string) => void; showAllBranches: boolean }> = ({ data, date, onDate, showAllBranches }) => (
-  <div className="flex items-center justify-between flex-wrap gap-3">
-    <div>
-      <h1 className="text-xl font-semibold">Today's Sales</h1>
-      <p className="text-sm text-muted-foreground">
+  <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="min-w-0">
+      <h1 className="text-title text-foreground">Today's Sales</h1>
+      <p className="mt-1 text-body text-muted-foreground">
         {data ? `${data.day_of_week}, ${data.query_date}` : 'Live sales snapshot'}
         {showAllBranches ? ' · All Branches' : ''}
       </p>
@@ -130,13 +130,9 @@ export function TodaysSales() {
     <div className="space-y-6">
       <TodayHeader data={data} date={date} onDate={setDate} showAllBranches={isMultiBranch && activeBranchId === 'all'} />
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
-      {isLoading && !data && <div className="text-sm text-muted-foreground">Loading...</div>}
+      {isLoading && !data && <ReportLoading cards={7} chart={false} />}
       {data && <TodayStats data={data} />}
     </div>
   );

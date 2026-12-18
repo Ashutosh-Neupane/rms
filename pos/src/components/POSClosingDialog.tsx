@@ -36,6 +36,8 @@ interface POSClosingDialogProps {
   onClosingSubmitted?: () => void | Promise<void>;
   /** Close this session (e.g. one left open from a previous day) instead of the user's own. */
   openingEntryName?: string;
+  /** The counter of that session, when it is not the counter of this screen. */
+  openingProfileName?: string;
 }
 
 interface Session {
@@ -71,7 +73,7 @@ const prefillUnused = (summary: ClosingSummary): Record<string, string> =>
       .map((row) => [row.mode_of_payment, '0'])
   );
 
-const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntryName }: POSClosingDialogProps) => {
+const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntryName, openingProfileName }: POSClosingDialogProps) => {
   const { posProfile } = usePOSStore();
   const { user } = useRootStore();
 
@@ -86,7 +88,7 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
   const loadSession = useCallback(async (): Promise<Session | null> => {
     if (!posProfile || !user) return null;
 
-    const entries = await getOpenPosOpeningEntries(posProfile.name);
+    const entries = await getOpenPosOpeningEntries(openingProfileName || posProfile.name);
     const entry = openingEntryName
       ? entries.find((e) => e.name === openingEntryName)
       : // A manager without a session of their own closes the one that is open.
@@ -105,7 +107,7 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
     const end = formatDateTime(new Date());
     const summary = isSubCashier ? await getSubCashierSummary(entry, end) : await getClosingSummary(entry.name);
     return { entry, isSubCashier, end, summary };
-  }, [posProfile, user, openingEntryName]);
+  }, [posProfile, user, openingEntryName, openingProfileName]);
 
   useEffect(() => {
     if (!open) return;
@@ -215,7 +217,7 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
         <ChecklistGateDialog posProfile={posProfile.name} checklistType="Closing" onComplete={finish} />
         {/* The session is already closed, so the checklist must not trap the cashier. */}
         <div className="fixed inset-x-0 bottom-6 z-[60] flex justify-center px-4">
-          <div className="flex flex-wrap items-center justify-center gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-xl">
+          <div className="animate-rise flex flex-wrap items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-xl">
             <p className="text-sm text-gray-700">{t('pos_closing.checklist_skip_hint')}</p>
             <Button variant="outline" size="sm" onClick={finish}>
               {t('pos_closing.checklist_skip')}
@@ -270,7 +272,7 @@ const POSClosingDialog = ({ open, onOpenChange, onClosingSubmitted, openingEntry
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 rounded-lg bg-gray-50 p-4">
+              <div className="animate-rise flex flex-wrap items-end justify-between gap-x-8 gap-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
                 <div>
                   <p className="text-sm text-gray-600">{t('pos_closing.sales')}</p>
                   <p className="text-2xl font-semibold tabular-nums text-gray-900">

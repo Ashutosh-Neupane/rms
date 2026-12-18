@@ -71,7 +71,7 @@ export function PieChartCard({ title, data, dataKey, nameKey }: PieChartCardProp
   );
 
   return (
-    <Card padding="none" className="rounded-xl shadow-xs">
+    <Card padding="none" className="enter-fade rounded-xl shadow-xs">
       <CardHeader className="pb-2">
         <CardTitle>{title}</CardTitle>
       </CardHeader>

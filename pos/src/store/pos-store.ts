@@ -482,7 +482,18 @@ export const usePOSStore = create<POSStore>((set, get) => ({
 
   fetchPosProfile: async () => {
     try {
-      const cached = sessionStorage.getItem('posProfile');
+      // The counter belongs to the person: a profile kept from another login (or from before their branch changed)
+      // would compare today's open day with the wrong counter. Kept for this user and a few minutes only.
+      const me = decodeURIComponent((document.cookie.match(/(?:^|; )user_id=([^;]*)/) || [])[1] || '');
+      const cachedRaw = sessionStorage.getItem('posProfile');
+      let cached: string | null = null;
+      if (cachedRaw) {
+        const stamp = sessionStorage.getItem('posProfileFor');
+        const [who, at] = (stamp || '').split('|');
+        const fresh = Date.now() - Number(at || 0) < 5 * 60 * 1000;
+        if (who === me && fresh) cached = cachedRaw;
+        else sessionStorage.removeItem('posProfile');
+      }
       if (cached) {
         const profile = JSON.parse(cached);
         set({ 
@@ -500,6 +511,7 @@ export const usePOSStore = create<POSStore>((set, get) => ({
       const combinedProfile = await getCombinedPosProfile();
       
       sessionStorage.setItem('posProfile', JSON.stringify(combinedProfile));
+      sessionStorage.setItem('posProfileFor', `${me}|${Date.now()}`);
       set({ 
         posProfile: combinedProfile, 
         profileLoading: false,

@@ -294,7 +294,7 @@ export default function TableReservationTimeline({
                   <BookLock className="w-6 h-6" />
                 </div>
                 <p className="text-sm font-semibold text-gray-700">No Reservations for this Date</p>
-                <p className="text-xs text-gray-400 mt-0.5">Reservations will appear along the time axis.</p>
+                <p className="text-xs text-gray-500 mt-0.5">Reservations will appear along the time axis.</p>
               </div>
             )}
 
@@ -318,7 +318,7 @@ export default function TableReservationTimeline({
                     height: `${CARD_HEIGHT}px`,
                     zIndex: isHovered ? 40 : 10,
                   }}
-                  className={`absolute rounded-lg border p-2 flex flex-col justify-between overflow-hidden transition-all duration-150 select-none ${
+                  className={`absolute rounded-lg border p-2 flex flex-col justify-between overflow-hidden transition-[box-shadow,transform] duration-150 select-none ${
                     onSelectReservation ? 'cursor-pointer' : 'cursor-default'
                   } ${isHovered
                       ? `shadow-xl scale-[1.01] ${getStatusHoverRingClass(res.status)}`

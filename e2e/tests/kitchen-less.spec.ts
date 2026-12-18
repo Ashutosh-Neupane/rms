@@ -113,7 +113,7 @@ test.describe.serial('a cafe: counter dishes, clearing a table, recall, close da
     await call(m.ctx, 'trevo.trevo.api.trevo_counter_items.set_needs_kitchen', { item: 'Cappuccino', kitchen: 1, branch: BRANCH });
     const needs = (await call(m.ctx, 'trevo.trevo.api.trevo_counter_items.get_needs_kitchen', { items: JSON.stringify(Object.keys(PRICE)) }, 'GET')) as Record<string, number>;
     expect(needs).toEqual({ 'Chocolate Cake Slice': 0, 'Cheesecake Slice': 0, Cappuccino: 1, 'Water 1L Bottle': 0 });
-    const lines = ((await call(m.ctx, 'trevo.trevo.api.trevo_readiness.get_readiness', undefined, 'GET')) as { lines?: { id: string; status: string }[] }).lines ?? [];
+    const lines = ((await call(m.ctx, 'trevo.trevo.api.trevo_readiness.get_readiness', { branch: BRANCH }, 'GET')) as { lines?: { id: string; status: string }[] }).lines ?? [];
     const routing = lines.find((l) => l.id === 'kitchen_routing');
     if (lines.length) expect(routing?.status, 'every dish reaches a kitchen or the counter').toBe('ok');
   });

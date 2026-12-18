@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { call, parseFrappeError } from '@trevo/core';
 import type { FrappeResponse } from '@trevo/core';
 import { Button, Card, Input, Select, SelectItem, SkeletonCard, Switch, showToast } from '@trevo/ui';
-import { useBranchContext } from '../../context/BranchContext';
+import { useWorkingBranch } from '../../context/BranchContext';
 import { SettingsHeader } from './SettingsHome';
 
 const API = 'trevo.trevo.api.trevo_guest_orders';
@@ -26,7 +26,7 @@ const CHECK_HELP: Record<Check, string> = {
 };
 
 export const GuestOrderingPage: React.FC = () => {
-  const { activeBranchId: branch } = useBranchContext();
+  const { branch, ready } = useWorkingBranch();
   const [rules, setRules] = useState<Rules | null>(null);
   const [busy, setBusy] = useState(false);
   const [openFirst, setOpenFirst] = useState(true);
@@ -48,6 +48,7 @@ export const GuestOrderingPage: React.FC = () => {
   };
 
   useEffect(() => {
+    if (!ready) return; // the branch list has not arrived: asking now would fail with "pick a branch"
     call
       .get<FrappeResponse<Rules>>(`${API}.get_guest_settings`, { branch })
       .then((r) => apply(r.message))
@@ -55,7 +56,7 @@ export const GuestOrderingPage: React.FC = () => {
         setRules({ found: false } as Rules);
         showToast.error(parseFrappeError(e));
       });
-  }, [branch]);
+  }, [branch, ready]);
 
   async function save() {
     setBusy(true);

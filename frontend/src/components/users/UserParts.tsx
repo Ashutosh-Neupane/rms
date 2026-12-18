@@ -41,10 +41,10 @@ const displayRole = (user: UserRecord): string => staffRole(user.roles) ?? user.
 export const StaffTable: React.FC<{ users: UserRecord[]; onEdit: (user: UserRecord) => void; onSetPin: (user: UserRecord) => void }> = ({ users, onEdit, onSetPin }) => (
   <AdminTable headers={[{ label: 'Staff member' }, { label: 'Email / login ID' }, { label: 'Role' }, { label: 'Actions', right: true }]}>
     {users.map((user) => (
-      <tr key={user.name} className="hover:bg-primary/10 transition-colors">
-        <td className="px-6 py-4" data-label="Staff member">
+      <tr key={user.name} className="transition-colors hover:bg-gray-50/60">
+        <td className="px-5 py-3.5" data-label="Staff member">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs uppercase shrink-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-bold uppercase text-primary-700 ring-1 ring-inset ring-primary-100">
               {(user.first_name || user.email || user.name || '?').charAt(0)}
             </div>
             <div className="font-semibold text-gray-900">
@@ -52,16 +52,16 @@ export const StaffTable: React.FC<{ users: UserRecord[]; onEdit: (user: UserReco
             </div>
           </div>
         </td>
-        <td className="px-6 py-4 text-gray-600 font-medium" data-label="Email / login ID">
+        <td className="px-5 py-3.5 font-medium text-gray-600 [overflow-wrap:anywhere]" data-label="Email / login ID">
           {user.email}
         </td>
-        <td className="px-6 py-4" data-label="Role">
+        <td className="px-5 py-3.5" data-label="Role">
           <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-xs">
             <ShieldCheck className="w-3 h-3 mr-1" />
             {STAFF_ROLES.find((r) => r.value === displayRole(user))?.label ?? roleLabel(displayRole(user))}
           </Badge>
         </td>
-        <td className="px-6 py-4 text-right" data-label="Actions">
+        <td className="px-5 py-3.5 text-right" data-label="Actions">
           <div className="flex justify-end gap-1">
             {staffRole(user.roles) === 'Trevo Manager' && (
               <Button
@@ -71,7 +71,7 @@ export const StaffTable: React.FC<{ users: UserRecord[]; onEdit: (user: UserReco
                 aria-label={`Set PIN for ${user.full_name || user.name}`}
                 title="Set or reset manager PIN"
                 onClick={() => onSetPin(user)}
-                className="cursor-pointer text-gray-500 hover:text-primary"
+                className="h-11 w-11 cursor-pointer p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               >
                 <KeyRound className="w-4 h-4" />
               </Button>
@@ -82,7 +82,7 @@ export const StaffTable: React.FC<{ users: UserRecord[]; onEdit: (user: UserReco
               type="button"
               aria-label={`Edit ${user.full_name || user.name}`}
               onClick={() => onEdit(user)}
-              className="cursor-pointer text-gray-500 hover:text-primary"
+              className="h-11 w-11 cursor-pointer p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
             >
               <Edit2 className="w-4 h-4" />
             </Button>
@@ -244,7 +244,7 @@ export const ManagerPinDialog: React.FC<ManagerPinDialogProps> = ({ target, pin,
             Cancel
           </Button>
           <Button type="submit" className="cursor-pointer" disabled={saving || pin.length < 4 || confirmation.length < 4}>
-            {saving ? 'Saving...' : 'Save PIN'}
+            {saving ? 'Saving…' : 'Save PIN'}
           </Button>
         </DialogFooter>
       </form>

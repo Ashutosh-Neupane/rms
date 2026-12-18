@@ -9,7 +9,7 @@ throwaway copy. The copy is deleted afterwards. The scripts refuse to run tests 
 |---|---|---|
 | **Type check and lint** | The screens compile; no raw HTML controls where a shared component exists; the main bundle is small | Run by the build (`yarn build`) |
 | **Python tests** | The server rules: money, stock, refunds, kitchen, guest ordering, offers | `trevo/trevo/api/test_*.py` (16 modules, about 270 tests) |
-| **Browser tests** | The real screens, as real staff, end to end | `e2e/tests/*.spec.ts` (80 tests, Playwright) |
+| **Browser tests** | The real screens, as real staff, end to end | `e2e/tests/*.spec.ts` (84 tests, Playwright) |
 | **Random-click tester** | Nothing crashes under odd input, per role | `e2e/monkey.mjs` |
 | **Real-world checklist** | Printer, phone, bank, a real day. Machines cannot do this. | `docs/GO_LIVE_CHECKLIST.md` |
 
@@ -29,7 +29,7 @@ About 25 minutes. Keep the Mac awake (a sleeping Mac pauses Docker, and every te
 
 If it says the copy already exists, run `sh e2e/drop_copy.sh` first.
 
-**Read the result like this:** every Python line ends with `OK`; the browser line says `80 passed`; every monkey line says
+**Read the result like this:** every Python line ends with `OK`; the browser line says `84 passed`; every monkey line says
 `0 different problems`. Anything else: do not ship.
 
 ## 11.3 Python tests

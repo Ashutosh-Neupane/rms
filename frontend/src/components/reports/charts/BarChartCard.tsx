@@ -79,7 +79,7 @@ const LazyBarChart = lazy(async () => {
             tickFormatter={horizontal
               ? (value: string) => (value.length > (phone ? 12 : 18) ? `${value.slice(0, phone ? 11 : 17)}…` : value)
               : formatAxis}
-            width={horizontal ? (phone ? 84 : 120) : phone ? 48 : 56}
+            width={horizontal ? (phone ? 84 : 120) : phone ? 58 : 64}
             tickLine={false}
             axisLine={false}
           />
@@ -121,7 +121,7 @@ export function BarChartCard({
   const h = height ?? (horizontal ? Math.max(220, data.length * (phone ? 32 : 36) + 24) : phone ? 220 : 280);
 
   return (
-    <Card padding="none" className="rounded-xl shadow-xs">
+    <Card padding="none" className="enter-fade rounded-xl shadow-xs">
       <CardHeader className="pb-2">
         <CardTitle>{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}

@@ -19,6 +19,8 @@ interface POSOpeningDialogProps {
   state: OpeningBlockingState;
   message?: string;
   existingEntry?: POSOpeningEntryRef | null;
+  /** The counter this screen is for, named in the "open elsewhere" text. */
+  posProfileName?: string;
   canAccessDesk: boolean;
   onRetry: () => void;
   onContinue: () => void;
@@ -48,6 +50,7 @@ const POSOpeningDialog = ({
   state,
   message,
   existingEntry,
+  posProfileName,
   canAccessDesk,
   onRetry,
   onContinue,
@@ -103,9 +106,8 @@ const POSOpeningDialog = ({
       iconColor: 'text-blue-600',
       title: t('pos.opening.session_elsewhere_title'),
       description: t('pos.opening.session_elsewhere_message', {
-        location: existingEntry
-          ? `${existingEntry.company} / ${existingEntry.branch || existingEntry.pos_profile}`
-          : '',
+        location: existingEntry ? existingEntry.branch || existingEntry.pos_profile : '',
+        here: posProfileName || '',
       }),
       // Going on from here would sell on a counter that has no open day: every order would fail to send.
       // So the way forward is to close the day that is open on the other counter, then open this one.

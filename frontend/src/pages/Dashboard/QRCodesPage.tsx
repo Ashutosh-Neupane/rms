@@ -178,7 +178,7 @@ function RestaurantQRs({
   const slug = r.name.replace(/\s+/g, '-').toLowerCase();
 
   return (
-    <section className="space-y-4">
+    <section className="enter-fade space-y-4">
       <h2 className="text-lg font-semibold text-gray-800">{r.name}</h2>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)]">
@@ -203,7 +203,7 @@ function RestaurantQRs({
             </label>
           </div>
 
-          <div className={`mt-4 flex flex-col items-center gap-4 sm:flex-row ${r.public_menu ? '' : 'opacity-40'}`}>
+          <div className={`mt-4 flex flex-col items-center gap-4 transition-opacity duration-200 sm:flex-row ${r.public_menu ? '' : 'opacity-40'}`}>
             <QRImage text={r.menu_url} className="h-40 w-40 shrink-0 rounded-xl border p-2" />
             <div className="w-full space-y-2">
               <label className="block text-xs font-medium text-gray-600" htmlFor={`tagline-${slug}`}>
@@ -275,7 +275,7 @@ function RestaurantQRs({
             QR codes are view-only. Someone who opens the link from outside cannot place an order or book a table.
           </p>
 
-          <div className={`mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 ${r.public_menu ? '' : 'opacity-40'}`}>
+          <div className={`enter-list mt-4 grid max-h-[28rem] grid-cols-2 gap-3 overflow-y-auto transition-opacity duration-200 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 ${r.public_menu ? '' : 'opacity-40'}`}>
             {r.tables.map((t) => (
               <QRTile
                 key={t.name}
@@ -297,13 +297,13 @@ function RestaurantQRs({
 
 function QRTile({ title, subtitle, url, file }: { title: string; subtitle: string; url: string; file: string }) {
   return (
-    <div className="rounded-xl border p-2.5 text-center">
+    <div className="flex flex-col rounded-xl border border-border bg-white p-2.5 text-center transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-sm">
       <QRImage text={url} className="mx-auto aspect-square w-full" />
-      <p className="mt-1 flex items-center justify-center gap-1 truncate text-sm font-semibold text-gray-900">
+      <p className="mt-1.5 block truncate text-sm font-semibold text-gray-900" title={title}>
         {title}
       </p>
-      <p className="truncate text-xs text-gray-500">{subtitle || ' '}</p>
-      <Button type="button" variant="link" size="sm" onClick={() => downloadQR(url, file)} className="mt-1">
+      <p className="truncate text-xs text-gray-500" title={subtitle || undefined}>{subtitle || ' '}</p>
+      <Button type="button" variant="ghost" size="sm" onClick={() => downloadQR(url, file)} className="mt-1.5 w-full text-primary-700 hover:text-primary-700">
         Download
       </Button>
     </div>

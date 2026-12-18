@@ -434,8 +434,8 @@ const OrderPanel = () => {
   const qtyButton = 'h-8 w-8 rounded-full p-0 max-lg:h-10 max-lg:w-10';
 
   const header = (
-    <div className={cn('flex-shrink-0 border-b border-gray-200 p-4', !isDesktop && 'border-b-0')}>
-      <div className="flex items-start gap-2">
+    <div className={cn('flex-shrink-0 space-y-2.5 border-b border-gray-200 px-3 py-3', !isDesktop && 'border-b-0')}>
+      <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <OrderTabs disabled={isInteractionDisabled} />
         </div>
@@ -446,20 +446,20 @@ const OrderPanel = () => {
             aria-label={t('order.order_actions')}
             onClick={() => setActionsOpen(true)}
             disabled={reprinting}
-            className="max-lg:h-11 max-lg:w-11"
+            className="h-9 w-9 max-lg:h-11 max-lg:w-11"
           >
             {reprinting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreVertical className="h-4 w-4" />}
           </Button>
         )}
       </div>
-      <div className="mt-3"><OrderTypeSelect disabled={isInteractionDisabled} /></div>
-      <div className="mt-3"><CustomerSelect disabled={isInteractionDisabled} /></div>
-      <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 px-3 py-1.5">
-        <span className="text-sm font-medium text-gray-700">{t('cart.pax')}</span>
-        <div className="flex items-center gap-2">
+      <OrderTypeSelect disabled={isInteractionDisabled} />
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1"><CustomerSelect disabled={isInteractionDisabled} /></div>
+        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-white ps-2.5 pe-1 py-0.5" role="group" aria-label={t('cart.pax')}>
+          <span className="me-0.5 text-sm font-medium text-gray-700">{t('cart.pax')}</span>
           <Button
             onClick={() => setNoOfPax(Math.max(MIN_PAX, noOfPax - 1))}
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label="Fewer guests"
             className={qtyButton}
@@ -467,10 +467,10 @@ const OrderPanel = () => {
           >
             <Minus className="h-4 w-4" />
           </Button>
-          <span className="w-6 text-center text-sm font-semibold tabular-nums">{noOfPax}</span>
+          <span className="w-5 text-center text-sm font-semibold tabular-nums">{noOfPax}</span>
           <Button
             onClick={() => setNoOfPax(Math.min(MAX_PAX, noOfPax + 1))}
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label="More guests"
             className={qtyButton}
@@ -481,12 +481,12 @@ const OrderPanel = () => {
         </div>
       </div>
       {!canView && (
-        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           This order belongs to another captain. You can't view or change it.
         </p>
       )}
       {canView && !canModify && (
-        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           View only: you don't have permission to modify this order right now.
         </p>
       )}
@@ -497,117 +497,113 @@ const OrderPanel = () => {
     const sent = sentLineFor(item);
     // Sent items go down only with reduce_items; they can always go up (a new round).
     const minQty = sent ? (canReduce ? 1 : sent.baseQty) : 0;
+    const extras = [item.selectedVariant?.name, ...(item.selectedAddons ?? []).map((a) => a.name)].filter(Boolean).join(', ');
+    const note = item.comment?.trim();
+    const info = (
+      <>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="line-clamp-2 text-sm font-semibold leading-5 text-gray-900">{item.name}</span>
+          {sent && (
+            <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-[11px] font-medium text-gray-600">
+              Sent
+            </span>
+          )}
+        </span>
+        {extras && <span className="block truncate text-xs leading-4 text-gray-600">{extras}</span>}
+        {note && <span className="block truncate text-xs italic leading-4 text-gray-500">"{note}"</span>}
+        <span className="mt-0.5 flex items-center gap-2 text-xs leading-4">
+          <span className="font-medium tabular-nums text-gray-700">{formatCurrency(calculateItemTotal(item))}</span>
+          {!sent && !note && !extras && (
+            <span className="flex items-center gap-1 text-gray-500 group-hover:text-primary-700">
+              <Edit className="h-3 w-3" />
+              {t('cart.note_extras')}
+            </span>
+          )}
+        </span>
+      </>
+    );
     return (
-      <div
+      <li
         key={item.uniqueId}
-        className={cn(
-          'flex flex-col rounded-xl border border-gray-200 bg-white p-3 shadow-xs',
-          isInteractionDisabled && 'opacity-50'
-        )}
+        className={cn('flex items-center gap-2 py-2 pe-2 ps-3', isInteractionDisabled && 'opacity-50')}
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <div className="min-w-0 flex-1 basis-36">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-gray-900">{item.name}</h3>
-              {sent && (
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
-                  Sent
-                </span>
-              )}
-            </div>
-            {item.selectedVariant && (
-              <p className="text-sm text-gray-600">{item.selectedVariant.name}</p>
-            )}
-            {item.selectedAddons && item.selectedAddons.length > 0 && (
-              <p className="text-sm text-gray-500">
-                {item.selectedAddons.map((addon) => addon.name).join(', ')}
-              </p>
-            )}
-            {item.comment && item.comment.trim() && (
-              <p className="text-xs text-gray-500 italic mt-0.5 truncate">
-                "{item.comment.trim()}"
-              </p>
-            )}
-            <p className="mt-0.5 text-sm font-medium tabular-nums text-gray-700">{formatCurrency(calculateItemTotal(item))}</p>
-          </div>
+        {sent ? (
+          <div className="min-w-0 flex-1">{info}</div>
+        ) : (
+          <Button
+            onClick={() => handleEdit(item)}
+            variant="plain"
+            size="auto"
+            aria-label={t('cart.edit_item')}
+            title={t('cart.note_extras')}
+            className="group -my-1 -ms-1.5 min-h-11 min-w-0 flex-1 flex-col items-stretch justify-center rounded-lg px-1.5 py-1 text-start font-normal hover:bg-gray-50"
+            disabled={isInteractionDisabled}
+          >
+            {info}
+          </Button>
+        )}
 
-          <div className="flex items-center gap-2">
-            {!sent && (
-              <Button
-                onClick={() => handleEdit(item)}
-                variant="ghost"
-                size="sm"
-                aria-label={t('cart.edit_item')}
-                className="text-gray-600 hover:text-primary-700"
-                disabled={isInteractionDisabled}
-              >
-                <Edit className="me-1 h-4 w-4" />
-                {t('cart.note_extras')}
-              </Button>
-            )}
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={() => {
-                  const newQuantity = Math.max(0, Math.round((item.quantity - 1) * 1000) / 1000);
-                  if (newQuantity <= 0) {
-                    removeFromOrder(item.uniqueId!);
-                  } else {
-                    updateQuantity(item.uniqueId!, newQuantity);
-                  }
-                }}
-                variant="outline"
-                size="icon"
-                aria-label="Decrease quantity"
-                className={qtyButton}
-                disabled={isInteractionDisabled || (sent !== null && item.quantity <= minQty)}
-              >
-                <Minus className="h-4 w-4" />
-              </Button>
-              <span className="w-6 text-center text-sm font-semibold tabular-nums">{item.quantity}</span>
-              <Button
-                onClick={() => updateQuantity(item.uniqueId!, Math.round((item.quantity + 1) * 1000) / 1000)}
-                variant="outline"
-                size="icon"
-                aria-label="Increase quantity"
-                className={qtyButton}
-                disabled={isInteractionDisabled}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {sent ? (
-              <Button
-                onClick={() => setLineSheet(sent)}
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                aria-label="Item actions"
-                disabled={isInteractionDisabled}
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            ) : (
-              <Button
-                onClick={() => removeFromOrder(item.uniqueId!)}
-                variant="ghost"
-                size="icon"
-                aria-label="Remove item"
-                className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-600"
-                disabled={isInteractionDisabled}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            onClick={() => {
+              const newQuantity = Math.max(0, Math.round((item.quantity - 1) * 1000) / 1000);
+              if (newQuantity <= 0) {
+                removeFromOrder(item.uniqueId!);
+              } else {
+                updateQuantity(item.uniqueId!, newQuantity);
+              }
+            }}
+            variant="outline"
+            size="icon"
+            aria-label="Decrease quantity"
+            className={qtyButton}
+            disabled={isInteractionDisabled || (sent !== null && item.quantity <= minQty)}
+          >
+            <Minus className="h-4 w-4" />
+          </Button>
+          <span className="w-6 text-center text-sm font-semibold tabular-nums">{item.quantity}</span>
+          <Button
+            onClick={() => updateQuantity(item.uniqueId!, Math.round((item.quantity + 1) * 1000) / 1000)}
+            variant="outline"
+            size="icon"
+            aria-label="Increase quantity"
+            className={qtyButton}
+            disabled={isInteractionDisabled}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
         </div>
-      </div>
+
+        {sent ? (
+          <Button
+            onClick={() => setLineSheet(sent)}
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 shrink-0 max-lg:h-10 max-lg:w-10"
+            aria-label="Item actions"
+            disabled={isInteractionDisabled}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        ) : (
+          <Button
+            onClick={() => removeFromOrder(item.uniqueId!)}
+            variant="ghost"
+            size="icon"
+            aria-label="Remove item"
+            className="h-8 w-8 shrink-0 text-red-500 hover:bg-red-50 hover:text-red-600 max-lg:h-10 max-lg:w-10"
+            disabled={isInteractionDisabled}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
+      </li>
     );
   });
 
   const list = (
-    <div className={cn('space-y-2 p-3', isDesktop ? 'flex-1 overflow-y-auto bg-gray-50' : 'bg-gray-50')}>
-      {lines}
+    <div className={cn('p-2', isDesktop ? 'flex-1 overflow-y-auto bg-gray-50' : 'bg-gray-50')}>
+      <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">{lines}</ul>
       {activeOrders.length > 0 && (
         <Button
           onClick={clearOrder}
@@ -625,8 +621,8 @@ const OrderPanel = () => {
   const footer = (
     <div
       className={cn(
-        'flex-shrink-0 border-t border-gray-200 bg-white p-4',
-        !isDesktop && 'pb-[max(1rem,env(safe-area-inset-bottom))]'
+        'flex-shrink-0 border-t border-gray-200 bg-white px-3 pb-3 pt-2.5',
+        !isDesktop && 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
       )}
     >
       {sendError && (
@@ -638,31 +634,25 @@ const OrderPanel = () => {
           </Button>
         </div>
       )}
-      <div className="mb-3 space-y-1">
-        <div className="flex items-center justify-between text-sm text-gray-500">
-          <span className="flex items-center gap-1">
-            <Button
-              onClick={() => setShowCommentDialog(true)}
-              variant="ghost"
-              size="sm"
-              aria-label={orderComment ? t('cart.edit_comment') : t('cart.add_comment')}
-              className={cn('h-8 w-8 p-0', orderComment ? 'text-primary-700' : 'text-gray-500')}
-              disabled={isInteractionDisabled}
-              title={orderComment ? t('cart.edit_comment') : t('cart.add_comment')}
-            >
-              <MessageSquare className="h-4 w-4" />
-            </Button>
-            Subtotal · {cartQty} {cartQty === 1 ? 'item' : 'items'}
-          </span>
-          <span className="tabular-nums">{formatCurrency(total)}</span>
+      <div className="mb-2.5 flex items-center gap-2">
+        <Button
+          onClick={() => setShowCommentDialog(true)}
+          variant="outline"
+          size="icon"
+          aria-label={orderComment ? t('cart.edit_comment') : t('cart.add_comment')}
+          className={cn('h-9 w-9 shrink-0 max-lg:h-11 max-lg:w-11', orderComment ? 'border-primary/40 bg-primary-50 text-primary-700' : 'text-gray-500')}
+          disabled={isInteractionDisabled}
+          title={orderComment ? t('cart.edit_comment') : t('cart.add_comment')}
+        >
+          <MessageSquare className="h-4 w-4" />
+        </Button>
+        <div className="min-w-0 flex-1 text-xs leading-4 text-gray-500">
+          <p>{cartQty} {cartQty === 1 ? 'item' : 'items'}</p>
+          <p className="line-clamp-2">VAT / service charge added at billing</p>
         </div>
-        <div className="flex items-center justify-between text-xs text-gray-400">
-          <span>VAT / service charge</span>
-          <span>added at billing</span>
-        </div>
-        <div className="flex items-center justify-between border-t border-dashed border-gray-200 pt-2">
-          <span className="text-heading text-gray-900">{t('cart.total')}</span>
-          <span className="text-title tabular-nums text-gray-900">{formatCurrency(total)}</span>
+        <div className="shrink-0 text-end">
+          <p className="text-xs leading-4 text-gray-500">{t('cart.total')}</p>
+          <p className="text-title leading-7 tabular-nums text-gray-900">{formatCurrency(total)}</p>
         </div>
       </div>
       <div className="flex gap-2">
@@ -822,7 +812,7 @@ const OrderPanel = () => {
   const where = selectedTable ? `Table ${selectedTable}` : null;
   return (
     <>
-      <div className="shrink-0 border-t border-gray-200 bg-white p-3">
+      <div className="shrink-0 border-t border-gray-200 bg-white px-3 py-2">
         <Button
           variant={cartQty > 0 ? 'default' : 'outline'}
           className={cn('h-12 w-full justify-between gap-3 rounded-xl px-4 text-base', cartQty > 0 && 'shadow-md')}

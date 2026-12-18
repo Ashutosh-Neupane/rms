@@ -55,3 +55,76 @@
     scrollbar-width: none;
   }
 }
+
+/* Motion for staff pages. Short and quiet: staff see these screens all day.
+   One curve (the system curve from the tailwind preset), 150-250ms.
+   - animate-rise: a list item settling in on first show. Set style={{'--i': n}}
+     for a small stagger (capped at 8 items, so a long list never waits).
+   - animate-slide-in-end: a side sheet arriving from the right edge.
+   - animate-pop: a number that just changed (give it key={value}; on inline
+     text add inline-block so the scale applies).
+   - animate-grow-x / animate-grow-y: a bar growing from its base on first show. */
+@keyframes trevo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes trevo-slide-in-end {
+  from {
+    opacity: 0.6;
+    transform: translateX(32px);
+  }
+}
+@keyframes trevo-pop {
+  from {
+    transform: scale(1.2);
+  }
+}
+@keyframes trevo-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes trevo-grow-y {
+  from {
+    transform: scaleY(0.04);
+  }
+}
+@keyframes trevo-fade {
+  from {
+    opacity: 0;
+  }
+}
+.animate-rise {
+  animation: trevo-rise 220ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 30ms);
+}
+.animate-slide-in-end {
+  animation: trevo-slide-in-end 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.animate-pop {
+  animation: trevo-pop 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.animate-grow-x {
+  transform-origin: left center;
+  animation: trevo-grow-x 420ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+.animate-grow-y {
+  transform-origin: bottom center;
+  animation: trevo-grow-y 420ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 12) * 25ms);
+}
+/* Reduced motion: nothing moves; things that appear still fade in. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-slide-in-end,
+  .animate-grow-x,
+  .animate-grow-y {
+    animation-name: trevo-fade;
+    animation-delay: 0ms;
+  }
+  .animate-pop {
+    animation: none;
+  }
+}

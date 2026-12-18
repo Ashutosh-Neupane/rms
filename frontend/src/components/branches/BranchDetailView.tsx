@@ -24,23 +24,23 @@ interface BranchDetailViewProps {
 
 /** One branch: opening details, menus per room and order type, reservations. */
 export const BranchDetailView: React.FC<BranchDetailViewProps> = ({ selectedBranch, branchForm, setBranchForm, restaurantForm, setRestaurantForm, restaurantData, menus, rooms, isEditMode, setIsEditMode, loading, saving, handleSave, getRowKey, onBack }) => (
-  <div className="space-y-6">
+  <div className="enter-fade space-y-6">
     {/* Navigation & Action Header */}
     <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-gray-200">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <Button
           variant="outline"
           size="sm"
           onClick={() => onBack()}
-          className="text-gray-700 hover:text-primary flex items-center gap-1.5 shadow-2xs"
+          className="h-11 shrink-0 gap-1.5 text-gray-700 hover:text-primary md:h-9"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
         </Button>
-        <div className="h-5 w-px bg-gray-200" />
-        <div>
-          <h2 className="text-lg font-bold text-gray-900">Branch: {selectedBranch.branch_name || selectedBranch.name}</h2>
-          <p className="text-xs text-gray-500">
+        <div aria-hidden="true" className="h-5 w-px shrink-0 bg-gray-200" />
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-bold text-gray-900">Branch: {selectedBranch.branch_name || selectedBranch.name}</h1>
+          <p className="truncate text-xs text-gray-500">
             Address: {branchForm.address || 'Not specified'}
           </p>
         </div>
@@ -51,7 +51,7 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({ selectedBran
           type="button"
           onClick={() => handleSave()}
           disabled={saving}
-          className="w-24 h-9 bg-primary hover:bg-primary/90 text-white font-semibold flex items-center justify-center shadow-xs shrink-0 rounded-md"
+          className="h-11 w-full shrink-0 font-semibold md:h-9 md:w-24"
         >
           <Save className="w-4 h-4 mr-1.5 shrink-0" />
           <span>Save</span>
@@ -60,7 +60,7 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({ selectedBran
         <Button
           type="button"
           onClick={() => setIsEditMode(true)}
-          className="w-24 h-9 bg-primary hover:bg-primary/90 text-white font-semibold flex items-center justify-center shadow-xs shrink-0 rounded-md"
+          className="h-11 w-full shrink-0 font-semibold md:h-9 md:w-24"
         >
           <Edit2 className="w-4 h-4 mr-1.5 shrink-0" />
           <span>Edit</span>
@@ -71,10 +71,10 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({ selectedBran
     {/* Unified Branch Details Container */}
     {loading ? (
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-      <SkeletonRows rows={5} />
-    </div>
+        <SkeletonRows rows={5} />
+      </div>
     ) : (
-      <Card className="p-6 rounded-lg border border-gray-200 bg-white shadow-sm space-y-8">
+      <Card className="space-y-8 rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-6">
         <BranchInfoSection branchForm={branchForm} setBranchForm={setBranchForm} isEditMode={isEditMode} />
         <RestaurantInfoSection restaurantForm={restaurantForm} setRestaurantForm={setRestaurantForm} restaurantData={restaurantData} isEditMode={isEditMode} />
         <MenuSection restaurantForm={restaurantForm} setRestaurantForm={setRestaurantForm} restaurantData={restaurantData} menus={menus} rooms={rooms} isEditMode={isEditMode} getRowKey={getRowKey} />

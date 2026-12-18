@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ReportFilters } from '../../components/reports/ReportBar';
 import { call, formatCurrency } from '@trevo/core';
-import { EmptyState, StatCard, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@trevo/ui';
+import { EmptyState, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@trevo/ui';
 import { BarChart3, Wallet, Receipt, TrendingUp, Trophy } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { toApiDate } from '../../lib/reportDate';
 import { DatePicker } from '../../components/setup/DatePicker';
 import { SearchableSelect } from '../../components/common/SearchableSelect';
+import { ReportError, ReportStat } from '../../components/reports/ReportStates';
 
 interface IntervalRow {
   interval_label: string;
@@ -104,11 +105,7 @@ export function TimeWiseSales() {
         }
       />
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
       {isLoading && !data ? (
         <div className="space-y-6">
@@ -134,19 +131,19 @@ export function TimeWiseSales() {
             <EmptyState icon={<BarChart3 />} title="No sales on this day" text="Pick another date to see which hours were busiest." />
           )}
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <StatCard
+          <div className="enter-list grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <ReportStat
               label="Total Sales"
               value={formatCurrency(data.summary.total_sales)}
               icon={<Wallet className="w-4 h-4" />}
             />
-            <StatCard label="Total Bills" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
-            <StatCard
+            <ReportStat label="Total Bills" value={data.summary.total_bills} icon={<Receipt className="w-4 h-4" />} />
+            <ReportStat
               label="Avg / Bill"
               value={formatCurrency(data.summary.avg_sale_per_bill)}
               icon={<TrendingUp className="w-4 h-4" />}
             />
-            <StatCard
+            <ReportStat
               label="Peak Interval"
               value={data.summary.peak_interval ?? '—'}
               delta={
@@ -158,7 +155,7 @@ export function TimeWiseSales() {
             />
           </div>
 
-          <DataTable exportFileName="time-wise-sales" columns={columns} rows={data.intervals} isLoading={isLoading} />
+          <DataTable phoneSummaryKey="sales" phoneKeys={['bills', 'pct_of_daily_total']} exportFileName="time-wise-sales" columns={columns} rows={data.intervals} isLoading={isLoading} />
         </>
       ) : null}
     </div>

@@ -13,9 +13,9 @@ interface Props {
 export default function PendingBanner({ pending, onCancel, onDismiss }: Props) {
   if (pending.status === 'Waiting') {
     return (
-      <section className="mx-4 mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4" role="status" aria-live="polite">
+      <section className="animate-rise mx-4 mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4" role="status" aria-live="polite">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">
-          <Clock className="h-4 w-4" /> Waiting for your waiter to confirm
+          <Clock className="h-4 w-4 shrink-0" aria-hidden="true" /> Waiting for your waiter to confirm
         </h2>
         <p className="mt-1 text-sm text-amber-900">
           {pending.summary} · {formatCurrency(pending.amount)}
@@ -29,7 +29,7 @@ export default function PendingBanner({ pending, onCancel, onDismiss }: Props) {
   }
   const declined = pending.status === 'Declined'
   return (
-    <section className="mx-4 mt-4 rounded-2xl border border-red-200 bg-red-50 p-4" role="alert">
+    <section className="animate-rise mx-4 mt-4 rounded-2xl border border-red-200 bg-red-50 p-4" role="alert">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-red-900">
         {declined ? <XCircle className="h-4 w-4" /> : <BellRing className="h-4 w-4" />}
         {declined ? 'The waiter could not take this order' : 'Nobody answered in time'}

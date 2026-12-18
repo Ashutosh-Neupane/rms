@@ -30,7 +30,7 @@ export const MenuToolbar: React.FC<MenuToolbarProps> = ({ menus, selectedMenu, o
             { value: 'all', label: 'All Menu Items' },
             ...menus.map((m) => ({ value: m.name, label: m.menu_name || m.name }))
           ]}
-          placeholder="Select Menu..."
+          placeholder="Select menu…"
           onChange={(_, val) => onSelectMenu(val)}
         />
       </div>
@@ -51,10 +51,11 @@ export const MenuToolbar: React.FC<MenuToolbarProps> = ({ menus, selectedMenu, o
 
     <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
       <div className="relative w-full md:w-56">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
           type="text"
-          placeholder="Search items..."
+          placeholder="Search items…"
+          aria-label="Search items"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           className="pl-9 bg-gray-50 border-gray-200 w-full"

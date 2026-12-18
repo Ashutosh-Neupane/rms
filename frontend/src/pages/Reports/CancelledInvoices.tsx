@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ReportPager } from '../../components/reports/ReportPager';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
+import { DataTable, type DataTableColumn } from '@trevo/ui';
 import { Ban, Wallet, Users, AlertTriangle } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { ReportError, ReportStat } from '../../components/reports/ReportStates';
 
 interface CancelledInvoiceRow {
   date: string;
@@ -92,31 +93,27 @@ export function CancelledInvoices() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Cancelled Invoices</h1>
-          <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-title text-foreground">Cancelled Invoices</h1>
+          <p className="mt-1 text-body text-muted-foreground">
             Cancellation audit {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
       </div>
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
       {data && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-          <StatCard label="Total Cancelled" value={data.summary.total_count} icon={<Ban className="w-4 h-4" />} />
-          <StatCard
+        <div className="enter-list grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <ReportStat label="Total Cancelled" value={data.summary.total_count} icon={<Ban className="w-4 h-4" />} />
+          <ReportStat
             label="Total Amount"
             value={formatCurrency(data.summary.total_amount)}
             icon={<Wallet className="w-4 h-4" />}
           />
-          <StatCard
+          <ReportStat
             label="Unique Cancellers"
             value={data.summary.unique_cancellers}
             icon={<Users className="w-4 h-4" />}

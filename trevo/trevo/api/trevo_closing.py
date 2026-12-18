@@ -155,28 +155,7 @@ def get_closing_summary(pos_opening_entry: str):
 	}
 
 
-@frappe.whitelist(methods=["POST"])
-def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str):
-	"""Close the till. `counted` is {mode of payment: amount}; `bills` is the number of paid
-	bills the cashier saw, so a bill paid meanwhile is not closed unseen."""
-	counted = json.loads(counted) if isinstance(counted, str) else counted
-	_finish_stock(pos_opening_entry)
-	opening = _get_opening(pos_opening_entry, for_update=True)
-	if opening.docstatus != 1 or opening.status != "Open":
-		frappe.throw(_("This session is already closed."))
-
-	# An earlier closing whose bills are still being posted, or failed to post.
-	earlier = frappe.db.get_value(
-		"POS Closing Entry",
-		{"pos_opening_entry": opening.name, "docstatus": 1, "status": ["in", ["Queued", "Failed"]]},
-		["name", "status"],
-		as_dict=True,
-	)
-	if earlier:
-		if earlier.status == "Failed":
-			frappe.get_doc("POS Closing Entry", earlier.name).retry()
-		return get_closing_status(earlier.name)
-
+def _make_closing(opening, counted, bills):
 	end = now_datetime()
 	session_bills = _get_session_bills(opening, end)
 	if len(session_bills) != cint(bills):
@@ -217,6 +196,44 @@ def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str)
 		)
 	closing.insert()
 	closing.submit()
+	return closing
+
+
+@frappe.whitelist(methods=["POST"])
+def close_session(pos_opening_entry: str, counted: str | dict, bills: int | str):
+	"""Close the till. `counted` is {mode of payment: amount}; `bills` is the number of paid
+	bills the cashier saw, so a bill paid meanwhile is not closed unseen."""
+	counted = json.loads(counted) if isinstance(counted, str) else counted
+	_finish_stock(pos_opening_entry)
+	opening = _get_opening(pos_opening_entry, for_update=True)
+	if opening.docstatus != 1 or opening.status != "Open":
+		frappe.throw(_("This session is already closed."))
+
+	# An earlier closing whose bills are still being posted, or failed to post.
+	earlier = frappe.db.get_value(
+		"POS Closing Entry",
+		{"pos_opening_entry": opening.name, "docstatus": 1, "status": ["in", ["Queued", "Failed"]]},
+		["name", "status"],
+		as_dict=True,
+	)
+	if earlier:
+		if earlier.status == "Failed":
+			frappe.get_doc("POS Closing Entry", earlier.name).retry()
+		return get_closing_status(earlier.name)
+
+	# A bill paid a moment ago can be posted by its own background job while this closing is being made;
+	# ERPNext then refuses the closing ("Invoices ... are not in this POS Closing Entry"). Nothing was kept, so
+	# make it once more with the bills as they are now, instead of asking the cashier to press Close again.
+	for attempt in (1, 2):
+		frappe.db.savepoint("trevo_close")
+		try:
+			closing = _make_closing(opening, counted, bills)
+			break
+		except frappe.ValidationError as e:
+			if attempt == 2 or "are not in this POS Closing Entry" not in str(e):
+				raise
+			frappe.db.rollback(save_point="trevo_close")
+			frappe.clear_messages()
 	_sweep_unpaid_orders(opening, closing.name)
 
 	# Drafts of this session can never be submitted any more.

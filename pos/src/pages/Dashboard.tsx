@@ -14,6 +14,7 @@ import {
   ChefHat,
   CheckCircle2,
   Lock,
+  Wallet,
 } from 'lucide-react';
 import { Button, cn, Skeleton } from '@trevo/ui';
 import { formatCurrency, call } from '@trevo/core';
@@ -104,6 +105,22 @@ function formatETA(minutes: number | null): string {
   return `~${h} hr${m > 0 ? ` ${m} min` : ''}`;
 }
 
+/** Bar label: minutes up to two hours, then hours, so a stale table reads "53h" not "3228m". */
+function shortMinutes(m: number): string {
+  return m < 120 ? `${m}m` : `${Math.round(m / 60)}h`;
+}
+
+/** "today", or "17 Dec" for an older day. */
+function dayLabel(iso: string): string {
+  const day = iso.slice(0, 10);
+  if (!day) return '';
+  const d = new Date(`${day}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return day;
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return 'today';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
 const STAGE_COLOR: Record<ServiceLineRow['stage'], string> = {
   open: 'bg-gray-300',
   seated: 'bg-primary-300',
@@ -129,7 +146,7 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn('rounded-xl border border-gray-200 bg-white p-5 shadow-xs', className)}>
+    <section className={cn('rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-5', className)}>
       <div className="mb-4 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-heading font-semibold text-gray-900">
           {Icon && <Icon className="h-4 w-4 text-gray-500" />}
@@ -151,22 +168,33 @@ function KpiCard({
   icon: Icon,
   tone,
   loading,
+  index,
 }: {
   label: string;
   value: string;
   icon: ComponentType<{ className?: string }>;
   tone: string;
   loading: boolean;
+  index: number;
 }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition-shadow duration-150 hover:shadow-md sm:p-5">
-      <div className="mb-3 flex items-center justify-between">
+    <div
+      className="animate-rise min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-5"
+      style={{ '--i': index } as React.CSSProperties}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2 sm:mb-3">
         <span className="text-caption font-medium text-gray-500">{label}</span>
-        <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', tone)}>
+        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', tone)} aria-hidden="true">
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      {loading ? <Skeleton className="h-8 w-24" /> : <p className="text-display font-bold tracking-tight text-gray-900 tabular-nums">{value}</p>}
+      {loading ? (
+        <Skeleton className="h-8 w-24" />
+      ) : (
+        <p className="truncate text-2xl font-bold tracking-tight text-gray-900 tabular-nums sm:text-display" title={value}>
+          <span key={value} className="animate-pop inline-block origin-left">{value}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -279,10 +307,11 @@ export default function Dashboard() {
   const occupancyPct = s && s.total_tables ? Math.round((s.active_tables / s.total_tables) * 100) : 0;
 
   const kpis = [
-    { label: "Today's sales", value: formatCurrency(s?.todays_sales ?? 0), icon: TrendingUp, tone: 'bg-emerald-50 text-emerald-600' },
-    { label: 'Orders today', value: String(s?.orders_today ?? 0), icon: ShoppingCart, tone: 'bg-azure-50 text-azure-600' },
-    { label: 'Avg. order value', value: formatCurrency(s?.avg_order_value ?? 0), icon: Clock, tone: 'bg-violet-50 text-violet-600' },
-    { label: 'Tables in use', value: `${s?.active_tables ?? 0} / ${s?.total_tables ?? 0}`, icon: Users, tone: 'bg-amber-50 text-amber-600' },
+    // Sales lead in the brand colour; the rest stay neutral so the numbers, not the icons, carry the eye.
+    { label: "Today's sales", value: formatCurrency(s?.todays_sales ?? 0), icon: TrendingUp, tone: 'bg-primary-50 text-primary-700' },
+    { label: 'Orders today', value: String(s?.orders_today ?? 0), icon: ShoppingCart, tone: 'bg-gray-100 text-gray-600' },
+    { label: 'Avg. order value', value: formatCurrency(s?.avg_order_value ?? 0), icon: Clock, tone: 'bg-gray-100 text-gray-600' },
+    { label: 'Tables in use', value: `${s?.active_tables ?? 0} / ${s?.total_tables ?? 0}`, icon: Users, tone: 'bg-gray-100 text-gray-600' },
   ];
 
   const pctDelta = (now: number, base: number) => (base ? Math.round(((now - base) / base) * 100) : null);
@@ -290,15 +319,20 @@ export default function Dashboard() {
   return (
     <div className="h-full space-y-4 overflow-y-auto bg-zinc-50 p-4 pb-24 sm:space-y-5 sm:p-6">
       {till && (
-        <section aria-label="Till" className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-            <Lock className="h-5 w-5" />
+        <section
+          aria-label="Till"
+          className="animate-rise flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-primary-200 bg-primary-50/50 p-4 shadow-xs sm:p-5"
+        >
+          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-primary-700 shadow-xs ring-1 ring-primary-100" aria-hidden="true">
+            <Wallet className="h-5 w-5" />
+            <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-primary-500 ring-2 ring-white" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[12rem] flex-1">
             <p className="font-semibold text-gray-900">
-              The till is open since {(till.session.period_start_date ?? '').slice(11, 16)} ({(till.session.period_start_date ?? '').slice(0, 10)})
+              The till is open since <span className="tabular-nums">{(till.session.period_start_date ?? '').slice(11, 16)}</span>{' '}
+              <span className="font-normal text-gray-600">{dayLabel(till.session.period_start_date ?? '')}</span>
             </p>
-            <p className="text-sm text-gray-600">
+            <p className="mt-0.5 text-sm text-gray-700">
               {till.summary
                 ? `${till.summary.bills - (till.summary.refunds ?? 0)} paid bills, ${formatCurrency(till.summary.grand_total)} sold${
                     till.summary.unpaid_orders ? `, ${till.summary.unpaid_orders} order${till.summary.unpaid_orders === 1 ? '' : 's'} still unpaid` : ''
@@ -307,15 +341,15 @@ export default function Dashboard() {
             </p>
           </div>
           {till.session.can_close ? (
-            <Button onClick={() => setClosingEntry(till.session.name)}>Close day</Button>
+            <Button onClick={() => setClosingEntry(till.session.name)} className="max-sm:w-full">Close day</Button>
           ) : (
-            <span className="text-sm text-gray-500">Only the cashier or a manager can close it.</span>
+            <span className="text-sm text-gray-600">Only the cashier or a manager can close it.</span>
           )}
         </section>
       )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
-        {kpis.map((k) => (
-          <KpiCard key={k.label} {...k} loading={stats.loading} />
+        {kpis.map((k, i) => (
+          <KpiCard key={k.label} {...k} index={i} loading={stats.loading} />
         ))}
       </div>
       {stats.error && <Failed />}
@@ -333,7 +367,7 @@ export default function Dashboard() {
               <Skeleton className="h-12 w-full" />
             ) : attention.data.length === 0 ? (
               <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-3 text-sm font-medium text-emerald-800">
-                <CheckCircle2 className="h-4 w-4" /> All clear, nothing needs your attention.
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> All clear, nothing needs your attention.
               </div>
             ) : (
               <ul className="space-y-2">
@@ -341,17 +375,17 @@ export default function Dashboard() {
                   const high = item.severity === 'high';
                   const Icon = item.action?.kind === 'close_session' ? Lock : item.action?.kind === 'kitchen' || item.type === 'kot_errors' ? ChefHat : item.action?.kind === 'tables' ? LayoutGrid : item.action?.kind === 'orders' ? ClipboardList : AlertTriangle;
                   return (
-                    <li key={`${item.type}-${idx}`}>
+                    <li key={`${item.type}-${idx}`} className="animate-rise" style={{ '--i': idx } as React.CSSProperties}>
                       <Button variant="plain" size="auto"
                         type="button"
                         disabled={!item.action}
                         onClick={() => item.action && runAction(item.action)}
                         className={cn(
-                          'group flex w-full flex-wrap items-center justify-start gap-x-3 gap-y-2 rounded-lg border px-3 py-3 transition-colors duration-150 disabled:cursor-default',
+                          'group flex w-full flex-wrap items-center justify-start gap-x-3 gap-y-2 rounded-lg border px-3 py-3 text-start transition-colors duration-150 disabled:cursor-default',
                           high ? 'border-red-200 bg-red-50/60 hover:bg-red-50' : 'border-amber-200 bg-amber-50/60 hover:bg-amber-50',
                         )}
                       >
-                        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white', high ? 'text-red-600' : 'text-amber-600')}>
+                        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white shadow-xs', high ? 'text-red-600' : 'text-amber-700')} aria-hidden="true">
                           <Icon className="h-4 w-4" />
                         </span>
                         <span className="min-w-[10rem] flex-1 text-sm text-gray-800">{item.message}</span>
@@ -391,12 +425,15 @@ export default function Dashboard() {
                   ))}
                 </div>
                 <div className="flex h-28 items-end gap-2 overflow-x-auto border-b border-gray-200 pb-2">
-                  {serviceLine.data.map((row) => {
+                  {serviceLine.data.map((row, i) => {
                     const h = row.minutes !== null ? Math.max(6, (row.minutes / maxMinutes) * 100) : 6;
                     return (
                       <div key={row.table} className="flex h-full min-w-10 flex-col items-center justify-end">
-                        {row.minutes !== null && <span className="mb-1 text-caption tabular-nums text-gray-500" title={`${row.minutes} minutes`}>{row.minutes}m</span>}
-                        <div className={cn('w-7 rounded-t', STAGE_COLOR[row.stage])} style={{ height: `${h}%` }} />
+                        {row.minutes !== null && <span className="mb-1 text-caption tabular-nums text-gray-600" title={`${row.minutes} minutes`}>{shortMinutes(row.minutes)}</span>}
+                        <div
+                          className={cn('animate-grow-y w-7 rounded-t-md transition-colors duration-200', STAGE_COLOR[row.stage])}
+                          style={{ height: `${h}%`, '--i': i } as React.CSSProperties}
+                        />
                       </div>
                     );
                   })}
@@ -445,7 +482,7 @@ export default function Dashboard() {
                   <span className="tabular-nums">{occupancyPct}%</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                  <div className="h-full rounded-full bg-amber-500 transition-all duration-300" style={{ width: `${occupancyPct}%` }} />
+                  <div className="animate-grow-x h-full rounded-full bg-amber-500 transition-[width] duration-300" style={{ width: `${occupancyPct}%` }} />
                 </div>
               </div>
             )}
@@ -460,11 +497,11 @@ export default function Dashboard() {
                 {floorLoad.data.map((w) => (
                   <li key={w.waiter}>
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="truncate text-sm font-medium text-gray-700">{w.waiter}</span>
-                      <span className="text-caption text-gray-500">{w.table_count} table{w.table_count !== 1 ? 's' : ''}</span>
+                      <span className="min-w-0 truncate text-sm font-medium text-gray-800" title={w.waiter}>{w.waiter.split('@')[0]}</span>
+                      <span className="shrink-0 text-caption tabular-nums text-gray-500">{w.table_count} table{w.table_count !== 1 ? 's' : ''}</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${(w.table_count / maxTables) * 100}%` }} />
+                      <div className="animate-grow-x h-full rounded-full bg-primary" style={{ width: `${(w.table_count / maxTables) * 100}%` }} />
                     </div>
                   </li>
                 ))}
@@ -488,7 +525,7 @@ export default function Dashboard() {
                       <span className="shrink-0 text-caption text-gray-500">{formatETA(item.eta_minutes)}</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                      <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.min((item.remaining / Math.max(1, item.remaining + item.qty_sold_today)) * 100, 100)}%` }} />
+                      <div className="animate-grow-x h-full rounded-full bg-amber-500" style={{ width: `${Math.min((item.remaining / Math.max(1, item.remaining + item.qty_sold_today)) * 100, 100)}%` }} />
                     </div>
                     {item.data_quality_issue && <p className="mt-1 text-caption text-gray-500">Stock data needs review</p>}
                   </li>
@@ -508,8 +545,8 @@ export default function Dashboard() {
               <ul className="divide-y divide-gray-100">
                 {notifications.data.map((n) => (
                   <li key={n.name} className="flex items-start justify-between gap-3 py-2">
-                    <p className="text-sm text-gray-700">{n.subject.replace(/<[^>]*>/g, '')}</p>
-                    <span className="shrink-0 whitespace-nowrap text-caption text-gray-400">{getRelativeTime(n.creation)}</span>
+                    <p className="min-w-0 break-words text-sm text-gray-700">{n.subject.replace(/<[^>]*>/g, '')}</p>
+                    <span className="shrink-0 whitespace-nowrap text-caption text-gray-500">{getRelativeTime(n.creation)}</span>
                   </li>
                 ))}
               </ul>
@@ -542,7 +579,7 @@ function Metric({ label, value, sub, good }: { label: string; value: string; sub
     <div className="rounded-lg bg-gray-50 p-3">
       <p className="text-caption text-gray-500">{label}</p>
       <p className="text-heading font-bold tabular-nums text-gray-900">{value}</p>
-      {sub && <p className={cn('mt-0.5 text-caption', good ? 'text-emerald-600' : 'text-red-600')}>{sub}</p>}
+      {sub && <p className={cn('mt-0.5 text-caption tabular-nums', good ? 'text-emerald-700' : 'text-red-600')}>{sub}</p>}
     </div>
   );
 }

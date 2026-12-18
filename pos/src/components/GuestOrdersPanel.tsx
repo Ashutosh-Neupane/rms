@@ -24,7 +24,7 @@ function Card({ order }: { order: GuestOrder }) {
   }
 
   return (
-    <li className="rounded-xl border border-amber-300 bg-amber-50 p-3" aria-label={`Guest order for table ${order.table}`}>
+    <li className="animate-rise rounded-xl border border-amber-300 bg-amber-50 p-3" aria-label={`Guest order for table ${order.table}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-gray-900">

@@ -68,13 +68,13 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
             variant="plain"
             size="auto"
             onClick={() => setPaletteOpen(true)}
-            className="hidden h-11 w-56 gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-gray-400 hover:border-gray-300 hover:bg-white md:flex"
+            className="hidden h-11 w-56 gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-gray-400 hover:border-gray-300 hover:bg-white lg:flex"
           >
             <Search className="h-4 w-4" />
             <span className="flex-1 text-start">Search…</span>
             <kbd className="rounded border border-gray-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-gray-500">{isMac ? '⌘' : 'Ctrl'} K</kbd>
           </Button>
-          <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search pages" onClick={() => setPaletteOpen(true)}>
+          <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Search pages" onClick={() => setPaletteOpen(true)}>
             <Search className="h-5 w-5" />
           </Button>
 

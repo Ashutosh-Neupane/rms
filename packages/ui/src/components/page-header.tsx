@@ -10,10 +10,12 @@ export interface PageHeaderProps {
   /** Renders a "Back" link above the title. */
   back?: { href: string; label?: string; onClick?: React.MouseEventHandler<HTMLAnchorElement> };
   className?: string;
+  /** Extra classes for the actions box, e.g. "max-sm:w-full" so a search field spans the phone. */
+  actionsClassName?: string;
 }
 
 /** Page title block used at the top of every dashboard page. */
-export function PageHeader({ title, description, actions, back, className }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, back, className, actionsClassName }: PageHeaderProps) {
   return (
     <header className={cn("mb-6 space-y-2 sm:mb-8", className)}>
       {back && (
@@ -31,7 +33,7 @@ export function PageHeader({ title, description, actions, back, className }: Pag
           <h1 className="text-title text-foreground">{title}</h1>
           {description && <p className="mt-1 text-body text-muted-foreground">{description}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className={cn("flex flex-wrap items-center gap-2", actionsClassName)}>{actions}</div>}
       </div>
     </header>
   );

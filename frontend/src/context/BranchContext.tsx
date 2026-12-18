@@ -26,6 +26,8 @@ export interface BranchContextType {
   setBranches: React.Dispatch<React.SetStateAction<Branch[]>>;
   activeBranch: Branch | null;
   isLoading: boolean;
+  /** The site shape and the branch list have arrived, so "which branch" can be answered. */
+  branchesReady: boolean;
   filterContext: BranchFilterContext;
   refreshDashboard: () => void;
   dashboardRevision: number;
@@ -114,6 +116,8 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     ? null
     : branches.find((b) => b.id === effectiveBranchId) || null;
 
+  const branchesReady = shape !== null && (!shape.multi_branch || branches.length > 0);
+
   const value = useMemo<BranchContextType>(() => ({
     activeBranchId: effectiveBranchId,
     setActiveBranchId,
@@ -124,6 +128,7 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setBranches,
     activeBranch,
     isLoading,
+    branchesReady,
     dashboardRevision: refreshKey,
     filterContext: {
       searchQuery,
@@ -139,6 +144,7 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     branches,
     activeBranch,
     isLoading,
+    branchesReady,
     searchQuery,
     setSearchQuery,
     statusFilter,
@@ -161,4 +167,18 @@ export const useBranchContext = (): BranchContextType => {
     throw new Error('useBranchContext must be used within a BranchProvider');
   }
   return context;
+};
+
+/**
+ * The branch a one-branch screen (stock, menu import, sample, guest rules) must work on.
+ * "All branches" has no meaning there, so on a site with several branches it means the first one;
+ * `note` is the text to show so the user knows which branch they are looking at.
+ */
+export const useWorkingBranch = (): { branch: string; note: string | null; ready: boolean } => {
+  const { activeBranchId, branches, isMultiBranch, branchesReady } = useBranchContext();
+  if (activeBranchId === 'all' && isMultiBranch && branches.length) {
+    const first = branches[0];
+    return { branch: first.id, note: first.name || first.id, ready: branchesReady };
+  }
+  return { branch: activeBranchId, note: null, ready: branchesReady };
 };

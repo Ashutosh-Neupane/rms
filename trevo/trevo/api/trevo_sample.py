@@ -14,7 +14,15 @@ from frappe.utils import cint
 
 from trevo.trevo.api import trevo_stock as stock
 from trevo.trevo.api.trevo_setup import check_branch
-from trevo.trevo.sample_menu import CAFE_DISHES, DISHES, INGREDIENTS, RECIPES, TABLES
+from trevo.trevo.sample_menu import (
+	CAFE_DISHES,
+	CAFE_INGREDIENTS,
+	CAFE_RECIPES,
+	DISHES,
+	INGREDIENTS,
+	RECIPES,
+	TABLES,
+)
 
 RECORD = "Trevo Sample Record"
 
@@ -69,7 +77,8 @@ def get_status(branch=None):
 		frappe.clear_last_message()  # no single branch picked: show only what the sample records say
 	return {
 		"loaded": bool(counts),
-		"dishes": len(_sample_dishes()),
+		"dishes": len([d for d in _sample_dishes() if d in _restaurant_dish_names()]),
+		"cafe_dishes": len([d for d in _sample_dishes() if d in _cafe_dish_names()]),
 		"tables": max(tables, counts.get("Trevo Table", 0)),
 		"will_add": {"dishes": sum(len(v) for v in DISHES.values()), "tables": len(TABLES), "recipes": len(RECIPES)},
 		"cafe_will_add": {
@@ -83,6 +92,14 @@ def get_status(branch=None):
 def _all_dish_names():
 	"""The dishes of both samples: the Nepali restaurant and the cafe."""
 	return {d for v in DISHES.values() for d, _p in v} | {d for v in CAFE_DISHES.values() for d, _p, _k in v}
+
+
+def _restaurant_dish_names():
+	return {d for v in DISHES.values() for d, _p in v}
+
+
+def _cafe_dish_names():
+	return {d for v in CAFE_DISHES.values() for d, _p, _k in v}
 
 
 def _sample_dishes():
@@ -172,19 +189,30 @@ def load_sample(branch=None, kind="restaurant", kitchen=1):
 			_remember("Trevo Table", table.name, branch)
 			made["tables"] += 1
 
-	made["recipes"], note = _load_recipes(branch) if kind == "restaurant" else (0, None)
+	if kind == "restaurant":
+		made["recipes"], note = _load_recipes(branch)
+	else:
+		made["recipes"], note = _load_recipes(branch, CAFE_INGREDIENTS, CAFE_RECIPES)
 	frappe.db.commit()
 	return {**made, "note": note}
 
 
-def _load_recipes(branch):
+def _load_recipes(branch, ingredients=None, recipes=None):
+	ingredients = INGREDIENTS if ingredients is None else ingredients
+	recipes = RECIPES if recipes is None else recipes
 	try:
 		stock._counter(branch)
 	except frappe.ValidationError:
 		return 0, _("Recipes were skipped: set a warehouse on the billing counter first.")
 	codes = {}
-	for name, (unit, price, opening) in INGREDIENTS.items():
+	for name, (unit, price, opening) in ingredients.items():
 		existing = frappe.db.get_value("Item", {"item_name": name, stock.TYPE_FIELD: stock.BOUGHT, "disabled": 0})
+		if not existing:
+			# "Remove sample" only hides an ingredient that was used; adding the sample back must switch it on again,
+			# or the recipes that still point at it would make every sale fail ("Item is not active").
+			existing = frappe.db.get_value("Item", {"item_name": name, stock.TYPE_FIELD: stock.BOUGHT, "disabled": 1})
+			if existing:
+				frappe.db.set_value("Item", existing, "disabled", 0)
 		if existing:
 			codes[name] = existing
 			continue
@@ -194,7 +222,7 @@ def _load_recipes(branch):
 		)
 		_remember("Item", codes[name], branch)
 	count = 0
-	for dish, (makes, lines) in RECIPES.items():
+	for dish, (makes, lines) in recipes.items():
 		if dish not in _sample_dishes() or frappe.db.get_value("Item", dish, "default_bom"):
 			continue
 		stock.save_recipe(dish, [{"item": codes[i], "qty": q} for i, q in lines], makes, branch)

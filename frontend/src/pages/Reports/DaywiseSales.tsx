@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard, DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@trevo/ui';
+import { DataTable, PageHeader, SkeletonCard, SkeletonChart, type DataTableColumn } from '@trevo/ui';
 import { Receipt, Wallet, TrendingUp, Trophy } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -8,6 +8,7 @@ import { LineChartCard } from '../../components/reports/charts/LineChartCard';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { startOfMonth, endOfDay, format, isValid, parseISO } from 'date-fns';
 import { toApiDate } from '../../lib/reportDate';
+import { ReportError, ReportStat } from '../../components/reports/ReportStates';
 
 interface DayRow {
   date: string;
@@ -72,11 +73,11 @@ const DaywiseChart: React.FC<{ rows: ChartRow[] }> = ({ rows }) => {
 };
 
 const DaywiseStats: React.FC<{ summary: DaywiseSalesData['summary'] }> = ({ summary }) => (
-  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-    <StatCard label="Period Total" value={formatCurrency(summary.period_total)} icon={<Wallet className="w-4 h-4" />} />
-    <StatCard label="Avg Daily Sales" value={formatCurrency(summary.period_avg_daily)} icon={<TrendingUp className="w-4 h-4" />} />
-    <StatCard label="Total Invoices" value={summary.total_invoices} icon={<Receipt className="w-4 h-4" />} />
-    <StatCard
+  <div className="enter-list grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <ReportStat label="Period Total" value={formatCurrency(summary.period_total)} icon={<Wallet className="w-4 h-4" />} />
+    <ReportStat label="Avg Daily Sales" value={formatCurrency(summary.period_avg_daily)} icon={<TrendingUp className="w-4 h-4" />} />
+    <ReportStat label="Total Invoices" value={summary.total_invoices} icon={<Receipt className="w-4 h-4" />} />
+    <ReportStat
       label="Peak Day"
       value={summary.peak_day ? dayLabel(summary.peak_day) : '—'}
       delta={summary.peak_day ? { value: formatCurrency(summary.peak_day_total), direction: 'up' } : undefined}
@@ -131,18 +132,14 @@ export function DaywiseSales() {
         actions={<DateRangeFilter value={range} onChange={setRange} />}
       />
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
       {isLoading && !data && <ReportSkeleton />}
       {data && (
         <>
           <DaywiseChart rows={chartRows} />
           <DaywiseStats summary={data.summary} />
-          <DataTable exportFileName="daywise-sales" columns={columns} rows={data.rows} isLoading={isLoading} />
+          <DataTable phoneSummaryKey="grand_total" phoneKeys={['total_invoices']} exportFileName="daywise-sales" columns={columns} rows={data.rows} isLoading={isLoading} />
         </>
       )}
     </div>

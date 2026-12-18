@@ -422,7 +422,11 @@ def create_table_reservation(
     if not customer_name and customer:
         customer_name = frappe.db.get_value("Customer", customer, "customer_name") or customer
 
-    if not customer_phone and customer:
+    if customer_phone:
+        from trevo.trevo.api.trevo_phone import nepal_mobile
+
+        customer_phone = nepal_mobile(customer_phone)  # typed by the user: a Nepali mobile, digits only
+    elif customer:
         customer_phone = frappe.db.get_value("Customer", customer, "mobile_number") or ""
 
     active_opening = get_current_pos_opening_entry(branch)
@@ -482,7 +486,9 @@ def update_table_reservation(
     if customer_name:
         doc.customer_name = customer_name
     if customer_phone:
-        doc.customer_phone = customer_phone
+        from trevo.trevo.api.trevo_phone import nepal_mobile
+
+        doc.customer_phone = nepal_mobile(customer_phone)
     if no_of_pax:
         doc.no_of_pax = cint(no_of_pax)
     if reserved_at:

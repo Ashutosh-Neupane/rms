@@ -1,26 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Badge, cn, EmptyState, PageHeader, showToast, Skeleton, TrevoLogo } from '@trevo/ui';
 import { ChefHat, ChevronRight } from 'lucide-react';
 import { PREF_KEYS, readPref } from './kitchenUtils';
 import KitchenBoard from './KitchenBoard';
+import KitchenShell from './KitchenShell';
 import { errorText, fetchActiveKots, fetchProductionUnits, kotStartedAt, type Kot, type ProductionUnit } from './api';
 
-/** Same frame as the board header, shown while we work out which kitchen to open. */
+/** Kitchen title in the header, the way the POS shows its page title. */
+function PlainHeader({ children }: { children?: ReactNode }) {
+  return (
+    <div className="flex h-14 items-center gap-3 px-3 lg:h-16 lg:px-5">
+      <span className="flex h-11 min-w-11 items-center lg:hidden">
+        <TrevoLogo markOnly />
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** Same frame as the board, shown while we work out which kitchen to open. */
 function KitchenLoader() {
   return (
-    <div className="min-h-screen bg-gray-50" role="status" aria-live="polite">
-      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
-        <div className="flex items-center gap-3 px-3 py-2 lg:px-5">
-          <TrevoLogo markOnly size="md" className="lg:hidden" />
-          <TrevoLogo product="Kitchen" size="md" className="hidden lg:inline-flex" />
-          <Skeleton className="h-8 w-48" />
-        </div>
-      </header>
-      <main className="p-3 lg:p-5">
-        <p className="py-20 text-center text-muted-foreground">Loading orders…</p>
-      </main>
-    </div>
+    <KitchenShell
+      header={
+        <PlainHeader>
+          <Skeleton className="h-7 w-48" />
+        </PlainHeader>
+      }
+    >
+      <p role="status" aria-live="polite" className="py-20 text-center text-muted-foreground">
+        Loading orders…
+      </p>
+    </KitchenShell>
   );
 }
 
@@ -69,13 +81,14 @@ export default function KitchenPicker() {
 
   const now = Date.now();
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="flex h-14 items-center px-3 lg:h-16 lg:px-5">
-          <TrevoLogo product="Kitchen Display" />
-        </div>
-      </header>
-      <main className="mx-auto max-w-4xl p-3 pt-6 lg:p-6">
+    <KitchenShell
+      header={
+        <PlainHeader>
+          <p className="text-heading text-gray-900">Kitchen display</p>
+        </PlainHeader>
+      }
+    >
+      <div className="mx-auto max-w-4xl p-3 pt-6 lg:p-6">
         <PageHeader
           title="Which kitchen is this screen for?"
           description="Each kitchen only sees the dishes it cooks. You can bookmark the page after choosing."
@@ -101,7 +114,7 @@ export default function KitchenPicker() {
                     to={disabled ? '#' : `/${encodeURIComponent(u.name)}`}
                     aria-disabled={disabled}
                     className={cn(
-                      'flex min-h-20 items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35',
+                      'flex min-h-20 items-center gap-4 rounded-xl border border-gray-200 bg-card p-4 shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-primary hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35',
                       disabled && 'pointer-events-none opacity-50',
                     )}
                   >
@@ -125,7 +138,7 @@ export default function KitchenPicker() {
             })}
           </ul>
         )}
-      </main>
-    </div>
+      </div>
+    </KitchenShell>
   );
 }

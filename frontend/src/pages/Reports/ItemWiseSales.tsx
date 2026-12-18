@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ReportPager } from '../../components/reports/ReportPager';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard, DataTable, PageHeader, Input, SkeletonCard, type DataTableColumn } from '@trevo/ui';
+import { DataTable, PageHeader, Input, SkeletonCard, type DataTableColumn } from '@trevo/ui';
 import { BarChartCard } from '../../components/reports/charts/BarChartCard';
 import { Package, Wallet, Hash } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
@@ -9,6 +9,7 @@ import { ReportFilters } from '../../components/reports/ReportBar';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { ReportError, ReportStat } from '../../components/reports/ReportStates';
 
 interface ItemRow {
   item_code: string;
@@ -108,11 +109,7 @@ export function ItemWiseSales() {
         }
       />
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
       {isLoading && !data && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -135,10 +132,10 @@ export function ItemWiseSales() {
       )}
 
       {data && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-          <StatCard label="Unique Items Sold" value={data.summary.unique_items} icon={<Package className="w-4 h-4" />} />
-          <StatCard label="Total Qty" value={data.summary.total_qty} icon={<Hash className="w-4 h-4" />} />
-          <StatCard
+        <div className="enter-list grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <ReportStat label="Unique Items Sold" value={data.summary.unique_items} icon={<Package className="w-4 h-4" />} />
+          <ReportStat label="Total Qty" value={data.summary.total_qty} icon={<Hash className="w-4 h-4" />} />
+          <ReportStat
             label="Total Amount"
             value={formatCurrency(data.summary.total_amount)}
             icon={<Wallet className="w-4 h-4" />}
@@ -146,7 +143,7 @@ export function ItemWiseSales() {
         </div>
       )}
 
-      <DataTable exportFileName="item-wise-sales" columns={columns} rows={data?.items ?? []} isLoading={isLoading} />
+      <DataTable phoneSummaryKey="amount" phoneKeys={['qty', 'pct_of_total_amount']} exportFileName="item-wise-sales" columns={columns} rows={data?.items ?? []} isLoading={isLoading} />
 
       {pagination && <ReportPager page={pagination.page} totalPages={pagination.total_pages} onPage={setPage} />}
     </div>

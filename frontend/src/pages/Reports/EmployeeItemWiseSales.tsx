@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@trevo/core';
-import { Button, Input, StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
-import { Package, Wallet, Search } from 'lucide-react';
+import { Button, Input, DataTable, type DataTableColumn } from '@trevo/ui';
+import { Package, Wallet, Search, UserSearch } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { ReportError, ReportLoading, ReportPrompt, ReportStat } from '../../components/reports/ReportStates';
 
 interface EmployeeSuggestion {
   name: string;
@@ -88,10 +89,10 @@ export function EmployeeItemWiseSales() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Employee Item Wise Sales</h1>
-          <p className="text-sm text-muted-foreground">Item breakdown per employee</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-title text-foreground">Employee Item Wise Sales</h1>
+          <p className="mt-1 text-body text-muted-foreground">Item breakdown per employee</p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
       </div>
@@ -110,7 +111,7 @@ export function EmployeeItemWiseSales() {
             className="pl-9"
           />
         {suggestions.length > 0 && !selectedEmployee && (
-          <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+          <div className="absolute z-10 mt-1 w-full enter-fade overflow-hidden rounded-xl border border-border bg-popover shadow-lg max-h-60 overflow-y-auto">
             {suggestions.map((s) => (
               <Button
                 type="button"
@@ -122,7 +123,7 @@ export function EmployeeItemWiseSales() {
                   setQuery(s.full_name);
                   setSuggestions([]);
                 }}
-                className="min-h-11 w-full justify-start rounded-none px-3 py-2 text-sm hover:bg-blue-50"
+                className="min-h-11 w-full justify-start rounded-none px-3 py-2 text-sm hover:bg-primary-50 focus-visible:bg-primary-50"
               >
                 {s.full_name}
               </Button>
@@ -131,29 +132,25 @@ export function EmployeeItemWiseSales() {
         )}
       </div>
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
       {!selectedEmployee && !error && (
-        <div className="text-sm text-muted-foreground">Search and select an employee to view their item breakdown.</div>
+        <ReportPrompt icon={<UserSearch />} title="Pick an employee" text="Search and select an employee to view their item breakdown." />
       )}
 
-      {isLoading && <div className="text-sm text-muted-foreground">Loading...</div>}
+      {isLoading && <ReportLoading />}
 
       {data && !isLoading && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-4">
-            <StatCard label="Total Qty" value={data.summary.total_qty} icon={<Package className="w-4 h-4" />} />
-            <StatCard
+          <div className="enter-list grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-4">
+            <ReportStat label="Total Qty" value={data.summary.total_qty} icon={<Package className="w-4 h-4" />} />
+            <ReportStat
               label="Total Amount"
               value={formatCurrency(data.summary.total_amount)}
               icon={<Wallet className="w-4 h-4" />}
             />
           </div>
-          <DataTable exportFileName="employee-item-wise-sales" columns={columns} rows={data.items} isLoading={isLoading} />
+          <DataTable phoneSummaryKey="amount" phoneKeys={['qty']} exportFileName="employee-item-wise-sales" columns={columns} rows={data.items} isLoading={isLoading} />
         </>
       )}
     </div>

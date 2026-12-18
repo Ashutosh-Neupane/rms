@@ -24,6 +24,9 @@ const config = {
   yesterday: { label: 'Yesterday', color: 'hsl(var(--chart-2))' },
 } satisfies ChartConfig;
 
+/** Draw the lines in once (500ms); people who reduce motion get the finished chart. */
+const animate = typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 
 interface Props {
@@ -68,7 +71,7 @@ const SalesHourlyChart: React.FC<Props> = ({ comparison, loading }) => {
             className="py-10"
           />
         ) : (
-          <ChartContainer config={config} className="aspect-auto h-64 w-full">
+          <ChartContainer config={config} className="enter-fade aspect-auto h-64 w-full">
             <ComposedChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="fillToday" x1="0" y1="0" x2="0" y2="1">
@@ -88,7 +91,9 @@ const SalesHourlyChart: React.FC<Props> = ({ comparison, loading }) => {
                 strokeWidth={2.5}
                 fill="url(#fillToday)"
                 connectNulls={false}
-                isAnimationActive={false}
+                isAnimationActive={animate}
+                animationDuration={500}
+                animationEasing="ease-out"
               />
               <Line
                 dataKey="yesterday"
@@ -97,7 +102,9 @@ const SalesHourlyChart: React.FC<Props> = ({ comparison, loading }) => {
                 strokeWidth={2}
                 strokeDasharray="5 4"
                 dot={false}
-                isAnimationActive={false}
+                isAnimationActive={animate}
+                animationDuration={500}
+                animationEasing="ease-out"
               />
             </ComposedChart>
           </ChartContainer>

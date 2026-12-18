@@ -31,7 +31,7 @@ Version this manual describes: **Trevo 3.0.0-beta.1** on **Frappe 16 and ERPNext
 11. [Testing and quality](11-testing-and-quality.md): how we prove it works, and how to run the proofs.
 12. [Problems, questions and words](12-problems-and-glossary.md): what to do when something is wrong, and what the words mean.
 13. [What is not built yet](13-not-built-yet.md): honest list of what is missing or waiting for someone else.
-14. [A cafe, day by day](14-cafe-flow.md): the everyday cafe flow, dishes with no kitchen, clearing a table without payment, Recall, and where to Close day.
+14. [A cafe, day by day](14-cafe-flow.md): the everyday cafe flow, dishes with no kitchen, clearing a table, Recall, Close day, cafe stock and accounting (cakes bought, coffee made), one PAN or one per cafe, Nepali phone numbers, kitchen on/off.
 
 ## Other documents that stay
 

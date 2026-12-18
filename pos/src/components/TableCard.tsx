@@ -1,4 +1,4 @@
-import { type MouseEvent } from 'react';
+import { type CSSProperties, type MouseEvent } from 'react';
 import { BellRing, CalendarClock, Eye, Loader2, Printer, QrCode, Receipt, Users } from 'lucide-react';
 import { Badge, Button, cn } from '@trevo/ui';
 import { formatCurrency } from '@trevo/core';
@@ -87,6 +87,8 @@ interface TableCardProps {
   reservationEnabled?: boolean;
   mergeGroupLabel?: string;
   className?: string;
+  /** Position in the grid, for a short entrance stagger. */
+  index?: number;
   onMerge: () => void;
   onUnmerge: () => void;
   onTransferTable?: () => void;
@@ -119,6 +121,7 @@ const TableCard = ({
   reservationEnabled = true,
   mergeGroupLabel,
   className,
+  index = 0,
   onMerge,
   onUnmerge,
   onTransferTable,
@@ -166,11 +169,14 @@ const TableCard = ({
           else onPreview(e as unknown as Parameters<typeof onPreview>[0]);
         }
       }}
+      style={{ '--i': index } as CSSProperties}
       className={cn(
-        'relative flex min-h-[10.5rem] flex-col rounded-xl border bg-white p-3.5 shadow-xs transition-all duration-150',
+        'animate-rise relative flex min-h-[10.5rem] min-w-0 flex-col rounded-xl border bg-white p-3 shadow-xs sm:p-3.5',
+        // Status changes (free -> occupied -> billing) fade between colours instead of snapping.
+        'transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
         style.tile,
-        clickable && 'cursor-pointer hover:-translate-y-px hover:shadow-md',
+        clickable && 'cursor-pointer hover:shadow-md active:scale-[0.985] active:shadow-xs',
         isRestricted && !occupied && 'opacity-60',
         longRunning && 'border-red-300',
         highlighted && 'ring-4 ring-amber-400 ring-offset-2',
@@ -181,14 +187,14 @@ const TableCard = ({
         <div className="flex min-w-0 items-center gap-2">
           <span className="relative hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-600 min-[420px]:flex">
             <TableShapeIcon shape={table.table_shape || 'Rectangle'} className="h-4 w-4" />
-            <span className={cn('absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white', style.dot)} />
+            <span className={cn('absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white transition-colors duration-200', style.dot)} />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-base font-semibold text-gray-900" title={mergeGroupLabel ?? table.name}>
+            <p className="line-clamp-2 break-words text-[0.9375rem] font-semibold leading-tight text-gray-900 sm:text-base" title={mergeGroupLabel ?? table.name}>
               {table.name}
             </p>
-            <p className="flex items-center gap-1 text-caption text-gray-500">
-              <Users className="h-3 w-3" />
+            <p className="mt-0.5 flex items-center gap-1 text-caption tabular-nums text-gray-500">
+              <Users className="h-3 w-3" aria-hidden="true" />
               {occupied && order?.pax ? `${order.pax} / ${table.no_of_seats ?? '—'}` : (table.no_of_seats ?? '—')}
               {table.is_take_away === 1 && <span className="ms-1 text-primary-700">· Take away</span>}
             </p>
@@ -211,7 +217,7 @@ const TableCard = ({
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <Badge variant="outline" className={cn('border font-medium', style.pill)}>
+        <Badge variant="outline" className={cn('border font-medium transition-colors duration-200', style.pill)}>
           {style.label}
         </Badge>
         {ready && (
@@ -248,26 +254,30 @@ const TableCard = ({
 
       {occupied ? (
         <>
-          <div className="mt-auto flex items-end justify-between pt-3">
-            <div>
-              <p className="text-caption text-gray-500">
-                {order?.waiter ? `Waiter: ${order.waiter_name || order.waiter.split('@')[0]}` : 'Order open'}
-              </p>
+          <div className="mt-auto pt-3">
+            <p className="truncate text-caption text-gray-500">
+              {order?.waiter ? `Waiter: ${order.waiter_name || order.waiter.split('@')[0]}` : 'Order open'}
+            </p>
+            {/* Time and amount share a line when there is room and stack on a narrow phone card. */}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <p
-                className={cn('text-base font-semibold tabular-nums', longRunning ? 'text-red-600' : 'text-gray-900')}
+                className={cn('whitespace-nowrap text-sm font-semibold tabular-nums sm:text-base', longRunning ? 'text-red-600' : 'text-gray-900')}
                 title="How long this order has been open"
               >
                 {formatRunning(mins)}
               </p>
+              <p className="whitespace-nowrap text-base font-bold tabular-nums text-gray-900">
+                {order ? <span key={order.amount} className="animate-pop inline-block origin-right">{formatCurrency(order.amount)}</span> : ''}
+              </p>
             </div>
-            <p className="text-base font-bold tabular-nums text-gray-900">{order ? formatCurrency(order.amount) : ''}</p>
           </div>
-          <div className="mt-3 flex flex-col gap-2 min-[420px]:flex-row">
+          {/* Buttons sit side by side when both fit and wrap to full width when they do not. */}
+          <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm"
               type="button"
               onClick={onPreview}
               disabled={isRestricted}
-              className="min-w-0 flex-1 gap-1.5 px-2 font-semibold"
+              className="flex-auto gap-1.5 px-3 font-semibold"
             >
               <Eye className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Open</span>
             </Button>
@@ -275,7 +285,7 @@ const TableCard = ({
               type="button"
               onClick={onPrint}
               disabled={isPrinting}
-              className="min-w-0 flex-1 gap-1.5 px-2 font-semibold"
+              className="flex-auto gap-1.5 px-3 font-semibold"
             >
               {isPrinting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : status === 'billed' ? <Receipt className="h-3.5 w-3.5" /> : <Printer className="h-3.5 w-3.5" />}
               <span className="truncate">{isPrinting ? 'Printing' : 'Estimate'}</span>
@@ -283,7 +293,7 @@ const TableCard = ({
           </div>
         </>
       ) : (
-        <p className="mt-auto pt-3 text-caption text-gray-400">{openable ? 'Tap to start an order' : ''}</p>
+        <p className="mt-auto pt-3 text-caption text-gray-500">{openable ? 'Tap to start an order' : ''}</p>
       )}
     </div>
   );

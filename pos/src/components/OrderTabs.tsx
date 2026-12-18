@@ -1,36 +1,12 @@
 import { Plus, X, FilePlus2 as FilePlusCorner, FilePenLine } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
-import { cn, Button } from '@trevo/ui';
+import { cn, Button, ScrollFade } from '@trevo/ui';
 import { useRef, useEffect } from 'react';
 import { useState } from 'react';
 import { generateCartHash } from '../store/pos-store';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@trevo/ui';
 import { t } from '../i18n';
 
-
-const TabFlare = ({ position }: { position: 'left' | 'right' }) => (
-  <svg 
-    width="10" 
-    height="10" 
-    viewBox="0 0 10 10" 
-    className={cn(
-      "absolute bottom-[-1px] z-10", 
-      position === 'left' ? "-left-[10px]" : "-right-[10px]"
-    )}
-  >
-    {position === 'left' ? (
-      <>
-        <path d="M 10 0 A 10 10 0 0 1 0 10 L 10 10 Z" className="fill-primary-50" />
-        <path d="M 10 0 A 10 10 0 0 1 0 10" fill="none" className="stroke-primary-600" strokeWidth="1" />
-      </>
-    ) : (
-      <>
-        <path d="M 0 0 A 10 10 0 0 0 10 10 L 0 10 Z" className="fill-primary-50" />
-        <path d="M 0 0 A 10 10 0 0 0 10 10" fill="none" className="stroke-primary-600" strokeWidth="1" />
-      </>
-    )}
-  </svg>
-);
 
 const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
   const store = usePOSStore();
@@ -68,7 +44,7 @@ const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
     }
   };
   
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLElement>(null);
   const activeTabRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -82,11 +58,8 @@ const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
   }, [activeTabId, tabOrder.length]);
 
   return (
-    <div 
-      ref={scrollContainerRef}
-      className="flex overflow-x-auto mb-3"
-    >
-      <div className="flex items-center p-1.5 bg-white rounded-xl min-w-max gap-1">
+    <div>
+      <ScrollFade ref={scrollContainerRef} className="items-center gap-1.5">
         {tabOrder.map((tab, index) => {
           const isActive = activeTabId === tab.id;
           const isDraft = isActive ? !!orderId : !!heldTabs[tab.id]?.orderId;
@@ -127,10 +100,10 @@ const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
                 setDragOverTabIndex(null);
               }}
               className={cn(
-                'group flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-all duration-200 flex-shrink-0 relative',
+                'group relative flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border ps-2.5 pe-0.5 text-sm font-medium transition-colors duration-150 [@media(pointer:coarse)]:h-11',
                 isActive
-                  ? 'text-primary-700 bg-primary-50 border-t border-x border-primary-600 rounded-t-lg z-10'
-                  : 'text-gray-600 bg-transparent hover:text-gray-900 hover:bg-gray-200/50 border border-transparent rounded-lg',
+                  ? 'border-primary/40 bg-primary-50 text-primary-700'
+                  : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-900',
                 disabled && 'opacity-50 cursor-not-allowed',
                 !disabled && 'cursor-grab active:cursor-grabbing',
                 draggedTabIndex === index && 'opacity-40 scale-95',
@@ -141,15 +114,6 @@ const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
                 )
               )}
             >
-              {isActive && (
-                <>
-                  <TabFlare position="left" />
-                  <TabFlare position="right" />
-                  {/* Invisible bottom border line connecting the flares inside the active tab */}
-                  <div className="absolute -bottom-[1px] left-0 right-0 h-[1.5px] bg-primary-50 z-20"></div>
-                </>
-              )}
-              
               {isDraft ? (
                 <FilePenLine className="w-4 h-4 text-yellow-500" />
               ) : (
@@ -160,7 +124,8 @@ const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
                 type="button"
                 onClick={() => !disabled && switchTab(tab.id)}
                 disabled={disabled}
-                className="font-medium"
+                aria-current={isActive ? 'page' : undefined}
+                className="self-stretch font-medium"
               >
                 {tab.name}
               </Button>
@@ -172,7 +137,7 @@ const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
                 aria-label="Close order"
                 title="Close order"
                 className={cn(
-                  'relative z-20 -my-2 -me-2 rounded-full',
+                  'h-8 w-8 rounded-md [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10',
                   isActive ? 'text-primary-500 hover:text-primary-700' : 'text-gray-400 hover:text-gray-700'
                 )}
               >
@@ -185,14 +150,15 @@ const OrderTabs = ({ disabled }: { disabled?: boolean }) => {
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 flex-shrink-0 text-gray-500 hover:text-primary-600 rounded-lg hover:bg-gray-200/50 ml-1"
+          className="h-9 w-9 flex-shrink-0 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-primary-600 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
           onClick={() => !disabled && addTab()}
           disabled={disabled}
           title="Add new order"
+          aria-label="Add new order"
         >
           <Plus className="w-4 h-4" />
         </Button>
-      </div>
+      </ScrollFade>
 
       <Dialog open={!!confirmCloseTabId} onOpenChange={(open) => !open && setConfirmCloseTabId(null)}>
         <DialogContent size="sm" showCloseButton onClose={() => setConfirmCloseTabId(null)}>

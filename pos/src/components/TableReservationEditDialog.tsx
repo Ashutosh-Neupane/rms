@@ -24,6 +24,7 @@ import {
   type TableReservation,
 } from '../lib/table-api';
 import type { Customer } from '../store/pos-store';
+import { nepalMobile, PHONE_HINT, typedPhone } from '../lib/nepal-phone';
 import { usePOSStore } from '../store/pos-store';
 
 export interface EditReservationFormData {
@@ -172,6 +173,10 @@ const TableReservationEditDialog = ({
       setValidationError("Please enter the customer's phone number.");
       return;
     }
+    if (!nepalMobile(customerPhone)) {
+      setValidationError(PHONE_HINT);
+      return;
+    }
 
     if (!noOfPax || noOfPax < 1) {
       setValidationError('Please enter a valid number of persons (minimum 1).');
@@ -211,7 +216,7 @@ const TableReservationEditDialog = ({
         table: selectedTable,
         customer: customer.id,
         customer_name: customer.name || customer.id,
-        customer_phone: customerPhone.trim(),
+        customer_phone: nepalMobile(customerPhone),
         no_of_pax: Number(noOfPax),
         reservedAt,
         notes,
@@ -317,8 +322,10 @@ const TableReservationEditDialog = ({
                   <Input
                     className="pl-10"
                     type="tel"
+                    inputMode="numeric"
                     value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    onChange={(e) => setCustomerPhone(typedPhone(e.target.value))}
+                    aria-invalid={!!customerPhone && !nepalMobile(customerPhone)}
                     disabled={loading}
                   />
                 </div>

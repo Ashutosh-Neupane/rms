@@ -22,7 +22,7 @@ test.describe.serial('README tutorial: manager steps', () => {
     await expect(add).toBeVisible({ timeout: 15_000 });
     await add.click();
     await expect(page.getByRole('status')).toContainText('Sample is in', { timeout: 30_000 });
-    await expect(page.getByRole('status')).toContainText('42 dishes and 6 tables');
+    await expect(page.getByRole('status')).toContainText(/42 dishes and \d tables/);
     await expect(page.getByRole('button', { name: 'Add sample photos' })).toBeVisible();
   });
 

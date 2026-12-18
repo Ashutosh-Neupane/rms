@@ -1,7 +1,7 @@
 import { Button } from '@trevo/ui';
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { formatCurrency } from '@trevo/core'
-import { ChevronUp, Minus, Plus, Receipt, RotateCcw, ShoppingBag, X } from 'lucide-react'
+import { Check, ChevronUp, Minus, Plus, Receipt, RotateCcw, ShoppingBag, X } from 'lucide-react'
 import { useOrderingSession } from '../hooks/useOrderingSession'
 import type { MenuItem, OrderingContext } from '../lib/api'
 import MenuBrowser, { type Dish } from '../menu/MenuBrowser'
@@ -56,6 +56,18 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
   const [cartOpen, setCartOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
 
+  // Escape closes the cart sheet or the start-over question, like any dialog.
+  useEffect(() => {
+    if (!cartOpen && !confirmReset) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setCartOpen(false)
+      setConfirmReset(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [cartOpen, confirmReset])
+
   const byCode = useMemo(() => Object.fromEntries(menu.map((m) => [m.item, m])), [menu])
   const dishes = useMemo(() => menu.map(toDish), [menu])
 
@@ -95,7 +107,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
       return (
         <Button variant="outline" size="sm" type="button"
           onClick={() => addToCart(item)}
-          className="w-full border-primary font-semibold text-primary"
+          className="w-full border-primary bg-white font-semibold tracking-wide text-primary shadow-sm hover:bg-primary-50 hover:text-primary-700"
           aria-label={`Add ${dish.name}`}
         >
           ADD
@@ -103,11 +115,13 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
       )
     }
     return (
-      <div className="flex w-full items-center justify-between rounded-lg bg-primary text-primary-foreground shadow-sm">
+      <div className="flex w-full items-center justify-between rounded-lg bg-primary text-primary-foreground shadow-md">
         <Button variant="ghost" size="icon" type="button" onClick={() => decrementCart(dish.item)} className="text-primary-foreground hover:bg-white/15 hover:text-primary-foreground active:bg-white/25" aria-label={`Remove one ${dish.name}`}>
           <Minus className="h-4 w-4" />
         </Button>
-        <span className="text-sm font-semibold tabular-nums">{qty}</span>
+        <span key={qty} className="animate-pop inline-block min-w-4 text-center text-sm font-semibold tabular-nums">
+          {qty}
+        </span>
         <Button variant="ghost" size="icon" type="button" onClick={() => addToCart(item)} className="text-primary-foreground hover:bg-white/15 hover:text-primary-foreground active:bg-white/25" aria-label={`Add one more ${dish.name}`}>
           <Plus className="h-4 w-4" />
         </Button>
@@ -149,12 +163,13 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
       {pending && <PendingBanner pending={pending} onCancel={cancelPending} onDismiss={dismissPending} />}
 
       {hasOrder && (
-        <section className="mx-4 mt-4 rounded-2xl border bg-card p-4 shadow-sm">
+        <section className="animate-rise mx-4 mt-4 rounded-2xl border bg-card p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <Receipt className="h-4 w-4 text-primary" /> Your order
+              <Receipt className="h-4 w-4 text-primary" aria-hidden="true" /> Your order
             </h2>
-            <span className="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 transition-colors duration-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary-500" aria-hidden="true" />
               {order!.billed ? 'Billed' : 'Sent to kitchen'}
             </span>
           </div>
@@ -185,7 +200,13 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
                 disabled={billRequested}
                 onClick={handleRequestBill}
               >
-                {billRequested ? 'Bill requested ✓' : 'Ask for the bill'}
+                {billRequested ? (
+                  <>
+                    Bill requested <Check className="ms-1 h-4 w-4" aria-hidden="true" />
+                  </>
+                ) : (
+                  'Ask for the bill'
+                )}
               </Button>
             )}
             {caps?.customer_payment_enabled && !order!.billed && (
@@ -216,19 +237,28 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
 
       {/* Cart bar */}
       {cartCount > 0 && !cartOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl p-3">
+        <div className="animate-bar-in fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Button size="auto" type="button"
             onClick={() => setCartOpen(true)}
-            className="w-full justify-between rounded-2xl px-4 py-3.5 shadow-lg"
+            className="w-full justify-between rounded-2xl px-4 py-3.5 shadow-xl"
           >
-            <span className="text-left">
-              <span className="block text-xs opacity-85">
-                {cartCount} item{cartCount > 1 ? 's' : ''}
+            <span className="flex items-center gap-3 text-left">
+              <span
+                key={cartCount}
+                className="animate-pop flex h-9 min-w-9 items-center justify-center rounded-xl bg-white/20 px-2 text-sm font-bold tabular-nums"
+                aria-hidden="true"
+              >
+                {cartCount}
               </span>
-              <span className="font-semibold tabular-nums">{formatCurrency(cartTotal)}</span>
+              <span>
+                <span className="block text-xs opacity-90">
+                  {cartCount} item{cartCount > 1 ? 's' : ''}
+                </span>
+                <span className="font-semibold tabular-nums">{formatCurrency(cartTotal)}</span>
+              </span>
             </span>
             <span className="flex items-center gap-1 font-semibold">
-              View cart <ChevronUp className="h-4 w-4" />
+              View cart <ChevronUp className="h-4 w-4" aria-hidden="true" />
             </span>
           </Button>
         </div>
@@ -236,13 +266,15 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
 
       {/* Cart sheet */}
       {cartOpen && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50" onClick={() => setCartOpen(false)}>
+        <div className="animate-overlay-in fixed inset-0 z-40 flex items-end justify-center bg-black/50 backdrop-blur-[2px]" onClick={() => setCartOpen(false)}>
           <div
             role="dialog"
+            aria-modal="true"
             aria-label="Your cart"
-            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-background p-5"
+            className="animate-sheet-up max-h-[85dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl bg-background px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-gray-300" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl font-semibold">Your cart</h2>
               <Button variant="secondary" size="icon" type="button" onClick={() => setCartOpen(false)} aria-label="Close cart" className="rounded-full">
@@ -250,10 +282,10 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
               </Button>
             </div>
             <ul className="mt-4 divide-y">
-              {cartItems.map((entry) => (
-                <li key={entry.item.item} className="flex items-center gap-3 py-3">
+              {cartItems.map((entry, i) => (
+                <li key={entry.item.item} className="animate-rise flex items-center gap-3 py-3" style={{ '--i': i } as CSSProperties}>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{entry.item.item_name}</p>
+                    <p className="line-clamp-2 font-medium leading-snug">{entry.item.item_name}</p>
                     <p className="text-sm tabular-nums text-muted-foreground">{formatCurrency(entry.item.rate * entry.qty)}</p>
                   </div>
                   <div className="w-28">{quantityControl(toDish(entry.item))}</div>
@@ -262,7 +294,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             </ul>
             <div className="mt-2 flex justify-between border-t pt-3 font-semibold">
               <span>To pay</span>
-              <span className="tabular-nums">{formatCurrency(cartTotal)}</span>
+              <span key={cartTotal} className="animate-pop inline-block origin-right tabular-nums">{formatCurrency(cartTotal)}</span>
             </div>
             <Button size="lg" type="button"
               onClick={placeOrder}
@@ -280,8 +312,8 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
 
       {/* Start-over confirmation (no browser confirm dialogs) */}
       {confirmReset && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6" onClick={() => setConfirmReset(false)}>
-          <div role="alertdialog" aria-label="Start over" className="w-full max-w-sm rounded-2xl bg-background p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="animate-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 backdrop-blur-[2px]" onClick={() => setConfirmReset(false)}>
+          <div role="alertdialog" aria-modal="true" aria-label="Start over" className="animate-dialog-in w-full max-w-sm rounded-2xl bg-background p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <p className="font-semibold">Start over?</p>
             <p className="mt-1 text-sm text-muted-foreground">Your cart will be cleared. Orders already placed stay with the restaurant.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">

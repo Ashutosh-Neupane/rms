@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { endOfDay, startOfMonth } from 'date-fns';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatCurrency, parseFrappeError } from '@trevo/core';
+import { PHONE_VALUE } from '../../components/reports/ReportStates';
 import { Button, EmptyState, Input, PageHeader, Select, SelectItem, StatCard, cn, showToast } from '@trevo/ui';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
@@ -119,10 +120,10 @@ export function ProfitPage() {
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <div className="enter-list grid grid-cols-2 gap-3 lg:grid-cols-3">
             <StatCard size="hero" className="col-span-2 lg:order-3 lg:col-span-1" label={data.profit >= 0 ? 'Profit' : 'Loss'} value={formatCurrency(Math.abs(data.profit))} />
-            <StatCard label="Sales (no VAT)" value={formatCurrency(data.sales)} />
-            <StatCard label="Costs" value={formatCurrency(data.food_used + data.food_wasted + data.costs)} />
+            <StatCard className={PHONE_VALUE} label="Sales (no VAT)" value={formatCurrency(data.sales)} />
+            <StatCard className={PHONE_VALUE} label="Costs" value={formatCurrency(data.food_used + data.food_wasted + data.costs)} />
           </div>
           {data.sample_prices && (
             <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

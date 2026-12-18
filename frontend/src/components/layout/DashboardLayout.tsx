@@ -23,7 +23,11 @@ const DashboardLayout: React.FC = () => {
         <div className="flex min-w-0 flex-1 flex-col">
           <Header onMenuClick={() => setDrawerOpen(true)} />
           <main className="min-w-0 flex-1 overflow-y-auto p-4 pb-24 lg:p-6 lg:pb-6">
-            <Outlet />
+            {/* Each new page fades and rises in (220ms; off for reduced motion). Keyed on the path so
+                filters and query changes on the same page do not replay it. */}
+            <div key={location.pathname} className="enter-fade">
+              <Outlet />
+            </div>
           </main>
         </div>
         <BottomNav onMore={() => setDrawerOpen(true)} />

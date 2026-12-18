@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { call, parseFrappeError } from '@trevo/core';
 import { Button, Card, SkeletonCard, showToast } from '@trevo/ui';
-import { useBranchContext } from '../../context/BranchContext';
+import { useWorkingBranch } from '../../context/BranchContext';
+import { ChevronRight } from 'lucide-react';
 import { SettingsHeader } from './SettingsHome';
 
 const API = 'trevo.trevo.api.trevo_sample';
@@ -9,6 +10,7 @@ const API = 'trevo.trevo.api.trevo_sample';
 interface Status {
   loaded: boolean;
   dishes: number;
+  cafe_dishes?: number;
   tables: number;
   will_add: { dishes: number; tables: number; recipes: number };
   cafe_will_add?: { dishes: number; counter_dishes: number; tables: number };
@@ -22,7 +24,7 @@ const post = async <T,>(method: string, args: Record<string, unknown>): Promise<
   ((await call.post(`${API}.${method}`, args)) as { message: T }).message;
 
 export const SamplePage: React.FC = () => {
-  const { activeBranchId: branch } = useBranchContext();
+  const { branch, ready } = useWorkingBranch();
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
@@ -37,9 +39,10 @@ export const SamplePage: React.FC = () => {
   }, [branch]);
 
   useEffect(() => {
+    if (!ready) return;
     void load();
     get<Credit[]>('get_credits', {}).then(setCredits).catch(() => setCredits([]));
-  }, [load]);
+  }, [load, ready]);
 
   const add = async (kind: 'restaurant' | 'cafe' = 'restaurant', kitchen = 1) => {
     setBusy(true);
@@ -109,7 +112,7 @@ export const SamplePage: React.FC = () => {
           </p>
           {status.loaded && (
             <p role="status" className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
-              Sample is in: {status.dishes} dishes and {status.tables} tables.
+              Sample is in: {status.dishes} dishes and {status.tables} tables{status.cafe_dishes ? `, and ${status.cafe_dishes} cafe items` : ''}.
             </p>
           )}
           <div className="flex flex-wrap gap-3">
@@ -126,8 +129,11 @@ export const SamplePage: React.FC = () => {
         </Card>
       )}
       {credits.length > 0 && (
-        <details className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
-          <summary className="min-h-11 cursor-pointer py-2 font-medium text-gray-900">Photo credits ({credits.length})</summary>
+        <details className="group rounded-xl border border-border bg-card px-4 py-3 text-sm">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 font-medium text-gray-900 [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-90 rtl:rotate-180 rtl:group-open:rotate-90" aria-hidden="true" />
+            Photo credits ({credits.length})
+          </summary>
           <p className="mb-2 text-muted-foreground">Photos come from Wikimedia Commons and are shared under the licences below.</p>
           <ul className="space-y-1.5">
             {credits.map((c) => (

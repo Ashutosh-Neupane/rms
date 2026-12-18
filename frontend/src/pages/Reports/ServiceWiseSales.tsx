@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, formatCurrency } from '@trevo/core';
-import { StatCard, DataTable, type DataTableColumn } from '@trevo/ui';
+import { DataTable, type DataTableColumn } from '@trevo/ui';
 import { Wallet, Receipt, TrendingUp } from 'lucide-react';
 import { useBranchContext } from '../../context/BranchContext';
 import { DateRangeFilter, type DateRangeValue } from '../../components/reports/DateRangeFilter';
 import { PieChartCard } from '../../components/reports/charts/PieChartCard';
 import { toApiDate } from '../../lib/reportDate';
 import { startOfMonth, endOfDay } from 'date-fns';
+import { ReportError, ReportLoading, ReportStat } from '../../components/reports/ReportStates';
 
 interface ServiceRow {
   order_type: string;
@@ -63,34 +64,30 @@ export function ServiceWiseSales() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Service Wise Sales</h1>
-          <p className="text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-title text-foreground">Service Wise Sales</h1>
+          <p className="mt-1 text-body text-muted-foreground">
             Revenue by order type {isMultiBranch && activeBranchId === 'all' ? '· All Branches' : ''}
           </p>
         </div>
         <DateRangeFilter value={range} onChange={setRange} />
       </div>
 
-      {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <ReportError message={error} />}
 
       {isLoading && !data ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
+        <ReportLoading />
       ) : data ? (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            <StatCard
+          <div className="enter-list grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            <ReportStat
               label="Total Revenue"
               value={formatCurrency(data.summary.total_revenue)}
               icon={<Wallet className="w-4 h-4" />}
             />
-            <StatCard label="Total Orders" value={data.summary.total_orders} icon={<Receipt className="w-4 h-4" />} />
-            <StatCard
+            <ReportStat label="Total Orders" value={data.summary.total_orders} icon={<Receipt className="w-4 h-4" />} />
+            <ReportStat
               label="Avg Order Value"
               value={formatCurrency(data.summary.avg_order_value)}
               icon={<TrendingUp className="w-4 h-4" />}
@@ -107,7 +104,7 @@ export function ServiceWiseSales() {
               />
             </div>
             <div className="lg:col-span-3">
-              <DataTable exportFileName="service-wise-sales" columns={columns} rows={data.by_service_type} isLoading={isLoading} />
+              <DataTable phoneSummaryKey="revenue" phoneKeys={['order_count', 'percentage_of_total']} exportFileName="service-wise-sales" columns={columns} rows={data.by_service_type} isLoading={isLoading} />
             </div>
           </div>
         </>

@@ -108,7 +108,7 @@ export function WastageReport({ branch }: { branch: string }) {
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {data && !data.empty && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="enter-list grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Stock left (worth)" value={formatCurrency(data.stock_value)} />
             <StatCard label="Used in dishes" value={formatCurrency(data.used_value)} />
             <StatCard label="Lost (counts and notes)" value={formatCurrency(data.lost_value)} />

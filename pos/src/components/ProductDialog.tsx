@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, ChangeEvent } from 'react';
-import { X, Plus, Minus } from 'lucide-react';
+import { X, Plus, Minus, Check, MessageSquarePlus } from 'lucide-react';
 import { OrderItem, usePOSStore } from '../store/pos-store';
 import { cn } from '@trevo/ui';
 import { formatCurrency } from '@trevo/core';
@@ -132,6 +132,8 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
   const [selectedAddons, setSelectedAddons] = useState<Array<{ id: string; name: string; price: number }>>(initialAddons);
   const [quantity, setQuantity] = useState<string>(editMode ? initialQuantity?.toString() || '0' : '0');
   const [comments, setComments] = useState<string>(itemToReplace?.comment || '');
+  // The note field stays a one-line "add" row until it is wanted (or already has text).
+  const [noteOpened, setNoteOpened] = useState(false);
   // New lines of a dish with variants: how many of each (2 Chicken + 1 Veg in one go).
   const [variantQty, setVariantQty] = useState<Record<string, number>>({});
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -200,6 +202,21 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  // Phone keyboard: when it opens (the visible area shrinks), keep the note field in view.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const keepNoteVisible = () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && el.id === 'product-notes') el.scrollIntoView({ block: 'nearest' });
+    };
+    vv?.addEventListener('resize', keepNoteVisible);
+    window.addEventListener('resize', keepNoteVisible);
+    return () => {
+      vv?.removeEventListener('resize', keepNoteVisible);
+      window.removeEventListener('resize', keepNoteVisible);
     };
   }, []);
 
@@ -343,176 +360,211 @@ const ProductDialog: React.FC<ProductDialogProps> = ({
     }
   };
 
-  const hasAddons = isAddonLoading || !!addonError || addonDetails.length > 0;
+  const showNote = noteOpened || !!comments;
+  // No "loading" row: it flashed for every dish, even ones with no add-ons.
+  const hasAddons = !!addonError || addonDetails.length > 0;
   const canAdd = multiVariant ? variantCount > 0 : numericQuantity > 0 && !mustPickVariant;
+
+  const title = multiVariant ? variantSourceDoc?.item_name || selectedItem.item_name : selectedItem.item_name;
+  const stepBtn = 'h-9 w-9 rounded-full [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11';
 
   return (
     <Dialog open={true} onOpenChange={handleClose}>
       <DialogContent
         ref={dialogRef}
         variant="xlarge"
-        className="bg-white w-full max-w-4xl lg:max-w-5xl xl:max-w-6xl max-h-dialog-max-h overflow-hidden flex flex-col md:flex-row p-0"
+        className="flex max-h-dialog-max-h w-full flex-col overflow-hidden bg-white p-0 md:max-w-xl"
         showCloseButton={false}
       >
-        {/* Photo */}
-        <div className="relative h-40 shrink-0 md:h-auto md:w-2/5">
-          <ItemThumb
-            src={itemDoc?.image}
-            courseName={selectedItem.course}
-            courseIcon={categories.find((c) => c.name === selectedItem.course)?.icon}
-            iconClassName="h-16 w-16"
-            className="md:rounded-l-lg"
-          />
-          <Button onClick={handleClose} variant="outline" size="icon" aria-label="Close" className="absolute top-3 right-3 bg-white/95 shadow">
-            <X className="w-5 h-5" />
+        {/* Dish: small photo, name, course, price */}
+        <div className="flex shrink-0 items-center gap-3 border-b border-gray-100 p-3 pe-2 sm:p-4 sm:pe-3">
+          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg sm:h-16 sm:w-16">
+            <ItemThumb
+              src={itemDoc?.image}
+              courseName={selectedItem.course}
+              courseIcon={categories.find((c) => c.name === selectedItem.course)?.icon}
+              iconClassName="h-6 w-6"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="line-clamp-2 text-lg font-semibold leading-6 text-gray-900">{title}</h2>
+            <p className="truncate text-sm text-gray-500">
+              {selectedItem.course_label || selectedItem.course}
+              {!multiVariant && !mustPickVariant && basePrice > 0 && (
+                <>
+                  {(selectedItem.course_label || selectedItem.course) && ' · '}
+                  <span className="tabular-nums">{formatCurrency(basePrice)}</span>
+                </>
+              )}
+            </p>
+          </div>
+          <Button onClick={handleClose} variant="ghost" size="icon" aria-label="Close" className="self-start text-gray-500">
+            <X className="h-5 w-5" />
           </Button>
         </div>
 
-        {/* Details */}
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-6 overflow-y-auto p-6">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">
-                {multiVariant ? variantSourceDoc?.item_name || selectedItem.item_name : selectedItem.item_name}
-              </h2>
-              {(selectedItem.course_label || selectedItem.course) && (
-                <span className="mt-1 inline-block text-sm font-medium text-primary-700">{selectedItem.course_label || selectedItem.course}</span>
-              )}
-            </div>
-
-            {variantDetails.length > 0 && (
-              <section>
-                <h3 className="mb-2 font-semibold">
-                  {t('product_dialog.variants')}
-                  {multiVariant && <span className="ml-2 text-xs font-normal text-gray-500">Tap to add · pick as many as you need</span>}
-                </h3>
-                <div className="grid gap-2 xl:grid-cols-2">
-                  {variantDetails.map((variant) => {
-                    const price = priceOf(variant.id);
-                    if (!multiVariant) {
-                      return (
-                        <Button variant="plain" size="auto"
-                          key={variant.id}
-                          type="button"
-                          onClick={() => handleVariantClick(variant.id)}
-                          className={cn(
-                            'w-full justify-between rounded-lg border p-3',
-                            variant.id === selectedItem?.item ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'
-                          )}
-                        >
-                          <span className="font-medium">{variant.name}</span>
-                          <span className="text-sm text-gray-500">{formatCurrency(price)}</span>
-                        </Button>
-                      );
-                    }
-                    const q = variantQty[variant.id] ?? 0;
+        {/* Options */}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
+          {variantDetails.length > 0 && (
+            <section>
+              <h3 className="mb-1.5 text-sm font-semibold text-gray-900">
+                {t('product_dialog.variants')}
+                {multiVariant && <span className="ms-2 text-xs font-normal text-gray-500">Tap to add · pick as many as you need</span>}
+              </h3>
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {variantDetails.map((variant) => {
+                  const price = priceOf(variant.id);
+                  if (!multiVariant) {
                     return (
-                      <div
+                      <Button variant="plain" size="auto"
                         key={variant.id}
-                        className={cn('flex items-center gap-3 rounded-lg border p-2 pl-3 transition', q ? 'border-primary bg-primary-50' : 'border-gray-200')}
+                        type="button"
+                        onClick={() => handleVariantClick(variant.id)}
+                        aria-pressed={variant.id === selectedItem?.item}
+                        className={cn(
+                          'min-h-11 w-full justify-between gap-2 rounded-lg border px-3 py-2',
+                          variant.id === selectedItem?.item ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'
+                        )}
                       >
-                        <Button variant="plain" size="auto" type="button" onClick={() => bumpVariant(variant.id, 1)} className="min-w-0 flex-1 justify-between gap-2 self-stretch py-1">
-                          <span className="truncate font-medium">{variant.name}</span>
-                          <span className="shrink-0 text-sm text-gray-500">{formatCurrency(price)}</span>
+                        <span className="truncate font-medium">{variant.name}</span>
+                        <span className="shrink-0 text-sm tabular-nums text-gray-500">{formatCurrency(price)}</span>
+                      </Button>
+                    );
+                  }
+                  const q = variantQty[variant.id] ?? 0;
+                  return (
+                    <div
+                      key={variant.id}
+                      className={cn('flex items-center gap-2 rounded-lg border py-1 pe-1 ps-3 transition', q ? 'border-primary bg-primary-50' : 'border-gray-200')}
+                    >
+                      <Button variant="plain" size="auto" type="button" onClick={() => bumpVariant(variant.id, 1)} className="min-w-0 flex-1 flex-col items-start self-stretch justify-center">
+                        <span className="w-full truncate text-sm font-medium leading-5">{variant.name}</span>
+                        <span className="text-xs tabular-nums leading-4 text-gray-500">{formatCurrency(price)}</span>
+                      </Button>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <Button type="button" variant="outline" size="icon" className={stepBtn} disabled={!q} aria-label={`One less ${variant.name}`} onClick={() => bumpVariant(variant.id, -1)}>
+                          <Minus className="h-4 w-4" />
                         </Button>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <Button type="button" variant="outline" size="icon" className="rounded-full" disabled={!q} aria-label={`One less ${variant.name}`} onClick={() => bumpVariant(variant.id, -1)}>
-                            <Minus className="h-4 w-4" />
-                          </Button>
-                          <span className="w-7 text-center font-semibold tabular-nums" aria-live="polite">{q}</span>
-                          <Button type="button" variant="outline" size="icon" className="rounded-full" aria-label={`One more ${variant.name}`} onClick={() => bumpVariant(variant.id, 1)}>
-                            <Plus className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        <span className="w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">{q}</span>
+                        <Button type="button" variant="outline" size="icon" className={stepBtn} aria-label={`One more ${variant.name}`} onClick={() => bumpVariant(variant.id, 1)}>
+                          <Plus className="h-4 w-4" />
+                        </Button>
                       </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {!multiVariant && (
+            <section className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-gray-900">{t('product_dialog.quantity')}</h3>
+              <div className="flex items-center gap-1.5">
+                <Button onClick={handleDecrement} variant="outline" size="icon" className={stepBtn} aria-label="Decrease quantity">
+                  <Minus className="h-4 w-4" />
+                </Button>
+                <Input
+                  type="number"
+                  min="0"
+                  max="99"
+                  inputMode="decimal"
+                  aria-label={t('product_dialog.quantity')}
+                  value={quantity}
+                  onChange={(e) => handleQuantityChange(e.target.value)}
+                  onBlur={() => { if (quantity === '') setQuantity('0'); }}
+                  className="h-9 w-14 px-1 text-center font-semibold tabular-nums [@media(pointer:coarse)]:h-11"
+                />
+                <Button onClick={handleIncrement} variant="outline" size="icon" className={stepBtn} aria-label="Increase quantity">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </section>
+          )}
+
+          {hasAddons && (
+            <section>
+              <h3 className="mb-1.5 text-sm font-semibold text-gray-900">{t('product_dialog.addons')}</h3>
+              {isAddonLoading ? (
+                <p className="text-sm text-gray-500">{t('product_dialog.loading_addons')}</p>
+              ) : addonError ? (
+                <p className="text-sm text-red-600">{addonError}</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {addonDetails.map((addon) => {
+                    const on = selectedAddons.some((item) => item.id === addon.id);
+                    return (
+                      <Button variant="outline" size="sm"
+                        key={addon.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => handleAddonToggle({ id: addon.id, name: addon.name, price: Number(addon.price) })}
+                        className={cn(
+                          'gap-1.5 rounded-full px-3 shadow-none',
+                          on && 'border-primary bg-primary-50 text-primary-700 hover:bg-primary-100 hover:text-primary-700'
+                        )}
+                      >
+                        {on ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4 text-gray-400" />}
+                        <span>{addon.name}</span>
+                        <span className={cn('text-xs tabular-nums', on ? 'text-primary-700' : 'text-gray-500')}>+{formatCurrency(Number(addon.price))}</span>
+                      </Button>
                     );
                   })}
                 </div>
-              </section>
-            )}
-
-            {!multiVariant && (
-              <section>
-                <h3 className="mb-2 font-semibold">{t('product_dialog.quantity')}</h3>
-                <div className="flex items-center gap-2">
-                  <Button onClick={handleDecrement} variant="outline" size="icon" className="rounded-full" aria-label="Decrease quantity">
-                    <Minus className="h-4 w-4" />
-                  </Button>
-                  <Input
-                    type="number"
-                    min="0"
-                    max="99"
-                    aria-label={t('product_dialog.quantity')}
-                    value={quantity}
-                    onChange={(e) => handleQuantityChange(e.target.value)}
-                    onBlur={() => { if (quantity === '') setQuantity('0'); }}
-                    className="w-16 text-center"
-                  />
-                  <Button onClick={handleIncrement} variant="outline" size="icon" className="rounded-full" aria-label="Increase quantity">
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-              </section>
-            )}
-
-            <section>
-              <label htmlFor="product-notes" className="mb-2 block font-semibold">{t('product_dialog.special_instructions')}</label>
-              <Input
-                id="product-notes"
-                placeholder={t('product_dialog.special_instructions_placeholder')}
-                value={comments}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setComments(e.target.value)}
-              />
-              {multiVariant && <p className="mt-1 text-xs text-gray-500">Applies to every variant added now. For different notes, add them one at a time.</p>}
+              )}
             </section>
+          )}
 
-            {hasAddons && (
-              <section>
-                <h3 className="mb-2 font-semibold">{t('product_dialog.addons')}</h3>
-                {isAddonLoading ? (
-                  <p className="text-sm text-gray-500">{t('product_dialog.loading_addons')}</p>
-                ) : addonError ? (
-                  <p className="text-sm text-red-600">{addonError}</p>
-                ) : (
-                  <div className="space-y-2">
-                    {addonDetails.map((addon) => (
-                      <Button variant="plain" size="auto"
-                        key={addon.id}
-                        type="button"
-                        onClick={() => handleAddonToggle({ id: addon.id, name: addon.name, price: Number(addon.price) })}
-                        className={cn(
-                          'w-full justify-between rounded-lg border p-3',
-                          selectedAddons.some(item => item.id === addon.id) ? 'border-primary bg-primary-50' : 'border-gray-200 hover:border-primary-200'
-                        )}
-                      >
-                        <span>{addon.name}</span>
-                        <span className="text-sm text-gray-500">+{formatCurrency(Number(addon.price))}</span>
-                      </Button>
-                    ))}
-                  </div>
-                )}
-              </section>
+          <section>
+            {showNote ? (
+              <>
+                <label htmlFor="product-notes" className="mb-1.5 block text-sm font-semibold text-gray-900">{t('product_dialog.special_instructions')}</label>
+                <Input
+                  id="product-notes"
+                  autoFocus={noteOpened}
+                  placeholder={t('product_dialog.special_instructions_placeholder')}
+                  value={comments}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setComments(e.target.value)}
+                  onFocus={(e) => {
+                    // Wait for the phone keyboard to open, then keep the field above it.
+                    const el = e.currentTarget;
+                    window.setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
+                  }}
+                />
+                {multiVariant && <p className="mt-1 text-xs text-gray-500">Applies to every variant added now. For different notes, add them one at a time.</p>}
+              </>
+            ) : (
+              <Button
+                type="button"
+                variant="plain"
+                size="auto"
+                onClick={() => { setNoteOpened(true); }}
+                className="min-h-11 w-full gap-2 rounded-lg border border-dashed border-gray-300 px-3 text-sm font-medium text-gray-600 hover:border-primary-200 hover:text-primary-700"
+              >
+                <MessageSquarePlus className="h-4 w-4" />
+                {t('product_dialog.special_instructions')}
+              </Button>
             )}
-          </div>
+          </section>
+        </div>
 
-          {/* Always-visible total */}
-          <div className="flex items-center gap-4 border-t border-gray-200 bg-white p-4">
-            <div className="min-w-0">
-              <p className="text-xs text-gray-500">{t('product_dialog.total')}</p>
-              <p className="text-xl font-semibold tabular-nums">{formatCurrency(total)}</p>
-            </div>
-            <Button onClick={handleAddToOrder} className="ml-auto min-w-44" size="lg" disabled={!canAdd}>
-              {multiVariant
-                ? variantCount
-                  ? `Add ${variantCount} item${variantCount > 1 ? 's' : ''}`
-                  : 'Pick a variant'
-                : mustPickVariant
-                  ? 'Pick a variant'
-                  : editMode || existingCartItem
-                    ? t('product_dialog.update_order')
-                    : t('product_dialog.add_to_order')}
-            </Button>
+        {/* Always-visible total and add */}
+        <div className="flex shrink-0 items-center gap-3 border-t border-gray-200 bg-white px-3 py-2.5 sm:px-4">
+          <div className="min-w-0">
+            <p className="text-xs leading-4 text-gray-500">{t('product_dialog.total')}</p>
+            <p className="text-lg font-semibold tabular-nums leading-6">{formatCurrency(total)}</p>
           </div>
+          <Button onClick={handleAddToOrder} className="ms-auto min-w-40" size="lg" disabled={!canAdd}>
+            {multiVariant
+              ? variantCount
+                ? `Add ${variantCount} item${variantCount > 1 ? 's' : ''}`
+                : 'Pick a variant'
+              : mustPickVariant
+                ? 'Pick a variant'
+                : editMode || existingCartItem
+                  ? t('product_dialog.update_order')
+                  : t('product_dialog.add_to_order')}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

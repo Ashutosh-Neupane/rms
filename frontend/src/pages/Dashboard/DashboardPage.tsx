@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { PageHeader, SkeletonChart, buttonVariants, cn } from '@trevo/ui';
 import { ChefHat, Lock, MonitorSmartphone } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useBranchContext } from '../../context/BranchContext';
 import KPIGrid from './KPIGrid';
 import ReportWidgets from './ReportWidgets';
@@ -16,7 +17,11 @@ import {
   type TransactionRecord,
 } from '../../services/dashboard';
 
-const launch = cn(buttonVariants({ variant: 'outline', size: 'sm' }));
+// Phones: three equal tiles (icon over label) in one row; wider screens: a row of small buttons.
+const launch = cn(
+  buttonVariants({ variant: 'outline', size: 'sm' }),
+  'h-auto min-h-14 flex-col gap-1 whitespace-normal px-2 py-2 text-center text-xs leading-tight sm:whitespace-nowrap sm:h-9 sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-0 sm:text-sm',
+);
 
 export const DashboardPage: React.FC = () => {
   const { activeBranchId } = useBranchContext();
@@ -26,6 +31,18 @@ export const DashboardPage: React.FC = () => {
   const [topItems, setTopItems] = useState<TopItemToday[]>([]);
   const [recentTransactions, setRecentTransactions] = useState<TransactionRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  // A branch with no kitchen record has no kitchen screen: say how to get one instead of opening an empty page.
+  const [kitchens, setKitchens] = useState<number | null>(null);
+  useEffect(() => {
+    let on = true;
+    dashboardService
+      .getModuleRecords<{ name: string; disable?: number }>('Trevo Production Unit', activeBranchId)
+      .then((r) => on && setKitchens(r.filter((u) => !u.disable).length))
+      .catch(() => on && setKitchens(null));
+    return () => {
+      on = false;
+    };
+  }, [activeBranchId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,23 +72,30 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-[1600px] space-y-6">
       <PageHeader
-        className="mb-0"
+        className="mb-0 [&>div>div:last-child]:grid [&>div>div:last-child]:w-full [&>div>div:last-child]:grid-cols-3 sm:[&>div>div:last-child]:flex sm:[&>div>div:last-child]:w-auto"
         title="Dashboard"
         description={`How the restaurant is doing today, ${format(new Date(), 'EEEE d MMMM')}`}
         actions={
           <>
             <a href="/pos" className={launch}>
-              <MonitorSmartphone className="me-1.5 h-4 w-4" />
+              <MonitorSmartphone className="h-4 w-4" />
               Open POS
             </a>
             <a href="/pos/dashboard?close=1" className={launch}>
-              <Lock className="me-1.5 h-4 w-4" />
+              <Lock className="h-4 w-4" />
               Close day
             </a>
-            <a href="/kitchen" className={launch}>
-              <ChefHat className="me-1.5 h-4 w-4" />
-              Open Kitchen
-            </a>
+            {kitchens === 0 ? (
+              <Link to="/production-unit" className={launch} title="No kitchen is on for this branch. Add one, or switch it on, to get the kitchen screen.">
+                <ChefHat className="h-4 w-4" />
+                Turn on a kitchen
+              </Link>
+            ) : (
+              <a href="/kitchen" className={launch}>
+                <ChefHat className="h-4 w-4" />
+                Open Kitchen
+              </a>
+            )}
           </>
         }
       />

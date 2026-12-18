@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Input } from '@trevo/ui';
+import { Button, Input, SegmentedControl } from '@trevo/ui';
 import { SearchableSelect } from '../common/SearchableSelect';
 import type { CompanyOption } from './branchTypes';
 
@@ -9,6 +9,9 @@ export interface AddBranchValues {
   invoicePrefix: string;
   taxId: string;
   address: string;
+  /** A different PAN means a different taxpayer: the branch then gets its own company. */
+  ownCompany?: boolean;
+  companyName?: string;
 }
 
 interface AddBranchFormProps {
@@ -40,10 +43,35 @@ export const AddBranchForm: React.FC<AddBranchFormProps> = ({ addForm, setAddFor
       The new branch gets its own books (cost center), stock room, tables, menu and counter, copied from your first branch. It has no kitchen:
       everything is served from the counter. Add staff to it in Staff.
     </p>
-    <div>
-      <label htmlFor="add-tax-id" className="block font-semibold text-gray-700 mb-1.5">Tax ID (Optional)</label>
-      <Input id="add-tax-id" value={addForm.taxId} onChange={e => setAddForm({ ...addForm, taxId: e.target.value })} />
-    </div>
+    <fieldset className="space-y-3 rounded-lg border border-gray-200 p-4">
+      <legend className="px-1 font-semibold text-gray-700">Tax (PAN)</legend>
+      <SegmentedControl
+        aria-label="Company for this branch"
+        value={addForm.ownCompany ? 'own' : 'same'}
+        onValueChange={(v) => setAddForm({ ...addForm, ownCompany: v === 'own' })}
+        options={[
+          { value: 'same', label: 'Same company, same PAN' },
+          { value: 'own', label: 'Its own PAN, own company' },
+        ]}
+      />
+      <p className="text-sm text-gray-600">
+        {addForm.ownCompany
+          ? 'A different taxpayer: separate books, VAT and tax-office reports.'
+          : 'One taxpayer with many branches. Each branch has its own cost center, so profit is still shown branch by branch. The bills show the PAN of the company (Settings → Restaurant details).'}
+      </p>
+      {addForm.ownCompany && (
+        <div className="grid gap-4 sm:grid-cols-2 pt-1">
+          <div>
+            <label htmlFor="add-company-name" className="block font-semibold text-gray-700 mb-1.5">Company name</label>
+            <Input id="add-company-name" value={addForm.companyName ?? ''} onChange={e => setAddForm({ ...addForm, companyName: e.target.value })} placeholder="Made from the branch name" />
+          </div>
+          <div>
+            <label htmlFor="add-tax-id" className="block font-semibold text-gray-700 mb-1.5">PAN (9 digits) <span className="text-red-500">*</span></label>
+            <Input id="add-tax-id" required inputMode="numeric" pattern="\d{9}" value={addForm.taxId} onChange={e => setAddForm({ ...addForm, taxId: e.target.value })} />
+          </div>
+        </div>
+      )}
+    </fieldset>
     <div>
       <label htmlFor="add-branch-address" className="block font-semibold text-gray-700 mb-1.5">Address (Optional)</label>
       <Input id="add-branch-address" value={addForm.address} onChange={e => setAddForm({ ...addForm, address: e.target.value })} />

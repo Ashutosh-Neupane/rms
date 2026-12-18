@@ -70,6 +70,7 @@ test.describe.serial('Import menu', () => {
     await expect(page.getByRole('heading', { name: 'Import menu' })).toBeVisible();
     await expect(page.getByRole('link', { name: /Example file/ })).toHaveAttribute('href', /dish_import_template\.csv/);
 
+    await expect(page.getByRole('button', { name: 'Choose CSV file' })).toBeEnabled({ timeout: 15_000 }); // the branch list has arrived
     const csv = [
       'Dish,Course,Price,Food type',
       `${PIZZA},${COURSE},"1,250",Non-Veg`,
@@ -94,6 +95,7 @@ test.describe.serial('Import menu', () => {
   test('the same file again updates instead of doubling; a file without a Price column is refused', async ({ page }) => {
     await manager(page);
     await page.goto('/trevo/settings/import-menu');
+    await expect(page.getByRole('button', { name: 'Choose CSV file' })).toBeEnabled({ timeout: 15_000 });
     await page.getByLabel('Menu file').setInputFiles({
       name: 'again.csv',
       mimeType: 'text/csv',

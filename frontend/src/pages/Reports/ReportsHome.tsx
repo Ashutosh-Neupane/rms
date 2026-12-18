@@ -25,7 +25,7 @@ function ReportCard({ report, pinned, onPin, large }: { report: ReportEntry; pin
       <Link
         to={`/reports/${report.path}`}
         className={cn(
-          'flex cursor-pointer gap-3 rounded-xl border border-border bg-card shadow-xs transition-all duration-150 hover:border-primary-200 hover:shadow-md',
+          'flex cursor-pointer gap-3 rounded-xl border border-border bg-card shadow-xs transition-[border-color,box-shadow,transform] duration-150 ease-out hover:border-primary-200 hover:shadow-md active:scale-[0.99]',
           large ? 'items-center p-3.5 sm:flex-col sm:items-stretch sm:p-5' : 'items-center p-3.5',
           focusRing
         )}
@@ -104,6 +104,7 @@ export function ReportsHome() {
       <PageHeader
         title="Reports"
         description="Pin the reports you open every day. Each report opens for today and lets you change the dates."
+        actionsClassName="max-sm:w-full"
         actions={
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -121,7 +122,7 @@ export function ReportsHome() {
           <h2 className="mb-3 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
             <Pin className="h-3.5 w-3.5" /> Pinned
           </h2>
-          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="enter-list grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {pinned.map((r) => (
               <ReportCard key={r.id} report={r} pinned onPin={() => toggle(r.id)} large />
             ))}
@@ -133,14 +134,14 @@ export function ReportsHome() {
         {groups.map(([group, reports]) => (
           <section key={group}>
             <h2 className="mb-3 text-caption font-semibold uppercase tracking-wider text-muted-foreground">{group}</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="enter-list grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {reports.map((r) => (
                 <ReportCard key={r.id} report={r} pinned={pinnedIdSet.has(r.id)} onPin={() => toggle(r.id)} />
               ))}
             </div>
           </section>
         ))}
-        {q && groups.length === 0 && <p className="py-10 text-center text-body text-muted-foreground">No report matches "{query}".</p>}
+        {q && groups.length === 0 && <p className="enter-fade rounded-xl border border-dashed border-border py-10 text-center text-body text-muted-foreground">No report matches "{query}".</p>}
       </div>
     </div>
   );

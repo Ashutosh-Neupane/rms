@@ -3,8 +3,8 @@ import { formatCurrency } from '@trevo/core';
 import { Badge, Button, EmptyState, ItemThumb, SkeletonRows, cn } from '@trevo/ui';
 import { BIG_UNIT, UNIT_SIZE, formatQty, type DishRecipe, type Ingredient, type StockData } from '../../services/stock';
 
-const listClass = 'divide-y divide-gray-100 overflow-hidden rounded-xl border border-border bg-card shadow-xs';
-const rowClass = 'flex min-h-16 w-full items-center justify-between gap-3 rounded-none px-4 py-3 text-start hover:bg-gray-50';
+const listClass = 'enter-list divide-y divide-gray-100 overflow-hidden rounded-xl border border-border bg-card shadow-xs';
+const rowClass = 'flex min-h-16 w-full items-center justify-between gap-3 rounded-none px-4 py-3 text-start transition-colors duration-150 hover:bg-gray-50 active:bg-gray-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50';
 
 const stockBadge = (i: Ingredient) => {
   const qty = i.qty ?? 0;
@@ -33,7 +33,7 @@ export const IngredientList: React.FC<IngredientListProps> = ({ stock, ingredien
         action={<Button className="gap-1.5" onClick={() => onNew()}><Plus className="h-4 w-4" /> Add ingredient</Button>}
       />
     ) : shown.length === 0 ? (
-      <p className="py-10 text-center text-sm text-gray-500">{lowOnly ? 'Nothing is running low.' : 'Nothing found.'}</p>
+      <p className="rounded-xl border border-dashed border-border py-10 text-center text-sm text-gray-500">{lowOnly ? 'Nothing is running low.' : 'Nothing found.'}</p>
     ) : (
       <ul className={listClass}>
         {shown.map((i) => (
@@ -106,5 +106,6 @@ export const RecipeList: React.FC<RecipeListProps> = ({ dishes, shown, onOpen })
           );
         })}
       </ul>
-    )}  </>
+    )}
+  </>
 );

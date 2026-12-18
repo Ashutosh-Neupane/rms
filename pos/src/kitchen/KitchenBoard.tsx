@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import {
   Badge,
   Button,
-  buttonVariants,
   cn,
   EmptyState,
   Sheet,
@@ -15,13 +14,14 @@ import {
   Skeleton,
   TrevoLogo,
   ScrollFade,
+  SegmentedControl,
 } from '@trevo/ui';
 import {
-  ArrowLeft,
   Bell,
   ChefHat,
   BellOff,
   BellRing,
+  ChevronsUpDown,
   History,
   Maximize,
   Minimize,
@@ -66,6 +66,7 @@ import {
   type Density,
 } from './kitchenUtils';
 import TicketCard, { STRIKE_KEY } from './TicketCard';
+import KitchenShell from './KitchenShell';
 
 type Filter = 'all' | 'new' | 'modified' | 'cancelled' | 'takeaway';
 
@@ -122,7 +123,7 @@ function watchSocket(h: { onUp: (connected: boolean, reconnected: boolean) => vo
   };
 }
 
-const iconBtn = 'h-11 min-w-11 px-2.5 text-gray-700 lg:h-12 lg:min-w-12 lg:px-3';
+const iconBtn = 'h-11 min-w-11 px-2.5 text-gray-600 hover:text-gray-900';
 const activeBtn = 'bg-primary-50 text-primary-700 hover:bg-primary-100';
 
 export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { unit?: string; canSwitch?: boolean } = {}) {
@@ -467,127 +468,173 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
   }, [served]);
 
   const tv = density === 'tv';
-  const pill = 'shrink-0 gap-2 rounded-full px-5 font-semibold';
+  // On a phone "Kitchen - Nepal Street" becomes "Kitchen": the branch is the same all day.
+  const shortName = branch && production.endsWith(` - ${branch}`) ? production.slice(0, -(branch.length + 3)) : production;
+  const title = (
+    <>
+      <span className="sm:hidden">{shortName}</span>
+      <span className="hidden sm:inline">{production}</span>
+    </>
+  );
+  const filterOptions = FILTERS.map((f) => ({
+    value: f.id,
+    label: (
+      <>
+        {f.label}
+        <span className="tabular-nums opacity-70">{counts[f.id]}</span>
+      </>
+    ),
+  }));
 
-  return (
-    <div className="min-h-screen bg-gray-50" onClick={unlockAudio}>
-      <header className="sticky top-0 z-30 border-b border-gray-200 bg-white">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 lg:px-5">
-          {canSwitch && (
-            <Link
-              to="/"
-              state={{ pick: true }}
-              className={cn(buttonVariants({ variant: 'outline' }), 'min-w-11 gap-2 px-3')}
-              aria-label="Switch kitchen"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Switch kitchen</span>
-            </Link>
+  const header = (
+    <div className="flex h-14 items-center gap-2 px-3 lg:h-16 lg:gap-3 lg:px-5">
+      <span className="flex h-11 min-w-11 items-center lg:hidden">
+        <TrevoLogo markOnly />
+      </span>
+      {canSwitch ? (
+        <Link
+          to="/"
+          state={{ pick: true }}
+          aria-label="Switch kitchen"
+          title="Switch kitchen"
+          className="-ms-1 flex h-11 min-w-0 items-center gap-1.5 rounded-lg px-1.5 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
+        >
+          <h1 className="truncate text-heading text-gray-900 sm:text-title">{title}</h1>
+          <ChevronsUpDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
+        </Link>
+      ) : (
+        <h1 className="min-w-0 truncate text-heading text-gray-900 sm:text-title">{title}</h1>
+      )}
+      {lateCount > 0 && (
+        <Badge variant="danger" size="lg" className="shrink-0 md:hidden">
+          {lateCount} late
+        </Badge>
+      )}
+
+      <dl className="ms-3 hidden shrink-0 items-center gap-5 border-s border-gray-200 ps-4 md:flex" aria-label="Kitchen stats">
+        <Stat label="Open" value={String(kots.length)} />
+        <Stat label="Late" value={String(lateCount)} tone={lateCount > 0 ? 'text-red-600' : undefined} />
+        <Stat label="Avg time" value={avgMins === null ? '—' : `${avgMins} min`} />
+      </dl>
+
+      <div className="ms-auto flex shrink-0 items-center gap-0.5 lg:gap-1">
+        {!online && (
+          <Badge variant="danger" size="lg" className="me-1 gap-1">
+            <WifiOff className="h-4 w-4" /> <span className="hidden sm:inline">Offline</span>
+          </Badge>
+        )}
+        <span className="me-2 hidden text-caption text-muted-foreground 2xl:inline">
+          Last synced {lastSynced ? formatTimeOfDay(lastSynced) : '—'}
+        </span>
+        <Button variant="ghost" className={cn(iconBtn, 'relative gap-2')} onClick={() => setShowServed(true)} aria-label={`Recall, ${served.length} recently done`}>
+          <History className="h-5 w-5" />
+          <span className="hidden text-sm xl:inline">Recall</span>
+          {served.length > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-100 px-1.5 text-xs font-semibold tabular-nums text-gray-700">{served.length}</span>
           )}
-          <TrevoLogo markOnly size="md" className="lg:hidden" />
-          <TrevoLogo product="Kitchen" size="md" className="hidden lg:inline-flex" />
-          <h1 className="min-w-0 flex-1 truncate text-heading text-gray-900 sm:flex-none sm:text-title">{production}</h1>
-          {lateCount > 0 && (
-            <Badge variant="danger" size="lg" className="md:hidden">
-              {lateCount} late
-            </Badge>
-          )}
+        </Button>
+        <Button variant="ghost" className={iconBtn} onClick={load} aria-label="Refresh">
+          <RefreshCw className="h-5 w-5" />
+        </Button>
+        <Button variant="ghost" className={iconBtn} onClick={toggleSound} aria-label={soundOn ? 'Sound on' : 'Sound off'} aria-pressed={soundOn}>
+          {soundOn ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5 text-amber-600" />}
+        </Button>
+        <Button
+          variant="ghost"
+          className={cn(iconBtn, 'hidden sm:inline-flex', repeatLate && activeBtn)}
+          onClick={toggleRepeat}
+          aria-label="Repeat sound every minute while a ticket is late"
+          aria-pressed={repeatLate}
+          title="Repeat sound every minute while a ticket is late"
+        >
+          <BellRing className="h-5 w-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          className={cn(iconBtn, 'hidden gap-2 sm:inline-flex', tv && activeBtn)}
+          onClick={() => setDensityPref(tv ? 'normal' : 'tv')}
+          aria-label="TV size"
+          aria-pressed={tv}
+        >
+          <Monitor className="h-5 w-5" />
+          <span className="text-sm font-semibold">TV</span>
+        </Button>
+        <Button
+          variant="ghost"
+          className={cn(iconBtn, 'hidden sm:inline-flex')}
+          onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
+          aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
+          aria-pressed={fullscreen}
+        >
+          {fullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+        </Button>
+      </div>
+    </div>
+  );
 
-          <dl className="ms-2 hidden items-center gap-6 md:flex" aria-label="Kitchen stats">
-            <Stat label="Open" value={String(kots.length)} />
-            <Stat label="Late" value={String(lateCount)} tone={lateCount > 0 ? 'text-red-600' : undefined} />
-            <Stat label="Avg time" value={avgMins === null ? '—' : `${avgMins} min`} />
-          </dl>
-
-          <div className="flex w-full items-center justify-between gap-1 sm:ms-auto sm:w-auto sm:justify-end">
-            {!online && (
-              <Badge variant="danger" size="lg" className="me-2 gap-1">
-                <WifiOff className="h-4 w-4" /> Offline
-              </Badge>
-            )}
-            <span className="me-2 hidden text-caption text-muted-foreground xl:inline">
-              Last synced {lastSynced ? formatTimeOfDay(lastSynced) : '—'}
-            </span>
-            <Button variant="ghost" className={cn(iconBtn, 'relative gap-2')} onClick={() => setShowServed(true)} aria-label={`Recall, ${served.length} recently done`}>
-              <History className="h-5 w-5" />
-              <span className="hidden text-sm md:inline">Recall</span>
-              {served.length > 0 && (
-                <span className="ms-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-gray-900 px-1.5 text-xs font-bold text-white">{served.length}</span>
-              )}
-            </Button>
-            <Button variant="ghost" className={iconBtn} onClick={load} aria-label="Refresh">
-              <RefreshCw className="h-5 w-5" />
-            </Button>
-            <Button variant="ghost" className={iconBtn} onClick={toggleSound} aria-label={soundOn ? 'Sound on' : 'Sound off'} aria-pressed={soundOn}>
-              {soundOn ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5 text-amber-600" />}
-            </Button>
-            <Button
-              variant="ghost"
-              className={cn(iconBtn, 'hidden sm:inline-flex', repeatLate && activeBtn)}
-              onClick={toggleRepeat}
-              aria-label="Repeat sound every minute while a ticket is late"
-              aria-pressed={repeatLate}
-              title="Repeat sound every minute while a ticket is late"
-            >
-              <BellRing className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="ghost"
-              className={cn(iconBtn, 'hidden sm:inline-flex', tv && activeBtn)}
-              onClick={() => setDensityPref(tv ? 'normal' : 'tv')}
-              aria-label="TV size"
-              aria-pressed={tv}
-            >
-              <Monitor className="h-5 w-5" />
-              <span className="ms-2 text-sm font-semibold">TV</span>
-            </Button>
-            <Button
-              variant="ghost"
-              className={iconBtn}
-              onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
-              aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
-              aria-pressed={fullscreen}
-            >
-              {fullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
-            </Button>
-          </div>
-        </div>
-        <ScrollFade as="nav" className="gap-2 px-3 pb-3 lg:px-5" aria-label="Filters">
-          {FILTERS.map((f) => (
-            <Button size="lg" variant={filter === f.id ? 'default' : 'outline'}
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              className={pill}
-            >
-              {f.label}
-              <span className={cn('rounded-full px-2 text-sm tabular-nums', filter === f.id ? 'bg-white/20' : 'bg-gray-100')}>{counts[f.id]}</span>
-            </Button>
-          ))}
-          {courses.length > 0 && <span className="mx-1 w-px shrink-0 self-stretch bg-gray-200" aria-hidden />}
-          {courses.map((c) => (
-            <Button size="lg" type="button" variant={activeCourse === c ? 'default' : 'outline'}
-              key={c}
-              onClick={() => setCourse(activeCourse === c ? null : c)}
-              aria-pressed={activeCourse === c}
-              className={pill}
-            >
-              {c}
-            </Button>
-          ))}
-        </ScrollFade>
-      </header>
-
+  const toolbar = (
+    <>
+    <div className="shrink-0 border-b border-gray-200 bg-white px-3 py-2.5 lg:px-5">
+      <ScrollFade as="nav" className="items-center gap-2" aria-label="Filters">
+        <SegmentedControl
+          size="sm"
+          className="shrink-0 overflow-visible"
+          aria-label="Show tickets"
+          value={filter}
+          onValueChange={setFilter}
+          options={filterOptions}
+        />
+        {courses.length > 0 && <span className="mx-1 h-6 w-px shrink-0 bg-gray-200" aria-hidden />}
+        {courses.map((c) => (
+          <Button
+            size="sm"
+            type="button"
+            variant={activeCourse === c ? 'default' : 'outline'}
+            key={c}
+            onClick={() => setCourse(activeCourse === c ? null : c)}
+            aria-pressed={activeCourse === c}
+            className="shrink-0 rounded-full px-4"
+          >
+            {c}
+          </Button>
+        ))}
+      </ScrollFade>
+    </div>
       {delayBanner && (
-        <div className="flex items-center justify-between bg-red-600 px-4 py-2 text-sm font-semibold text-white">
+        <div className="flex items-center justify-between shrink-0 bg-red-600 px-4 py-1 text-sm font-semibold text-white">
           {delayBanner}
           <Button variant="ghost" size="icon" type="button" onClick={() => setDelayBanner(null)} aria-label="Dismiss" className="h-12 w-12 text-white hover:bg-white/15 hover:text-white">
             <X className="h-4 w-4" />
           </Button>
         </div>
       )}
+    </>
+  );
 
-      <main className="p-3 pb-24 lg:p-5 lg:pb-24">
+  return (
+    <KitchenShell
+      header={header}
+      toolbar={toolbar}
+      onClick={unlockAudio}
+      overlay={(bottom) =>
+        pending.length > 0 && (
+          <div className={cn('fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4', bottom)} role="status">
+            {pending.map((p) => (
+              <div key={p.kot.name} className="flex items-center gap-4 rounded-xl bg-gray-900 py-2 ps-5 pe-2 text-white shadow-lg">
+                <span className="text-base font-semibold">
+                  {shortTable(tableLabel(p.kot), branch)} — {isCancelType(p.kot.type) ? 'cancellation confirmed' : 'done'}
+                  <span className="ms-2 tabular-nums text-gray-400">{Math.min(UNDO_MS / 1000, Math.max(0, Math.ceil((UNDO_MS - (now - p.startedAt)) / 1000)))}s</span>
+                </span>
+                <Button variant="secondary" size="lg" onClick={() => undo(p.kot)}>
+                  <RotateCcw className="me-2 h-4 w-4" /> Undo
+                </Button>
+              </div>
+            ))}
+          </div>
+        )
+      }
+    >
+      <div className="p-3 pb-24 lg:p-5 lg:pb-24">
         {loading ? (
           <div role="status" aria-live="polite" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             <span className="sr-only">Loading orders…</span>
@@ -643,23 +690,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
             ))}
           </div>
         )}
-      </main>
-
-      {pending.length > 0 && (
-        <div className="fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4" role="status">
-          {pending.map((p) => (
-            <div key={p.kot.name} className="flex items-center gap-4 rounded-xl bg-gray-900 py-2 ps-5 pe-2 text-white shadow-xl">
-              <span className="text-base font-semibold">
-                {shortTable(tableLabel(p.kot), branch)} — {isCancelType(p.kot.type) ? 'cancellation confirmed' : 'done'}
-                <span className="ms-2 tabular-nums text-gray-400">{Math.min(UNDO_MS / 1000, Math.max(0, Math.ceil((UNDO_MS - (now - p.startedAt)) / 1000)))}s</span>
-              </span>
-              <Button variant="secondary" size="lg" onClick={() => undo(p.kot)}>
-                <RotateCcw className="me-2 h-4 w-4" /> Undo
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
+      </div>
 
       <Sheet open={showServed} onOpenChange={setShowServed}>
         <SheetContent side="right" className="w-full max-w-md gap-0 sm:w-[28rem]">
@@ -694,7 +725,7 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
           </div>
         </SheetContent>
       </Sheet>
-    </div>
+    </KitchenShell>
   );
 }
 

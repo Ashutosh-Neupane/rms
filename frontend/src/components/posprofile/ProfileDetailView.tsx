@@ -21,23 +21,23 @@ interface ProfileDetailViewProps {
 
 /** One billing counter: its details, print settings, staff and payment methods. */
 export const ProfileDetailView: React.FC<ProfileDetailViewProps> = ({ profile, form, setProfileForm, options, isEditMode, onEditModeChange, saving, onSave, tab, onTabChange, onBack, getRowKey }) => (
-  <div className="space-y-6">
+  <div className="enter-fade space-y-6">
     {/* Navigation & Action Header */}
     <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-gray-200">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <Button
           variant="outline"
           size="sm"
           onClick={() => onBack()}
-          className="text-gray-700 hover:text-primary flex items-center gap-1.5 shadow-2xs"
+          className="h-11 shrink-0 gap-1.5 text-gray-700 hover:text-primary md:h-9"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
         </Button>
-        <div className="h-5 w-px bg-gray-200" />
-        <div>
-          <h2 className="text-lg font-bold text-gray-900">Billing counter: {profile.name}</h2>
-          <p className="text-xs text-gray-500">
+        <div aria-hidden="true" className="h-5 w-px shrink-0 bg-gray-200" />
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-bold text-gray-900">Billing counter: {profile.name}</h1>
+          <p className="truncate text-xs text-gray-500">
             Company: {profile.company || 'Restaurant'} &bull; Branch: {profile.branch || 'Main Branch'}
           </p>
         </div>
@@ -47,7 +47,7 @@ export const ProfileDetailView: React.FC<ProfileDetailViewProps> = ({ profile, f
           type="button"
           onClick={() => onSave()}
           disabled={saving}
-          className="w-24 h-9 bg-primary hover:bg-primary/90 text-white font-semibold flex items-center justify-center shadow-xs shrink-0 rounded-md"
+          className="h-11 w-full shrink-0 font-semibold md:h-9 md:w-24"
         >
           <Save className="w-4 h-4 mr-1.5 shrink-0" />
           <span>Save</span>
@@ -56,7 +56,7 @@ export const ProfileDetailView: React.FC<ProfileDetailViewProps> = ({ profile, f
         <Button
           type="button"
           onClick={() => onEditModeChange(true)}
-          className="w-24 h-9 bg-primary hover:bg-primary/90 text-white font-semibold flex items-center justify-center shadow-xs shrink-0 rounded-md"
+          className="h-11 w-full shrink-0 font-semibold md:h-9 md:w-24"
         >
           <Edit2 className="w-4 h-4 mr-1.5 shrink-0" />
           <span>Edit</span>
@@ -68,7 +68,7 @@ export const ProfileDetailView: React.FC<ProfileDetailViewProps> = ({ profile, f
     <SegmentedControl
       aria-label="Profile sections"
       className="max-w-full overflow-x-auto"
-      itemClassName="gap-2 px-4 text-xs font-semibold"
+      itemClassName="gap-2 px-4"
       value={tab}
       onValueChange={(v) => onTabChange(v)}
       options={[
@@ -79,7 +79,7 @@ export const ProfileDetailView: React.FC<ProfileDetailViewProps> = ({ profile, f
     />
 
     {/* Tab Contents */}
-    <Card className="p-6 bg-white border border-gray-200 rounded-lg shadow-xs">
+    <Card key={tab} className="enter-fade rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:p-6">
       <form onSubmit={onSave} className="space-y-6 text-sm">
         {/* DETAILS TAB */}
         {tab === 'details' && <DetailsTab form={form} setProfileForm={setProfileForm} options={options} isEditMode={isEditMode} />}

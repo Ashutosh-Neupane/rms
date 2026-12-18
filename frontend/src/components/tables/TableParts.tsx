@@ -35,12 +35,12 @@ interface ViewProps {
 
 /** Tables as cards. */
 export const TableGrid: React.FC<ViewProps> = ({ tables, isMultiBranch, onEdit }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+  <div className="enter-list grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
     {tables.map((t) => (
-      <Card key={t.name} role="button" tabIndex={0} aria-label={`Edit ${t.table_name || t.name}`} onKeyDown={(e) => { if (e.key === 'Enter') onEdit(t); }} className="p-5 rounded-lg border border-gray-200 bg-white shadow-xs hover:shadow-md transition-[box-shadow,border-color] hover:border-primary/20 flex flex-col justify-between relative group cursor-pointer" onClick={() => onEdit(t)}>
+      <Card key={t.name} role="button" tabIndex={0} aria-label={`Edit ${t.table_name || t.name}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onEdit(t); } }} className="group relative flex cursor-pointer flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-xs transition-[box-shadow,border-color] duration-200 hover:border-primary/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 active:shadow-xs" onClick={() => onEdit(t)}>
         <div>
           <div className="flex items-center justify-between">
-            <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
+            <Badge variant="outline" className="border-gray-200 bg-gray-50 text-xs text-gray-600">
               <Square className="w-3 h-3 mr-1" />
               {t.table_shape || 'Square'}
             </Badge>
@@ -58,8 +58,8 @@ export const TableGrid: React.FC<ViewProps> = ({ tables, isMultiBranch, onEdit }
           </span>
           {isMultiBranch && <span className="text-gray-400">Branch: {t.branch || 'Main'}</span>}
         </div>
-        <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
-          <Edit2 className="w-6 h-6 text-primary" />
+        <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center rounded-xl bg-primary/5 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          <Edit2 className="h-6 w-6 scale-90 text-primary transition-transform duration-200 ease-out group-hover:scale-100" />
         </div>
       </Card>
     ))}
@@ -69,7 +69,7 @@ export const TableGrid: React.FC<ViewProps> = ({ tables, isMultiBranch, onEdit }
 /** Tables as a list on phones and a table on bigger screens. */
 export const TableList: React.FC<ViewProps> = ({ tables, onEdit }) => (
   <div className="bg-card rounded-xl border border-border shadow-xs overflow-hidden">
-    <ul className="divide-y divide-gray-100 sm:hidden">
+    <ul className="enter-list divide-y divide-gray-100 sm:hidden">
       {tables.map((t) => (
         <li key={t.name} className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
@@ -90,34 +90,34 @@ export const TableList: React.FC<ViewProps> = ({ tables, onEdit }) => (
       ))}
     </ul>
     <table className="hidden w-full text-left text-body text-gray-600 sm:table">
-      <thead className="bg-gray-50 border-b border-gray-100 text-xs uppercase text-gray-500 font-semibold">
+      <thead className="border-b border-border bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
         <tr>
-          <th className="px-6 py-4">Table Name</th>
-          <th className="px-6 py-4">Room</th>
-          <th className="px-6 py-4">Seats</th>
-          <th className="px-6 py-4">Shape</th>
-          <th className="px-6 py-4">Status</th>
-          <th className="px-6 py-4 text-right">Actions</th>
+          <th className="px-5 py-3">Table Name</th>
+          <th className="px-5 py-3">Room</th>
+          <th className="px-5 py-3">Seats</th>
+          <th className="px-5 py-3">Shape</th>
+          <th className="px-5 py-3">Status</th>
+          <th className="px-5 py-3 text-right">Actions</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-gray-100">
+      <tbody className="enter-list divide-y divide-gray-100">
         {tables.map((t) => (
-          <tr key={t.name} className="hover:bg-primary/10 transition-colors">
-            <td className="px-6 py-4 font-semibold text-gray-900">{t.table_name || t.name}</td>
-            <td className="px-6 py-4">{t.restaurant_room || 'Main Hall'}</td>
-            <td className="px-6 py-4 font-mono">{t.no_of_seats || 4}</td>
-            <td className="px-6 py-4">
-              <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary text-[10px]">
+          <tr key={t.name} className="transition-colors hover:bg-gray-50/60">
+            <td className="px-5 py-3.5 font-semibold text-gray-900">{t.table_name || t.name}</td>
+            <td className="px-5 py-3.5">{t.restaurant_room || 'Main Hall'}</td>
+            <td className="px-5 py-3.5 tabular-nums">{t.no_of_seats || 4}</td>
+            <td className="px-5 py-3.5">
+              <Badge variant="outline" className="border-gray-200 bg-gray-50 text-xs text-gray-600">
                 {t.table_shape || 'Square'}
               </Badge>
             </td>
-            <td className="px-6 py-4">
+            <td className="px-5 py-3.5">
               <Badge variant={t.status === 'Occupied' ? 'warning' : 'success'} size="sm">
                 {t.status || 'Available'}
               </Badge>
             </td>
-            <td className="px-6 py-4 text-right">
-              <Button variant="ghost" size="sm" onClick={() => onEdit(t)} aria-label={`Edit ${t.table_name || t.name}`} className="text-gray-500 hover:text-primary">
+            <td className="px-5 py-3.5 text-right">
+              <Button variant="ghost" size="sm" onClick={() => onEdit(t)} aria-label={`Edit ${t.table_name || t.name}`} className="h-11 w-11 p-0 text-gray-500 hover:text-primary md:h-9 md:w-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11">
                 <Edit2 className="w-4 h-4" />
               </Button>
             </td>
