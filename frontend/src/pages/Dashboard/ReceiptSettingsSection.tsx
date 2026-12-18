@@ -120,7 +120,7 @@ export const ReceiptSettingsSection: React.FC<ReceiptSettingsSectionProps> = ({ 
 
   return (
     <div>
-      <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100 flex items-center gap-1.5">
+      <h4 className="font-bold text-gray-700 text-[13px] uppercase tracking-wider mb-3 pb-2 border-b border-gray-100 flex items-center gap-1.5">
         <Receipt className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
         Receipt
       </h4>

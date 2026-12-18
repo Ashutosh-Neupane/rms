@@ -53,14 +53,14 @@ export const MenuForm: React.FC<MenuFormProps> = ({ newMenu, setNewMenu, isMulti
         <p className="block font-semibold text-gray-700 text-sm">
           Menu Items <span className="text-red-500">*</span>
         </p>
-        <span className="text-xs text-gray-500 mt-0.5">
+        <span className="text-sm text-gray-600 mt-0.5">
           Add items and set custom price for this menu
         </span>
       </div>
 
       <div className="space-y-3">
         {/* Header Row */}
-        <div className="flex gap-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+        <div className="flex gap-3 text-[13px] font-semibold text-gray-500 uppercase tracking-wider">
           <div className="flex-[3]">Item</div>
           <div className="flex-[1.5]">Price ({getCurrencySymbol()})</div>
           {newMenuRows.length > 1 && <div className="w-9 shrink-0"></div>}

@@ -135,10 +135,10 @@ export const SamplePage: React.FC = () => {
             Photo credits ({credits.length})
           </summary>
           <p className="mb-2 text-muted-foreground">Photos come from Wikimedia Commons and are shared under the licences below.</p>
-          <ul className="space-y-1">
+          <ul>
             {credits.map((c) => (
-              <li key={c.dish} className="py-1.5">
-                {c.dish}: <a className="-my-2 inline-block py-2 underline" href={c.source_page} target="_blank" rel="noreferrer">photo by {c.author}</a>, {c.licence}
+              <li key={c.dish} className="flex min-h-11 items-center">
+                <span>{c.dish}: <a className="-my-3 inline-block py-3 underline" href={c.source_page} target="_blank" rel="noreferrer">photo by {c.author}</a>, {c.licence}</span>
               </li>
             ))}
           </ul>

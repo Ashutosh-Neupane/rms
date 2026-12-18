@@ -49,7 +49,7 @@ export function CountForm({ branch, ingredients, onClose, onSaved }: Props) {
           <li key={i.item} className="flex items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
               <p className="truncate font-medium text-gray-900">{i.name}</p>
-              <p className="text-xs text-gray-500">System says {formatQty(i.qty ?? 0, i.unit)}</p>
+              <p className="text-sm text-gray-600">System says {formatQty(i.qty ?? 0, i.unit)}</p>
             </div>
             <NumberField
               className="w-32 shrink-0"

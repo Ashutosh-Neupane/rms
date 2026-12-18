@@ -43,7 +43,7 @@ export function CourseIconPicker({ value, onChange, courseName }: Props) {
             <CourseIcon name={n} className="h-5 w-5" />
           </Button>
         ))}
-        {names.length === 0 && <p className="col-span-full py-4 text-center text-xs text-gray-500">No icon matches "{query}"</p>}
+        {names.length === 0 && <p className="col-span-full py-4 text-center text-sm text-gray-600">No icon matches "{query}"</p>}
       </div>
     </div>
   );

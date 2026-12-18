@@ -67,7 +67,7 @@ export const ReportAccessPage: React.FC = () => {
     <div className="mx-auto max-w-3xl space-y-5">
       <SettingsHeader title="Report access" subtitle="Choose what your managers can see. Owners always see every report; cashiers and waiters never do." />
       <Card className="divide-y p-0">
-        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-5 py-3 text-xs font-medium uppercase tracking-wide text-gray-500">
+        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-5 py-3 text-[13px] font-semibold text-gray-600">
           <span>Report</span>
           <span className="w-16 text-center">Owner</span>
           <span className="w-16 text-center">Manager</span>

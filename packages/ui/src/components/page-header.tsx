@@ -22,7 +22,7 @@ export function PageHeader({ title, description, actions, back, className, actio
         <a
           href={back.href}
           onClick={back.onClick}
-          className="inline-flex min-h-11 items-center gap-1 text-caption text-muted-foreground sm:min-h-0 transition-colors hover:text-foreground"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground sm:min-h-0 [@media(pointer:coarse)]:min-h-11 transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {back.label ?? "Back"}

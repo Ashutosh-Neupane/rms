@@ -12,7 +12,7 @@ export interface AdminTableHeader {
 export const AdminTable: React.FC<{ headers: AdminTableHeader[]; children: React.ReactNode }> = ({ headers, children }) => (
   <div className="enter-fade overflow-hidden rounded-xl border border-border bg-card shadow-xs">
     <table className="responsive-table actions-top w-full text-left text-body text-gray-600">
-      <thead className="border-b border-border bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <thead className="border-b border-border bg-gray-50 text-[13px] font-semibold text-gray-600">
         <tr>
           {headers.filter((h) => !h.hidden).map((h) => (
             <th key={h.label} className={h.right ? 'px-5 py-3 text-right' : 'px-5 py-3'}>{h.label}</th>

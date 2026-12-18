@@ -24,7 +24,7 @@ export const BranchInfoSection: React.FC<Pick<BranchSectionProps, 'branchForm' |
       <div className="w-7 h-7 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
         <Building2 className="w-4 h-4" />
       </div>
-      <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+      <h3 className="text-[13px] font-bold text-gray-700 uppercase tracking-wider">
         Branch Info
       </h3>
     </div>
@@ -55,7 +55,7 @@ export const BranchInfoSection: React.FC<Pick<BranchSectionProps, 'branchForm' |
 
 export const RestaurantInfoSection: React.FC<Pick<BranchSectionProps, 'restaurantForm' | 'setRestaurantForm' | 'restaurantData' | 'isEditMode'>> = ({ restaurantForm, setRestaurantForm, restaurantData, isEditMode }) => (
   <div>
-    <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100">
+    <h3 className="text-[13px] font-bold text-gray-700 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100">
       Restaurant Info
     </h3>
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -110,7 +110,7 @@ export const MenuSection: React.FC<Pick<BranchSectionProps, 'restaurantForm' | '
       <div className="w-7 h-7 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
         <UtensilsCrossed className="w-4 h-4" />
       </div>
-      <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+      <h3 className="text-[13px] font-bold text-gray-700 uppercase tracking-wider">
         Menu
       </h3>
     </div>
@@ -233,7 +233,7 @@ export const RoomSection: React.FC<Pick<BranchSectionProps, 'restaurantForm' | '
       <div className="w-7 h-7 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
         <Map className="w-4 h-4" />
       </div>
-      <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+      <h3 className="text-[13px] font-bold text-gray-700 uppercase tracking-wider">
         Room
       </h3>
     </div>
@@ -354,7 +354,7 @@ export const ReservationSection: React.FC<Pick<BranchSectionProps, 'branchForm' 
       <div className="w-7 h-7 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
         <CalendarClock className="w-4 h-4" />
       </div>
-      <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+      <h3 className="text-[13px] font-bold text-gray-700 uppercase tracking-wider">
         Reservation Settings
       </h3>
     </div>
@@ -381,7 +381,7 @@ export const ReservationSection: React.FC<Pick<BranchSectionProps, 'branchForm' 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
             <label htmlFor="pre-reservation-time" className="text-sm font-medium text-gray-700">Pre-Reservation Time (mins)</label>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-600">
               Keep the table free for the reservation this many minutes before the booking time.
             </p>
             <Input
@@ -399,7 +399,7 @@ export const ReservationSection: React.FC<Pick<BranchSectionProps, 'branchForm' 
 
           <div className="space-y-2">
             <label htmlFor="reservation-grace-period" className="text-sm font-medium text-gray-700">Grace Period (Minutes)</label>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-600">
               Allow the customer this many extra minutes to arrive after the booking time.
             </p>
             <Input

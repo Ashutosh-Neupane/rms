@@ -24,7 +24,7 @@ export function ConfigureSidebar() {
     <nav className="w-full">
       <div className="bg-muted border border-border rounded-lg p-4">
         {/* Section Title */}
-        <h2 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3 px-1">
+        <h2 className="text-[13px] font-medium text-gray-500 uppercase tracking-wide mb-3 px-1">
           Configuration
         </h2>
 

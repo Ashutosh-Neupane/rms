@@ -61,7 +61,7 @@ const ReportWidgets: React.FC<ReportWidgetsProps> = ({ recentTransactions, loadi
             </ul>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 text-xs text-gray-500 font-semibold border-b border-gray-100">
+                <thead className="bg-gray-50 text-sm text-gray-600 font-semibold border-b border-gray-100">
                   <tr>
                     <th className="px-5 py-3">Bill</th>
                     <th className="px-5 py-3">Customer</th>

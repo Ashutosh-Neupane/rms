@@ -57,7 +57,7 @@ const MovementRow: React.FC<Omit<HistoryProps, 'history'> & { m: Movement }> = (
   <li className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm">
     <div className="min-w-0">
       <p className="font-medium text-gray-900">{m.reason}</p>
-      <p className="truncate text-xs text-gray-500">{format(new Date(m.when.replace(' ', 'T')), 'd MMM, h:mm a')}{m.note ? ` · ${m.note}` : ''}</p>
+      <p className="truncate text-sm text-gray-600">{format(new Date(m.when.replace(' ', 'T')), 'd MMM, h:mm a')}{m.note ? ` · ${m.note}` : ''}</p>
     </div>
     <div className="flex shrink-0 items-center gap-2">
       <span className={cn('font-semibold tabular-nums', m.qty > 0 ? 'text-green-700' : 'text-gray-700')}>{m.qty > 0 ? '+' : ''}{formatQty(m.qty, unit)}</span>

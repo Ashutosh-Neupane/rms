@@ -91,15 +91,26 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, bra
   // Without kitchen steps, Start is a one-way switch: once cooking, the badge says so and Ready takes the row.
   const cooking = steps.length === 0 && isStarted;
   const status = step ?? (cooking ? 'Cooking' : 'New');
+  // A ticket in the cooking hands is easy to spot from across the kitchen: amber strip, warm card, flame chip.
+  const inProgress = !cancel && (cooking || step !== null);
 
   return (
     <article
       className={cn(
         'flex flex-col overflow-hidden rounded-xl border bg-white shadow-xs transition-[border-color,box-shadow] duration-200',
         fresh && 'shadow-md ring-4 ring-primary/30 motion-safe:animate-pulse',
-        cancel ? 'border-red-300' : late ? 'border-red-400 ring-1 ring-red-400' : warn ? 'border-amber-300' : 'border-gray-200',
+        cancel
+          ? 'border-red-300'
+          : late
+            ? 'border-red-400 ring-1 ring-red-400'
+            : inProgress
+              ? 'border-amber-400 bg-gradient-to-b from-amber-50 to-white'
+              : warn
+                ? 'border-amber-300'
+                : 'border-gray-200',
       )}
     >
+      {inProgress && <div className={cn('w-full shrink-0', tv ? 'h-2' : 'h-1.5', late ? 'bg-red-600' : 'bg-amber-500')} aria-hidden />}
       <div className="flex items-start gap-3 px-4 pt-4">
         <span className={cn('flex shrink-0 items-center justify-center rounded-lg', Kind.tone, tv ? 'h-14 w-14' : 'h-12 w-12')} aria-hidden>
           <Kind.icon className={tv ? 'h-7 w-7' : 'h-6 w-6'} />
@@ -133,7 +144,12 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, bra
                 )}
               </Badge>
             ) : (
-              <Badge variant={status === 'New' ? 'info' : 'warning'} size="lg">
+              <Badge
+                variant={status === 'New' ? 'info' : 'warning'}
+                size="lg"
+                className={cn(inProgress && 'gap-1.5 bg-amber-500 font-bold text-white ring-0')}
+              >
+                {inProgress && <Flame className="h-4 w-4" aria-hidden />}
                 {status}
               </Badge>
             )}
@@ -148,7 +164,10 @@ function TicketCardBase({ kot: k, now, startedAt, alertMs, dailyNo, density, bra
 
       <div className="px-4 pt-3 pb-4">
         <div className="h-1.5 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Time used">
-          <div className={cn('h-full min-w-1.5 rounded-full transition-[width] duration-1000', barTone)} style={{ width: `${pct}%` }} />
+          <div
+            className={cn('h-full min-w-1.5 rounded-full transition-[width] duration-1000', barTone, inProgress && !late && 'motion-safe:animate-pulse')}
+            style={{ width: `${pct}%` }}
+          />
         </div>
       </div>
 

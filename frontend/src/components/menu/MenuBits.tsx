@@ -5,7 +5,7 @@ export function ToggleRow({ label, hint, checked, onChange }: { label: string; h
     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2">
       <span className="min-w-0">
         <span className="block text-sm font-medium text-gray-700">{label}</span>
-        <span className="block truncate text-xs text-gray-500">{hint}</span>
+        <span className="block truncate text-sm text-gray-600">{hint}</span>
       </span>
       <Switch checked={checked} onCheckedChange={onChange} />
     </label>

@@ -28,7 +28,7 @@ export const AddBranchForm: React.FC<AddBranchFormProps> = ({ addForm, setAddFor
       <label htmlFor="add-branch-name" className="block font-semibold text-gray-700 mb-1.5">Branch Name <span className="text-red-500">*</span></label>
       <Input id="add-branch-name" required value={addForm.branchName} onChange={e => setAddForm({ ...addForm, branchName: e.target.value })} placeholder="e.g. Main Branch" />
     </div>
-    <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-6 min-[480px]:grid-cols-2">
       <div>
         <label htmlFor="add-tables" className="block font-semibold text-gray-700 mb-1.5">Tables</label>
         <Input id="add-tables" type="number" min={0} max={100} value={addForm.tables} onChange={e => setAddForm({ ...addForm, tables: e.target.value })} />
@@ -64,7 +64,7 @@ export const AddBranchForm: React.FC<AddBranchFormProps> = ({ addForm, setAddFor
         <div className="grid gap-4 sm:grid-cols-2 pt-1">
           <div>
             <label htmlFor="add-company-name" className="block font-semibold text-gray-700 mb-1.5">Company name</label>
-            <Input id="add-company-name" value={addForm.companyName ?? ''} onChange={e => setAddForm({ ...addForm, companyName: e.target.value })} placeholder="Made from the branch name" />
+            <Input id="add-company-name" value={addForm.companyName ?? ''} onChange={e => setAddForm({ ...addForm, companyName: e.target.value })} placeholder="Made from the name" />
           </div>
           <div>
             <label htmlFor="add-tax-id" className="block font-semibold text-gray-700 mb-1.5">PAN (9 digits) <span className="text-red-500">*</span></label>
@@ -77,7 +77,7 @@ export const AddBranchForm: React.FC<AddBranchFormProps> = ({ addForm, setAddFor
       <label htmlFor="add-branch-address" className="block font-semibold text-gray-700 mb-1.5">Address (Optional)</label>
       <Input id="add-branch-address" value={addForm.address} onChange={e => setAddForm({ ...addForm, address: e.target.value })} />
     </div>
-    <div className="pt-6 flex justify-end gap-3 border-t border-gray-100">
+    <div className="grid grid-cols-2 gap-3 border-t border-gray-100 pt-6 min-[480px]:flex min-[480px]:justify-end">
       <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
       <Button type="submit" disabled={saving} className="bg-primary hover:bg-primary/90 text-white">
         Save

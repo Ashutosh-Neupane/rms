@@ -89,7 +89,7 @@ export function MenuBulkUpload({
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-          {subtitle && <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-gray-600 mt-0.5">{subtitle}</p>}
         </div>
         <a 
           href="/assets/trevo/files/menu_template.csv" 
@@ -114,7 +114,7 @@ export function MenuBulkUpload({
             <FileText className="w-4 h-4 text-primary" />
             <div>
               <p className="text-xs font-medium text-foreground">{currentFile.name}</p>
-              <p className="text-xs text-muted-foreground">{(currentFile.size / 1024).toFixed(1)} KB</p>
+              <p className="text-sm text-muted-foreground">{(currentFile.size / 1024).toFixed(1)} KB</p>
             </div>
           </div>
           <Button
@@ -151,7 +151,7 @@ export function MenuBulkUpload({
           <p className="text-xs font-medium text-gray-700">
             Drag &amp; drop CSV file here, or <span className="text-primary hover:underline font-semibold">browse</span>
           </p>
-          <p className="text-xs text-gray-500 mt-0.5">Supports CSV files only</p>
+          <p className="text-sm text-gray-600 mt-0.5">Supports CSV files only</p>
         </Button>
       )}
 

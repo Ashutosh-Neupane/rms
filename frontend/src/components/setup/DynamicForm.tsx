@@ -170,7 +170,7 @@ const { registry } = defineRegistry(formCatalog, {
             {props.error ? (
               <p className="text-xs text-red-500 pt-1">{props.error}</p>
             ) : field.description ? (
-              <p className="text-xs text-gray-500 pt-1">{field.description}</p>
+              <p className="text-sm text-gray-600 pt-1">{field.description}</p>
             ) : null}
           </div>
         </div>

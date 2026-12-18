@@ -80,9 +80,10 @@ const OrderTypeSelect = ({ disabled }: OrderTypeSelectProps) => {
         value={selectedOrderType}
         onValueChange={handleOrderTypeSelect}
         options={options}
-        size="sm"
-        className="flex w-full"
-        itemClassName="flex-1 px-2.5"
+        size="md"
+        // Five types never fit one row in the order panel: 3 tiles on top, 2 below, icon over the full name.
+        className="flex w-full flex-wrap overflow-visible"
+        itemClassName="h-14 grow basis-[calc(33.333%-0.25rem)] flex-col gap-0.5 px-1.5 text-sm leading-tight md:h-14 [@media(pointer:coarse)]:h-14"
       />
 
       {selectedOrderType === DINE_IN && selectedTable && (

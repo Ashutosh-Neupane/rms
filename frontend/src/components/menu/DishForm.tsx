@@ -54,7 +54,7 @@ const DishPhotoField: React.FC<{ newItem: NewItemForm; setNewItem: Setter; photo
     ) : (
       <label
         htmlFor="dish-image-file"
-        className={`flex h-24 cursor-pointer flex-col sm:h-auto sm:aspect-square items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-center text-xs text-gray-500 transition hover:border-primary hover:bg-primary-50/40 hover:text-primary-700 ${uploadingImage ? 'pointer-events-none opacity-60' : ''}`}
+        className={`flex h-24 cursor-pointer flex-col sm:h-auto sm:aspect-square items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-center text-sm text-gray-600 transition hover:border-primary hover:bg-primary-50/40 hover:text-primary-700 ${uploadingImage ? 'pointer-events-none opacity-60' : ''}`}
       >
         {uploadingImage ? <Spinner className="h-5 w-5 text-primary" /> : <Utensils className="h-6 w-6" />}
         <span className="font-medium">{uploadingImage ? 'Uploading…' : 'Add a photo'}</span>
@@ -71,7 +71,7 @@ const DishVariants: React.FC<{ variantRows: VariantRow[]; setVariantRows: React.
     <div className="flex items-center justify-between">
       <div>
         <p className="text-sm font-semibold text-gray-700">Variants</p>
-        <p className="text-xs text-gray-500">
+        <p className="text-sm text-gray-600">
           Kinds of this dish with their own price, e.g. Chicken, Veg, Buff. The POS asks which one.
         </p>
       </div>
@@ -337,7 +337,7 @@ export const DishForm: React.FC<DishFormProps> = ({ branch, newItem, setNewItem,
     {editingItem ? (
       <DishRecipes branch={branch} dish={editingItem.item} version={recipeVersion} onEdit={onEditRecipe} />
     ) : (
-      creatingItemForRowIndex === null && <p className="text-xs text-gray-500">Save the dish first, then open it again to add its recipe.</p>
+      creatingItemForRowIndex === null && <p className="text-sm text-gray-600">Save the dish first, then open it again to add its recipe.</p>
     )}
 
     <DishMoreOptions newItem={newItem} setNewItem={setNewItem} menus={menus} creatingItemForRowIndex={creatingItemForRowIndex} />

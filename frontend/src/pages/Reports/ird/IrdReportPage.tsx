@@ -125,7 +125,7 @@ function summaryFor(report: IrdReportKey, totals: BillTotals | MaterializedTotal
 /** Period line, the missing-PAN warning and the totals cards above the table. */
 const IrdSummary: React.FC<{ report: IrdReportKey; data: IrdResponse<AnyRow, AnyTotals> }> = ({ report, data }) => (
   <>
-    <p className="text-caption text-muted-foreground">
+    <p className="text-sm text-muted-foreground">
       {data.period.from_bs} to {data.period.to_bs} (BS) · FY {data.period.fiscal_year}
       {data.company.company_name ? ` · ${data.company.company_name}` : ''}
       {data.company.pan ? ` · PAN ${data.company.pan}` : ''}

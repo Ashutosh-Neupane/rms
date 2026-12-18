@@ -132,7 +132,7 @@ export function CustomerData() {
                 className="min-h-11 w-full justify-between rounded-none px-3 py-2 text-sm hover:bg-primary-50 focus-visible:bg-primary-50"
               >
                 <span>{s.customer_name}</span>
-                {s.mobile_no && <span className="text-xs text-muted-foreground">{s.mobile_no}</span>}
+                {s.mobile_no && <span className="text-sm text-muted-foreground">{s.mobile_no}</span>}
               </Button>
             ))}
           </div>

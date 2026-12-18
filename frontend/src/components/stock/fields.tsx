@@ -6,7 +6,7 @@ export function Field({ label, htmlFor, hint, children }: { label: string; htmlF
     <div>
       <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>
       {children}
-      {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
+      {hint && <p className="mt-1 text-sm text-gray-600">{hint}</p>}
     </div>
   );
 }
@@ -37,7 +37,7 @@ export function NumberField({ id, value, onChange, suffix, label, placeholder, c
         onChange={(e) => onChange(e.target.value)}
         className={suffix ? 'pe-14' : undefined}
       />
-      {suffix && <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">{suffix}</span>}
+      {suffix && <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-sm text-gray-600">{suffix}</span>}
     </div>
   );
 }

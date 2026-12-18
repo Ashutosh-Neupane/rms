@@ -35,37 +35,49 @@ const Notice: React.FC<NoticeProps> = ({ tone, role, icon: Icon, lead, more, act
   const phone = useIsPhone();
   const [open, setOpen] = useState(false);
   const folded = phone && !!more;
+  const lines = (
+    <span className="flex min-w-0 flex-1 items-start gap-2.5">
+      <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <span>
+        {lead}
+        {!folded && more ? ` ${more}` : ''}
+      </span>
+    </span>
+  );
+  const button = (
+    <Button variant="outline" size="sm" className="shrink-0" onClick={onAction}>
+      {action}
+    </Button>
+  );
   return (
     <div role={role} className={cn('enter-fade rounded-xl border px-3 py-2 text-sm sm:px-4 sm:py-3', TONES[tone])}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-1 items-start gap-2.5">
-          <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            {lead}
-            {!folded && more ? ` ${more}` : ''}
-          </span>
-        </span>
-        <Button variant="outline" size="sm" className="shrink-0" onClick={onAction}>
-          {action}
-        </Button>
-      </div>
-      {folded && (
+      {folded ? (
         <>
-          <Button
-            type="button"
-            variant="plain"
-            size="auto"
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-            className="-mb-1 mt-0.5 min-h-11 justify-start gap-1 rounded-md pe-2 font-medium underline-offset-2 hover:underline"
-          >
-            Details
-            <ChevronDown aria-hidden="true" className={cn('h-4 w-4 transition-transform duration-[180ms] ease-out motion-reduce:transition-none', open && 'rotate-180')} />
-          </Button>
+          {/* Phone: one sentence on top; "Details" and the action sit on one row under it (they wrap on very narrow screens). */}
+          <div className="flex items-start">{lines}</div>
+          <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <Button
+              type="button"
+              variant="plain"
+              size="auto"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className="min-h-11 justify-start gap-1 rounded-md ps-[26px] pe-2 font-medium underline-offset-2 hover:underline"
+            >
+              Details
+              <ChevronDown aria-hidden="true" className={cn('h-4 w-4 transition-transform duration-[180ms] ease-out motion-reduce:transition-none', open && 'rotate-180')} />
+            </Button>
+            {button}
+          </div>
           <div className={cn('grid transition-[grid-template-rows,opacity] duration-[180ms] ease-out motion-reduce:transition-none', open ? 'grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0')}>
-            <p className="overflow-hidden">{more}</p>
+            <p className="overflow-hidden ps-[26px]">{more}</p>
           </div>
         </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 [&>span]:min-w-[10rem]">
+          {lines}
+          {button}
+        </div>
       )}
     </div>
   );

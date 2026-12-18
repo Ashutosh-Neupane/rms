@@ -367,14 +367,9 @@ const POSOpeningScreen = ({ onSuccess, onError }: POSOpeningScreenProps) => {
           {/* Opening Balance */}
           {context && context.payment_modes.length > 0 && (
             <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">
-                  {t('pos_opening.opening_balance')}
-                </h2>
-                <span className="text-sm font-semibold text-gray-900">
-                  {formatCurrency(totalOpeningBalance)}
-                </span>
-              </div>
+              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">
+                {t('pos_opening.opening_balance')}
+              </h2>
 
               <POSOpeningPaymentTable
                 payments={balances}

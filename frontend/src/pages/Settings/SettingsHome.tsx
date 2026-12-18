@@ -116,7 +116,7 @@ const ADVANCED: SettingLink[] = [
 
 export const SettingsHeader: React.FC<{ title: string; subtitle?: string }> = ({ title, subtitle }) => (
   <div>
-    <Link to="/settings" className="inline-flex min-h-11 items-center gap-1 text-caption text-muted-foreground hover:text-primary-700 sm:mb-2 sm:min-h-0">
+    <Link to="/settings" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary-700 sm:mb-2 sm:min-h-0 [@media(pointer:coarse)]:min-h-11">
       <ArrowLeft className="h-3.5 w-3.5" /> Settings
     </Link>
     <h1 className="text-title text-foreground">{title}</h1>

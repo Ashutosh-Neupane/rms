@@ -50,7 +50,7 @@ function Price({ dish, className }: { dish: Dish; className: string }) {
   const rates = dish.variants?.map((v) => v.rate) ?? []
   return (
     <p className={className}>
-      {rates.length > 1 && <span className="mr-1 text-xs font-normal text-muted-foreground">from</span>}
+      {rates.length > 1 && <span className="mr-1 text-sm font-normal text-muted-foreground">from</span>}
       {formatCurrency(rates.length ? Math.min(...rates) : dish.rate)}
     </p>
   )
@@ -237,7 +237,7 @@ export default function MenuBrowser({ dishes, courses, courseIcons, renderAction
           <h2 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold">
             <CourseIcon name={courseIcons?.[g.course]} courseName={g.course} className="h-5 w-5 text-primary" />
             {g.course}
-            <span className="text-xs font-normal text-muted-foreground">{g.items.length}</span>
+            <span className="text-sm font-normal text-muted-foreground">{g.items.length}</span>
           </h2>
           <ul className="space-y-3">
             {g.items.map((d, i) => (

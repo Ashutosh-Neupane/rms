@@ -38,7 +38,7 @@ export function BranchSection() {
             placeholder="Optional"
             className="w-full"
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Optional, add this now or later.
           </p>
         </div>
@@ -60,7 +60,7 @@ export function BranchSection() {
             placeholder="INV-"
             className="w-full"
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Shown at the start of every bill number, like INV-0001.
           </p>
         </div>
@@ -100,7 +100,7 @@ export function BranchSection() {
             placeholder="AGG-"
             className="w-full"
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             A separate bill number series for delivery app orders.
           </p>
         </div>

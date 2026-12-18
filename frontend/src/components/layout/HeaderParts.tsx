@@ -130,7 +130,7 @@ export const BranchSwitcher: React.FC<BranchSwitcherProps> = ({ activeBranchId, 
       </Button>
       {isBranchDropdownOpen && (
         <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-gray-200 bg-white py-1.5 shadow-lg">
-          <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">Active branch</div>
+          <div className="px-3 py-1.5 text-[13px] font-semibold uppercase tracking-wider text-gray-400">Active branch</div>
           {[{ id: 'all', name: 'All branches' }, ...branches.map((b) => ({ id: b.id, name: b.name }))].map((b) => (
             <Button
               key={b.id}

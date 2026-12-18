@@ -16,7 +16,7 @@ function Line({ label, hint, amount, minus, strong }: { label: string; hint?: st
     <div className={cn('flex items-start justify-between gap-3 px-4 py-3', strong && 'bg-gray-50 font-semibold')}>
       <div className="min-w-0">
         <p className="text-gray-900">{label}</p>
-        {hint && <p className="text-xs font-normal text-gray-500">{hint}</p>}
+        {hint && <p className="text-sm font-normal text-gray-600">{hint}</p>}
       </div>
       <p className="shrink-0 tabular-nums text-gray-900">{minus && amount ? '− ' : ''}{formatCurrency(amount)}</p>
     </div>
@@ -146,7 +146,7 @@ export function ProfitPage() {
                 <li key={e.name} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-gray-900">{e.title}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-sm text-gray-600">
                       {e.expense_date}
                       {e.kind ? ` · ${e.kind}` : ''}
                       {e.journal_entry ? ' · in the books' : ' · not in the books yet'}

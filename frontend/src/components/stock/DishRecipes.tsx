@@ -29,13 +29,13 @@ export function DishRecipes({ branch, dish, version, onEdit }: Props) {
   return (
     <div className="rounded-xl border border-gray-200 p-3">
       <p className="text-sm font-semibold text-gray-700">Recipe</p>
-      <p className="text-xs text-gray-500">Ingredients go down in stock by themselves when the dish is sold.</p>
+      <p className="text-sm text-gray-600">Ingredients go down in stock by themselves when the dish is sold.</p>
       <ul className="mt-2 divide-y divide-gray-100">
         {rows.map((r) => (
           <li key={r.item} className="flex items-center justify-between gap-3 py-2">
             <div className="min-w-0">
               {rows.length > 1 && <p className="truncate font-medium text-gray-900">{r.name}</p>}
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-gray-600">
                 {r.ingredients ? `${r.ingredients} ingredient${r.ingredients > 1 ? 's' : ''}${r.cost === null ? '' : ` · costs ${formatCurrency(r.cost)}`}` : 'No recipe yet'}
               </p>
             </div>

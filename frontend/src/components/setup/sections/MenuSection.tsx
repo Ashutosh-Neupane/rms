@@ -68,7 +68,7 @@ export function MenuSection() {
               >
                 {taxConfig.taxType === 'Inclusive' ? 'Tax Inclusive' : 'Tax Exclusive'}
               </label>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {taxConfig.taxType === 'Inclusive'
                   ? 'the tax amount will be considered as already included in the Print Rate / Print Amount'
                   : 'The tax amount will be calculated separately and added to the Print Rate / Print Amount.'}

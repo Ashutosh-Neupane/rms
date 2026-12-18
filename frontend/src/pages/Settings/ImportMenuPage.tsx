@@ -104,7 +104,7 @@ export const ImportMenuPage: React.FC = () => {
           spreadsheet as CSV. Nothing changes until you check the list below and press Import. A dish that already exists gets its new price instead of a copy.
         </p>
         <div className="flex flex-wrap gap-3">
-          <Input ref={file} id="menu-file" type="file" accept=".csv,text/csv" className="sr-only" disabled={!ready} onChange={(e) => void pick(e)} aria-label="Menu file" />
+          <Input ref={file} id="menu-file" type="file" accept=".csv,text/csv" className="sr-only !h-px !w-px" disabled={!ready} onChange={(e) => void pick(e)} aria-label="Menu file" />
           <Button type="button" onClick={() => file.current?.click()} disabled={busy || !ready} className="gap-2">
             <Upload className="h-4 w-4" /> Choose CSV file
           </Button>
@@ -148,7 +148,7 @@ export const ImportMenuPage: React.FC = () => {
           </div>
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full min-w-[38rem] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+              <thead className="bg-gray-50 text-[13px] font-semibold text-gray-600">
                 <tr>
                   <th className="px-3 py-2">Row</th>
                   <th className="px-3 py-2">Dish</th>

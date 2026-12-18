@@ -165,7 +165,7 @@ export function DataTable<T>({
         <div className="flex justify-end">
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
             type="button"
             onClick={() => downloadCsv(exportFileName, toCsv(columns, rows))}
           >
@@ -203,7 +203,7 @@ export function DataTable<T>({
                       <th
                         key={column.key}
                         className={cn(
-                          "h-10 whitespace-nowrap px-4 align-middle text-[11px] font-semibold uppercase tracking-wider text-muted-foreground",
+                          "h-10 whitespace-nowrap px-4 align-middle text-[13px] font-semibold text-muted-foreground",
                           column.align === "right" ? "text-right" : "text-left"
                         )}
                       >

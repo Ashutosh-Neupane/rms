@@ -136,7 +136,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
         tagline={menuInfo.restaurant?.tagline}
         logo={menuInfo.restaurant?.logo}
         badge={
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-sm font-semibold">
             {isPickup ? (
               <>
                 <ShoppingBag className="h-3.5 w-3.5" /> Pickup order
@@ -168,7 +168,7 @@ function MobileQRLayout({ initialContext }: LayoutProps) {
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Receipt className="h-4 w-4 text-primary" aria-hidden="true" /> Your order
             </h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700 transition-colors duration-200">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-2.5 py-1 text-sm font-medium text-primary-700 transition-colors duration-200">
               <span className="h-1.5 w-1.5 rounded-full bg-primary-500" aria-hidden="true" />
               {order!.billed ? 'Billed' : 'Sent to kitchen'}
             </span>

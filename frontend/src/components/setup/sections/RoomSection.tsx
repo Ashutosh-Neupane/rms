@@ -119,7 +119,7 @@ function RoomRow({ room, canDelete, renameRoom, deleteRoom, previewShrink, setRo
         )}
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         We'll name your tables automatically , you can rename or adjust any of them after.
       </p>
 

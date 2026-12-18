@@ -270,7 +270,7 @@ function ConfigurePageContent() {
       isNextLoading={finishing}
       secondaryAction={
         <div className="flex items-center gap-3">
-          <span className="hidden sm:inline text-xs text-muted-foreground">
+          <span className="hidden sm:inline text-sm text-muted-foreground">
             the data can be changed later
           </span>
 

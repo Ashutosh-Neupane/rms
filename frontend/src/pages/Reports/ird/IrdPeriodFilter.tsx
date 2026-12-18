@@ -16,7 +16,7 @@ export function IrdPeriodFilter({ periods, value, onChange, allowMonth = true }:
   return (
     <div className="flex flex-wrap items-end gap-3 max-sm:flex-col max-sm:items-stretch">
       <label className="block w-36 max-sm:w-full">
-        <span className="mb-1 block text-caption text-muted-foreground">Fiscal year (BS)</span>
+        <span className="mb-1 block text-sm text-muted-foreground">Fiscal year (BS)</span>
         <Select
           size="sm"
           value={String(value.fiscalYear)}
@@ -30,7 +30,7 @@ export function IrdPeriodFilter({ periods, value, onChange, allowMonth = true }:
         </Select>
       </label>
       <label className="block w-44 max-sm:w-full">
-        <span className="mb-1 block text-caption text-muted-foreground">Month</span>
+        <span className="mb-1 block text-sm text-muted-foreground">Month</span>
         <Select
           size="sm"
           value={String(value.month)}
@@ -49,7 +49,7 @@ export function IrdPeriodFilter({ periods, value, onChange, allowMonth = true }:
       {value.month === 'custom' && (
         <>
           <label className="block">
-            <span className="mb-1 block text-caption text-muted-foreground">From (AD)</span>
+            <span className="mb-1 block text-sm text-muted-foreground">From (AD)</span>
             <Input
               type="date"
               size="sm"
@@ -58,7 +58,7 @@ export function IrdPeriodFilter({ periods, value, onChange, allowMonth = true }:
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-caption text-muted-foreground">To (AD)</span>
+            <span className="mb-1 block text-sm text-muted-foreground">To (AD)</span>
             <Input
               type="date"
               size="sm"

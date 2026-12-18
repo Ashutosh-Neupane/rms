@@ -40,7 +40,7 @@ export const BranchDetailView: React.FC<BranchDetailViewProps> = ({ selectedBran
         <div aria-hidden="true" className="h-5 w-px shrink-0 bg-gray-200" />
         <div className="min-w-0">
           <h1 className="truncate text-lg font-bold text-gray-900">Branch: {selectedBranch.branch_name || selectedBranch.name}</h1>
-          <p className="truncate text-xs text-gray-500">
+          <p className="truncate text-sm text-gray-600">
             Address: {branchForm.address || 'Not specified'}
           </p>
         </div>

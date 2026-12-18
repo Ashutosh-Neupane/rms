@@ -90,7 +90,7 @@ export const TableList: React.FC<ViewProps> = ({ tables, onEdit }) => (
       ))}
     </ul>
     <table className="hidden w-full text-left text-body text-gray-600 sm:table">
-      <thead className="border-b border-border bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <thead className="border-b border-border bg-gray-50 text-[13px] font-semibold text-gray-600">
         <tr>
           <th className="px-5 py-3">Table Name</th>
           <th className="px-5 py-3">Room</th>

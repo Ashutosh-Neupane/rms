@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, Printer, X, Percent, Coins, QrCode, Gift, NotebookPen, Ticket } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Printer, X, Percent, Coins, QrCode, Gift, NotebookPen, Ticket } from 'lucide-react';
 import { usePOSStore } from '../store/pos-store';
 import { formatCurrency, call, parseFrappeError } from '@trevo/core';
-import { Button, Input, Dialog, DialogContent, SegmentedControl, Switch, showToast } from '@trevo/ui';
+import { Button, Input, Dialog, cn, DialogContent, SegmentedControl, Switch, showToast } from '@trevo/ui';
 import { DEFAULT_PAYMENT_MODE } from '../data/order-types';
 import { t } from '../i18n';
 import { printOrder } from '../lib/print';
@@ -68,6 +68,8 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
   
   // A discount the cashier types here is a percentage or a flat amount (Rs). What was applied is kept
   // as typed, so the server gets the same number the cashier saw.
+  // On a phone the bill lines are folded away so the payment inputs stay in view; the total never hides.
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [discountMode, setDiscountMode] = useState<DiscountMode>('percent');
   const [discountValue, setDiscountValue] = useState<string>('');
   const [discountError, setDiscountError] = useState<string | null>(null);
@@ -671,7 +673,7 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
         </div>
 
         {/* Right Column - Order Summary and Pay Button */}
-        <div className="md:w-1/2 p-6 overflow-y-auto">
+        <div className="overflow-y-auto border-t border-gray-200 p-4 max-md:shrink-0 max-md:px-6 md:w-1/2 md:border-t-0 md:p-6">
           {/* Error Message */}
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -680,17 +682,17 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
           )}
 
           {/* Order Summary */}
-          <div className="space-y-3 mb-6">
-            <h3 className="text-lg font-semibold">{t('payment.order_summary')}</h3>
+          <div className="mb-3 space-y-3 md:mb-6">
+            <h3 className="text-lg font-semibold max-md:sr-only">{t('payment.order_summary')}</h3>
             {tableLabel && (
-              <div className="flex justify-between text-sm">
+              <div className={cn('flex justify-between text-sm', !detailsOpen && 'max-md:hidden')}>
                 <span className="text-gray-600">{t('tables.table_name')}</span>
                 <span className="font-medium">{tableLabel}</span>
               </div>
             )}
             <div className="space-y-2 text-sm">
               {/* Subtotal (Grand Total) */}
-              <div className="flex justify-between">
+              <div className={cn('flex justify-between', !detailsOpen && 'max-md:hidden')}>
                 <span className="text-gray-600">{t('payment.subtotal')}</span>
                 <span>{formatCurrency(subtotal)}</span>
               </div>
@@ -703,15 +705,28 @@ const PaymentDialog: React.FC<PaymentDialogProps> = ({
               )}
               {/* Adjustment (if any) */}
               {showFinalAdjustment && (
-                <div className="flex justify-between text-blue-600">
+                <div className={cn('flex justify-between text-blue-600', !detailsOpen && 'max-md:hidden')}>
                   <span>{t('payment.adjustment')}</span>
                   <span>{roundedFinalAdjustment > 0 ? '+' : ''}{formatCurrency(roundedFinalAdjustment)}</span>
                 </div>
               )}
               {/* Final Total (Rounded) */}
               <div className="border-t pt-2">
-                <div className="flex justify-between font-semibold text-lg">
-                  <span>{t('payment.total')}</span>
+                <div className="flex items-center justify-between text-lg font-semibold">
+                  <span className="flex items-center gap-1">
+                    {t('payment.total')}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setDetailsOpen((o) => !o)}
+                      aria-expanded={detailsOpen}
+                      aria-label={detailsOpen ? 'Hide bill details' : 'Show bill details'}
+                      className="-my-1 text-gray-500 md:hidden"
+                    >
+                      <ChevronDown className={cn('h-5 w-5 transition-transform duration-200 ease-out', detailsOpen && 'rotate-180')} aria-hidden="true" />
+                    </Button>
+                  </span>
                   <span>{formatCurrency(finalTotal)}</span>
                 </div>
               </div>

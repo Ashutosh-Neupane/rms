@@ -17,7 +17,7 @@ export interface ProfileTabProps {
 export const DetailsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfileForm' | 'options' | 'isEditMode'>> = ({ form, setProfileForm, options, isEditMode }) => (
   <div className="space-y-6">
     <div>
-      <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
+      <h4 className="font-bold text-gray-700 text-[13px] uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
         General Settings
       </h4>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -65,7 +65,7 @@ export const DetailsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfileForm
     </div>
 
     <div>
-      <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
+      <h4 className="font-bold text-gray-700 text-[13px] uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
         Create Sales Invoice
       </h4>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3" role="radiogroup" aria-label="Create Sales Invoice">
@@ -97,7 +97,7 @@ export const DetailsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfileForm
     </div>
 
     <div>
-      <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
+      <h4 className="font-bold text-gray-700 text-[13px] uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
         Feature Toggles
       </h4>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -126,7 +126,7 @@ export const DetailsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfileForm
     </div>
 
     <div>
-      <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
+      <h4 className="font-bold text-gray-700 text-[13px] uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
         Numeric Settings
       </h4>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -169,7 +169,7 @@ export const PrintSettingsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfi
       onChange={(field, value) => setProfileForm((p) => ({ ...p, [field]: value }))}
     />
     <div>
-      <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
+      <h4 className="font-bold text-gray-700 text-[13px] uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
         Printer & QZ Configuration
       </h4>
       <div className="space-y-4">
@@ -197,7 +197,7 @@ export const UsersPaymentsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfi
   <div className="space-y-6">
     {/* Staff who can use this counter */}
     <div>
-      <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
+      <h4 className="font-bold text-gray-700 text-[13px] uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
         Staff who can use this counter
       </h4>
       <div className="space-y-2 mb-3">
@@ -259,7 +259,7 @@ export const UsersPaymentsTab: React.FC<Pick<ProfileTabProps, 'form' | 'setProfi
 
     {/* Mode of Payment */}
     <div>
-      <h4 className="font-bold text-gray-700 text-xs uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
+      <h4 className="font-bold text-gray-700 text-[13px] uppercase tracking-wider mb-3 pb-2 border-b border-gray-100">
         Mode of Payment
       </h4>
       <div className="space-y-2 mb-3">

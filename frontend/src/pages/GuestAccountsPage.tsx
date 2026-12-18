@@ -61,7 +61,7 @@ function Collect({ branch, guest, onClose, onDone }: { branch: string; guest: Gu
             ))}
           </Select>
         </Field>
-        <p className="text-xs text-gray-500">Saved as an ERPNext Payment Entry against the guest's oldest bills.</p>
+        <p className="text-sm text-gray-600">Saved as an ERPNext Payment Entry against the guest's oldest bills.</p>
       </div>
     </SideDrawer>
   );

@@ -26,7 +26,7 @@ function Item({ entry, active, collapsed, to }: { entry: NavEntry; active: boole
   return (
     <Link to={to ?? entry.path} title={collapsed ? entry.label : undefined} className={itemClass(active, collapsed)} aria-current={active ? 'page' : undefined}>
       <Icon className={cn('h-[18px] w-[18px] shrink-0', active ? 'text-primary-700' : 'text-gray-400 group-hover:text-gray-600')} />
-      {!collapsed && <span className="truncate">{entry.label}</span>}
+      {!collapsed && <span className="min-w-0 leading-snug">{entry.label}</span>}
     </Link>
   );
 }
@@ -42,7 +42,7 @@ const ReportsPanel: React.FC<RailProps> = ({ collapsed }) => {
       <div className="space-y-4">
         {groups.map(([group, reports]) => (
           <div key={group}>
-            {!collapsed && <h3 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{group}</h3>}
+            {!collapsed && <h3 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">{group}</h3>}
             <div className={cn('space-y-0.5', collapsed && 'flex flex-col items-center')}>
               {reports.map((r) => (
                 <NavLink
@@ -54,7 +54,7 @@ const ReportsPanel: React.FC<RailProps> = ({ collapsed }) => {
                   {({ isActive }) => (
                     <>
                       <r.icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-primary-700' : 'text-gray-400 group-hover:text-gray-600')} />
-                      {!collapsed && <span className="truncate">{r.label}</span>}
+                      {!collapsed && <span className="min-w-0 leading-snug">{r.label}</span>}
                     </>
                   )}
                 </NavLink>
@@ -81,7 +81,7 @@ const MainPanel: React.FC<RailProps & { isManager: boolean }> = ({ collapsed, is
           if (!items.length) return null;
           return (
             <div key={g.label}>
-              {!collapsed && <h3 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{g.label}</h3>}
+              {!collapsed && <h3 className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">{g.label}</h3>}
               <div className={cn('space-y-0.5', collapsed && 'flex flex-col items-center')}>
                 {items.map((i) => (
                   <Item key={i.path} entry={i} active={isActive(i)} collapsed={collapsed} />

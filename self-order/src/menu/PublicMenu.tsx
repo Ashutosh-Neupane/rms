@@ -60,7 +60,7 @@ export default function PublicMenu() {
         address={data.address}
         badge={
           TABLE ? (
-            <span className="inline-flex rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">Table {TABLE}</span>
+            <span className="inline-flex rounded-full bg-white/20 px-2.5 py-0.5 text-sm font-semibold">Table {TABLE}</span>
           ) : undefined
         }
       />

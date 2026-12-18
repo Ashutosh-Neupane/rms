@@ -28,7 +28,7 @@ export const CourseForm: React.FC<CourseFormProps> = ({ name, onName, icon, onIc
     <div>
       <span className="block font-semibold text-gray-700 mb-1.5">Icon</span>
       <CourseIconPicker value={icon} onChange={onIcon} courseName={name} />
-      <p className="mt-1.5 text-xs text-gray-500">Shown on the POS and the QR menu.</p>
+      <p className="mt-1.5 text-sm text-gray-600">Shown on the POS and the QR menu.</p>
     </div>
 
     <div className="pt-6 flex justify-end gap-3 border-t mt-8 border-gray-100">

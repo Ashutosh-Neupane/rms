@@ -119,7 +119,7 @@ export function ReportsHome() {
 
       {!q && pinned.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+          <h2 className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
             <Pin className="h-3.5 w-3.5" /> Pinned
           </h2>
           <div className="enter-list grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -133,7 +133,7 @@ export function ReportsHome() {
       <div className="space-y-8">
         {groups.map(([group, reports]) => (
           <section key={group}>
-            <h2 className="mb-3 text-caption font-semibold uppercase tracking-wider text-muted-foreground">{group}</h2>
+            <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">{group}</h2>
             <div className="enter-list grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {reports.map((r) => (
                 <ReportCard key={r.id} report={r} pinned={pinnedIdSet.has(r.id)} onPin={() => toggle(r.id)} />

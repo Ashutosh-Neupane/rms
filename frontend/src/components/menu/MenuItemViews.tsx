@@ -110,9 +110,9 @@ export const MenuItemGrid: React.FC<ViewProps> = ({ items, courses, imageOf, onE
             <VariantBadge count={item.variant_count} />
           </span>
           <span className="mt-1 flex h-5 items-center gap-1.5">
-            <span className="truncate text-xs text-gray-500">{item.course || ' '}</span>
-            {item.special_dish ? <span className="shrink-0 rounded-full bg-amber-50 px-1.5 text-[11px] font-medium text-amber-800">Special</span> : null}
-            {item.disabled ? <span className="shrink-0 rounded-full bg-red-50 px-1.5 text-[11px] font-medium text-red-700">Off</span> : null}
+            <span className="truncate text-sm text-gray-600">{item.course || ' '}</span>
+            {item.special_dish ? <span className="shrink-0 rounded-full bg-amber-50 px-2 text-xs font-medium text-amber-800">Special</span> : null}
+            {item.disabled ? <span className="shrink-0 rounded-full bg-red-50 px-2 text-xs font-medium text-red-700">Off</span> : null}
           </span>
           <span className="mt-auto pt-2 text-sm font-semibold tabular-nums text-gray-900">{formatCurrency(item.rate || 0)}</span>
         </span>
@@ -125,7 +125,7 @@ export const MenuItemGrid: React.FC<ViewProps> = ({ items, courses, imageOf, onE
 export const MenuItemTable: React.FC<ViewProps> = ({ items, courses, imageOf, onEdit }) => (
   <div className="overflow-hidden overflow-x-auto rounded-xl border border-gray-100 bg-white shadow-sm">
     <table className="responsive-table compact-rows w-full text-left text-sm text-gray-600 sm:min-w-[600px]">
-      <thead className="border-b border-gray-100 bg-gray-50/80 text-xs font-bold uppercase tracking-wider text-gray-500">
+      <thead className="border-b border-gray-100 bg-gray-50/80 text-[13px] font-semibold text-gray-600">
         <tr>
           <th className="px-6 py-4">Item Name</th>
           <th className="px-6 py-4">Course</th>
@@ -216,7 +216,7 @@ export const CourseList: React.FC<{
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-gray-900">{c.name}</p>
-              <p className="text-xs text-gray-500">{items.filter((i) => i.course === c.name).length} dishes</p>
+              <p className="text-sm text-gray-600">{items.filter((i) => i.course === c.name).length} dishes</p>
             </div>
             <Button
               type="button"

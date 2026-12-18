@@ -46,7 +46,7 @@ export const RoomList: React.FC<{ rooms: TrevoRoomRecord[]; isMultiBranch: boole
       ))}
     </ul>
     <table className="hidden w-full text-left text-body text-gray-600 sm:table">
-      <thead className="border-b border-border bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+      <thead className="border-b border-border bg-gray-50 text-[13px] font-semibold text-gray-600">
         <tr>
           <th className="px-5 py-3">Room Name</th>
           <th className="px-5 py-3">Room Type</th>

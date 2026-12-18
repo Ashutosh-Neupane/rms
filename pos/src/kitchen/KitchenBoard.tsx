@@ -513,19 +513,19 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
           title="Switch kitchen"
           className="-ms-1 flex h-11 min-w-0 items-center gap-1.5 rounded-lg px-1.5 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35"
         >
-          <h1 className="truncate text-heading text-gray-900 sm:text-title">{title}</h1>
+          <h1 className="truncate text-heading text-gray-900 sm:text-title" title={production}>{title}</h1>
           <ChevronsUpDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden />
         </Link>
       ) : (
-        <h1 className="min-w-0 truncate text-heading text-gray-900 sm:text-title">{title}</h1>
+        <h1 className="min-w-0 truncate text-heading text-gray-900 sm:text-title" title={production}>{title}</h1>
       )}
       {lateCount > 0 && (
-        <Badge variant="danger" size="lg" className="shrink-0 md:hidden">
+        <Badge variant="danger" size="lg" className="shrink-0 lg:hidden">
           {lateCount} late
         </Badge>
       )}
 
-      <dl className="ms-3 hidden shrink-0 items-center gap-5 border-s border-gray-200 ps-4 md:flex" aria-label="Kitchen stats">
+      <dl className="ms-3 hidden shrink-0 items-center gap-5 border-s border-gray-200 ps-4 lg:flex" aria-label="Kitchen stats">
         <Stat label="Open" value={String(kots.length)} />
         <Stat label="Late" value={String(lateCount)} tone={lateCount > 0 ? 'text-red-600' : undefined} />
         <Stat label="Avg time" value={avgMins === null ? '—' : `${avgMins} min`} />
@@ -592,15 +592,15 @@ export default function KitchenBoard({ unit: unitProp, canSwitch = true }: { uni
       <nav aria-label="Filters" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <SegmentedControl
           size="sm"
-          className="self-start sm:shrink-0"
-          itemClassName="px-3 sm:px-4"
+          className="w-full flex-wrap overflow-visible sm:w-auto sm:shrink-0 sm:flex-nowrap"
+          itemClassName="flex-1 px-3 sm:flex-none sm:px-4"
           aria-label="Show tickets"
           value={filter}
           onValueChange={setFilter}
           options={filterOptions}
         />
         {courses.length > 0 && (
-          <ScrollFade className="min-w-0 items-center gap-2 sm:flex-1 sm:border-s sm:border-gray-200 sm:ps-3">
+          <ScrollFade className="min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-nowrap sm:border-s sm:border-gray-200 sm:ps-3">
             {courses.map((c) => (
               <Button
                 size="sm"

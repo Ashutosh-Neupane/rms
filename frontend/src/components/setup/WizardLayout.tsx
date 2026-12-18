@@ -73,7 +73,7 @@ export function WizardLayout({
         </div>
       </footer>
 
-      <div className="py-3 text-center text-xs text-muted-foreground">Trevo Restaurant · {version}</div>
+      <div className="py-3 text-center text-sm text-muted-foreground">Trevo Restaurant · {version}</div>
     </div>
   );
 }

@@ -188,6 +188,12 @@
   ::selection { background: hsl(var(--primary-200)); color: hsl(var(--foreground)); }
   button, [role='button'] { -webkit-user-select: none; user-select: none; }
   :focus-visible { outline: none; }
+  /* Links and disclosure rows with no ring of their own still show where the keyboard is. */
+  a:focus-visible:not([class*='focus-visible:ring']), summary:focus-visible:not([class*='focus-visible:ring']) {
+    outline: 2px solid hsl(var(--primary) / 0.6);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
 
   /* Thin, quiet scrollbars (touch devices keep their native overlay ones). */
   @media (hover: hover) and (pointer: fine) {
