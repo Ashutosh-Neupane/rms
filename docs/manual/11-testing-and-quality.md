@@ -109,7 +109,7 @@ busy night. Do `docs/GO_LIVE_CHECKLIST.md` for these, **with cash only on the fi
 ## 11.7 Last full result (17 Dec 2026, a clean copy of the real site)
 
 - Python: all 18 modules `OK` (counter items 16, multi-branch 9, pnl 11, stock 11, offers 47, Fonepay 41, ...).
-- Browser: 80 of 80 passed, including three cafes with no kitchen (`zz-cafe-branches.spec.ts`, 8 steps) and the day close.
+- Browser: 84 of 84 passed, including three cafes and a fourth with its own PAN (`zz-cafe-branches.spec.ts`, 12 steps) and the day close.
 - Random clicks, 90 s each as manager, waiter, cashier and kitchen: 0 problems.
 - Known rare event: a payment can meet the background job that posts the previous bill and the database rolls the payment back whole
   (error 1213, deadlock). Pressing Pay again works; nothing is half saved.
