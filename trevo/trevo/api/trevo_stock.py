@@ -45,6 +45,54 @@ MAX_DEPTH = 6
 # ------------------------------------------------------------------ helpers
 
 
+def _places():
+	"""Decimals the site keeps for quantities (System Settings > Float Precision). Stock never holds more."""
+	return cint(frappe.db.get_default("float_precision")) or cint(frappe.db.get_single_value("System Settings", "float_precision")) or 3
+
+
+class _stock_lock:
+	"""One stock posting at a time per stock room. ERPNext updates the shelf figure (Bin) from what it read,
+	so two bills posting the same ingredient at once could leave the Bin one bill behind the ledger.
+	Holds a database lock, commits before letting go, so the next posting starts from the saved figure."""
+
+	def __init__(self, warehouse):
+		self.name = f"trevo_stock::{frappe.local.site}::{warehouse}"[:60]
+
+	def __enter__(self):
+		got = frappe.db.sql("SELECT GET_LOCK(%s, 30)", self.name)[0][0]
+		if not got:
+			frappe.throw(_("Stock is busy with another update. Try again in a moment."))
+		# Start a fresh view of the database now that we hold the lock: what the other posting saved while we
+		# waited must be visible (a transaction keeps seeing the data as it was when it began).
+		frappe.db.commit()
+		return self
+
+	def __exit__(self, exc_type, exc, tb):
+		try:
+			if exc_type is None:
+				frappe.db.commit()
+		finally:
+			frappe.db.sql("SELECT RELEASE_LOCK(%s)", self.name)
+
+
+def _one_at_a_time(fn):
+	"""Decorator for a screen action that moves stock: runs under the stock room's lock (see _stock_lock).
+	Put it under @frappe.whitelist(). The action must take `branch` like the other stock actions."""
+	import functools
+	import inspect
+
+	signature = inspect.signature(fn)
+
+	@functools.wraps(fn)
+	def wrapper(*args, **kwargs):
+		bound = signature.bind_partial(*args, **kwargs)
+		warehouse = _counter(bound.arguments.get("branch")).warehouse
+		with _stock_lock(warehouse):
+			return fn(*bound.args, **bound.kwargs)
+
+	return wrapper
+
+
 def _check_manager():
 	if frappe.session.user != "Administrator" and not (MANAGER_ROLES & set(frappe.get_roles())):
 		frappe.throw(_("Only managers can change stock and recipes."), frappe.PermissionError)
@@ -542,6 +590,7 @@ def _supplier(name):
 
 
 @frappe.whitelist(methods=["POST"])
+@_one_at_a_time
 def add_purchase(lines, supplier=None, bill_no=None, paid=1, with_vat=0, branch=None):
 	"""Stock bought. lines = [{item, qty, price}] in buying units (kg, litre, piece), price before VAT."""
 	# The unchecked version: ERPNext's whitelisted one refuses a manager who has no Accounts role.
@@ -575,11 +624,19 @@ def add_purchase(lines, supplier=None, bill_no=None, paid=1, with_vat=0, branch=
 			frappe.throw(_("{0} is listed twice.").format(item.item_name))
 		seen.add(item.name)
 		_stock_uom, buy_uom, factor = UNITS[UNIT_OF[item.stock_uom]]
+		bought_qty = _positive(row.get("qty"), _("Enter how much {0} you bought.").format(item.item_name))
+		if flt(bought_qty, _places()) != flt(bought_qty, 9):
+			# ERPNext would round it quietly (0.333 kg saved as 0.33 kg), and the shelf would be wrong.
+			frappe.throw(
+				_("{0}: this site keeps {1} decimals, so {2} {3} cannot be saved exactly. Type {4}.").format(
+					item.item_name, _places(), bought_qty, buy_uom, flt(bought_qty, _places())
+				)
+			)
 		doc.append(
 			"items",
 			{
 				"item_code": item.name,
-				"qty": _positive(row.get("qty"), _("Enter how much {0} you bought.").format(item.item_name)),
+				"qty": bought_qty,
 				"uom": buy_uom,
 				"conversion_factor": factor,
 				"rate": _positive(row.get("price"), _("Enter the price of {0}.").format(item.item_name)),
@@ -622,6 +679,7 @@ def add_purchase(lines, supplier=None, bill_no=None, paid=1, with_vat=0, branch=
 
 
 @frappe.whitelist(methods=["POST"])
+@_one_at_a_time
 def remove_stock(item, qty, reason, note=None, branch=None):
 	"""Wasted, eaten by staff, or used for something else. qty in stock units."""
 	counter = _counter(branch)
@@ -633,6 +691,7 @@ def remove_stock(item, qty, reason, note=None, branch=None):
 
 
 @frappe.whitelist(methods=["POST"])
+@_one_at_a_time
 def count_stock(counts, branch=None):
 	"""Set stock to what is really on the shelf. counts = [{item, qty in stock units}]."""
 	counter = _counter(branch)
@@ -642,13 +701,13 @@ def count_stock(counts, branch=None):
 	more, less = [], []
 	for row in frappe.parse_json(counts) or []:
 		item = _bought(row.get("item"))
-		counted = flt(row.get("qty"), 2)
+		counted = flt(row.get("qty"), _places())
 		if counted < 0:
 			frappe.throw(_("{0} cannot be below zero.").format(item.item_name))
 		on_hand = frappe.db.get_value(
 			"Bin", {"item_code": item.name, "warehouse": counter.warehouse}, "actual_qty", for_update=True
 		)
-		diff = flt(counted - flt(on_hand), 2)
+		diff = flt(counted - flt(on_hand), _places())
 		if diff:
 			(more if diff > 0 else less).append((item.name, abs(diff)))
 	if more:
@@ -701,7 +760,8 @@ def on_pos_invoice_submit(doc, method=None):
 def use_ingredients(pos_invoice):
 	"""Take the ingredients of one paid bill out of stock, once. Retried hourly if it fails."""
 	try:
-		_use_ingredients(pos_invoice)
+		with _stock_lock(_warehouse_of(pos_invoice)):
+			_use_ingredients(pos_invoice)
 		frappe.db.commit()
 		return True
 	except Exception:
@@ -709,6 +769,11 @@ def use_ingredients(pos_invoice):
 		frappe.log_error(title=f"Trevo: stock not reduced for {pos_invoice}", message=frappe.get_traceback())
 		frappe.db.commit()
 		return False
+
+
+def _warehouse_of(pos_invoice):
+	profile = frappe.db.get_value("POS Invoice", pos_invoice, "pos_profile")
+	return (frappe.db.get_value("POS Profile", profile, "warehouse") if profile else None) or "none"
 
 
 def _use_ingredients(pos_invoice):
@@ -738,7 +803,8 @@ def _use_ingredients(pos_invoice):
 def receive_returned(pos_invoice):
 	"""Put the bought items of one refund back into the branch stock, once."""
 	try:
-		_receive_returned(pos_invoice)
+		with _stock_lock(_warehouse_of(pos_invoice)):
+			_receive_returned(pos_invoice)
 		frappe.db.commit()
 		return True
 	except Exception:
@@ -824,7 +890,7 @@ def _ingredients_of(sold):
 		if combo:
 			for part in frappe.get_all("Product Bundle Item", filters={"parent": combo}, fields=["item_code", "qty"]):
 				_explode(part.item_code, qty * flt(part.qty), recipes, bought, used)
-	return {i: flt(q, 2) for i, q in used.items() if flt(q, 2) > 0}
+	return {i: flt(q, _places()) for i, q in used.items() if flt(q, _places()) > 0}
 
 
 def on_pos_invoice_cancel(doc, method=None):
@@ -902,6 +968,7 @@ def get_movements(item, branch=None):
 
 
 @frappe.whitelist(methods=["POST"])
+@_one_at_a_time
 def undo_movement(voucher, branch=None):
 	"""Cancel a purchase, count or waste entry made by mistake."""
 	counter = _counter(branch)

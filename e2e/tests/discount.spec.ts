@@ -132,7 +132,7 @@ async function expectStored(api: APIRequestContext, inv: string, want: { discoun
 }
 
 test.describe.serial('a discount at payment: percent or amount', () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000); // several bills and screens in one test
   let api: APIRequestContext;
   let page: Page;
   let profile: Profile;

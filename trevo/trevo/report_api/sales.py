@@ -4,6 +4,7 @@ from trevo.trevo.api.trevo_setup import branch_scoped
 from trevo.trevo.report_api.utils import (
 	date_list_cte,
 	get_business_day_condition,
+	current_business_date,
 	get_business_day_range_condition,
 	report_settings_join,
 	require_manager,
@@ -28,7 +29,7 @@ def get_today_sales(branch=None, date=None):
 	"""
 	require_manager()
 
-	target_date = frappe.utils.getdate(date) if date else frappe.utils.today()
+	target_date = frappe.utils.getdate(date) if date else current_business_date(branch)
 
 	if branch:
 		condition = get_business_day_condition(date_expr="%(target_date)s")
@@ -44,7 +45,7 @@ def get_today_sales(branch=None, date=None):
 	row = frappe.db.sql(
 		f"""
 		SELECT
-			COUNT(b.`name`) AS total_invoices,
+			COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS total_invoices,
 			ROUND(SUM(b.`net_total`), 2) AS item_total,
 			ROUND(SUM(b.`total_taxes_and_charges`), 2) AS total_taxes_and_charges,
 			ROUND(SUM(b.`grand_total`), 2) AS grand_total,
@@ -58,7 +59,6 @@ def get_today_sales(branch=None, date=None):
 		WHERE
 			{branch_filter}
 			b.`docstatus` = 1
-			AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 			AND {condition}
 		""",
 		params,
@@ -108,18 +108,18 @@ def get_daywise_sales(start_date, end_date, branch=None):
 		condition = get_business_day_condition(date_expr="date_list.`date`")
 		join = report_settings_join()
 		params = {"branch": branch, "start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`branch` = %(branch)s AND b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`branch` = %(branch)s AND b.`docstatus` = 1"
 	else:
 		condition = "b.`posting_date` = date_list.`date`"
 		join = ""
 		params = {"start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`docstatus` = 1"
 
 	rows = frappe.db.sql(
 		f"""
 		SELECT
 			date_list.`date` AS date,
-			COUNT(b.`name`) AS total_invoices,
+			COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS total_invoices,
 			ROUND(SUM(b.`net_total`), 2) AS item_total,
 			ROUND(SUM(b.`total_taxes_and_charges`), 2) AS total_taxes,
 			ROUND(SUM(b.`grand_total`), 2) AS grand_total,
@@ -202,7 +202,6 @@ def get_daywise_invoices(start_date, end_date, branch=None, page=1, page_size=50
 	base_where = f"""
 		{branch_filter}
 		b.`docstatus` = 1
-		AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 		AND {condition}
 	"""
 
@@ -301,12 +300,12 @@ def get_month_wise_sales(branch=None, months_back=6):
 		condition = get_business_day_condition(date_expr="date_list.`date`")
 		join = report_settings_join()
 		params = {"branch": branch, "start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`branch` = %(branch)s AND b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`branch` = %(branch)s AND b.`docstatus` = 1"
 	else:
 		condition = "b.`posting_date` = date_list.`date`"
 		join = ""
 		params = {"start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`docstatus` = 1"
 
 	rows = frappe.db.sql(
 		f"""
@@ -385,23 +384,36 @@ def get_time_wise_sales(branch=None, date=None, bucket_size_hours=2):
 	if bucket_size_hours not in (1, 2, 4):
 		frappe.throw("bucket_size_hours must be 1, 2, or 4.")
 
-	target_date = frappe.utils.getdate(date) if date else frappe.utils.today()
+	target_date = frappe.utils.getdate(date) if date else current_business_date(branch)
 	num_buckets = 24 // bucket_size_hours
 
 	params = {"target_date": target_date}
 	branch_filter = ""
+	# A branch that stays open past midnight has a business day that runs from `offset`:00 to `offset`:00 the
+	# next morning (same rule as Today's Sales), so its late-night bills are in the evening they belong to.
+	offset = 0
 	if branch:
 		params["branch"] = branch
 		branch_filter = "AND `branch` = %(branch)s"
+		from trevo.trevo.api.trevo_business_day import day_end_hour
+
+		offset = day_end_hour(branch)
+	if offset:
+		day_filter = (
+			"TIMESTAMP(`posting_date`, `posting_time`) >= TIMESTAMP(%(target_date)s, MAKETIME(%(offset)s, 0, 0)) "
+			"AND TIMESTAMP(`posting_date`, `posting_time`) < TIMESTAMP(DATE_ADD(%(target_date)s, INTERVAL 1 DAY), MAKETIME(%(offset)s, 0, 0))"
+		)
+		params["offset"] = offset
+	else:
+		day_filter = "`posting_date` = %(target_date)s"
 
 	rows = frappe.db.sql(
 		f"""
-		SELECT `posting_time` AS posting_time, `grand_total` AS grand_total
+		SELECT `posting_time` AS posting_time, `grand_total` AS grand_total, `is_return` AS is_return
 		FROM `tabPOS Invoice`
-		WHERE `posting_date` = %(target_date)s
+		WHERE {day_filter}
 			{branch_filter}
 			AND `docstatus` = 1
-			AND `status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 		""",
 		params,
 		as_dict=True,
@@ -414,16 +426,17 @@ def get_time_wise_sales(branch=None, date=None, bucket_size_hours=2):
 		hour = int(posting_time.total_seconds() // 3600) if hasattr(posting_time, "total_seconds") else int(
 			str(posting_time).split(":")[0]
 		)
-		bucket_index = min(hour // bucket_size_hours, num_buckets - 1)
+		bucket_index = min(((hour - offset) % 24) // bucket_size_hours, num_buckets - 1)
 		buckets[bucket_index]["sales"] += float(r["grand_total"] or 0)
-		buckets[bucket_index]["bills"] += 1
+		if not r["is_return"]:  # a refund is money back, not another bill
+			buckets[bucket_index]["bills"] += 1
 
 	total_sales = round(sum(b["sales"] for b in buckets), 2)
 	total_bills = sum(b["bills"] for b in buckets)
 
 	intervals = []
 	for i, b in enumerate(buckets):
-		start_hour = i * bucket_size_hours
+		start_hour = (offset + i * bucket_size_hours) % 24
 		end_hour = start_hour + bucket_size_hours
 		sales = round(b["sales"], 2)
 		intervals.append(
@@ -478,19 +491,19 @@ def get_service_wise_sales(start_date, end_date, branch=None):
 		condition = get_business_day_condition(date_expr="date_list.`date`")
 		join = report_settings_join()
 		params = {"branch": branch, "start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`branch` = %(branch)s AND b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`branch` = %(branch)s AND b.`docstatus` = 1"
 	else:
 		condition = "b.`posting_date` = date_list.`date`"
 		join = ""
 		params = {"start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`docstatus` = 1"
 
 	rows = frappe.db.sql(
 		f"""
 		SELECT
 			b.`order_type` AS order_type,
 			ROUND(SUM(b.`grand_total`), 2) AS revenue,
-			COUNT(b.`name`) AS order_count
+			COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS order_count
 		FROM {date_list}
 		LEFT JOIN `tabPOS Invoice` b ON ({invoice_join})
 		{join}
@@ -656,18 +669,18 @@ def get_average_bill_value(start_date, end_date, branch=None):
 		condition = get_business_day_condition(date_expr="date_list.`date`")
 		join = report_settings_join()
 		params = {"branch": branch, "start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`branch` = %(branch)s AND b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`branch` = %(branch)s AND b.`docstatus` = 1"
 	else:
 		condition = "b.`posting_date` = date_list.`date`"
 		join = ""
 		params = {"start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`docstatus` = 1"
 
 	rows = frappe.db.sql(
 		f"""
 		SELECT
 			date_list.`date` AS date,
-			COUNT(b.`name`) AS bill_count,
+			COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS bill_count,
 			ROUND(SUM(b.`grand_total`), 2) AS total_sales
 		FROM {date_list}
 		LEFT JOIN `tabPOS Invoice` b ON ({invoice_join})

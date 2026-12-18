@@ -2,6 +2,7 @@ import frappe
 from trevo.trevo.api.trevo_setup import branch_scoped
 
 from trevo.trevo.report_api.utils import (
+	named_guest,
 	date_list_cte,
 	get_business_day_condition,
 	get_business_day_range_condition,
@@ -79,7 +80,6 @@ def get_customer_data(customer, start_date, end_date, branch=None, page=1, page_
 		{branch_filter}
 		b.`customer_name` = %(customer)s
 		AND b.`docstatus` = 1
-		AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 		AND {condition}
 	"""
 
@@ -97,7 +97,7 @@ def get_customer_data(customer, start_date, end_date, branch=None, page=1, page_
 	summary_row = frappe.db.sql(
 		f"""
 		SELECT
-			COUNT(*) AS visit_count,
+			COUNT(CASE WHEN b.`is_return` = 0 THEN 1 END) AS visit_count,
 			ROUND(SUM(b.`grand_total`), 2) AS total_spend,
 			MAX(b.`posting_date`) AS last_purchase_date,
 			MAX(b.`mobile_number`) AS mobile_number
@@ -175,12 +175,13 @@ def get_daywise_customer_details(start_date, end_date, branch=None):
 		condition = get_business_day_range_condition()
 		join = report_settings_join()
 		params = {"branch": branch, "start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`branch` = %(branch)s AND b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`branch` = %(branch)s AND b.`docstatus` = 1"
 	else:
 		condition = "b.`posting_date` BETWEEN %(start_date)s AND %(end_date)s"
 		join = ""
 		params = {"start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`docstatus` = 1"
+	invoice_join += f" AND {named_guest('b')}"
 
 	rows = frappe.db.sql(
 		f"""
@@ -248,16 +249,17 @@ def get_repeated_customers(start_date, end_date, branch=None):
 		prior_condition = get_prior_business_day_condition(date_expr="date_list.`date`", prefix="c")
 		join = report_settings_join(prefix="d")
 		params = {"branch": branch, "start_date": start_date, "end_date": end_date}
-		invoice_filter = "d.`branch` = %(branch)s AND d.`status` IN (\"Consolidated\", \"Paid\") AND d.`docstatus` = 1"
+		invoice_filter = "d.`branch` = %(branch)s AND d.`docstatus` = 1"
 		prior_branch_filter = "AND c.`branch` = %(branch)s"
 	else:
 		day_condition = "d.`posting_date` = date_list.`date`"
 		prior_condition = "c.`posting_date` < date_list.`date`"
 		join = ""
 		params = {"start_date": start_date, "end_date": end_date}
-		invoice_filter = "d.`status` IN (\"Consolidated\", \"Paid\") AND d.`docstatus` = 1"
+		invoice_filter = "d.`docstatus` = 1"
 		prior_branch_filter = ""
 
+	invoice_filter += f" AND {named_guest('d')}"
 	rows = frappe.db.sql(
 		f"""
 		SELECT
@@ -268,7 +270,7 @@ def get_repeated_customers(start_date, end_date, branch=None):
 				WHERE {prior_condition}
 					AND c.`customer` = d.`customer`
 					{prior_branch_filter}
-					AND c.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
+					AND {named_guest('c')}
 					AND c.`docstatus` = 1
 			) THEN d.`customer` END) AS new_customers
 		FROM {date_list}

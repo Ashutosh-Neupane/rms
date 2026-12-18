@@ -4,6 +4,7 @@ from trevo.trevo.api.trevo_setup import branch_scoped
 from trevo.trevo.report_api.utils import (
 	date_list_cte,
 	get_business_day_condition,
+	get_business_day_range_condition,
 	report_settings_join,
 	require_manager,
 	validate_date_range,
@@ -53,26 +54,26 @@ def get_employee_sales(start_date, end_date, branch=None, sort_by="sales_amount"
 		condition = get_business_day_condition(date_expr="date_list.`date`")
 		join = report_settings_join()
 		params = {"branch": branch, "start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`branch` = %(branch)s AND b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`branch` = %(branch)s AND b.`docstatus` = 1"
 	else:
 		condition = "b.`posting_date` = date_list.`date`"
 		join = ""
 		params = {"start_date": start_date, "end_date": end_date}
-		invoice_join = "b.`status` IN (\"Consolidated\", \"Paid\") AND b.`docstatus` = 1"
+		invoice_join = "b.`docstatus` = 1"
 
 	rows = frappe.db.sql(
 		f"""
 		SELECT
-			e.`name` AS employee_id,
-			e.`full_name` AS employee_name,
-			COUNT(b.`name`) AS total_invoices,
+			COALESCE(b.`waiter`, '') AS employee_id,
+			COALESCE(e.`full_name`, b.`waiter`, 'No waiter') AS employee_name,
+			COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS total_invoices,
 			ROUND(SUM(b.`grand_total`), 2) AS sales_amount
 		FROM {date_list}
 		LEFT JOIN `tabPOS Invoice` b ON ({invoice_join})
-		INNER JOIN `tabUser` e ON (e.`name` = b.`waiter`)
+		LEFT JOIN `tabUser` e ON (e.`name` = b.`waiter`)
 		{join}
-		WHERE {condition}
-		GROUP BY e.`name`
+		WHERE {condition} AND b.`name` IS NOT NULL
+		GROUP BY COALESCE(b.`waiter`, ''), e.`full_name`
 		ORDER BY {sort_by} DESC
 		""",
 		params,
@@ -117,18 +118,17 @@ def get_employee_item_wise_sales(employee, start_date, end_date, branch=None):
 	if not employee:
 		frappe.throw("employee is required.")
 
-	date_list = date_list_cte()
-
 	if branch:
-		condition = get_business_day_condition(date_expr="date_list.`date`", prefix="a")
+		condition = get_business_day_range_condition(prefix="a")
 		join = report_settings_join(prefix="a")
 		params = {"branch": branch, "employee": employee, "start_date": start_date, "end_date": end_date}
-		invoice_join = "a.`branch` = %(branch)s AND a.`status` IN (\"Consolidated\", \"Paid\") AND a.`docstatus` = 1 AND a.`waiter` = %(employee)s"
+		invoice_join = "a.`branch` = %(branch)s AND a.`docstatus` = 1 AND a.`waiter` = %(employee)s"
 	else:
-		condition = "a.`posting_date` = date_list.`date`"
+		condition = "a.`posting_date` BETWEEN %(start_date)s AND %(end_date)s"
 		join = ""
 		params = {"employee": employee, "start_date": start_date, "end_date": end_date}
-		invoice_join = "a.`status` IN (\"Consolidated\", \"Paid\") AND a.`docstatus` = 1 AND a.`waiter` = %(employee)s"
+		invoice_join = "a.`docstatus` = 1 AND a.`waiter` = %(employee)s"
+	condition = f"a.`posting_date` BETWEEN %(start_date)s AND DATE_ADD(%(end_date)s, INTERVAL 1 DAY) AND {condition}"
 
 	rows = frappe.db.sql(
 		f"""
@@ -137,13 +137,12 @@ def get_employee_item_wise_sales(employee, start_date, end_date, branch=None):
 			b.`item_name` AS item_name,
 			i.`item_group` AS item_group,
 			ROUND(SUM(b.`qty`), 2) AS qty,
-			ROUND(SUM(b.`amount`), 2) AS amount
-		FROM {date_list}
-		LEFT JOIN `tabPOS Invoice` a ON ({invoice_join})
+			ROUND(SUM(b.`net_amount`), 2) AS amount
+		FROM `tabPOS Invoice` a
 		INNER JOIN `tabPOS Invoice Item` b ON (a.`name` = b.`parent`)
 		LEFT JOIN `tabItem` i ON (b.`item_code` = i.`item_code`)
 		{join}
-		WHERE {condition}
+		WHERE {invoice_join} AND {condition}
 		GROUP BY b.`item_code`
 		ORDER BY amount DESC
 		""",

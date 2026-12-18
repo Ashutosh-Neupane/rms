@@ -34,8 +34,32 @@ def require_manager(kind="sales"):
 		)
 
 
-def get_business_day_condition(date_expr="curdate()", prefix="b"):
-	"""Return a SQL fragment implementing Trevo's extended-business-day boundary
+def current_business_date(branch=None):
+	"""The business day that is open right now. A branch that stays open past midnight (Trevo Report Settings
+	hours, for example 3) is still on yesterday's day at 1 am. Uses the site clock, not the database clock."""
+	from trevo.trevo.api.trevo_business_day import business_date, day_end_hour
+
+	return business_date(frappe.utils.now_datetime(), day_end_hour(branch))
+
+
+def named_guest(prefix="b"):
+	"""SQL fragment: a bill that counts as a guest visit. A refund is not a visit, and the walk-in guest (no
+	customer, the till's default customer, or the shared "Walk-in Customer" record, the same test as
+	trevo_loyalty.is_walk_in) is not a regular guest: every unnamed bill carries it, so it would look like one
+	person who comes back all day."""
+	return (
+		f"({prefix}.`is_return` = 0 AND IFNULL({prefix}.`customer`, '') != '' "
+		f"AND NOT EXISTS (SELECT 1 FROM `tabPOS Profile` pp "
+		f"WHERE pp.`name` = {prefix}.`pos_profile` AND pp.`customer` = {prefix}.`customer`) "
+		f"AND NOT EXISTS (SELECT 1 FROM `tabCustomer` wc "
+		f"WHERE wc.`name` = {prefix}.`customer` AND wc.`customer_name` = 'Walk-in Customer'))"
+	)
+
+
+def get_business_day_condition(date_expr=None, prefix="b"):
+	"""(date_expr None means "today by the site clock": the database clock may run in another time zone.)
+
+	Return a SQL fragment implementing Trevo's extended-business-day boundary
 	logic, shared by every report that needs "today"/a single business day,
 	or a per-row business day when grouped over a date range.
 
@@ -52,17 +76,26 @@ def get_business_day_condition(date_expr="curdate()", prefix="b"):
 	Invoice table alias used in the caller's query (matches existing
 	convention of aliasing tabPOS Invoice as `b`).
 	"""
+	date_expr = date_expr or f"'{frappe.utils.today()}'"
+	# The business day runs from `hours`:00:00 up to, but not including, `hours`:00:00 the next morning, so
+	# a bill rung exactly at the cut-off belongs to the new day only (it used to be counted in both days).
+	# The first line only narrows the search: a bill of this business day is dated that day or the next, so the
+	# database can use the posting_date index for each day instead of comparing every bill with every day
+	# (a year of bills for one branch took 8 seconds without it).
 	return f"""(
+		{prefix}.`posting_date` BETWEEN {date_expr} AND DATE_ADD({date_expr}, INTERVAL 1 DAY)
+		AND (
 		((rs.`hours` IS NULL OR rs.`hours` = 0) AND {prefix}.`posting_date` = {date_expr})
 		OR (rs.`hours` > 0 AND TIMESTAMP({prefix}.`posting_date`, {prefix}.`posting_time`)
-			<= TIMESTAMP(DATE_ADD({date_expr}, INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00'))
+			< TIMESTAMP(DATE_ADD({date_expr}, INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00'))
 			AND TIMESTAMP({prefix}.`posting_date`, {prefix}.`posting_time`)
 			>= TIMESTAMP({date_expr}, CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
 		OR (rs.`branch` IS NULL AND {prefix}.`posting_date` = {date_expr})
+		)
 	)"""
 
 
-def get_prior_business_day_condition(date_expr="curdate()", prefix="c"):
+def get_prior_business_day_condition(date_expr=None, prefix="c"):
 	"""Return a SQL fragment for "this invoice's business day is strictly
 	BEFORE date_expr" — used for lifetime-first-visit checks (e.g. Repeated
 	Customers' "is this the customer's first visit ever" NOT EXISTS clause).
@@ -75,6 +108,7 @@ def get_prior_business_day_condition(date_expr="curdate()", prefix="c"):
 	matches for a non-extended-hours branch, silently making almost every
 	visit look "new"). This helper fixes that rather than reproducing it.
 	"""
+	date_expr = date_expr or f"'{frappe.utils.today()}'"
 	return f"""(
 		((rs.`hours` IS NULL OR rs.`hours` = 0) AND {prefix}.`posting_date` < {date_expr})
 		OR (rs.`hours` > 0 AND TIMESTAMP({prefix}.`posting_date`, {prefix}.`posting_time`)

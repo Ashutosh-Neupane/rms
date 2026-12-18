@@ -9,10 +9,11 @@ import frappe
 from trevo.trevo.api.trevo_setup import branch_scoped
 from frappe.utils import add_days, flt, getdate, today
 
+from trevo.trevo.api.trevo_business_day import day_end_hour
 from trevo.trevo.api.trevo_dashboard import _business_day_bounds
 
-# Submitted sales. A pay-later bill is "Partly Paid" / "Unpaid" / "Overdue" until the guest settles.
-PAID = ("Paid", "Consolidated", "Partly Paid", "Unpaid", "Overdue")
+# Every submitted bill counts, whatever its status label: paid, pay-later (Partly Paid / Unpaid / Overdue),
+# merged into the day's invoice (Consolidated), or refunded. Refund bills are negative, so sums are net.
 
 
 def _branch(branch):
@@ -21,8 +22,8 @@ def _branch(branch):
 
 def _invoice_where(branch, alias="pi"):
 	"""SQL condition + params for paid POS Invoices, optionally for one branch."""
-	cond = f"{alias}.docstatus = 1 AND {alias}.status IN %(paid)s"
-	params = {"paid": PAID}
+	cond = f"{alias}.docstatus = 1"
+	params = {}
 	if branch:
 		cond += f" AND {alias}.branch = %(branch)s"
 		params["branch"] = branch
@@ -38,7 +39,7 @@ def get_dashboard_summary(branch=None):
 	params.update(start=start, end=end)
 
 	sales = frappe.db.sql(
-		f"""SELECT COUNT(pi.name) AS orders, COALESCE(SUM(pi.grand_total), 0) AS total
+		f"""SELECT COUNT(CASE WHEN pi.is_return = 0 THEN pi.name END) AS orders, COALESCE(SUM(pi.grand_total), 0) AS total
 		FROM `tabPOS Invoice` pi
 		WHERE {cond} AND TIMESTAMP(pi.posting_date, pi.posting_time) >= %(start)s
 			AND TIMESTAMP(pi.posting_date, pi.posting_time) < %(end)s""",
@@ -82,7 +83,7 @@ def get_dashboard_charts(branch=None, days=30):
 	cond, params = _invoice_where(branch)
 	params.update(since=add_days(today(), -(days - 1)), trend_since=add_days(today(), -13))
 	start, end = _business_day_bounds(branch)
-	params.update(start=start, end=end)
+	params.update(start=start, end=end, day_hour=day_end_hour(branch))
 
 	trend_rows = frappe.db.sql(
 		f"""SELECT pi.posting_date AS d, SUM(pi.grand_total) AS sales FROM `tabPOS Invoice` pi
@@ -100,7 +101,7 @@ def get_dashboard_charts(branch=None, days=30):
 		f"""SELECT HOUR(pi.posting_time) AS h, SUM(pi.grand_total) AS sales FROM `tabPOS Invoice` pi
 		WHERE {cond} AND TIMESTAMP(pi.posting_date, pi.posting_time) >= %(start)s
 			AND TIMESTAMP(pi.posting_date, pi.posting_time) < %(end)s
-		GROUP BY HOUR(pi.posting_time) ORDER BY h""",
+		GROUP BY HOUR(pi.posting_time) ORDER BY MOD(HOUR(pi.posting_time) - %(day_hour)s + 24, 24)""",
 		params,
 		as_dict=True,
 	)
@@ -116,7 +117,7 @@ def get_dashboard_charts(branch=None, days=30):
 
 	order_types = frappe.db.sql(
 		f"""SELECT COALESCE(NULLIF(pi.order_type, ''), 'Other') AS order_type,
-			COUNT(pi.name) AS count, SUM(pi.grand_total) AS total
+			COUNT(CASE WHEN pi.is_return = 0 THEN pi.name END) AS count, SUM(pi.grand_total) AS total
 		FROM `tabPOS Invoice` pi WHERE {cond} AND pi.posting_date >= %(since)s
 		GROUP BY 1 ORDER BY total DESC""",
 		params,
@@ -124,7 +125,7 @@ def get_dashboard_charts(branch=None, days=30):
 	)
 
 	top_items = frappe.db.sql(
-		f"""SELECT i.item_name, SUM(i.qty) AS total_qty, SUM(i.amount) AS total_amount
+		f"""SELECT i.item_name, SUM(i.qty) AS total_qty, SUM(i.net_amount) AS total_amount
 		FROM `tabPOS Invoice Item` i JOIN `tabPOS Invoice` pi ON pi.name = i.parent
 		WHERE {cond} AND pi.posting_date >= %(since)s
 		GROUP BY i.item_code, i.item_name ORDER BY total_amount DESC LIMIT 10""",
@@ -142,7 +143,7 @@ def get_dashboard_charts(branch=None, days=30):
 
 	# Course comes from the restaurant menu the invoice was rung up against.
 	sales_by_course = frappe.db.sql(
-		f"""SELECT COALESCE(mi.course, 'Uncategorised') AS course, SUM(i.amount) AS total
+		f"""SELECT COALESCE(mi.course, 'Uncategorised') AS course, SUM(i.net_amount) AS total
 		FROM `tabPOS Invoice Item` i JOIN `tabPOS Invoice` pi ON pi.name = i.parent
 		LEFT JOIN `tabTrevo Restaurant` r ON r.name = pi.restaurant
 		LEFT JOIN `tabTrevo Menu Item` mi ON mi.parent = r.active_menu AND mi.item = i.item_code

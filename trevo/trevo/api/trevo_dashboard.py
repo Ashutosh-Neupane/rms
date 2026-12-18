@@ -4,6 +4,8 @@ from trevo.trevo.api.trevo_business_day import business_day_start
 
 from frappe.utils import get_datetime, add_to_date, today
 
+from trevo.trevo.report_api.utils import current_business_date
+
 from trevo.trevo.api.trevo_closing import SUPERVISOR_ROLES
 from trevo.trevo.api.trevo_setup import check_branch
 from trevo.trevo.api.trevo_stock import low_stock
@@ -21,41 +23,39 @@ def get_dashboard_stats(branch=None):
 		result = frappe.db.sql(
 			"""
 			SELECT
-				COUNT(b.`name`) AS total_invoices,
+				COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS total_invoices,
 				ROUND(SUM(b.`grand_total`), 2) AS grand_total
 			FROM `tabPOS Invoice` b
 			LEFT JOIN `tabTrevo Report Settings` rs ON (rs.`branch` = %(branch)s)
 			WHERE
 				b.`branch` = %(branch)s
 				AND b.`docstatus` = 1
-				AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 				AND (
-					((rs.`hours` IS NULL OR rs.`hours` = 0) AND b.`posting_date` = curdate())
-					OR (rs.`hours` > 0 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) <= TIMESTAMP(DATE_ADD(curdate(), INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')) AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= TIMESTAMP(curdate(), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
-					OR (rs.`branch` IS NULL AND b.`posting_date` = curdate())
+					((rs.`hours` IS NULL OR rs.`hours` = 0) AND b.`posting_date` = %(today)s)
+					OR (rs.`hours` > 0 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) < TIMESTAMP(DATE_ADD(%(today)s, INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')) AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= TIMESTAMP(%(today)s, CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
+					OR (rs.`branch` IS NULL AND b.`posting_date` = %(today)s)
 				)
 			""",
-			{"branch": branch},
+			{"branch": branch, "today": current_business_date(branch)},
 			as_dict=True,
 		)[0]
 	else:
 		result = frappe.db.sql(
 			"""
 			SELECT
-				COUNT(b.`name`) AS total_invoices,
+				COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS total_invoices,
 				ROUND(SUM(b.`grand_total`), 2) AS grand_total
 			FROM `tabPOS Invoice` b
 			LEFT JOIN `tabTrevo Report Settings` rs ON (rs.`branch` IS NULL)
 			WHERE
 				b.`docstatus` = 1
-				AND b.`status` IN ("Consolidated", "Paid", "Partly Paid", "Unpaid", "Overdue")
 				AND (
-					((rs.`hours` IS NULL OR rs.`hours` = 0) AND b.`posting_date` = curdate())
-					OR (rs.`hours` > 0 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) <= TIMESTAMP(DATE_ADD(curdate(), INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')) AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= TIMESTAMP(curdate(), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
-					OR (rs.`branch` IS NULL AND b.`posting_date` = curdate())
+					((rs.`hours` IS NULL OR rs.`hours` = 0) AND b.`posting_date` = %(today)s)
+					OR (rs.`hours` > 0 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) < TIMESTAMP(DATE_ADD(%(today)s, INTERVAL 1 DAY), CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')) AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= TIMESTAMP(%(today)s, CONCAT(LPAD(rs.`hours`, 2, '0'), ':00:00')))
+					OR (rs.`branch` IS NULL AND b.`posting_date` = %(today)s)
 				)
 			""",
-			{},
+			{"today": current_business_date()},
 			as_dict=True,
 		)[0]
 
@@ -260,7 +260,7 @@ def get_shift_metrics(branch=None):
 
 	start, end = _business_day_bounds(branch)
 
-	conditions = "b.`docstatus` = 1 AND b.`status` IN ('Consolidated', 'Paid', 'Partly Paid', 'Unpaid', 'Overdue') AND TIMESTAMP(b.`posting_date`, b.`posting_time`) BETWEEN %(start)s AND %(end)s"
+	conditions = "b.`docstatus` = 1 AND TIMESTAMP(b.`posting_date`, b.`posting_time`) >= %(start)s AND TIMESTAMP(b.`posting_date`, b.`posting_time`) < %(end)s"
 	params = {"start": start, "end": end}
 	if branch:
 		conditions += " AND b.`branch` = %(branch)s"
@@ -269,9 +269,9 @@ def get_shift_metrics(branch=None):
 	row = frappe.db.sql(
 		f"""
 		SELECT
-			COUNT(b.`name`) AS invoice_count,
+			COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS invoice_count,
 			ROUND(SUM(b.`grand_total`), 2) AS sales,
-			SUM(b.`no_of_pax`) AS covers
+			SUM(CASE WHEN b.`is_return` = 0 THEN b.`no_of_pax` END) AS covers
 		FROM `tabPOS Invoice` b
 		WHERE {conditions}
 		""",
@@ -322,17 +322,17 @@ def get_baseline(branch=None, weeks=6):
 
 	conditions = """
 		b.`docstatus` = 1
-		AND b.`status` IN ('Consolidated', 'Paid', 'Partly Paid', 'Unpaid', 'Overdue')
 		AND WEEKDAY(b.`posting_date`) = %(weekday)s
 		AND HOUR(b.`posting_time`) BETWEEN %(hour_low)s AND %(hour_high)s
-		AND b.`posting_date` >= DATE_SUB(CURDATE(), INTERVAL %(weeks)s WEEK)
-		AND b.`posting_date` < CURDATE()
+		AND b.`posting_date` >= DATE_SUB(%(today)s, INTERVAL %(weeks)s WEEK)
+		AND b.`posting_date` < %(today)s
 	"""
 	params = {
 		"weekday": weekday,
 		"hour_low": max(hour - 1, 0),
 		"hour_high": min(hour + 1, 23),
 		"weeks": weeks,
+		"today": today(),
 	}
 	if branch:
 		conditions += " AND b.`branch` = %(branch)s"
@@ -340,7 +340,7 @@ def get_baseline(branch=None, weeks=6):
 
 	rows = frappe.db.sql(
 		f"""
-		SELECT b.`posting_date` AS d, SUM(b.`grand_total`) AS sales, COUNT(b.`name`) AS covers
+		SELECT b.`posting_date` AS d, SUM(b.`grand_total`) AS sales, COUNT(CASE WHEN b.`is_return` = 0 THEN b.`name` END) AS covers
 		FROM `tabPOS Invoice` b
 		WHERE {conditions}
 		GROUP BY b.`posting_date`

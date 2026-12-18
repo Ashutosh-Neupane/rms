@@ -13,6 +13,12 @@ from trevo.trevo.api.trevo_dashboard import (
 
 class TestGetDashboardStats(FrappeTestCase):
 
+    def setUp(self):
+        # The day to count comes from the site clock; these tests replace the database calls, so pin it.
+        p = patch("trevo.trevo.api.trevo_dashboard.current_business_date", return_value=frappe.utils.getdate("2026-12-18"))
+        p.start()
+        self.addCleanup(p.stop)
+
     @patch("trevo.trevo.api.trevo_dashboard.frappe.cache")
     def test_cache_hit_returns_immediately(self, mock_cache_obj):
         mock_cache_instance = MagicMock()

@@ -122,7 +122,7 @@ export function ItemWiseSales() {
       {page === 1 && !search && topTen.length > 0 && (
         <BarChartCard
           title="Top 10 dishes"
-          description="By sales amount"
+          description="By sales after discounts, without VAT"
           data={topTen}
           xKey="item_name"
           yKeys={['amount']}

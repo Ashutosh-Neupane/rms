@@ -65,7 +65,7 @@ def get_profit(start_date, end_date, branch=None):
 	sales = frappe.db.sql(
 		f"""SELECT COUNT(*) AS bills, COALESCE(SUM(net_total), 0) AS net, COALESCE(SUM(grand_total), 0) AS gross
 		FROM `tabPOS Invoice`
-		WHERE docstatus = 1 AND status IN ('Paid', 'Consolidated', 'Credit Note Issued', 'Partly Paid', 'Unpaid', 'Overdue') AND is_return = 0
+		WHERE docstatus = 1 AND is_return = 0
 		AND posting_date BETWEEN %(start)s AND %(end)s{cond}""",
 		params,
 		as_dict=True,

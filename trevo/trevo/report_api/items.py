@@ -2,8 +2,7 @@ import frappe
 from trevo.trevo.api.trevo_setup import branch_scoped
 
 from trevo.trevo.report_api.utils import (
-	date_list_cte,
-	get_business_day_condition,
+	get_business_day_range_condition,
 	report_settings_join,
 	require_manager,
 	validate_date_range,
@@ -30,18 +29,19 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 	page_size = max(1, min(int(page_size), 200))
 	offset = (page - 1) * page_size
 
-	date_list = date_list_cte()
-
+	# The whole range is one group, so there is no need for a row per day: one range test on the bills
+	# (which can use the posting_date index) is much faster than comparing every bill with every day.
 	if branch:
-		condition = get_business_day_condition(date_expr="date_list.`date`", prefix="a")
+		condition = get_business_day_range_condition(prefix="a")
 		join = report_settings_join(prefix="a")
 		params = {"branch": branch, "start_date": start_date, "end_date": end_date}
-		invoice_join = "a.`branch` = %(branch)s AND a.`status` IN (\"Consolidated\", \"Paid\") AND a.`docstatus` = 1"
+		invoice_join = "a.`branch` = %(branch)s AND a.`docstatus` = 1"
 	else:
-		condition = "a.`posting_date` = date_list.`date`"
+		condition = "a.`posting_date` BETWEEN %(start_date)s AND %(end_date)s"
 		join = ""
 		params = {"start_date": start_date, "end_date": end_date}
-		invoice_join = "a.`status` IN (\"Consolidated\", \"Paid\") AND a.`docstatus` = 1"
+		invoice_join = "a.`docstatus` = 1"
+	condition = f"a.`posting_date` BETWEEN %(start_date)s AND DATE_ADD(%(end_date)s, INTERVAL 1 DAY) AND {condition}"
 
 	extra_filters = ""
 	if item_group:
@@ -52,19 +52,17 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 		params["search"] = f"%{search}%"
 
 	base_sql = f"""
-		FROM {date_list}
-		LEFT JOIN `tabPOS Invoice` a ON ({invoice_join})
+		FROM `tabPOS Invoice` a
 		INNER JOIN `tabPOS Invoice Item` b ON a.`name` = b.`parent`
 		LEFT JOIN `tabItem` c ON c.`item_code` = b.`item_code`
 		{join}
-		WHERE {condition} {extra_filters}
+		WHERE {invoice_join} AND {condition} {extra_filters}
 		GROUP BY b.`item_code`
 	"""
 
-	# The discount factor scales each line amount by the bill-level discount.
-	# a.additional_discount_percentage is the header-level percentage (0–100);
-	# b.amount stores qty × rate before that discount is applied.
-	discount_factor = "((100 - COALESCE(a.`additional_discount_percentage`, 0)) / 100)"
+	# Each line is counted as net_amount: its price after the bill's discount (percent or amount) and without
+	# VAT. Then the items add up to the Item Total of Today's Sales and to Sales in the books. (The old line
+	# amount ignored a discount given as an amount, and included VAT when the price already had it.)
 
 	total_count = frappe.db.sql(
 		f"SELECT COUNT(*) AS total FROM (SELECT 1 {base_sql}) AS sub",
@@ -73,7 +71,7 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 	)[0]["total"]
 
 	summary_row = frappe.db.sql(
-		f"SELECT ROUND(SUM(b.`qty`), 2) AS total_qty, ROUND(SUM(b.`amount` * {discount_factor}), 2) AS total_amount {base_sql.replace('GROUP BY b.`item_code`', '')}",
+		f"SELECT ROUND(SUM(b.`qty`), 2) AS total_qty, ROUND(SUM(b.`net_amount`), 2) AS total_amount {base_sql.replace('GROUP BY b.`item_code`', '')}",
 		params,
 		as_dict=True,
 	)[0]
@@ -87,7 +85,7 @@ def get_item_wise_sales(start_date, end_date, branch=None, item_group=None, sear
 			c.`item_name` AS item_name,
 			c.`item_group` AS item_group,
 			ROUND(SUM(b.`qty`), 2) AS qty,
-			ROUND(SUM(b.`amount` * {discount_factor}), 2) AS amount
+			ROUND(SUM(b.`net_amount`), 2) AS amount
 		{base_sql}
 		ORDER BY amount DESC
 		LIMIT %(limit)s OFFSET %(offset)s
@@ -148,8 +146,11 @@ def get_item_wise_purchase_history(start_date, end_date, branch=None, page=1, pa
 	if branch and frappe.get_meta("Purchase Invoice").has_field("branch"):
 		params["branch"] = branch
 		branch_filter = "AND a.`branch` = %(branch)s"
-	elif branch and frappe.db.count("Branch") > 1:
-		frappe.throw("Purchase Invoices are not linked to branches, so this report cannot filter by branch.")
+	elif branch:
+		# Stock is bought into one branch's stock room, so a branch's purchases are the lines that went to
+		# the stock room(s) of its billing counters.
+		params["warehouses"] = tuple(frappe.get_all("POS Profile", filters={"branch": branch}, pluck="warehouse")) or ("",)
+		branch_filter = "AND b.`warehouse` IN %(warehouses)s"
 
 	base_sql = f"""
 		FROM `tabPurchase Invoice` a

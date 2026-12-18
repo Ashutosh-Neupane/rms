@@ -133,7 +133,7 @@ class TestTrevoStock(unittest.TestCase):
 		if equity:
 			self.assertEqual(account, equity)
 			self.assertEqual(frappe.db.get_value("Account", account, "root_type"), "Equity")
-		entry = frappe.get_all("Stock Entry", {ts.REASON_FIELD: "Opening", "docstatus": 1}, pluck="name", order_by="creation desc", limit=1)
+		entry = frappe.get_all("Stock Entry", {ts.REASON_FIELD: "Opening", "docstatus": 1, "company": self.counter.company}, pluck="name", order_by="creation desc", limit=1)
 		self.assertTrue(entry)
 		accounts = frappe.get_all("GL Entry", {"voucher_no": entry[0], "is_cancelled": 0}, pluck="account")
 		self.assertIn(account, accounts)
@@ -225,6 +225,30 @@ class TestTrevoStock(unittest.TestCase):
 		)
 		self.assertAlmostEqual(row["counted_value"], -45, places=2)
 		self.assertEqual([m["reason"] for m in ts.get_movements(self.chicken)], ["Count", "Wasted", "Sold", "Opening"])
+
+	def test_a_quantity_the_site_cannot_keep_is_refused_not_rounded(self):
+		places = ts._places()
+		too_fine = 0.333 if places < 3 else 0.3333333
+		with self.assertRaises(frappe.ValidationError):
+			ts.add_purchase([{"item": self.chicken, "qty": too_fine, "price": 100}])
+		self.assertEqual(self.qty(self.chicken), 5000)  # nothing half-saved
+		ts.add_purchase([{"item": self.chicken, "qty": 0.25, "price": 100}])
+		self.assertEqual(self.qty(self.chicken), 5250)
+
+	def test_one_stock_posting_at_a_time_per_stock_room(self):
+		wh = self.counter.warehouse
+		name = ts._stock_lock(wh).name
+		with ts._stock_lock(wh):
+			with ts._stock_lock(wh):  # the same posting asks again (a count that sells): allowed
+				self.assertEqual(frappe.db.sql("select is_used_lock(%s) is not null", (name,))[0][0], 1)
+			self.assertEqual(frappe.db.sql("select is_used_lock(%s) is not null", (name,))[0][0], 1)
+		self.assertEqual(frappe.db.sql("select is_free_lock(%s)", (name,))[0][0], 1)  # released, so the next bill can go
+		self.assertEqual(self.qty(self.chicken), 5000)
+
+	def test_a_sale_of_a_fractional_recipe_takes_the_exact_quantity(self):
+		ts.save_recipe(self.dish, [{"item": self.salt, "qty": 3.5}])
+		self.sell([(self.dish, 3)])
+		self.assertEqual(self.qty(self.salt), 1000 - 10.5)
 
 	def test_dish_and_ingredient_may_share_a_name(self):
 		self.assertEqual(ts.save_ingredient("T Momo", "piece"), "T Momo (ingredient)")
